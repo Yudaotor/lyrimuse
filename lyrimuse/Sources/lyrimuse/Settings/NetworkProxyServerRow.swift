@@ -1,8 +1,8 @@
 import LyrimuseCore
 import SwiftUI
 
-/// 「代理」手动档的代理服务器输入:回车、离开输入框或这一行消失(切到别的档、关窗)时提交;写错了不改、行里提示,
-/// 清空 = 没填(引擎当没有代理)。
+/// 「代理」手动档的代理服务器输入:回车、离开输入框或这一行消失(切到别的档、关窗)时提交;写错了不改、行里红字提示加红边
+/// (同网页歌词的端口),再动一个字就恢复;清空 = 没填(引擎当没有代理)。
 struct NetworkProxyServerRow: View {
     @Binding var value: String
     @State private var text = ""
@@ -11,13 +11,14 @@ struct NetworkProxyServerRow: View {
 
     var body: some View {
         SettingsRow(icon: "server.rack", title: L10n.t("代理服务器"),
-                    subtitle: problem ?? (value.isEmpty ? L10n.t("未填写时不使用代理") : nil)) {
+                    subtitle: problem ?? (value.isEmpty ? L10n.t("未填写时不使用代理") : nil),
+                    subtitleTint: problem == nil ? nil : .red) {
             TextField("", text: $text, prompt: Text(verbatim: NetworkProxyServer.placeholder))
                 .font(.system(size: 12, design: .monospaced))
                 .frame(width: 164)
                 .focused($focused)
                 .controlSize(.small)
-                .settingsGlassTextField(focused: focused)
+                .settingsGlassTextField(focused: focused, invalid: problem != nil)
                 .onSubmit(commit)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
                 .onChange(of: text) { _, _ in problem = nil }

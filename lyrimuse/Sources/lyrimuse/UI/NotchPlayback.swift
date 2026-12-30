@@ -75,6 +75,7 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
     @Published private(set) var currentTrackUsesTranscript = false
+    @Published private(set) var isAligningTranscript = false
     /// 这首只有纯文本歌词(没有时间戳):「暂无歌词」那一格改说「仅有纯文本，无时间戳」,同悬浮歌词。
     @Published private(set) var hasPlainLyrics = false
     @Published private(set) var engineNetworkDown = false
@@ -192,6 +193,10 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
     var mainLyricAlignment: Alignment {
         lyricsAlignment.resolved(duetSide: displayLine?.side).swiftUIAlignment
     }
+    /// 岛屏「中间」那一句跨过系统灵动岛时的对齐:同 `mainLyricAlignment`,只是「自动」又没有对唱声部时居中,左右两侧摆得匀。
+    var acrossIslandAlignment: Alignment {
+        lyricsAlignment == .automatic && displayLine?.side == nil ? .center : mainLyricAlignment
+    }
     var nextLineAlignment: Alignment {
         lyricsAlignment.resolved(duetSide: nextLineSide).swiftUIAlignment
     }
@@ -273,6 +278,8 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
     /// `NotchScrubber` 内部时间行怎么排,不影响卡片高度,理由见
     /// `AppSettings.notchExpandedShowsLyricsOffset` 的注释。
     @Published private(set) var showsLyricsOffsetControls: Bool = false
+    /// 这一刻有没有歌词时间轴可调(`PlaybackCoordinator.offersLyricsTimeline`):没有时那一组不画,跟菜单栏面板同一条规则。
+    @Published private(set) var offersLyricsTimeline = true
     /// 这首歌的歌词时间轴校正值(毫秒)+ 每次点击的步长——菜单栏面板那颗微调控件读的是
     /// 同一对值(`PlaybackCoordinator.trackLyricsOffsetMs`/`AppSettings.lyricsOffsetStepMs`),
     /// 这里镜像一份是因为 `NotchScrubber` 是 `private struct`、靠参数传值(不直接订阅
@@ -341,6 +348,7 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
             p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
+            p.$isAligningTranscript.removeDuplicates().sink { [weak self] in self?.isAligningTranscript = $0 },
             p.$currentTrackPlainLyrics.map { !$0.isEmpty }.removeDuplicates()
                 .sink { [weak self] in self?.hasPlainLyrics = $0 },
             p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },
@@ -376,6 +384,7 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
                 .removeDuplicates(by: { $0 === $1 })
                 .sink { [weak self] in self?.refreshVividAccent($0) },
             p.$trackLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.trackLyricsOffsetMs = $0 },
+            p.offersLyricsTimeline.sink { [weak self] in self?.offersLyricsTimeline = $0 },
             p.$currentLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 },
         ]
     }

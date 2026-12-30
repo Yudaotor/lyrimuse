@@ -292,7 +292,7 @@ func TestResetRemovedSourceLyricsKeepsSongwriters(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !containsCode(string(src), "resetRemovedSourceLyrics(&e)") || containsCode(string(src), "LyricsSongwriters") {
+		if !containsCode(string(src), "resetRemovedSourceLyrics(") || containsCode(string(src), "LyricsSongwriters") {
 			t.Errorf("%s 调 resetRemovedSourceLyrics、自己不碰名单", file)
 		}
 	}

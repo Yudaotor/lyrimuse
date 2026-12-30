@@ -50,10 +50,16 @@ extension NotchLyricsView {
                 isPlayingNow: playback.isPlayingNow,
                 seekable: PlaybackCoordinator.shared.acceptsSeek,
                 tint: accentOrWhite,
-                // 广告期间不画「− 歌词 0.0s +」:广告没有歌词,校准无物可校。
-                showsLyricsOffsetControls: playback.showsLyricsOffsetControls && !playback.isCurrentTrackAdBreak,
+                // 没有歌词可调时(广告、口白、纯音乐、暂无歌词、仅有纯文本)不画「− 歌词 0.0s +」,两边的时间和这一行的高度不动。
+                showsLyricsOffsetControls: playback.showsLyricsOffsetControls && playback.offersLyricsTimeline,
                 trackLyricsOffsetMs: playback.trackLyricsOffsetMs,
-                lyricsOffsetStepMs: playback.lyricsOffsetStepMs)
+                lyricsOffsetStepMs: playback.lyricsOffsetStepMs,
+                hoveredHint: $hoveredQuickAction)
+                // 那一组三处的说明往上弹,盖在进度条和歌词上。挂在整行上:气泡要按内容区的宽度收在卡片里。
+                .modifier(QuickActionTooltipOverlay(hovered: hoveredQuickAction,
+                                                    shown: $shownQuickActionTooltip,
+                                                    tint: accentOrWhite, edge: .top,
+                                                    coversLyrics: true))
 
             // 完整三键:岛是 hover 展开的,真正的点击全发生在展开态,控制就该在展开卡里、进度条下方居中,跟菜单栏面板卡片同一套
             // 设计语言(进度条 + 居中三键),目标也大得多(22pt vs 耳朵里 15pt)。
@@ -135,8 +141,12 @@ extension NotchLyricsView {
     var trackInfoHeader: some View {
         if controller.showsExpandedTrackInfo {
             HStack(spacing: 8) {
-                trackInfoArtwork
-                trackInfoTextStack
+                if controller.adStatusInHeader {
+                    adHeaderStatus
+                } else {
+                    trackInfoArtwork
+                    trackInfoTextStack
+                }
                 trackInfoQuickActions
             }
                 // 悬浮提示挂在**整行**上、不挂在那排按钮上:气泡要收敛在卡片里,而"卡片内容区有多宽"
@@ -191,8 +201,7 @@ extension NotchLyricsView {
     /// `.frame(maxWidth: .infinity, alignment: .leading)` 是必须的:没有它,`.lineLimit(1)`
     /// 的 `Text` 在 VStack 里只会按内容天然宽度收缩,压根不会触发截断——这一块需要一个
     /// 明确的宽度提议才截得断长歌名/长专辑名。
-    /// 广告期间三行都不画(`trackInfoShowsTrackFields`),留下的空 VStack 仍按 `maxWidth: .infinity` 吃掉
-    /// 剩余宽度,把快捷操作那排键推到右端 —— 跟四项全关、只开快捷操作时同一个形态。
+    /// 广告期间整块换成 `adHeaderStatus`(`trackInfoShowsTrackFields` 为假、`adStatusInHeader` 为真)。
     /// 头部的专辑名。当前这首有专辑简介时可点(开 / 关浮框),没有就只是文字 —— 判据与悬停态在
     /// `NotchEditorialLine` 里,它自己订阅 `EditorialNotesStore`,简介到货只重画这一行。
     private var trackInfoAlbumLine: some View {
@@ -227,7 +236,8 @@ extension NotchLyricsView {
     /// 头部右侧的「快捷操作」:一行或两行格子,哪一格放什么是用户在设置「展开时」浮层里拖进去的(`controller.quickSlots`,
     /// Core `NotchQuickSlots`),默认第一行 喜欢 · 搜索歌词 · 显示歌词 │ Last.fm · 设置 · 关闭。格子从右边数、靠右对齐,空着的
     /// 格子照样占位(用户留的空);看得见几格按头部留给它的宽度算(`NotchQuickAction.capacity` / `slotsThatFit`,歌名歌手那一列
-    /// 至少留 `minTextWidth`),卡片窄了少的是最左边那几格。画不出的键(没有「喜欢」、没连 Last.fm)也当空格,别的键不挪位置。
+    /// 至少留 `minTextWidth`),卡片窄了少的是最左边那几格。画不出的键(没有「喜欢」、没连 Last.fm)不占位置,旁边的键补上;
+    /// 就地编辑时调淡照画、还在原来那一格(`NotchQuickEditGrid`)。
     /// 每格 22pt(跟下面播放控制三键同一档,
     /// `NotchExpandedMetrics.trackInfoActionsHeight`),字形 11pt,颜色走 `accentOrWhite`、压到七成五。
     ///
@@ -295,7 +305,7 @@ extension NotchLyricsView {
         if hoveredQuickAction == QuickActionHint(key: key, text: text) { hoveredQuickAction = nil }
     }
 
-    /// 一颗键此刻画不画得出(画不出的当空格,别的键不挪)。头部那排和空闲卡片那排共用;空闲卡片上只对正在放的那首起作用的键
+    /// 一颗键此刻画不画得出(画不出的不占位置)。头部那排和空闲卡片那排共用;空闲卡片上只对正在放的那首起作用的键
     /// 不走这里,调灰照画(`NotchQuickIdle.role`)。
     private func quickActionAvailable(_ action: NotchQuickAction, favorited: Bool?) -> Bool {
         switch action {
@@ -314,7 +324,7 @@ extension NotchLyricsView {
         }
     }
 
-    /// 平时那一两行格子(不在编辑):画不出的键当空格,左边起头的空格不画。`idle`:空闲卡片那排,每格按 `idleQuickActionCell` 画。
+    /// 平时那一两行格子(不在编辑):画不出的键不占位置,用户留的空格照样占一格,左边起头的空格不画。`idle`:空闲卡片那排,每格按 `idleQuickActionCell` 画。
     private func quickActionRows(slots: NotchQuickSlots, visibleSlots: Int, favorited: Bool?, idle: Bool,
                                  available: @escaping (NotchQuickAction) -> Bool) -> some View {
         VStack(alignment: .trailing, spacing: NotchExpandedMetrics.trackInfoActionRowSpacing) {
@@ -535,7 +545,7 @@ extension NotchLyricsView {
                                             shown: $shownQuickActionTooltip,
                                             tint: accentOrWhite,
                                             edge: controller.quickEditing ? .bottom : .top, rowEdge: .bottom,
-                                            notchWidth: controller.notchWidth))
+                                            notchWidth: controller.coveredTopWidth))
         .padding(.horizontal, NotchMetrics.expandedContentInset)
         .padding(.top, NotchExpandedMetrics.trackInfoTopSpacing)
     }
@@ -727,6 +737,6 @@ extension NotchLyricsView {
             }
         }
         .accessibilityLabel(Text(Self.controlAccessibilityName(systemName)))
-        .modifier(WithheldControlHint(key: hintKey, reason: withheldReason, hovered: $hoveredQuickAction))
+        .modifier(NotchControlHint(key: hintKey, text: withheldReason, hovered: $hoveredQuickAction))
     }
 }

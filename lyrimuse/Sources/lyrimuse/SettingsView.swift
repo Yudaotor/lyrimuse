@@ -482,7 +482,7 @@ struct SettingsView: View {
         SettingsSearchIndex.shared.search(settingsSearchText)
     }
 
-    /// 搜索时侧栏 List 的内容:结果行(标题 + 面包屑),或一句"没找到"。
+    /// 搜索时侧栏 List 的内容:结果行(那一页的图标、标题、面包屑),或一句"没找到"。
     @ViewBuilder private var settingsSearchResultsSection: some View {
         let hits = settingsSearchHits
         if hits.isEmpty {
@@ -506,7 +506,7 @@ struct SettingsView: View {
 
     /// 命中一条:翻分类 → 切分段(写那一页的 @AppStorage 键,那边立刻跟着翻)→ 发高亮 / 展抽屉信号 →
     /// 清空搜索框。目录条目怎么写见 Core `SettingsSearchCatalog` 头注。
-    private func openSettingsSearchHit(_ hit: SettingsSearchHit) {
+    private func openSettingsSearchHit(_ hit: SettingsSearchHit, highlightFor duration: TimeInterval = SettingsSearchRouter.highlightDuration) {
         let entry = hit.entry
         // 先写分段、再换面板(同 navigate(to:)):反过来"新面板 + 它上次停的分段"会自成一个位置,
         // 既闪一下,也会在前进 / 后退的历史里多出一条用户从没停过的记录。
@@ -531,7 +531,7 @@ struct SettingsView: View {
                 selection = .account(destination)
             }
         }
-        searchRouter.reveal(hit)
+        searchRouter.reveal(hit, for: duration)
         settingsSearchText = ""
         settingsSearchFocused = false
     }
@@ -737,10 +737,11 @@ struct SettingsView: View {
         // 本机验证用的 `debug/settings-search?q=`:同在搜索框里搜这个词、点第一条结果(DebugDeepLinks)。
         .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.settingsSearchNotification)) { note in
             guard let query = note.object as? String, let hit = SettingsSearchIndex.shared.search(query).first else { return }
-            openSettingsSearchHit(hit)
+            openSettingsSearchHit(hit, highlightFor: (note.userInfo?["hold"] as? Int).map(TimeInterval.init) ?? SettingsSearchRouter.highlightDuration)
         }
         .environment(\.previewHostVisible, windowSurface.isVisible)
         .environment(\.settingsFestival, seasonal.festival)
+        .environment(\.settingsSegmentsFollowWindow, true)
         // 播放器页那张引擎状态卡直接用它发布的状态,不再自己每 2 秒起一次 launchctl。
         .environmentObject(playerHealth)
         .background(SettingsWindowConfigurator(surface: windowSurface, sidebarDefaultWidth: sidebarWidth))
@@ -962,9 +963,9 @@ private struct LyricsWordFormatRow: View {
             case let .phase(.converting(done, total)):
                 statusText(removed.map {
                     String(format: L10n.t("正在删除 %1$@ 副本… %2$@ / %3$@ 首"), $0,
-                           done.formatted(.number), total.formatted(.number))
+                           done.formatted(), total.formatted())
                 } ?? String(format: L10n.t("正在改存为 %1$@… %2$@ / %3$@ 首"), name,
-                            done.formatted(.number), total.formatted(.number)))
+                            done.formatted(), total.formatted()))
                 bar(ProgressView(value: Double(done), total: Double(total)))
             case let .phase(.finished(total)):
                 HStack(spacing: 4) {
@@ -972,7 +973,7 @@ private struct LyricsWordFormatRow: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.green)
                     statusText(removed.map { String(format: L10n.t("已删除 %@ 副本"), $0) }
-                               ?? (total > 0 ? String(format: L10n.t("已改存为 %1$@，共 %2$@ 首"), name, total.formatted(.number))
+                               ?? (total > 0 ? String(format: L10n.t("已改存为 %1$@，共 %2$@ 首"), name, total.formatted())
                                              : String(format: L10n.t("已改存为 %@"), name)))
                 }
             case .phase(.queued):
@@ -1344,12 +1345,16 @@ private struct LyricsSettingsTab: View {
     }
 
     private func sourceTileContent(_ source: LyricsSource) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 0) {
             sourceCheckbox(source)
             Spacer(minLength: 0)
-            localCacheAccessory(source)
-            appleMusicConnectionAccessory(source)
-            sourceTestAccessory(source)
+            // 名字右边自带 2pt 内边距、小图标在自己那 16pt 里居中,两者之间不再另加间距:窗口最窄时「Apple Music」要这点宽度才不截断。
+            HStack(spacing: 4) {
+                localCacheAccessory(source)
+                appleMusicConnectionAccessory(source)
+                // Apple Music 没连账号时没有测试入口,位置也不留。
+                if source != .applemusic || appleMusic.isConnected { sourceTestAccessory(source) }
+            }
         }
         // 在整行(复选框+空白+图标)上补一层独立的悬停追踪,专门喂给 hoveredRow:sourceCheckbox 自己的悬停范围
         // 紧贴内容,跟测试小图标之间隔着 Spacer 撑出来的一段空白,指针走在那段空白里时两边的悬停信号都不成立。
@@ -1422,21 +1427,19 @@ private struct LyricsSettingsTab: View {
         if source == .applemusic {
             let needsAttention = !appleMusic.isConnected || appleMusic.needsRenewal
             let isVisible = needsAttention || hoveredRow == source || showAppleMusicConnection
-            Group {
-                if isVisible {
-                    Button { showAppleMusicConnection = true } label: {
-                        Image(systemName: needsAttention ? "exclamationmark.circle.fill" : "person.crop.circle")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(needsAttention ? Color.orange : Color.secondary)
-                    }
-                    .buttonStyle(.glassIcon())
-                    .help(L10n.t("Apple Music 账号连接"))
+            // 藏着时不占位置:整格的悬停由外层那一行接(`hoveredRow`),指针一进来它就出现。
+            if isVisible {
+                Button { showAppleMusicConnection = true } label: {
+                    Image(systemName: needsAttention ? "exclamationmark.circle.fill" : "person.crop.circle")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(needsAttention ? Color.orange : Color.secondary)
                 }
-            }
-            // 固定命中区,理由同 sourceTestAccessory:图标还没出现的那一帧也要能接住悬停。
-            .frame(width: 16, height: 16)
-            .popover(isPresented: $showAppleMusicConnection, arrowEdge: .bottom) {
-                appleMusicConnectionPopover
+                .buttonStyle(.glassIcon())
+                .help(L10n.t("Apple Music 账号连接"))
+                .frame(width: 16, height: 16)
+                .popover(isPresented: $showAppleMusicConnection, arrowEdge: .bottom) {
+                    appleMusicConnectionPopover
+                }
             }
         }
     }
@@ -1527,7 +1530,7 @@ private struct LyricsSettingsTab: View {
         switch features.lyricsSourceMode {
         // 「推荐」写在智能那一档的说明开头:分段控件每一格只放档名,别往格子上叠星标之类的装饰。
         case .smart: return L10n.t("推荐。为每个歌词源评分，选用最高分的结果")
-        case .priority: return L10n.t("按下方顺序采用第一个合适的结果")
+        case .priority: return L10n.t("按下方顺序采用第一个合适的结果，不比较是否有逐字歌词")
         }
     }
 
@@ -2420,6 +2423,7 @@ private struct LyricsSettingsTab: View {
         VStack(spacing: 14) {
             offsetCard
             lineBreakCard
+            if PodcastTranscriptAligner.isSupported { TranscriptFollowCard() }
         }
         .background { LastfmGlassGlow() }
     }
@@ -2984,13 +2988,14 @@ struct LyricSourceCheckLabel: View {
                 .font(.system(size: 12.5))
                 .foregroundStyle(on ? Color.primary : Color.secondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .minimumScaleFactor(0.8)
                 .truncationMode(.tail)
         }
         // 别加 `.frame(maxWidth: .infinity)`:按内容天然宽度来,"占满整格"交给外层 HStack,不然把尾部的小图标挤没。
         // 尾部小图标是 HStack 里的平级兄弟、不是叠上来的 overlay(叠加时点击互相抢占)。
         .padding(.vertical, 6)
-        .padding(.horizontal, 6)
+        .padding(.leading, 6)
+        .padding(.trailing, 2)
         // 整块(含内边距)都算命中区。
         .contentShape(RoundedRectangle(cornerRadius: 6))
     }
@@ -3015,6 +3020,8 @@ private struct AppearanceSettingsTab: View {
     @AppStorage(LyricsWindowSession.openKey) private var lyricsWindowOpen = false
     /// 这台 Mac 此刻有没有触控栏:没有时「触控栏」那一段照样在,点进去只有一张「这台 Mac 没有触控栏」的说明卡。
     @ObservedObject private var touchBar = TouchBarAvailability.shared
+    /// 系统或安装包不支持实时活动时,「实时活动」那一段整段不出现(`isOffered`)。
+    @ObservedObject private var liveActivity = LiveActivityController.shared
     // (灵动岛「显示于」的选项快照和「所有屏幕」哨兵 tag 在 NotchSettingsRows.swift
     //  的 NotchScreenSettingsRows —— 只有那一处在用。)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -3034,7 +3041,7 @@ private struct AppearanceSettingsTab: View {
         // 仍占着整块区域,内容会滑到那条悬浮层**底下**去 —— 滚过一段之后选择器和第一张卡看得见
         // 却点不动、鼠标放上去连滚都滚不动。详见 SettingsPageWithStickyHeader 上那段注释。
         //
-        // 下面 Group 那段 switch 五个分支**全部**是 `EmptyView()`:三种形态都升级成了内容区里
+        // 下面 Group 那段 switch 每个分支**全部**是 `EmptyView()`:三种形态都升级成了内容区里
         // 可交互的编辑台,`sectionPicker` 也因为同一个"固定头部点不动"的毛病挪回了滚动区(见下面
         // 那条注释),所以这个固定头部现在不挂任何东西、纯粹是一层空壳。要不要连壳一起拆是一次
         // 单独的决定。
@@ -3060,6 +3067,8 @@ private struct AppearanceSettingsTab: View {
                 // 头部里的控件**点不动**(理由见上面那段注释)。能交互的预览只能待在滚动区。
                 case .overlay: EmptyView()
                 case .notch: EmptyView()
+                // 实时活动的预览(LiveActivityPreviewStage)也在滚动区里。
+                case .liveActivity: EmptyView()
                 // 菜单栏这段也是内容区里的编辑台(MenuBarEditorStage),预览(MenuBarPreviewBar)在
                 // 编辑台内部 —— 理由跟悬浮歌词/灵动岛那两支一致,这个固定头部收不到点击。
                 case .menuBar: EmptyView()
@@ -3073,7 +3082,7 @@ private struct AppearanceSettingsTab: View {
         } page: {
             SettingsPage(
                 title: L10n.t("歌词显示"),
-                // 前四个分段 = 四个展示方式开关,互不排斥,直接点名、不写「前四种」让读者去对分段。
+                // 展示方式开关互不排斥,直接点名、不写「前几种」让读者去对分段;实时活动不是每台都有,不点名。
                 // 最后一段「歌词窗口」没有开关,靠快捷键/菜单按需打开,所以副标题要把它分开讲。
                 // 控制在 29 字以内(13pt 下约 375pt,副标题限宽 380):再多一个字,末尾的词就单独折到第二行。
                 subtitle: L10n.t("悬浮歌词、灵动岛、菜单栏和触控栏可同时开，歌词窗口按需打开")
@@ -3118,14 +3127,15 @@ private struct AppearanceSettingsTab: View {
     /// **「触控栏」段同样不是一个 `LyricsSurface`**:它有常驻开关、也按宽度断句(断句用的是另一个类型
     /// `LineBreakSurface`),但不进菜单栏面板第一排那三个形态格子(面板里它在第二排,去处是
     /// `PanelQuickTarget.touchBar`)。分段取值在 `SettingsSearchCatalog.touchBarSectionValue`,
-    /// 目录那边同样单列一个构造器。
+    /// 目录那边同样单列一个构造器。「实时活动」段同理,取值是 `SettingsSearchCatalog.liveActivitySectionValue`。
     private enum Section: String, CaseIterable, Identifiable {
-        case overlay, notch, menuBar, touchBar, lyricsWindow
+        case overlay, notch, liveActivity, menuBar, touchBar, lyricsWindow
         var id: Self { self }
         var title: String {
             switch self {
             case .overlay: return L10n.t("悬浮歌词")
             case .notch: return L10n.t("灵动岛")
+            case .liveActivity: return LiveActivitySurface.title
             case .menuBar: return L10n.t("菜单栏")
             case .touchBar: return L10n.t("触控栏")
             case .lyricsWindow: return L10n.t("歌词窗口")
@@ -3147,7 +3157,14 @@ private struct AppearanceSettingsTab: View {
     @State private var lyricsWindowPopoverMaxWidth: CGFloat?
     @State private var lyricsWindowRow1Probe = StageTopProbe()
     @State private var lyricsWindowRow2Probe = StageTopProbe()
-    private var section: Section { Section(rawValue: sectionRaw) ?? .overlay }
+    private var section: Section {
+        let stored = Section(rawValue: sectionRaw) ?? .overlay
+        return sections.contains(stored) ? stored : .overlay
+    }
+
+    private var sections: [Section] {
+        Section.allCases.filter { $0 != .liveActivity || liveActivity.isOffered }
+    }
 
     private var sectionPicker: some View {
         SettingsPageTabPicker(
@@ -3158,10 +3175,29 @@ private struct AppearanceSettingsTab: View {
                         sectionRaw = next.rawValue
                     }
                 }),
-            options: Section.allCases,
-            label: \.title
+            options: sections,
+            label: \.title,
+            mark: { .resolve(needsAttention: $0 == .liveActivity && liveActivityNeedsAttention, isOn: isSurfaceOn($0)) }
         )
         .padding(.bottom, 2)
+    }
+
+    /// 这一段的歌词此刻开着没有。歌词窗口没有开关,不标;没有触控栏的 Mac 上开关拨了也不生效,同样不标。
+    private func isSurfaceOn(_ section: Section) -> Bool {
+        switch section {
+        case .overlay: return settings.classicOverlayEnabled
+        case .notch: return settings.notchOverlayEnabled
+        case .liveActivity: return settings.showLiveActivity
+        case .menuBar: return settings.showLyricsInMenuBar
+        case .touchBar: return settings.showLyricsInTouchBar && touchBar.settingsShowsPresent
+        case .lyricsWindow: return false
+        }
+    }
+
+    /// 实时活动开着却显示不出来(系统设置里关了,或没有可依附的窗口),提示见 `LiveActivityNoticeCard`。
+    private var liveActivityNeedsAttention: Bool {
+        if let shown = liveActivity.noticeOverride { return shown.needsAction }
+        return settings.showLiveActivity && liveActivity.notice?.needsAction == true
     }
 
     @ViewBuilder
@@ -3218,6 +3254,18 @@ private struct AppearanceSettingsTab: View {
                 // 工具栏的「行为」浮层和抽屉的「行为」组里,真源 `UI/AutoHideSettingsRows.swift`
                 // (那条"开着「暂停/无播放时隐藏」就看不到收起动画"的结论也在那个文件里)。
                 NotchAllSettingsDrawer()
+            }
+            .background { LastfmGlassGlow() }
+        case .liveActivity:
+            // 样式由系统定,没有可调项:预览、总开关,加一条按状态出现的提示。
+            LiveActivityPreviewStage()
+            VStack(spacing: 14) {
+                modeToggleCard(
+                    icon: LiveActivitySurface.symbolName,
+                    title: LiveActivitySurface.title,
+                    subtitle: L10n.t("歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中"),
+                    isOn: $settings.showLiveActivity)
+                LiveActivityNoticeCard()
             }
             .background { LastfmGlassGlow() }
         case .menuBar:
@@ -3315,7 +3363,7 @@ private struct AppearanceSettingsTab: View {
                         SettingsGroupCard(title: L10n.t("行为")) { lyricsWindowBehaviorRows }
                     }
                     SettingsGroupCard(title: L10n.t("内容")) {
-                        VStack(spacing: 0) {
+                        SettingsRowGroupStack {
                             lyricsWindowContentRows
                             ListeningStatsSourceRow()
                         }
@@ -3349,6 +3397,9 @@ private struct AppearanceSettingsTab: View {
             : L10n.t("背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响")
     }
 
+    /// 「重置」只管当前预览的那个尺寸,工具栏那颗和抽屉那一行共用。
+    private var lyricsWindowResetForm: StyleResetForm { lyricsWindowPreviewShowsMini ? .lyricsWindowMini : .lyricsWindow }
+
     /// 「全部设置」抽屉折起来时列的组名,顺序同抽屉里各卡(迷你、完整两种尺寸的组不同)。
     private var lyricsWindowDrawerGroupNames: [String] {
         lyricsWindowPreviewShowsMini
@@ -3365,10 +3416,7 @@ private struct AppearanceSettingsTab: View {
             title: L10n.t("恢复默认"),
             subtitle: lyricsWindowResetScope
         ) {
-            Button(L10n.t("恢复")) {
-                LyricsWindowStyleDefaults.restoreDefaults(mini: lyricsWindowPreviewShowsMini)
-            }
-            .buttonBorderShape(.capsule)
+            StyleResetRowButton(form: lyricsWindowResetForm)
         }
     }
 
@@ -3377,7 +3425,7 @@ private struct AppearanceSettingsTab: View {
     /// 都跟着预览停在哪个尺寸走。
     ///
     /// 右边那格是「重置 ▾」,同另外三段:只恢复**当前预览的那个尺寸**(另一套不动,工具栏本来就
-    /// 只管当前尺寸),动作本体是 `LyricsWindowStyleDefaults.restoreDefaults(mini:)`,作用范围那句
+    /// 只管当前尺寸),管哪一套见 `lyricsWindowResetForm`,作用范围那句
     /// 见 `lyricsWindowResetScope`。
     ///
     /// 按钮按抽屉的顺序从上往下、从左往右排满,中间不留空:第一行两种尺寸都是「背景 · 字体 · 颜色」(管长什么样,同悬浮歌词
@@ -3395,9 +3443,7 @@ private struct AppearanceSettingsTab: View {
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 8)
-                EditorToolbarResetMenu(scope: lyricsWindowResetScope) {
-                    LyricsWindowStyleDefaults.restoreDefaults(mini: lyricsWindowPreviewShowsMini)
-                }
+                EditorToolbarResetMenu(form: lyricsWindowResetForm, scope: lyricsWindowResetScope)
             }
             .overlay(alignment: .top) { lyricsWindowProbeAnchor(lyricsWindowRow1Probe) }
             // 第二行按内容分宽(同灵动岛第二行):「网页歌词」带 Beta 角标,等分时它那颗的摘要先被截成「…」。
@@ -3501,7 +3547,7 @@ private struct AppearanceSettingsTab: View {
             return EditorToolbarButtonLabel(
                 icon: "switch.2", title: L10n.t("行为"),
                 summary: SettingsToggleSummary.text([
-                    (title: L10n.t("悬停显示播放控制"), isOn: settings.lyricsWindowMiniShowsControls),
+                    (title: L10n.t("悬停时显示播放控制"), isOn: settings.lyricsWindowMiniShowsControls),
                     (title: L10n.t("悬停时淡化"), isOn: settings.lyricsWindowMiniFadeOnHover),
                     (title: L10n.t("截屏时隐藏"), isOn: settings.lyricsWindowMiniHideDuringScreenCapture),
                     (title: L10n.t("暂停时隐藏"), isOn: settings.lyricsWindowMiniHideWhenNotPlaying),
@@ -3608,7 +3654,7 @@ private struct AppearanceSettingsTab: View {
                 VStack(spacing: 0) { lyricsWindowAppearanceRows(.color) }
             }
         case .behavior:
-            SettingsPopoverShell(title: L10n.t("行为"), width: 480) {
+            SettingsPopoverShell(title: L10n.t("行为"), width: 840) {
                 VStack(spacing: 0) { lyricsWindowBehaviorRows }
             }
         case .layout:
@@ -3644,14 +3690,14 @@ private struct AppearanceSettingsTab: View {
     /// 「行为」那几行(工具栏浮层与抽屉同一份),只有迷你有(07 章决策 118、142、209)。标题、图标跟悬浮歌词「行为」里那颗
     /// (`OverlayBehaviorItem.fadeOnHover`、`AutoHideItem` 各项)和灵动岛 `NotchBehaviorItem.hideInFullScreen`
     /// 一样,几处一起改;值各管各的。自动隐藏几格的顺序同悬浮歌词:截屏、暂停、无歌词、广告、全屏。
-    /// 「悬停显示播放控制」跟迷你窗右上角那颗开关是同一个值,标题用那颗按钮的悬停提示(日语比悬浮歌词那条短,两行放得下),
+    /// 「悬停时显示播放控制」跟迷你窗右上角那颗开关是同一个值,标题跟那颗按钮的悬停提示、悬浮歌词和菜单栏那两条同一个键,
     /// 图标同悬浮歌词 `OverlayBehaviorItem.showHoverControls`
     /// (07 章决策 26、14 章决策 239)。
-    /// 两列小块:往上弹的浮层只有按钮上方约 200pt,一行一个开关放不下。
+    /// 浮层里三列(同悬浮歌词、灵动岛的「行为」):往上弹的浮层只有按钮上方约 200pt,两列时最后一排要滚才看得到。抽屉里照旧两列。
     @ViewBuilder
     private var lyricsWindowBehaviorRows: some View {
-        SettingsTileGrid {
-            SettingsToggleTile(icon: "playpause.circle", title: L10n.t("悬停显示播放控制"),
+        SettingsTileGrid(columns: 3) {
+            SettingsToggleTile(icon: "playpause.circle", title: L10n.t("悬停时显示播放控制"),
                                isOn: $settings.lyricsWindowMiniShowsControls)
             SettingsToggleTile(icon: "cursorarrow.motionlines", title: L10n.t("悬停时淡化"),
                                isOn: $settings.lyricsWindowMiniFadeOnHover)
@@ -5192,8 +5238,35 @@ enum LyricsWindowMiniLyricsLayoutLabel {
 /// 「歌词窗口」工具栏「重置 ▾」的动作。按尺寸各恢复各的,默认值跟 `AppSettings` 读盘时的兜底值一致。
 /// 两种尺寸共用的读音 / 译文、网页歌词、动态封面的「来源」和窗口大小不在这里。恢复范围变了,
 /// `lyricsWindowResetScope` 那两句列的组跟着改。
+@MainActor
 enum LyricsWindowStyleDefaults {
-    @MainActor
+    /// `StyleResetUndo` 撤销时放回的各项,跟下面恢复的逐项对上。
+    static let resetFields: [StyleResetField] = [
+        .init(\.lyricsWindowBackgroundMode), .init(\.lyricsWindowBackgroundColorHex),
+        .init(\.lyricsWindowBackgroundColorEndHex), .init(\.lyricsWindowGradientDirection), .init(\.lyricsWindowGlassIntensity),
+        .init(\.lyricsWindowTextColorMode), .init(\.lyricsWindowTextColorHex), .init(\.lyricsWindowFontFamily),
+        .init(\.lyricsWindowLyricsKaraoke), .init(\.lyricsWindowFontWeight), .init(\.lyricsWindowKaraokeFill),
+        .init(\.lyricsWindowKaraokeFillColorHex), .init(\.lyricsWindowLyricsAlignment),
+        .init(\.lyricsWindowControlScalePercent), .init(\.lyricsWindowTitleScalePercent), .init(\.lyricsWindowHDRHighlight),
+        .init(\.lyricsWindowListTuning), .init(\.lyricsWindowSubLines), .init(\.motionCoverEnabled),
+        .init(\.spotifyCanvasEnabled),
+    ]
+    /// 同上,迷你尺寸那一套。
+    static let miniResetFields: [StyleResetField] = [
+        .init(\.lyricsWindowMiniBackgroundMode), .init(\.lyricsWindowMiniBackgroundColorHex),
+        .init(\.lyricsWindowMiniBackgroundColorEndHex), .init(\.lyricsWindowMiniGradientDirection),
+        .init(\.lyricsWindowMiniGlassIntensity), .init(\.lyricsWindowMiniTextColorMode), .init(\.lyricsWindowMiniTextColorHex),
+        .init(\.lyricsWindowMiniFontFamily), .init(\.lyricsWindowMiniFontSize), .init(\.lyricsWindowMiniLineOverflow),
+        .init(\.lyricsWindowMiniLyricsLayout), .init(\.lyricsWindowMiniShowsControls), .init(\.lyricsWindowMiniFadeOnHover),
+        .init(\.lyricsWindowMiniFadeClickThrough), .init(\.lyricsWindowMiniHideWhenNotPlaying),
+        .init(\.lyricsWindowMiniHideInFullScreen), .init(\.lyricsWindowMiniHideWhenNoLyrics),
+        .init(\.lyricsWindowMiniHideDuringScreenCapture), .init(\.lyricsWindowMiniHideDuringAds),
+        .init(\.lyricsWindowMiniLyricsKaraoke), .init(\.lyricsWindowMiniFontWeight), .init(\.lyricsWindowMiniKaraokeFill),
+        .init(\.lyricsWindowMiniKaraokeFillColorHex), .init(\.lyricsWindowMiniHeaderFields),
+        .init(\.lyricsWindowMiniShowsCover), .init(\.lyricsWindowMiniShowsProgress), .init(\.lyricsWindowMiniShowsTime),
+        .init(\.lyricsWindowMiniHeaderWidthPercent), .init(\.lyricsWindowMiniHeaderHeightPercent),
+    ]
+
     static func restoreDefaults(mini: Bool) {
         let s = AppSettings.shared
         if mini {
@@ -5434,8 +5507,7 @@ private struct NotchAllSettingsDrawer: View {
                 title: L10n.t("恢复默认"),
                 subtitle: L10n.t("不含宽度和「灵动岛歌词」开关")
             ) {
-                Button(L10n.t("恢复")) { NotchStyleDefaults.restoreDefaults() }
-                    .buttonBorderShape(.capsule)
+                StyleResetRowButton(form: .notch)
             }
         }
     }
@@ -5743,6 +5815,12 @@ private struct PlayerSettingsTab: View {
     // 收到"进程挂了"这类通知,只能被动查。
     // 三态而不是 Bool —— 要展示"装了但没跑起来"这个中间态(见 LaunchdJobState)。
     @State private var engineState: LaunchdJobState = .notRegistered
+    /// 上面那份读到过没有。
+    @State private var engineStateLoaded = false
+    /// 「权限与服务」里收起的两组。不记住,每次打开设置都是收着的。
+    @State private var grantedExpanded = false
+    @State private var idleExpanded = false
+    @Environment(\.settingsSearchHighlightedTitles) private var highlightedTitles
     /// 洛雪开放 API 那一行:它配置里开没开、端口、局域网(`LXMusicOpenAPI.currentConfig`,按修改时间缓存)。
     @State private var lxOpenAPIConfig: LXMusicOpenAPI.Config?
     @State private var showsLXOpenAPIGuide = false
@@ -5864,7 +5942,7 @@ private struct PlayerSettingsTab: View {
             options: Section.allCases,
             label: \.title,
             // 判据跟侧栏「播放器」那颗警告徽标是同一份(`PlayerHealth` 的四类警告全在这一段里)。
-            badge: { $0 == .permissions && !playerHealth.warnings.isEmpty }
+            mark: { .resolve(needsAttention: $0 == .permissions && !playerHealth.warnings.isEmpty, isOn: false) }
         )
         .fixedSize()
         .padding(.bottom, 2)
@@ -6111,6 +6189,9 @@ private struct PlayerSettingsTab: View {
             }
             .padding(.top, -4)
         }
+        .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.browserPopoverNotification)) { note in
+            expandedTrustedBundleID = note.userInfo?["platform"] == nil ? note.object as? String : nil
+        }
         // 挂在这张卡上,跟网页版那张卡的弹窗各挂各的(同一视图挂两个 `.alert` 只有一个生效)。
         .alert(
             L10n.t("无法添加"),
@@ -6191,6 +6272,12 @@ private struct PlayerSettingsTab: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let note = BrowserPairing.pageReadingNote(forBundleID: bundleID, name: displayNameForTrusted(bundleID)) {
+                        Text(note)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             Divider()
@@ -6255,11 +6342,12 @@ private struct PlayerSettingsTab: View {
             trustedPlayerPickerError = L10n.t("无法读取该应用的标识，请选择其他应用")
             return
         }
-        // 用 Finder 显示的那个名字(本地化过、跟用户在「应用程序」里看到的一致),
-        // 而不是 bundle id 或者文件名 —— 跟 BrowserPairing.chooseFromApplications 同一个理由。
-        let name = FileManager.default.displayName(atPath: url.path)
+        // 按界面语言取 App 名(本地化过、跟用户在「应用程序」里看到的一致),永不带 `.app`
+        // —— 而不是 bundle id、文件名或 displayName(开了「显示所有扩展名」会带后缀)。
+        let name = LocalizedAppName.name(bundleURL: url, uiLanguage: L10n.current)
+            ?? url.deletingPathExtension().lastPathComponent
         switch TrustedPlayers.manualTrustOutcome(
-            bundleID: bundleID,
+            bundleID: PlayerBundleAliases.canonical(bundleID),
             trusted: stores.trustedPlayers,
             selfBundleID: Bundle.main.bundleIdentifier
         ) {
@@ -6296,10 +6384,9 @@ private struct PlayerSettingsTab: View {
 
     /// 让用户自己从 /Applications 里挑一个浏览器。
     ///
-    /// 为什么需要这条路:`knownBrowserBundleIDs` 只默认列五个,而那不是 UI 偷懒 ——
-    /// `chromiumPrefsPaths` 只登记验证过的浏览器(见那边注释)。Vivaldi / Opera /
-    /// Chromium / 各种 Beta 通道其实都是 Chrome 的分支、继承了同一份脚本字典,本来就驱得动,
-    /// 只是没人验过它们的 Preferences 路径。
+    /// 为什么需要这条路:`knownBrowserBundleIDs` 只默认列内置那几个,而那不是 UI 偷懒 ——
+    /// 默认名单只收验证过的浏览器。Chrome Canary / Chromium / 各种 Beta 通道
+    /// 其实都是 Chrome 的分支、继承了同一份脚本字典,本来就驱得动,只是没人验过它们。
     ///
     /// 本体在 `BrowserPairing.chooseFromApplications`(引导页「配对浏览器」那一步共用同一份)
     /// —— 那边的头注记着"必须真的驱得动才收下"这条判据和它的理由。这里只负责把返回的错误
@@ -6393,8 +6480,9 @@ private struct PlayerSettingsTab: View {
             browserLiveStatusRerun = true
             return
         }
+        // Firefox 系没有这两道门;读不到网页的浏览器只显示一句说明,状态用不上。
         let pairedIDs = Set(stores.browserPlatformPairs.values.flatMap { $0 })
-            .filter { !BrowserExtensionBridge.isExtensionBrowser($0) }
+            .filter { !BrowserExtensionBridge.isExtensionBrowser($0) && !BrowserAutomationPermission.blocksPageReading(bundleID: $0) }
         browserLiveStatusInFlight = true
         Task {
             var (fresh, webApps) = await Task.detached(priority: .utility) {
@@ -6436,12 +6524,17 @@ private struct PlayerSettingsTab: View {
         }
     }
 
-    /// 菜单里给还没信任过的候选加一句提示,别让用户点了之后才发现"顺带把这个浏览器也加进了
-    /// 通用信任列表"这件事很意外。
-    private func addBrowserMenuLabel(_ bundleID: String) -> String {
-        let name = FeatureSettingsStore.appDisplayName(forBundleID: bundleID) ?? bundleID
-        guard stores.trustedPlayers[bundleID] == nil else { return name }
-        return name + L10n.t("（选择后同时添加到「其他 App」）")
+    /// 「+」菜单:每条只写浏览器名;里面有还没加进「其他 App」的,最下面说一次选了会一并加进去。别拼在每条后面:
+    /// 浮层一行放不下,会截在名字中间。
+    private func addBrowserMenuEntries(_ addable: [String], platformID: String) -> [SettingsGlassMenuEntry] {
+        var entries: [SettingsGlassMenuEntry] = addable.map { bundleID in
+            .action(FeatureSettingsStore.appDisplayName(forBundleID: bundleID) ?? bundleID) { trustAndPairBrowser(bundleID, platformID: platformID) }
+        }
+        entries += [.divider, .action(L10n.t("从应用程序中选择…")) { chooseBrowserFromApplications(platformID: platformID) }]
+        if addable.contains(where: { stores.trustedPlayers[$0] == nil }) {
+            entries.append(.note(L10n.t("选择后同时添加到「其他 App」")))
+        }
+        return entries
     }
 
     // 配对/取消配对都走同一套"改 AppSettings(持久化)+ 同步进
@@ -6599,6 +6692,11 @@ private struct PlayerSettingsTab: View {
                     automationRefreshTick &+= 1
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.browserPopoverNotification)) { note in
+                let platformID = note.userInfo?["platform"] as? String
+                expandedBrowserBundleID = platformID == nil ? nil : note.object as? String
+                expandedBrowserPlatformID = platformID
+            }
             .onDisappear {
                 delayedAutomationRecheck?.cancel()
                 delayedAutomationRecheck = nil
@@ -6659,9 +6757,7 @@ private struct PlayerSettingsTab: View {
                     systemImage: "plus",
                     height: 22,
                     help: L10n.t("配对浏览器"),
-                    entries: addable.map { bundleID in
-                        .action(addBrowserMenuLabel(bundleID)) { trustAndPairBrowser(bundleID, platformID: platform.id) }
-                    } + [.divider, .action(L10n.t("从应用程序中选择…")) { chooseBrowserFromApplications(platformID: platform.id) }]
+                    entries: addBrowserMenuEntries(addable, platformID: platform.id)
                 )
             }
         }
@@ -6688,9 +6784,10 @@ private struct PlayerSettingsTab: View {
                 }
         }
         .buttonStyle(.glassIcon())
-        .help(browserSetupIncomplete(bundleID: bundleID)
+        .help(BrowserPairing.pageReadingNote(forBundleID: bundleID, name: displayNameForTrusted(bundleID))
+              ?? (browserSetupIncomplete(bundleID: bundleID)
               ? L10n.t("配置尚未完成，点按查看缺少的项目")
-              : (viaWebApp ? L10n.t("已配置，点按可查看") : L10n.t("已配置，点按可查看或移除")))
+              : viaWebApp ? L10n.t("已配置，点按可查看") : L10n.t("已配置，点按可查看或移除")))
         .popover(isPresented: Binding(
             get: { expandedBrowserBundleID == bundleID && expandedBrowserPlatformID == platformID },
             set: { if !$0 { expandedBrowserBundleID = nil; expandedBrowserPlatformID = nil } }
@@ -6735,6 +6832,8 @@ private struct PlayerSettingsTab: View {
         let verifiedBefore = stores.browserJSVerifiedAt[bundleID] != nil
         let automation: MusicAutomationPermissionStatus? =
             liveAutomation ?? (verifiedBefore ? .authorized : nil)
+        // 读不到网页的浏览器:两道门的状态、开关指引、检测、授权都换成一句说明,只留「移除配对」。
+        let unreadableNote = BrowserPairing.pageReadingNote(forBundleID: bundleID, name: displayNameForTrusted(bundleID))
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Self.appIconView(bundleID: bundleID, size: 24, fallbackSymbol: "app.dashed")
@@ -6745,19 +6844,21 @@ private struct PlayerSettingsTab: View {
                     // 问题在 **NSPopover 的尺寸协商**:内容一高,浮层给的高度提议不够,SwiftUI 就把多行
                     // 压成一行加省略号。`fixedSize(vertical:)` 让 Text 报出折行后的真实高度并拒绝被压。
                     // 别删,也别改成 `lineLimit(1)` —— 这几句正是要读全的。
-                    Text(browserJSSwitchCaption(bundleID: bundleID, status: status))
+                    Text(unreadableNote ?? browserJSSwitchCaption(bundleID: bundleID, status: status))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(browserAutomationCaption(automation, live: liveAutomation != nil))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if unreadableNote == nil {
+                        Text(browserAutomationCaption(automation, live: liveAutomation != nil))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             // 那道 JS 开关没确认开着时,给出**这个浏览器自己的**菜单路径 + 一个把它唤到
             // 前台的按钮。 路径逐个浏览器不一样,别写一份通用文案,见 browserManualEnableHint。
-            if !browserJSLikelyWorking(bundleID: bundleID) {
+            if unreadableNote == nil, !browserJSLikelyWorking(bundleID: bundleID) {
                 Text(browserManualEnableHint(bundleID: bundleID))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -6783,24 +6884,23 @@ private struct PlayerSettingsTab: View {
                         .foregroundStyle(r == .ok ? Color.green : Color.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack {
-                    Button(L10n.t("检测是否已生效")) { runBrowserSelfTest(bundleID: bundleID) }
-                        .disabled(browserSelfTestRunning.contains(bundleID))
-                    Spacer()
-                    // 抢焦点(`activates = true`)是对的 —— 用户点它就是为了立刻去那个浏览器
-                    // 操作,跟 `ensureAppRunning` 那种后台预启动是两回事。
-                    Button(L10n.t("打开该浏览器")) {
-                        guard let appURL = NSWorkspace.shared
-                            .urlForApplication(withBundleIdentifier: bundleID) else { return }
-                        let config = NSWorkspace.OpenConfiguration()
-                        config.activates = true
-                        NSWorkspace.shared.openApplication(at: appURL, configuration: config)
+                // 译名长的语言两颗并排放不下,换成上下排、跟下面那颗授权按钮一样靠右,别让按钮文字截断。
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        browserCheckButton(bundleID: bundleID)
+                        Spacer()
+                        browserOpenButton(bundleID: bundleID)
                     }
+                    VStack(alignment: .trailing, spacing: 10) {
+                        browserCheckButton(bundleID: bundleID)
+                        browserOpenButton(bundleID: bundleID)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
             // 已经配好了:不再摆一堆指引,只留结果 + 一个重新检测的入口(开关可能被用户
             // 后来关掉,得给他自己复核的通路)。
-            if browserJSLikelyWorking(bundleID: bundleID) {
+            if unreadableNote == nil, browserJSLikelyWorking(bundleID: bundleID) {
                 if let r = browserSelfTestResults[bundleID] {
                     // 传 switchDisabled:让这行知道上面那行正在说什么,别各说各话
                     // (见 browserSelfTestCaption 的头注)。
@@ -6815,7 +6915,7 @@ private struct PlayerSettingsTab: View {
                     Spacer()
                 }
             }
-            if automation != .authorized {
+            if unreadableNote == nil, automation != .authorized {
                 HStack {
                     Spacer()
                     if automation == .denied {
@@ -6851,6 +6951,21 @@ private struct PlayerSettingsTab: View {
         .buttonBorderShape(.capsule)
         .padding(14)
         .frame(width: 300)
+    }
+
+    private func browserCheckButton(bundleID: String) -> some View {
+        Button(L10n.t("检测是否已生效")) { runBrowserSelfTest(bundleID: bundleID) }
+            .disabled(browserSelfTestRunning.contains(bundleID))
+    }
+
+    /// 抢焦点(`activates = true`)是对的:用户点它就是为了立刻去那个浏览器操作,跟 `ensureAppRunning` 那种后台预启动是两回事。
+    private func browserOpenButton(bundleID: String) -> some View {
+        Button(L10n.t("打开该浏览器")) {
+            guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            NSWorkspace.shared.openApplication(at: appURL, configuration: config)
+        }
     }
 
     /// Firefox 系浏览器点头像的气泡:没有 JS 开关和系统授权,只讲扩展的状态;没连上过才给扩展商店的入口。
@@ -6896,7 +7011,7 @@ private struct PlayerSettingsTab: View {
     @State private var browserSelfTestResults: [String: BrowserPositionProbe.SelfTestResult] = [:]
     @State private var browserSelfTestRunning: Set<String> = []
 
-    /// 真的去试一次能不能执行 JavaScript。提醒 `selfTest` 会起 osascript 子进程并阻塞,
+    /// 真的去试一次能不能执行 JavaScript。`selfTest` 会阻塞,
     /// 必须挪出主线程。
     private func runBrowserSelfTest(bundleID: String) {
         guard let family = BrowserAutomationPermission.family(forBundleID: bundleID) else { return }
@@ -7046,6 +7161,15 @@ private struct PlayerSettingsTab: View {
     ///     先在「高级」勾「显示网页开发者功能」(`Show features for web developers`),
     ///     设置里才会出现「开发」面板,里面才有「允许Apple事件中的JavaScript」(中文原文
     ///     就是不带空格的)。
+    ///   - ego lite / Comet / Aside:标准 Chromium 分叉,菜单路径沿用 Chromium 基座那套
+    ///     (与 Chrome 同一份 `locale.pak`),各语言照 Chrome 那条、只换 App 名。
+    ///   - Whale:Chromium 系,但中文系统下界面仍是英文(两台机器实测),菜单
+    ///     `View › Developer › Allow JavaScript from Apple Events`,照 Arc 办。
+    ///   - Ardia:`DiaT` 系,菜单 `View › Developer › Allow JavaScript from Apple Events`,
+    ///     词典只带 en 与 zh_hans(源码 `zh_hans.json`),简中系统下显示中文「显示 › 开发者 ›
+    ///     允许来自 Apple 事件的 JavaScript」,其余语言显示英文。
+    ///   - Vivaldi:不在菜单栏,在**设置**里「隐私与安全 › Apple 事件」,各语言标签取自
+    ///     Vivaldi 语言包。
     ///
     /// 改文案前请回到各自 App 包里重新核一遍,别照记忆写。
     private func browserManualEnableHint(bundleID: String) -> String {
@@ -7062,6 +7186,18 @@ private struct PlayerSettingsTab: View {
             return L10n.t("在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文")
         case "com.apple.Safari":
             return L10n.t("Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」")
+        case "com.vivaldi.Vivaldi":
+            return L10n.t("Vivaldi 的此选项位于设置中：「设置 › 隐私与安全 › Apple事件 › 允许 Apple Events 的 JavaScript」")
+        case "com.ardia.browser":
+            return L10n.t("在 Ardia 菜单栏中依次选择「显示 › 开发者 › 允许来自 Apple 事件的 JavaScript」")
+        case "com.citrolabs.ego.lite":
+            return L10n.t("在 ego lite 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」")
+        case "ai.perplexity.comet":
+            return L10n.t("在 Comet 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」")
+        case "com.naver.Whale":
+            return L10n.t("在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文")
+        case "at.studio.AsideBrowser":
+            return L10n.t("在 Aside 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」")
         default:
             return L10n.t("在该浏览器的开发者菜单中开启「允许 Apple 事件中的 JavaScript」")
         }
@@ -7078,6 +7214,8 @@ private struct PlayerSettingsTab: View {
         if BrowserExtensionBridge.isExtensionBrowser(bundleID) {
             return extensionServer.status(for: bundleID) == .missing
         }
+        // 读不到网页的浏览器没有要补的步骤。
+        if BrowserAutomationPermission.blocksPageReading(bundleID: bundleID) { return false }
         // 还没查回来先不亮角标:这个函数在每个头像的 overlay 里、每次 body 重算都会跑,第一帧
         // 亮一下再灭是最难看的那种闪烁。后台那一拍几毫秒就回来了。
         guard let live = browserLiveStatus[bundleID] else { return false }
@@ -7118,11 +7256,14 @@ private struct PlayerSettingsTab: View {
     }
 
 
-    /// 「权限与服务」:所选播放器要的几项系统权限 + 歌词引擎的运行状态,一张卡一份清单。
+    /// 「权限与服务」:所选播放器要的几项系统权限 + 歌词引擎的运行状态。
+    ///
+    /// 要用户处理的单独一张卡排最上面,没有就不出现;其余在第二张卡里,已授权的、播放器没在运行判断不了的各收成一行,
+    /// 点开看每一家(分组见 `PermissionBoard`)。
     ///
     /// 权限行只在用得到时出现(所选播放器需要、且这台 Mac 装了;各自的判据见下面几段)。不需要时
     /// **不显示**,别改成一行"无需额外授权"的确认 —— 只为了说"这里没事"的行会稀释真正要人动手的那几行。
-    /// 引擎那一行总在。
+    /// 引擎那一行总在:在跑时在第二张卡最上面,没在跑时在第一张卡。
     private var permissionsCard: some View {
         let automationTargets = automation.visiblePlayers(for: stores.players)
         let diskTargets = fullDiskAccess.visiblePlayers(for: stores.players)
@@ -7133,25 +7274,45 @@ private struct PlayerSettingsTab: View {
             && InstalledPlayersCache.current().contains(.pearDesktop)
         let showsYtmRsRemote = (stores.players.contains(.ytmRs) || stores.players.contains(.auto))
             && InstalledPlayersCache.current().contains(.ytmRs)
-        let permissionRows = !automationTargets.isEmpty || !diskTargets.isEmpty || !accessibilityTargets.isEmpty
-        return SettingsCard(cornerRadius: 18) {
-            SettingsCardHeader(title: L10n.t("权限与服务")) {
-                Text(L10n.t("仅列出所选播放器所需的权限"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+        let layout = permissionLayout(automation: automationTargets, disk: diskTargets, accessibility: accessibilityTargets)
+        // 引擎状态还没读到时不算没在跑,不然进页时这张卡会闪一下;App 自己重启引擎造成的也不算,不然那一行会跳进
+        // 「需要处理」再跳回(14 章决策 390)。
+        let engineNeedsAttention = engineStateLoaded && !shownEngineState.isRunning && !playerHealth.engineExcused
+        let attention: [PermissionCardRow] = (engineNeedsAttention ? [.engine] : []) + layout.attention.map { .permission($0) }
+        var rest: [PermissionCardRow] = engineNeedsAttention ? [] : [.engine]
+        rest += PermissionBoard.Layout.collapses(layout.granted) ? [.granted] : layout.granted.map { .permission($0) }
+        rest += layout.unconfirmed.map { .permission($0) }
+        rest += PermissionBoard.Layout.collapses(layout.idle) ? [.idle] : layout.idle.map { .permission($0) }
+        if showsLXOpenAPI { rest.append(.lxOpenAPI) }
+        if showsPearAPI { rest.append(.pearAPI) }
+        if showsYtmRsRemote { rest.append(.ytmRsRemote) }
+        return VStack(spacing: 14) {
+            if !attention.isEmpty {
+                SettingsCard(cornerRadius: 18) {
+                    SettingsCardHeader(title: L10n.t("需要处理")) {
+                        Text(String(format: L10n.plural("%d 项", count: attention.count), attention.count))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    permissionCardRows(attention, layout: layout, needsAttention: true)
+                }
+                .transition(.opacity)
             }
-            // 分隔线只画在行与行之间,卡头下面不画(同页别的卡)。
-            automationRows(automationTargets)
-            fullDiskAccessRows(diskTargets, afterRows: !automationTargets.isEmpty)
-            accessibilityRows(accessibilityTargets, afterRows: !automationTargets.isEmpty || !diskTargets.isEmpty)
-            lxOpenAPIRows(showsLXOpenAPI, afterRows: permissionRows)
-            pearAPIRows(showsPearAPI, afterRows: permissionRows || showsLXOpenAPI)
-            ytmRsRemoteRows(showsYtmRsRemote, afterRows: permissionRows || showsLXOpenAPI || showsPearAPI)
-            if permissionRows || showsLXOpenAPI || showsPearAPI || showsYtmRsRemote {
-                CardDivider()
+            if !rest.isEmpty {
+                SettingsCard(cornerRadius: 18) {
+                    SettingsCardHeader(title: L10n.t("权限与服务")) {
+                        Text(L10n.t("仅列出所选播放器所需的权限"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    permissionCardRows(rest, layout: layout, needsAttention: false)
+                }
             }
-            engineRows
         }
+        .onAppear { revealPermissions(layout) }
+        .onChange(of: highlightedTitles) { _, _ in revealPermissions(layout) }
+        // 权限是异步查的:搜索跳过来时那一项可能稍后才归进收起的那组。
+        .onChange(of: layout) { _, latest in revealPermissions(latest) }
         .settingsGlassButtons()
         .buttonBorderShape(.capsule)
         .onAppear {
@@ -7166,10 +7327,9 @@ private struct PlayerSettingsTab: View {
             refreshEngineFolderFindings()
             refreshEngineBackgroundItem()
         }
-        // 用户可能切去系统设置手动处理自动化授权,切回来要重读一次,并在已经不是 notDetermined 时
-        // 清掉"正在等待"那套 UI,不然状态文字变了,下面却还卡在转圈/超时提示。
+        // 用户可能切去系统设置手动处理自动化授权,切回来要重读一次。
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if !automationTargets.isEmpty { automation.refresh(automationTargets, clearRequestUI: true) }
+            if !automationTargets.isEmpty { automation.refresh(automationTargets) }
         }
         // 完全磁盘访问的状态文件由引擎写、不推通知,按 mtime 读很便宜;辅助功能的授权系统也不推送。
         // 两样都跟这一页的主轮询同频。
@@ -7193,8 +7353,109 @@ private struct PlayerSettingsTab: View {
         // 这两件都由侧栏那条健康检查(`PlayerHealthMonitor`)做,这里只接它发布的状态。
         .onReceive(playerHealth.$engineState.compactMap { $0 }) { latest in
             if latest != engineState { engineState = latest }
+            if !engineStateLoaded { engineStateLoaded = true }
             refreshEngineFolderFindings()
             refreshEngineBackgroundItem()
+        }
+        .onChange(of: engineNeedsAttention, initial: true) { _, shown in playerHealth.engineShownAsProblem = shown }
+    }
+
+    /// 两张卡里的一行。
+    private enum PermissionCardRow: Hashable {
+        case engine
+        case permission(PermissionBoard.Item)
+        /// 收起来的两组。
+        case granted, idle
+        case lxOpenAPI, pearAPI, ytmRsRemote
+    }
+
+    private func permissionLayout(automation automationTargets: [PlaybackPlayer], disk: [PlaybackPlayer],
+                                  accessibility accessibilityTargets: [PlaybackPlayer]) -> PermissionBoard.Layout {
+        var items: [(item: PermissionBoard.Item, group: PermissionBoard.Group)] =
+            automationTargets.map { (.automation($0), automation.boardGroup($0)) }
+        if !disk.isEmpty {
+            items.append((.fullDiskAccess, PermissionBoard.fullDiskAccessGroup(
+                grant: fullDiskAccess.grant(disk), restarting: fullDiskAccess.restartPhase != .idle)))
+        }
+        if !accessibilityTargets.isEmpty {
+            items.append((.accessibility, accessibility.missing(accessibilityTargets).isEmpty ? .granted : .attention))
+        }
+        return PermissionBoard.Layout(items)
+    }
+
+    /// 设置搜索点名了收起来的某一项时把那一组展开。标题要跟 `SettingsSearchCatalog` 里这几条同步。
+    private func revealPermissions(_ layout: PermissionBoard.Layout) {
+        guard !highlightedTitles.isEmpty else { return }
+        let reveal = layout.groupsToReveal { item in
+            switch item {
+            case .automation: return highlightedTitles.contains(L10n.t("自动化权限"))
+            case .fullDiskAccess: return highlightedTitles.contains(L10n.t("完全磁盘访问权限"))
+            case .accessibility: return highlightedTitles.contains(L10n.t("辅助功能权限"))
+            }
+        }
+        guard (reveal.granted && !grantedExpanded) || (reveal.idle && !idleExpanded) else { return }
+        withAnimation(.settingsCardReveal) {
+            if reveal.granted { grantedExpanded = true }
+            if reveal.idle { idleExpanded = true }
+        }
+    }
+
+    /// 分隔线只画在行与行之间,卡头下面不画(同页别的卡)。
+    private func permissionCardRows(_ rows: [PermissionCardRow], layout: PermissionBoard.Layout, needsAttention: Bool) -> some View {
+        ForEach(Array(rows.enumerated()), id: \.element) { index, row in
+            if index > 0 { CardDivider() }
+            switch row {
+            case .engine: engineRows
+            case let .permission(item): permissionRow(item, layout: layout, needsAttention: needsAttention)
+            case .granted:
+                SettingsDisclosureRow(
+                    icon: "checkmark.circle.fill", iconTint: .green,
+                    title: String(format: L10n.plural("已授权 %d 项", count: layout.granted.count), layout.granted.count),
+                    subtitle: grantedSummary(layout.granted), isExpanded: $grantedExpanded)
+                if grantedExpanded { expandedPermissionRows(layout.granted, layout: layout) }
+            case .idle:
+                SettingsDisclosureRow(
+                    icon: "minus.circle.fill", iconTint: .secondary,
+                    title: String(format: L10n.plural("%d 个播放器未打开", count: layout.idle.count), layout.idle.count),
+                    subtitle: String(format: L10n.t("%@，打开后再确认权限"), automation.playerNames(automationPlayers(layout.idle))),
+                    isExpanded: $idleExpanded)
+                if idleExpanded { expandedPermissionRows(layout.idle, layout: layout) }
+            case .lxOpenAPI: lxOpenAPIRow
+            case .pearAPI: pearAPIRow
+            case .ytmRsRemote: ytmRsRemoteRow
+            }
+        }
+    }
+
+    private func expandedPermissionRows(_ items: [PermissionBoard.Item], layout: PermissionBoard.Layout) -> some View {
+        ForEach(items, id: \.self) { item in
+            CardDivider()
+            permissionRow(item, layout: layout, needsAttention: false)
+        }
+    }
+
+    private func automationPlayers(_ items: [PermissionBoard.Item]) -> [PlaybackPlayer] {
+        items.compactMap { if case let .automation(player) = $0 { return player } else { return nil } }
+    }
+
+    /// 「Apple Music 和 Spotify 自动化权限、辅助功能权限」。
+    private func grantedSummary(_ items: [PermissionBoard.Item]) -> String {
+        let players = automationPlayers(items)
+        var parts = players.isEmpty ? [] : [String(format: L10n.t("%@ 自动化权限"), automation.playerNames(players))]
+        if items.contains(.fullDiskAccess) { parts.append(L10n.t("完全磁盘访问权限")) }
+        if items.contains(.accessibility) { parts.append(L10n.t("辅助功能权限")) }
+        return parts.joined(separator: L10n.t("、"))
+    }
+
+    @ViewBuilder
+    private func permissionRow(_ item: PermissionBoard.Item, layout: PermissionBoard.Layout, needsAttention: Bool) -> some View {
+        switch item {
+        case let .automation(player):
+            automationRow(player, isSearchAnchor: layout.automationAnchor == item, needsAttention: needsAttention)
+        case .fullDiskAccess:
+            fullDiskAccessRow(fullDiskAccess.visiblePlayers(for: stores.players), needsAttention: needsAttention)
+        case .accessibility:
+            accessibilityRow(accessibility.visiblePlayers(for: stores.players), needsAttention: needsAttention)
         }
     }
 
@@ -7210,60 +7471,61 @@ private struct PlayerSettingsTab: View {
     /// 而 `players` 的默认值就是 `[.auto]` —— 收窄的话默认配置的人在引导里被问过、回头在设置里
     /// **找不到入口**;当时点了拒绝、或更新/重签名之后 TCC 授权失效,就再没有地方能重新授权。
     ///
-    /// 「自动化权限」在设置搜索里的锚点挂在第一行上(行标题是拼出来的,扫不到),改名要同步改
-    /// `SettingsSearchCatalog` 那一条。
+    /// 「自动化权限」在设置搜索里的锚点挂在从上到下的第一家上(行标题是拼出来的,扫不到),改名要同步改
+    /// `SettingsSearchCatalog` 那一条和 `revealPermissions`。
+    ///
+    /// 要处理的行把「没有它会怎样」直接写进副标题;别处的行只留状态,理由在「?」里。
     @ViewBuilder
-    private func automationRows(_ targets: [PlaybackPlayer]) -> some View {
-        ForEach(Array(targets.enumerated()), id: \.element) { index, player in
-            if index > 0 { CardDivider() }
-            SettingsRow(
-                icon: automation.iconName(player),
-                iconTint: automation.iconColor(player),
-                title: String(format: L10n.t("%@ 自动化权限"), player.displayName),
-                // 副标题只留状态本身,"为什么需要它"进「?」:状态每次扫一眼都要读,理由只在犹豫时才看。
-                subtitle: automation.caption(player),
-                help: automation.unauthorizedHelp([player])
-            ) {
-                // 已授权的行不放按钮,同完全磁盘访问、辅助功能两行。
-                if automation.isRequesting(player) {
-                    ProgressView().controlSize(.small)
-                } else if automation.status(player) != .authorized {
-                    Button(automation.actionTitle(player)) { automation.handleAction(player) }
-                }
+    private func automationRow(_ player: PlaybackPlayer, isSearchAnchor: Bool, needsAttention: Bool) -> some View {
+        let idle = automation.boardGroup(player) == .idle
+        let consequence = automation.unauthorizedHelp([player])
+        SettingsRow(
+            icon: needsAttention ? Self.attentionIcon : idle ? "minus.circle.fill" : automation.iconName(player),
+            iconTint: needsAttention ? .orange : idle ? .secondary : automation.iconColor(player),
+            title: String(format: L10n.t("%@ 自动化权限"), player.displayName),
+            subtitle: needsAttention ? automation.caption(player) + " · " + consequence : automation.caption(player),
+            help: needsAttention ? nil : consequence
+        ) {
+            // 已授权的行不放按钮,同完全磁盘访问、辅助功能两行。
+            if automation.isRequesting(player) {
+                ProgressView().controlSize(.small)
+            } else if automation.status(player) != .authorized {
+                Button(automation.actionTitle(player)) { automation.handleAction(player) }
             }
-            .settingsSearchHighlight(title: index == 0 ? L10n.t("自动化权限") : nil)
-            if automation.showsWaitingNote(player) {
-                CardDivider()
-                SettingsNote {
-                    PlayerAutomationWaitingNote(timedOut: automation.hasTimedOut(player))
-                }
+        }
+        .settingsSearchHighlight(title: isSearchAnchor ? L10n.t("自动化权限") : nil)
+        if automation.showsWaitingNote(player) {
+            CardDivider()
+            SettingsNote {
+                PlayerAutomationWaitingNote(timedOut: automation.hasTimedOut(player))
             }
         }
     }
+
+    private static let attentionIcon = "exclamationmark.triangle.fill"
 
     /// 「完全磁盘访问」—— 勾了读私有容器的播放器(QQ 音乐 / 网易云音乐 / 酷狗音乐)且装了才出现。
     ///
     /// 列表来自 `Set<PlaybackPlayer>.playersNeedingFullDiskAccess`(含 auto 时按超集算)再按装没装过滤,
     /// 结论只认引擎发布的状态,见 `FullDiskAccessPermission`。授权是整个 App 一份、几家共用,
-    /// 所以只有一行,行标题就是这项权限本身(也是它在设置搜索里的锚点);替哪几家要写在「?」里。
+    /// 所以只有一行,行标题就是这项权限本身(也是它在设置搜索里的锚点);替哪几家要写在「?」里,被拒时副标题说读不到什么(`PermissionBoard.subtitle`)。
     @ViewBuilder
-    private func fullDiskAccessRows(_ targets: [PlaybackPlayer], afterRows: Bool) -> some View {
-        if !targets.isEmpty {
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: fullDiskAccess.iconName(targets),
-                iconTint: fullDiskAccess.iconColor(targets),
-                title: L10n.t("完全磁盘访问权限"),
-                subtitle: fullDiskAccess.caption(targets),
-                help: FullDiskAccessGuide.reason(targets)
-            ) {
-                EmptyView()
-            }
-            if fullDiskAccess.grant(targets) != .granted || fullDiskAccess.restartPhase != .idle {
-                CardDivider()
-                SettingsNote {
-                    FullDiskAccessGuide(players: targets)
-                }
+    private func fullDiskAccessRow(_ targets: [PlaybackPlayer], needsAttention: Bool) -> some View {
+        let denied = fullDiskAccess.grant(targets) == .denied
+        SettingsRow(
+            icon: needsAttention ? Self.attentionIcon : fullDiskAccess.iconName(targets),
+            iconTint: needsAttention ? .orange : fullDiskAccess.grant(targets) == .unknown ? .secondary : fullDiskAccess.iconColor(targets),
+            title: L10n.t("完全磁盘访问权限"),
+            subtitle: PermissionBoard.subtitle(status: fullDiskAccess.caption(targets),
+                                               reasons: denied ? PlayerHealthMonitor.fullDiskAccessReasons(targets) : []),
+            help: FullDiskAccessGuide.reason(targets)
+        ) {
+            EmptyView()
+        }
+        if fullDiskAccess.grant(targets) != .granted || fullDiskAccess.restartPhase != .idle {
+            CardDivider()
+            SettingsNote {
+                FullDiskAccessGuide(players: targets)
             }
         }
     }
@@ -7272,23 +7534,25 @@ private struct PlayerSettingsTab: View {
     /// `Set<PlaybackPlayer>.playersNeedingAccessibility`(含 auto 时按超集算)再按装没装过滤,见 `AccessibilityPermission`。
     /// 一行,行标题是这项权限本身(也是设置搜索的锚点);替哪几家要写在「?」里。
     @ViewBuilder
-    private func accessibilityRows(_ targets: [PlaybackPlayer], afterRows: Bool) -> some View {
-        if !targets.isEmpty {
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: accessibility.iconName(targets),
-                iconTint: accessibility.iconColor(targets),
-                title: L10n.t("辅助功能权限"),
-                subtitle: accessibility.caption(targets),
-                help: AccessibilityPermissionGuide.reason(targets)
-            ) {
-                EmptyView()
-            }
-            if !accessibility.missing(targets).isEmpty {
-                CardDivider()
-                SettingsNote {
-                    AccessibilityPermissionGuide(need: .players(targets))
-                }
+    private func accessibilityRow(_ targets: [PlaybackPlayer], needsAttention: Bool) -> some View {
+        let missing = accessibility.missing(targets)
+        let reasons = PlayerHealthMonitor.accessibilityReasons(missing)
+        let listedAbove = PermissionBoard.stepsPointAtListAbove(
+            missing: missing.count, trusted: accessibility.trusted, reasons: reasons.count)
+        SettingsRow(
+            icon: needsAttention ? Self.attentionIcon : accessibility.iconName(targets),
+            iconTint: needsAttention ? .orange : accessibility.iconColor(targets),
+            title: L10n.t("辅助功能权限"),
+            subtitle: PermissionBoard.subtitle(status: accessibility.caption(targets),
+                                               reasons: reasons),
+            help: AccessibilityPermissionGuide.reason(targets)
+        ) {
+            EmptyView()
+        }
+        if !missing.isEmpty {
+            CardDivider()
+            SettingsNote {
+                AccessibilityPermissionGuide(need: .players(targets), listedAbove: listedAbove)
             }
         }
     }
@@ -7296,31 +7560,28 @@ private struct PlayerSettingsTab: View {
     /// 洛雪音乐的开放 API(在洛雪自己的设置里打开):开了进度用它自己的、能调它的音量。不是权限、不开也照常能用,所以没开时
     /// 灰着、不算故障,侧栏不报。选了洛雪(或自动识别)、本机装了才出现。见 02 章决策 131。
     @ViewBuilder
-    private func lxOpenAPIRows(_ shows: Bool, afterRows: Bool) -> some View {
-        if shows {
-            let on = lxOpenAPIConfig?.enabled == true
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: on ? "checkmark.circle.fill" : "minus.circle.fill",
-                iconTint: on ? .green : .secondary,
-                title: L10n.t("洛雪音乐开放 API"),
-                subtitle: on ? L10n.t("已开启") : L10n.t("未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量"),
-                help: L10n.t("Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量")
-            ) {
-                if !on {
-                    Button(L10n.t("开启方法")) { showsLXOpenAPIGuide = true }
-                        .popover(isPresented: $showsLXOpenAPIGuide, arrowEdge: .bottom) {
-                            LXOpenAPIGuide { showsLXOpenAPIGuide = false }
-                        }
-                }
+    private var lxOpenAPIRow: some View {
+        let on = lxOpenAPIConfig?.enabled == true
+        SettingsRow(
+            icon: on ? "checkmark.circle.fill" : "minus.circle.fill",
+            iconTint: on ? .green : .secondary,
+            title: L10n.t("洛雪音乐开放 API"),
+            subtitle: on ? L10n.t("已开启") : L10n.t("未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量"),
+            help: L10n.t("Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量")
+        ) {
+            if !on {
+                Button(L10n.t("开启方法")) { showsLXOpenAPIGuide = true }
+                    .popover(isPresented: $showsLXOpenAPIGuide, arrowEdge: .bottom) {
+                        LXOpenAPIGuide { showsLXOpenAPIGuide = false }
+                    }
             }
-            if on, lxOpenAPIConfig?.bindLan == true {
-                CardDivider()
-                SettingsNote {
-                    Text(L10n.t("已允许局域网访问，同一网络中的设备也可控制洛雪音乐"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
+        }
+        if on, lxOpenAPIConfig?.bindLan == true {
+            CardDivider()
+            SettingsNote {
+                Text(L10n.t("已允许局域网访问，同一网络中的设备也可控制洛雪音乐"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -7335,44 +7596,41 @@ private struct PlayerSettingsTab: View {
     /// Pear Desktop 的本机接口(在它「插件」菜单里打开):开了能认出 MV 和播客、读它的队列。不是权限、不开也照常能用,所以没开时
     /// 灰着、不算故障,侧栏不报。选了 Pear(或自动识别)、本机装了才出现。见 02 章决策 226。
     @ViewBuilder
-    private func pearAPIRows(_ shows: Bool, afterRows: Bool) -> some View {
-        if shows {
-            let link = pearLink
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: link == .connected ? "checkmark.circle.fill" : link == .denied ? "xmark.circle.fill" : "minus.circle.fill",
-                iconTint: link == .connected ? .green : link == .denied ? .orange : .secondary,
-                title: L10n.t("Pear Desktop 接口"),
-                subtitle: {
-                    switch link {
-                    case .off: return L10n.t("未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词")
-                    case .waiting: return L10n.t("请在 Pear Desktop 中点「允许」")
-                    case .denied: return L10n.t("已拒绝")
-                    case .unreachable: return L10n.t("已开启 · 暂时连不上，请确认 Pear Desktop 正在运行")
-                    case .connected: return L10n.t("已连接")
+    private var pearAPIRow: some View {
+        let link = pearLink
+        SettingsRow(
+            icon: link == .connected ? "checkmark.circle.fill" : link == .denied ? "xmark.circle.fill" : "minus.circle.fill",
+            iconTint: link == .connected ? .green : link == .denied ? .orange : .secondary,
+            title: L10n.t("Pear Desktop 接口"),
+            subtitle: {
+                switch link {
+                case .off: return L10n.t("未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词")
+                case .waiting: return L10n.t("请在 Pear Desktop 中点「允许」")
+                case .denied: return L10n.t("已拒绝")
+                case .unreachable: return L10n.t("已开启 · 暂时连不上，请确认 Pear Desktop 正在运行")
+                case .connected: return L10n.t("已连接")
+                }
+            }(),
+            help: L10n.t("Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列")
+        ) {
+            if link == .off {
+                Button(L10n.t("开启方法")) { showsPearAPIGuide = true }
+                    .popover(isPresented: $showsPearAPIGuide, arrowEdge: .bottom) {
+                        PearAPIGuide { showsPearAPIGuide = false }
                     }
-                }(),
-                help: L10n.t("Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列")
-            ) {
-                if link == .off {
-                    Button(L10n.t("开启方法")) { showsPearAPIGuide = true }
-                        .popover(isPresented: $showsPearAPIGuide, arrowEdge: .bottom) {
-                            PearAPIGuide { showsPearAPIGuide = false }
-                        }
-                } else if link == .denied {
-                    Button(L10n.t("重新请求")) {
-                        PearDesktopAPI.shared.requestAuthorizationAgain()
-                        refreshPearAPI()
-                    }
+            } else if link == .denied {
+                Button(L10n.t("重新请求")) {
+                    PearDesktopAPI.shared.requestAuthorizationAgain()
+                    refreshPearAPI()
                 }
             }
-            if link != .off, pearConfig?.lanReachableWithoutToken == true {
-                CardDivider()
-                SettingsNote {
-                    Text(L10n.t("已允许局域网访问且无需授权，同一网络中的设备也可控制 Pear Desktop"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
+        }
+        if link != .off, pearConfig?.lanReachableWithoutToken == true {
+            CardDivider()
+            SettingsNote {
+                Text(L10n.t("已允许局域网访问且无需授权，同一网络中的设备也可控制 Pear Desktop"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -7382,32 +7640,30 @@ private struct PlayerSettingsTab: View {
         if link != ytmRsLink { ytmRsLink = link }
     }
 
-    /// ytm-rs 的遥控接口(在它「设置 › 连接」里打开 Stream Deck 那一项):开了能读写随机、循环、喜欢和音量,进度按它报的校准。
+    /// Aeri(旧名 ytm-rs)的遥控接口(在它「设置 › 连接」里打开 Stream Deck 那一项):开了能读写随机、循环、喜欢和音量,进度按它报的校准。
     /// 不是权限、不开也照常能用,所以没开时灰着、不算故障,侧栏不报。选了 ytm-rs(或自动识别)、本机装了才出现。见 02 章决策 354。
     @ViewBuilder
-    private func ytmRsRemoteRows(_ shows: Bool, afterRows: Bool) -> some View {
-        if shows {
-            let link = ytmRsLink
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: link == .connected ? "checkmark.circle.fill" : "minus.circle.fill",
-                iconTint: link == .connected ? .green : .secondary,
-                title: L10n.t("ytm-rs 接口"),
-                subtitle: {
-                    switch link {
-                    case .off: return L10n.t("未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确")
-                    case .unreachable: return L10n.t("已开启 · 暂时连不上，请确认 ytm-rs 正在运行")
-                    case .connected: return L10n.t("已连接")
-                    }
-                }(),
-                help: L10n.t("Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量")
-            ) {
-                if link == .off {
-                    Button(L10n.t("开启方法")) { showsYtmRsRemoteGuide = true }
-                        .popover(isPresented: $showsYtmRsRemoteGuide, arrowEdge: .bottom) {
-                            YtmRsRemoteGuide { showsYtmRsRemoteGuide = false }
-                        }
+    private var ytmRsRemoteRow: some View {
+        let link = ytmRsLink
+        let name = PlaybackPlayer.ytmRs.displayName
+        SettingsRow(
+            icon: link == .connected ? "checkmark.circle.fill" : "minus.circle.fill",
+            iconTint: link == .connected ? .green : .secondary,
+            title: YtmRsEdition.displayName == YtmRsEdition.formerName ? L10n.t("ytm-rs 接口") : L10n.t("Aeri 接口"),
+            subtitle: {
+                switch link {
+                case .off: return L10n.t("未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确")
+                case .unreachable: return String(format: L10n.t("已开启 · 暂时连不上，请确认 %@ 正在运行"), name)
+                case .connected: return L10n.t("已连接")
                 }
+            }(),
+            help: String(format: L10n.t("Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量"), name)
+        ) {
+            if link == .off {
+                Button(L10n.t("开启方法")) { showsYtmRsRemoteGuide = true }
+                    .popover(isPresented: $showsYtmRsRemoteGuide, arrowEdge: .bottom) {
+                        YtmRsRemoteGuide { showsYtmRsRemoteGuide = false }
+                    }
             }
         }
     }
@@ -7707,12 +7963,13 @@ private struct GeneralSettingsTab: View {
 
     var body: some View {
         SettingsPage(title: L10n.t("通用")) {
-            // 五张卡:菜单栏与 Dock / 外观与语言 / 启动与通知 / 网络 / 备份与迁移(含清除全部设置)。各行说明一律写成常显副标题,
+            // 六张卡:菜单栏图标 / Dock / 外观与语言 / 启动与通知 / 网络 / 备份与迁移(含清除全部设置)。各行说明一律写成常显副标题,
             // 这一页不放「?」。
             //
             // 不放整块仿菜单栏的编辑台:菜单栏图标每张卡自带一小段菜单栏(`MenuBarIconPicker`,06 章决策 78),够挑款式用。
             VStack(spacing: 14) {
-                menuBarCard
+                menuBarIconCard
+                dockCard
                 appearanceCard
                 startupCard
                 networkCard
@@ -7723,15 +7980,14 @@ private struct GeneralSettingsTab: View {
         .id(L10n.current)
     }
 
-    /// 「菜单栏与 Dock」:各款图标和「专辑封面」各一张卡,选中那张的名字在卡头右侧。
+    /// 「菜单栏图标」:各款图标和「专辑封面」各一张卡,选中那张的名字在卡头右侧;下面是图标大小、图标动画。
     ///
-    /// 菜单栏图标放在这张卡而不是「菜单栏歌词」那边:这个图标恰恰是**没有**歌词可显示时才出现的,
-    /// 跟 Dock 那一行是同类 —— 都在说这个 App 在系统 UI 里长什么样。
-    private var menuBarCard: some View {
+    /// 放在「通用」而不是「菜单栏歌词」那边:这个图标恰恰是**没有**歌词可显示时才出现的,
+    /// 跟下面那张 Dock 卡是同类 —— 都在说这个 App 在系统 UI 里长什么样,所以两张卡挨着。
+    private var menuBarIconCard: some View {
         SettingsCard(cornerRadius: 18) {
-            SettingsCardHeader(title: L10n.t("菜单栏与 Dock")) {
-                Text(String(format: L10n.t("菜单栏图标：%@"),
-                            settings.menuBarIconShowsArtwork ? L10n.t("专辑封面") : settings.menuBarIconStyle.displayName))
+            SettingsCardHeader(title: L10n.t("菜单栏图标")) {
+                Text(settings.menuBarIconShowsArtwork ? L10n.t("专辑封面") : settings.menuBarIconStyle.displayName)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -7762,13 +8018,25 @@ private struct GeneralSettingsTab: View {
                 Toggle("", isOn: $settings.menuBarIconAnimates)
                     .disabled(!settings.menuBarIconStyle.hasAnimation)
             }
-            CardDivider()
+        }
+    }
+
+    /// 「Dock」:在 Dock 中显示,开着时下面跟播放进度那一行。
+    private var dockCard: some View {
+        SettingsCard(cornerRadius: 18) {
+            SettingsCardHeader(title: L10n.t("Dock"))
             SettingsRow(
                 icon: "macwindow",
                 title: L10n.t("在 Dock 中显示"),
                 subtitle: L10n.t("关闭后仅保留菜单栏图标")
             ) {
                 Toggle("", isOn: $settings.showInDock)
+            }
+            if settings.showInDock {
+                CardDivider()
+                SettingsRow(icon: "slider.horizontal.below.rectangle", title: L10n.t("在图标上显示播放进度")) {
+                    Toggle("", isOn: $settings.showsDockProgress)
+                }
             }
         }
     }
@@ -8149,10 +8417,10 @@ private struct GeneralSettingsTab: View {
                     // 找到它的(NSSavePanel 只能给一个落点,所以是"兄弟文件"而不是两次面板)。
                     Task { @MainActor in
                         guard let archive = await LyricsBackupStore.buildArchive() else {
-                            // 歌词库本来就是空的(新用户)不算失败,不提示。
-                            if !LyricsBackupStore.hasNoLyricsFiles() {
-                                configMessage = withCredentialNote(L10n.t("设置已导出；歌词库打包失败，仅导出了设置文件"))
-                            }
+                            // 歌词库本来就是空的(新用户)不算失败,同样要说一句导出成功了。
+                            configMessage = withCredentialNote(
+                                ConfigExportReceipt.withoutLibrary(libraryIsEmpty: LyricsBackupStore.hasNoLyricsFiles()) == .settingsOnly
+                                    ? L10n.t("已导出设置") : L10n.t("设置已导出；歌词库打包失败，仅导出了设置文件"))
                             return
                         }
                         let sidecarName = LyricsBackupArchive.sidecarName(forConfigName: url.lastPathComponent)
@@ -8822,6 +9090,7 @@ private struct LXOpenAPIGuide: View {
                 dismiss()
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
@@ -8847,28 +9116,30 @@ private struct PearAPIGuide: View {
                 dismiss()
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
     }
 }
 
-/// 「开启方法」那个气泡:在 ytm-rs 里要点的一步(分区名取自 ytm-rs 自己的界面),和一颗把它拉到前台的键。
+/// 「开启方法」那个气泡:在 Aeri(旧名 ytm-rs)里要点的一步(分区名取自它自己的界面),和一颗把它拉到前台的键。
 private struct YtmRsRemoteGuide: View {
     let dismiss: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.t("在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」"))
+            Text(String(format: L10n.t("在 %@ 的「设置」中找到「连接」，打开「Stream Deck」"), PlaybackPlayer.ytmRs.displayName))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(L10n.t("打开 ytm-rs")) {
+            Button(String(format: L10n.t("打开 %@"), PlaybackPlayer.ytmRs.displayName)) {
                 if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: PlaybackPlayer.ytmRs.bundleIdentifier) {
                     NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
                 }
                 dismiss()
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
@@ -9040,6 +9311,7 @@ private struct AboutSettingsTab: View {
                 .accessibilityHint(L10n.t("与其他用户交流，也可在此提问或提出建议"))
                 .settingsSearchHighlight(title: L10n.t("QQ 群"))
             }
+            .buttonBorderShape(.capsule)
             .padding(.top, 4)
         }
         // 撑满卡片列的宽度,装饰层才铺得到两侧(否则 background 只有居中那一列文字那么宽)。

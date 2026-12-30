@@ -12,7 +12,7 @@
 #    按 minos 把新系统才有的符号写成强引用,旧系统上找不到符号就加载失败;App 不报错,只是那一项功能没了。
 #    media-control 的 minos 跟着 Homebrew bottle 的系统代号走:lyrimuse/scripts/fetch-media-control.sh 钉的 arm64_sonoma /
 #    sonoma 是 14.0,本机 brew 按本机系统挑 bottle(macOS 26 起是 arm64_tahoe,minos 26.0),所以打包不用本机 brew 那份
-#    (见 15 章决策 111)。
+#    (见 15 章决策 111)。实时活动的扩展和桥本来就只在 macOS 27.3 以上加载,不查。
 # 3. 三个 Swift 可执行文件的导出表(LC_DYLD_EXPORTS_TRIE)每个架构不超过 max_exports_bytes。strip 只把表清到剩一个符号,
 #    不收回占的地方,`dyld_info -exports` 看不出来,所以查 load command 里写的字节数。超了多半是 lyrimuse/Package.swift 的
 #    exportsOnlyMachHeader 没带上(见 15 章决策 187)。

@@ -471,6 +471,7 @@ func migrateAccentSplits() {
 		if !lrcChanged && !yrcChanged {
 			continue
 		}
+		e.rebindLyricsConfirmation(lrc)
 		if e.ManualPickSHA != "" && e.ManualPickSHA == manualPickFingerprint(e.Lyrics.String()) {
 			e.ManualPickSHA = manualPickFingerprint(lrc)
 		}

@@ -1,12 +1,13 @@
 #!/bin/bash
 # 放歌实验的包装:要让播放器真放歌的验证 / 复现实验一律经它跑,收尾不靠记得暂停。
 #
-#   lyrimuse/scripts/play-experiment.sh [--max-seconds N] [--scrobble] <命令> [参数…]
+#   lyrimuse/scripts/play-experiment.sh [--max-seconds N] [--player <bundle>] [--scrobble] <命令> [参数…]
 #
-#   0. 先打开 Lyrimuse 的测试期开关(深链 debug/scrobble-hold,带本次的 id,时长 N 秒再加 10 分钟、最多 2 小时):这段时间放的歌
-#      不发 Last.fm / ListenBrainz、不记本地收听日志。开不上(App 没开调试深链)就不跑、退出码 146。实验本身要验打卡的加 --scrobble,
-#      不开开关。收尾时只收掉本次这一条,别的实验开的不动。开关封顶 2 小时,不带 --scrobble 时 N 最多 6600 秒,超了不跑、退出码 2。
-#      见 12 章决策 98、101。
+#   0. 先打开 Lyrimuse 的测试期开关(深链 debug/scrobble-hold,带本次的 id):这段时间放的歌不发 Last.fm / ListenBrainz、
+#      不记本地收听日志。不带 --player 时开的是挡所有播放器的开关、引擎封顶 10 分钟,靠停放覆盖开关期间开播的歌(一开播就记下、
+#      之后一直挡),所以适合 10 分钟内的实验,N 最多 540 秒(开开关到放完留出余量,别踩到封顶 600 秒那一刻);更久或要连放多首真歌名的,用 --player <bundle> 只挡那个播放器、
+#      封顶 2 小时,N 最多 6600 秒。开不上(App 没开调试深链)就不跑、退出码 146。实验本身要验打卡的加 --scrobble,不开开关。
+#      收尾时只收掉本次这一条,别的实验开的不动。超时长上限不跑、退出码 2。见 12 章决策 98、101、226。
 #      开开关之前先看用户是不是在开会 / 在用麦克风:检测脚本用环境变量 LYRIMUSE_QUIET_CHECK 指定,没设就找
 #      ~/.config/lyrimuse-np-tools/quiet-check.py,都没有就不看。说不能出声就不跑、退出码 147;跑到一半开会了当场结束 <命令>、
 #      照常收尾,退出码也是 147。
@@ -31,10 +32,15 @@ set -u
 
 max=300
 scrobble=0
+player=
 while [ $# -gt 0 ]; do
     case "$1" in
         --max-seconds)
             max=${2:?--max-seconds 后面要跟秒数}
+            shift 2
+            ;;
+        --player)
+            player=${2:?--player 后面要跟播放器 bundle id}
             shift 2
             ;;
         --scrobble)
@@ -54,10 +60,17 @@ case "$max" in
         exit 2
         ;;
 esac
-# 测试期开关最长 120 分钟、这里留 10 分钟余量:实验跑得比开关久,开关到期之后放的歌就会记进收听。
-if [ "$scrobble" = 0 ] && [ "$max" -gt 6600 ]; then
-    echo "play-experiment: --max-seconds 最多 6600(测试期开关封顶 2 小时);更长的实验拆成几次跑"
-    exit 2
+# 不带 --player:挡所有的开关封顶 10 分钟,只靠停放覆盖开关期间开播的歌,实验要在 10 分钟内。
+# 带 --player:只挡那个播放器、封顶 2 小时,留 10 分钟余量,实验跑得比开关久时到期之后放的歌就会记进收听。
+if [ "$scrobble" = 0 ]; then
+    if [ -z "$player" ] && [ "$max" -gt 540 ]; then
+        echo "play-experiment: 不带 --player 时 --max-seconds 最多 540(挡所有的开关封顶 10 分钟,留出开开关到放完的余量);更长的实验用 --player <bundle> 只挡那个播放器,或拆成几次跑"
+        exit 2
+    fi
+    if [ -n "$player" ] && [ "$max" -gt 6600 ]; then
+        echo "play-experiment: 带 --player 时 --max-seconds 最多 6600(该播放器的开关封顶 2 小时);更长的实验拆成几次跑"
+        exit 2
+    fi
 fi
 
 # 能不能出声:检测脚本退出码 0 可以,别的都当不能。
@@ -156,8 +169,17 @@ PY
 }
 
 if [ "$scrobble" = 0 ]; then
-    hold_minutes=$(( (max + 59) / 60 + 10 ))
-    /usr/bin/open -g "lyrimuse://debug/scrobble-hold?minutes=${hold_minutes}&id=${hold_id}"
+    if [ -n "$player" ]; then
+        # 只挡那个播放器:封顶 120 分钟,实验时长加 10 分钟余量。
+        hold_minutes=$(( (max + 59) / 60 + 10 ))
+        [ "$hold_minutes" -gt 120 ] && hold_minutes=120
+        hold_url="lyrimuse://debug/scrobble-hold?minutes=${hold_minutes}&id=${hold_id}&player=${player}"
+    else
+        # 挡所有:引擎封顶 10 分钟,直接开满,靠停放覆盖这段里开播的歌。
+        hold_minutes=10
+        hold_url="lyrimuse://debug/scrobble-hold?minutes=${hold_minutes}&id=${hold_id}"
+    fi
+    /usr/bin/open -g "$hold_url"
     ok=0
     for _ in 1 2 3 4 5 6 7 8 9 10; do
         if hold_confirmed; then
@@ -170,7 +192,11 @@ if [ "$scrobble" = 0 ]; then
         echo "play-experiment: !! 测试期开关没开上(App 没在跑,或没开 defaults write me.yudaotor.lyrimuse debug:deepLinks -bool true),不放歌;实验要验打卡就加 --scrobble"
         exit 146
     fi
-    echo "play-experiment: 测试期开关已开 ${hold_minutes} 分钟(id=${hold_id}),这段时间放的歌不记收听"
+    if [ -n "$player" ]; then
+        echo "play-experiment: 测试期开关已开 ${hold_minutes} 分钟(id=${hold_id},只挡 ${player}),这段时间它放的歌不记收听"
+    else
+        echo "play-experiment: 测试期开关已开 ${hold_minutes} 分钟(id=${hold_id},挡所有播放器),这段时间开播的歌不记收听"
+    fi
 fi
 
 before_np=$(now_playing)

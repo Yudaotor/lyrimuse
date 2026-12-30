@@ -230,7 +230,7 @@ private func lyricPluginPriorityOrder() {
                 "顺序表: 移除来源时去掉它那一项")
     let telemetry = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")
     expectEqual(sourceHas(telemetry, #"("lyricsPriorityOrder", effectiveBuiltinLyricsPriorityOrder),"#)
-                && sourceHas(telemetry, "var effectiveBuiltinLyricsPriorityOrder: [LyricsPriorityEntry] { lyricsPriorityOrder.filter { $0.pluginID == nil } }"), true,
+                && sourceHas(telemetry, "TelemetryLyricsOrder.comparable(lyricsPriorityOrder.filter { $0.pluginID == nil }.map(\\.rawValue), defaultOrder: LyricsPriorityEntry.defaultOrder.map(\\.rawValue))"), true,
                 "顺序表: 遥测比较不带自定义来源那几项")
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift")
     let tile = sourceBody("private func lyricPluginPriorityTile(_ id: String) -> some View", in: page)

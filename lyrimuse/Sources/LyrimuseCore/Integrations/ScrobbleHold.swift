@@ -20,11 +20,34 @@ public enum ScrobbleHold {
         /// 写入时刻(Unix 秒)。引擎按它封顶:`until` 最晚算到 `since` 加上限。
         public var since: Int64
         public var until: Int64
+        /// 为空挡所有播放器(封顶 `maxGlobalScrobbleHoldMinutes`),写了就只挡这个播放器(bundle id,封顶 `maxScrobbleHoldMinutes`);
+        /// 推送暂停的租约不写。引擎 `scrobbleHoldLease.Bundle` 同义。
+        public var bundle: String
 
-        public init(id: String, since: Int64, until: Int64) {
+        public init(id: String, since: Int64, until: Int64, bundle: String = "") {
             self.id = id
             self.since = since
             self.until = until
+            self.bundle = bundle
+        }
+
+        enum CodingKeys: String, CodingKey { case id, since, until, bundle }
+
+        // bundle 缺省当空(旧租约文件、推送暂停都没这个键);为空不写回,跟引擎的 omitempty 对齐。
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = try c.decode(String.self, forKey: .id)
+            since = try c.decode(Int64.self, forKey: .since)
+            until = try c.decode(Int64.self, forKey: .until)
+            bundle = try c.decodeIfPresent(String.self, forKey: .bundle) ?? ""
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(id, forKey: .id)
+            try c.encode(since, forKey: .since)
+            try c.encode(until, forKey: .until)
+            if !bundle.isEmpty { try c.encode(bundle, forKey: .bundle) }
         }
     }
 
@@ -42,8 +65,8 @@ public enum ScrobbleHold {
     }
 
     /// 在 `current` 上处理一次深链:`minutes > 0` 加上或换掉 `id` 那一条,0 收掉 `id` 那一条(`id` 为 nil 时全部收掉)。
-    /// 顺带丢掉已到期的。
-    public static func updated(_ current: [Lease], minutes: Int, id: String?, now: Date) -> [Lease] {
+    /// `player` 非空时那一条只挡那个播放器。顺带丢掉已到期的。
+    public static func updated(_ current: [Lease], minutes: Int, id: String?, player: String? = nil, now: Date) -> [Lease] {
         let nowSecs = Int64(now.timeIntervalSince1970)
         var kept = current.filter { $0.until > nowSecs }
         if minutes <= 0 {
@@ -53,22 +76,42 @@ public enum ScrobbleHold {
         }
         let key = id ?? defaultID
         kept.removeAll { $0.id == key }
+        // 写回时按绝对上限收;读的时候(activeUntil、引擎 scrobbleHoldUntil)再按挡所有 / 挡单个各自封顶。
         let span = Int64(min(minutes, LyrimuseDeepLink.DebugCommand.maxScrobbleHoldMinutes)) * 60
-        kept.append(Lease(id: key, since: nowSecs, until: nowSecs + span))
+        kept.append(Lease(id: key, since: nowSecs, until: nowSecs + span, bundle: player ?? ""))
         return kept
     }
 
-    /// 此刻开着的租约里最晚的到期时刻;没开着为 nil。跟引擎 `scrobbleHoldUntil` 同一个算法:没写 `since`、`since` 在一分钟以后的
-    /// 不认,`until` 最晚算到 `since` 加上限。两侧跑 `shared/testdata/scrobble-hold` 的同一批样例。
-    public static func activeUntil(_ leases: [Lease], now: Date) -> Date? {
+    /// `bundle` 这个播放器此刻被测试期开关挡到什么时候;没挡为 nil。跟引擎 `scrobbleHoldUntil` 同一个算法:没写 `since`、
+    /// `since` 在一分钟以后的不认;挡所有播放器(bundle 为空)的租约封顶 `maxGlobalScrobbleHoldMinutes`,挡单个播放器的封顶
+    /// `maxScrobbleHoldMinutes`,只认挡所有的和正好挡 `bundle` 的。两侧跑 `shared/testdata/scrobble-hold` 的同一批样例。
+    public static func activeUntil(_ leases: [Lease], bundle: String, now: Date) -> Date? {
         let nowSecs = now.timeIntervalSince1970
-        let maxSecs = Int64(LyrimuseDeepLink.DebugCommand.maxScrobbleHoldMinutes) * 60
+        let globalMax = Int64(LyrimuseDeepLink.DebugCommand.maxGlobalScrobbleHoldMinutes) * 60
+        let scopedMax = Int64(LyrimuseDeepLink.DebugCommand.maxScrobbleHoldMinutes) * 60
         var latest: Int64?
         for lease in leases where lease.since > 0 && Double(lease.since) <= nowSecs + 60 {
+            if !lease.bundle.isEmpty && !heldBundleMatches(lease.bundle, bundle) { continue }
+            let maxSecs = lease.bundle.isEmpty ? globalMax : scopedMax
             let until = min(lease.until, lease.since + maxSecs)
             if nowSecs < Double(until), until > (latest ?? .min) { latest = until }
         }
         return latest.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+    }
+
+    /// 写着 `wanted` 的租约(或放掉请求)管不管 `bundle` 这个播放器:`wanted` 是它自己、它的本体、它的宿主都算,所以写
+    /// `com.apple.Safari` 管得到报会话的 `com.apple.WebKit.GPU`,写浏览器管得到它的网页应用。反过来只有媒体进程当宿主看;
+    /// 写一个网页应用的只管它自己,别放宽成「宿主相同就算」,那会连同一个浏览器里别的页面一起挡。跟引擎 `heldBundleMatches`
+    /// 同一套。纯函数,selftest 覆盖。
+    public static func heldBundleMatches(_ wanted: String, _ bundle: String) -> Bool {
+        guard !wanted.isEmpty, !bundle.isEmpty else { return false }
+        let target = PlayerBundleAliases.canonical(TrustedPlayers.mediaProxyOwners[wanted] ?? wanted)
+        return target == PlayerBundleAliases.canonical(bundle) || target == TrustedPlayers.mediaProxyOwner(of: bundle)
+    }
+
+    /// `a`、`b` 是同一个播放器的两种报法(Safari 与它的媒体进程、浏览器与它的网页应用、同一家的几个版本)。跟引擎 `sameHeldPlayer` 同一套。
+    static func sameHeldPlayer(_ a: String, _ b: String) -> Bool {
+        a == b || heldBundleMatches(a, b) || heldBundleMatches(b, a)
     }
 
     /// 歌手是合成测试曲专用的写法(名单 `testArtistPrefixes` / `testArtists`,生成自 `shared/test-tracks.json`),
@@ -143,10 +186,12 @@ public enum ScrobbleHold {
             byBundle[bundle] = nil
         }
 
-        /// 放掉 `bundle` 那个播放器停着的测试曲;原来没记返回 false。
+        /// 放掉 `bundle` 管得到的播放器(`heldBundleMatches`)停着的测试曲;一首都没有返回 false。
         @discardableResult
         public mutating func drop(bundle: String) -> Bool {
-            byBundle.removeValue(forKey: bundle) != nil
+            let dropped = byBundle.keys.filter { ScrobbleHold.heldBundleMatches(bundle, $0) }
+            for key in dropped { byBundle[key] = nil }
+            return !dropped.isEmpty
         }
     }
 
@@ -159,6 +204,8 @@ public enum ScrobbleHold {
         public private(set) var parked: ParkedTracks
         /// `heldTrack` 是因为这个播放器停着的测试曲认上的:`dropParked` 放掉它时一起放掉。
         private var heldViaParkedBundle: String?
+        /// 认上 `heldTrack` 那一刻的播放器。曲目键不含 bundle,同一首歌换到别的播放器时据此重判。
+        private var heldBundle: String?
 
         public init(parked: ParkedTracks = ParkedTracks()) {
             self.parked = parked
@@ -166,14 +213,17 @@ public enum ScrobbleHold {
 
         public mutating func isHeld(track: String, bundle: String, artist: String, title: String, playing: Bool,
                                     leases: [Lease], now: Date) -> Bool {
-            if heldTrack == track { return true }
+            if heldTrack == track, let heldBundle, ScrobbleHold.sameHeldPlayer(heldBundle, bundle) { return true }
             heldTrack = nil
+            heldBundle = nil
             heldViaParkedBundle = nil
             parked.moveOn(bundle: bundle, artist: artist, title: title)
             if !ScrobbleHold.isTestTrack(artist: artist, title: title) {
-                if ScrobbleHold.activeUntil(leases, now: now) != nil {
+                if ScrobbleHold.activeUntil(leases, bundle: bundle, now: now) != nil {
                     guard playing else { return true }
                     parked.park(bundle: bundle, artist: artist, title: title, now: now)
+                    // 开关挡着又记成停着的,也让放掉请求能放掉(dropParked):开关收掉之后不必等它换歌。
+                    heldViaParkedBundle = bundle
                 } else if parked.holds(bundle: bundle, artist: artist, title: title) {
                     heldViaParkedBundle = bundle
                 } else {
@@ -181,14 +231,16 @@ public enum ScrobbleHold {
                 }
             }
             heldTrack = track
+            heldBundle = bundle
             return true
         }
 
         /// 放掉 `bundle` 停着的测试曲;此刻正因为它挡着的那一首一起放掉。原来没记返回 false。
         @discardableResult
         public mutating func dropParked(bundle: String) -> Bool {
-            if heldViaParkedBundle == bundle {
+            if let held = heldViaParkedBundle, ScrobbleHold.heldBundleMatches(bundle, held) {
                 heldTrack = nil
+                heldBundle = nil
                 heldViaParkedBundle = nil
             }
             return parked.drop(bundle: bundle)

@@ -261,8 +261,12 @@ public final class MediaControlStreamWatcher {
                 MediaControlClient.noteStreamSessionOwner(bundleID: owner, at: arrivedAt)
             }
             if digest.resumedAtArrival { resumeSignal = true }
+            let wasPlaying = lastPlaying
             if digest.pausedAtArrival { lastPlaying = false }
             if digest.resumedAtArrival { lastPlaying = true }
+            YtmRsSessionAnchor.noteStreamLine(merged: digest.merged, wasPlaying: wasPlaying, playing: lastPlaying, arrivedAt: arrivedAt)
+            ReampSessionAnchor.noteStreamLine(merged: digest.merged, wasPlaying: wasPlaying, playing: lastPlaying, arrivedAt: arrivedAt)
+            ReampStreamSession.noteStreamLine(merged: digest.merged, playing: lastPlaying)
             if digest.pausedAtArrival {
                 stateSignal = true
                 MediaControlClient.notePauseObserved(at: arrivedAt)

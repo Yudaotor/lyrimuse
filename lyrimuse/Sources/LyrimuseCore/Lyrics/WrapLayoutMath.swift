@@ -248,6 +248,13 @@ public enum WrapLayoutMath {
         return sized
     }
 
+    /// `sizeThatFits` 收到的提议宽度里能拿来记文字矩形、定折行宽度的那种:有限而且大于 0。SwiftUI 也会按 0 宽问尺寸
+    /// (新建的托管视图初始大小就是 0),那时每个词各占一行,记下来就是一条 1pt 宽的假矩形,指针判定会一直读到它。
+    public static func usableWidth(_ proposed: CGFloat?) -> CGFloat? {
+        guard let proposed, proposed.isFinite, proposed > 0 else { return nil }
+        return proposed
+    }
+
     /// 没有宽度约束时的兜底尺寸:全部铺成一行。理论上走不到——调用方所在的 VStack 总会
     /// 给一个有限宽度。
     public static func unconstrainedSize(sizes: [CGSize], horizontalSpacing: CGFloat) -> CGSize {

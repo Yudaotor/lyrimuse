@@ -37,7 +37,7 @@
 |---|---|---|
 | `/lyrics` | गीत के बोल | `/fetch` या `/sources` स्रोत, `/translation` या `/language` भाषा, `/display` या `/timing` टाइमिंग, `/manage` या `/library` बोल लाइब्रेरी |
 | `/player` | प्लेयर | `/players` प्लेयर, `/linkage` लॉन्च और बंद करना, `/permissions` अनुमतियाँ और सेवाएँ |
-| `/appearance` | बोल का डिस्प्ले | `/overlay` फ़्लोटिंग बोल, `/notch` नॉच, `/menu-bar` मेन्यू बार, `/touch-bar` Touch Bar, `/lyrics-window` बोल विंडो |
+| `/appearance` | बोल का डिस्प्ले | `/overlay` फ़्लोटिंग बोल, `/notch` नॉच, `/live-activity` लाइव ऐक्टिविटी, `/menu-bar` मेन्यू बार, `/touch-bar` Touch Bar, `/lyrics-window` बोल विंडो |
 | `/shortcuts` | कीबोर्ड शॉर्टकट | — |
 | `/general` | सामान्य | — |
 | `/about` | जानकारी | — |

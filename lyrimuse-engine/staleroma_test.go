@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestIsStaleRomaCandidate(t *testing.T) {
@@ -38,10 +41,10 @@ func TestIsStaleRomaCandidate(t *testing.T) {
 func withStaleRomaFixture(t *testing.T, entries map[string]enrichEntry, regen func(lyrics, stored, kana string) (string, error)) {
 	t.Helper()
 	withTempLeanCache(t)
-	savedRegen := staleRomaRegenerator
+	savedRegen, savedBatch := staleRomaRegenerator, staleRomaBatcher
 	savedState, savedPath := migrationState, migrationStatePath
 	t.Cleanup(func() {
-		staleRomaRegenerator = savedRegen
+		staleRomaRegenerator, staleRomaBatcher = savedRegen, savedBatch
 		migrationState, migrationStatePath = savedState, savedPath
 	})
 	loadMigrationState(filepath.Join(t.TempDir(), "migrations.json"))
@@ -50,7 +53,7 @@ func withStaleRomaFixture(t *testing.T, entries map[string]enrichEntry, regen fu
 		enrichCache[k] = e
 	}
 	enrichMu.Unlock()
-	staleRomaRegenerator = regen
+	staleRomaRegenerator, staleRomaBatcher = regen, nil
 }
 
 func runStaleRomaMigration() int {
@@ -125,6 +128,96 @@ func TestMigrateStaleGeneratedRomaStopsOnOldHelper(t *testing.T) {
 	}
 }
 
+// 每问完一条歇一段跟它一样长的时间;歇着的时候收到退出信号就停,不记水位。
+func TestRegenerateStoredRomaRestsBetweenItems(t *testing.T) {
+	saved := regenerateRest
+	t.Cleanup(func() { regenerateRest = saved })
+	const work = 3 * time.Millisecond
+	entries := map[string]enrichEntry{}
+	for _, k := range []string{"A|one|X", "A|two|X", "A|three|X"} {
+		entries[k] = enrichEntry{Lyrics: bt("[00:01.00]我爱你"), LyricsRoma: bt("[00:01.00]wo ai ni")}
+	}
+	asked := 0
+	withStaleRomaFixture(t, entries, func(string, string, string) (string, error) {
+		asked++
+		time.Sleep(work)
+		return "", nil
+	})
+	var rests []time.Duration
+	regenerateRest = func(_ context.Context, d time.Duration) bool {
+		rests = append(rests, d)
+		return len(rests) < 3
+	}
+	runStaleRomaMigration()
+	if len(rests) != 3 || rests[0] != 0 || rests[1] < work || rests[2] < work {
+		t.Errorf("第一条之前不歇、之后每条歇满上一条的用时,实得 %v", rests)
+	}
+	if asked != 2 || migrationDone(migrationStaleGeneratedRoma, migrationStaleGeneratedRomaVersion) {
+		t.Errorf("歇着时收到退出信号应停下、不记水位,实问 %d", asked)
+	}
+}
+
+// 整批判:每 batchSize 条起一次,换、清空、不动各归各;整批没判成就这一批逐条问。
+func TestMigrateStaleGeneratedRomaAsksInBatches(t *testing.T) {
+	entries := map[string]enrichEntry{}
+	for i := range staleRomaBatchSize + 3 {
+		entries[fmt.Sprintf("A|s%02d|X", i)] = enrichEntry{Lyrics: bt("[00:01.00]觉得"), LyricsRoma: bt("[00:01.00]jué dé")}
+	}
+	entries["A|source|X"] = enrichEntry{Lyrics: bt("[00:01.00]觉得"), LyricsRoma: bt("[00:01.00]jue de")}
+	entries["A|gone|X"] = enrichEntry{Lyrics: bt("[00:01.00]觉得"), LyricsRoma: bt("[00:01.00]gone")}
+	single := 0
+	answer := func(roma string) (string, error) {
+		switch roma {
+		case "[00:01.00]jué dé":
+			return "[00:01.00]jué de", nil
+		case "[00:01.00]gone":
+			return "", errStaleRomaCleared
+		}
+		return "", nil
+	}
+	withStaleRomaFixture(t, entries, func(_, stored, _ string) (string, error) {
+		single++
+		return answer(stored)
+	})
+	var sizes []int
+	staleRomaBatcher = func(items []storedRomaItem) ([]romaAnswer, error) {
+		sizes = append(sizes, len(items))
+		if len(items) < staleRomaBatchSize {
+			return nil, errors.New("crashed")
+		}
+		answers := make([]romaAnswer, len(items))
+		for i, it := range items {
+			answers[i].roma, answers[i].err = answer(it.roma)
+		}
+		return answers, nil
+	}
+	if n := runStaleRomaMigration(); n != staleRomaBatchSize+4 {
+		t.Errorf("该换 %d 条(含清空 1 条),实换 %d", staleRomaBatchSize+4, n)
+	}
+	if !slices.Equal(sizes, []int{staleRomaBatchSize, 5}) || single != 5 {
+		t.Errorf("应分两批、第二批没判成时逐条问 5 次,实得 %v、%d", sizes, single)
+	}
+	if got := enrichCache["A|source|X"].LyricsRoma; !got.EqualString("[00:01.00]jue de") {
+		t.Errorf("歌词源给的不动,实得 %q", got)
+	}
+	if !enrichCache["A|gone|X"].LyricsRoma.IsZero() || !migrationDone(migrationStaleGeneratedRoma, migrationStaleGeneratedRomaVersion) {
+		t.Error("该清的清掉、全部问成记水位")
+	}
+}
+
+func TestStaleAnswersFromReply(t *testing.T) {
+	got, err := staleAnswersFromReply([]byte(`{"ok":true,"stale_results":[{"roma":"[00:01.00]a"},{"cleared":true},{}]}`), 3)
+	if err != nil || len(got) != 3 || got[0].roma != "[00:01.00]a" || !errors.Is(got[1].err, errStaleRomaCleared) || got[2] != (romaAnswer{}) {
+		t.Errorf("三种结果各归各,实得 %+v, %v", got, err)
+	}
+	// 不认 stale_items 的 helper 回 empty-input;条数不对也不认。
+	for _, out := range []string{`{"ok":false,"reason":"empty-input"}`, `{"ok":true,"stale_results":[{}]}`} {
+		if _, err := staleAnswersFromReply([]byte(out), 3); !errors.Is(err, errStaleCheckUnsupported) {
+			t.Errorf("%s 应报 errStaleCheckUnsupported,实得 %v", out, err)
+		}
+	}
+}
+
 func TestStaleRomaFromReply(t *testing.T) {
 	if roma, err := staleRomaFromReply(romanizeReply{OK: true, Roma: "[00:01.00]mittsu", StaleChecked: true}); roma != "[00:01.00]mittsu" || err != nil {
 		t.Errorf("判过是过时的:交回新读音,实得 %q, %v", roma, err)
@@ -147,7 +240,7 @@ func TestStaleRomaHelperKeysAndWiring(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, lit := range []string{`case staleRoma = "stale_roma"`, `case staleChecked = "stale_checked"`, `case staleCleared = "stale_cleared"`,
-		`case kanaDonor = "kana_donor"`} {
+		`case kanaDonor = "kana_donor"`, `case staleItems = "stale_items"`, `case staleResults = "stale_results"`, `var cleared: Bool?`} {
 		if !strings.Contains(string(src), lit) {
 			t.Errorf("lyrics-romanize/main.swift 里找不到 %s,romanize.go 的 romanizeRequest / romanizeReply 要同步", lit)
 		}

@@ -104,6 +104,7 @@ struct PlayerChoiceCard: View {
         case .vlc: return L10n.t("VideoLAN 出品的开源全能播放器")
         case .applePodcasts: return L10n.t("macOS 自带的播客 App")
         case .ytmRs: return L10n.t("用 Rust 写的原生 YouTube Music 客户端")
+        case .spotube: return L10n.t("开源的音乐客户端，曲库由插件提供")
         case .auto: return nil
         }
     }
@@ -469,6 +470,8 @@ struct CompactTileLabel<Icon: View>: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .truncationMode(.tail)
+                    // 窗口最窄时一格只剩 71pt 给名字,「YouTube Music」「Apple Podcasts」缩了字也放不下:名字同版本行一样可伸进内边距。
+                    .padding(.horizontal, -CompactTileSubline.overhang)
                     .foregroundStyle(faint ? AnyShapeStyle(.tertiary) : AnyShapeStyle(dimmed ? Color.secondary : Color.primary))
                 if reservesSubline {
                     Text(verbatim: " ")
@@ -548,6 +551,8 @@ struct PlayerCompactTile: View {
     var isCoveredByAuto: Bool = false
     var isInstalled: Bool = true
     var reservesSubline = false
+    /// 版本落后标记正被悬停:压住格子自己的悬停说明,免得弹两个气泡。
+    var suppressNote = false
     let onSelect: () -> Void
 
     /// 手动勾选下没勾上:图标去色、名字最淡一档。
@@ -570,6 +575,7 @@ struct PlayerCompactTile: View {
     }
 
     private var note: String? {
+        guard !suppressNote else { return nil }
         let status: String? = isCoveredByAuto
             ? L10n.t("已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器")
             : (isInstalled ? nil : L10n.t("这台 Mac 上未安装此播放器"))

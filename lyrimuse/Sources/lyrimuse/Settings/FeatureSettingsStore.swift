@@ -215,6 +215,14 @@ public enum LastfmMatchMode: String, CaseIterable, Identifiable, Codable {
         case .raw: return L10n.t("原始")
         }
     }
+    /// 「匹配模式」那一行标题下面的说明:只说选中的这一档,Last.fm、ListenBrainz 两页共用。
+    public var explanation: String {
+        switch self {
+        case .smart: return L10n.t("采用 Last.fm 上收听人数最多的写法")
+        case .custom: return L10n.t("分别设置歌名和歌手")
+        case .raw: return L10n.t("按播放器报告的内容原样发送")
+        }
+    }
 }
 
 // 「自定义」档下曲名怎么发。**不是新的落盘契约** —— 它是 `lastfm_match_track` 那个布尔的
@@ -230,6 +238,12 @@ public enum LastfmTrackRule: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .catalog: return L10n.t("匹配条目")
         case .raw: return L10n.t("原始")
+        }
+    }
+    public var explanation: String {
+        switch self {
+        case .catalog: return L10n.t("采用 Last.fm 收录的写法，未收录时按原样发送")
+        case .raw: return L10n.t("按播放器报告的内容原样发送")
         }
     }
 }
@@ -248,6 +262,14 @@ public enum LastfmArtistRule: String, CaseIterable, Identifiable, Codable {
         case .catalog: return L10n.t("匹配条目")
         case .firstOnly: return L10n.t("仅第一位")
         case .raw: return L10n.t("原始")
+        }
+    }
+    /// 「仅第一位」对已匹配到条目的歌不截取(引擎 resolveScrobbleTags),这一条不写进界面,见 12 章决策 221。
+    public var explanation: String {
+        switch self {
+        case .catalog: return L10n.t("采用 Last.fm 收录的写法，未收录时按原样发送")
+        case .firstOnly: return L10n.t("合唱歌曲仅发送第一位歌手")
+        case .raw: return L10n.t("按播放器报告的内容原样发送")
         }
     }
 }
@@ -271,6 +293,14 @@ public enum LastfmScrobblePoint: String, CaseIterable, Identifiable, Codable {
         case .threeQuarters: return "75%"
         case .ninety: return "90%"
         case .end: return L10n.t("曲终")
+        }
+    }
+    /// 时机那一行标题下面的说明,Last.fm、ListenBrainz 两页共用:译文不写 scrobble / 提交这类只属于一边的动词。
+    public var explanation: String {
+        switch self {
+        case .half: return L10n.t("播放一半或满 4 分钟时记录，以先到者为准")
+        case .threeQuarters, .ninety: return String(format: L10n.t("播放达到 %@ 时记录"), displayName)
+        case .end: return L10n.t("完整播放后才记录，中途切歌不记录")
         }
     }
 }
@@ -915,18 +945,28 @@ public final class FeatureSettingsStore: ObservableObject {
     /// 歌词会去哪儿(`TranslationEngineList.Reach`)。大模型发往本机时算本机。
     var translationReach: TranslationEngineList.Reach {
         let endpoint = ConfigStore.shared.translateLLMEndpoint
-        return TranslationEngineList.reach(visibleTranslationEngines.filter(isTranslationEngineOn), isLocal: { $0.isLocal(llmEndpoint: endpoint) })
+        return TranslationEngineList.reach(enabledTranslationEngines, isLocal: { $0.isLocal(llmEndpoint: endpoint) })
     }
 
     func setTranslationEngine(_ engine: TranslationEngine, on: Bool) {
         translationEngines = TranslationEngineList.setting(translationEngines, engine, on: on)
     }
 
-    /// 把列表里的一行挪到第 `to` 行(0 起)。返回变没变(变了由调用方 save)。
-    func moveTranslationEngine(_ engine: TranslationEngine, toVisibleIndex to: Int) -> Bool {
-        let visible = visibleTranslationEngines
-        guard let from = visible.firstIndex(of: engine), visible.indices.contains(to), from != to else { return false }
-        translationEngines = TranslationEngineList.moved(translationEngines, visible: listedTranslationEngines, from: from, to: to)
+    /// 「翻译来源」上半截那几行:开着、真能用的,按顺序。引擎依次尝试的就是这几家。
+    var enabledTranslationEngines: [TranslationEngine] {
+        visibleTranslationEngines.filter(isTranslationEngineOn)
+    }
+
+    /// 「未启用的来源」那几格。按固定次序排,不按存着的顺序:开关来回拨时别的格子不跳位。
+    var disabledTranslationEngines: [TranslationEngine] {
+        TranslationEngineList.disabled(listed: listedTranslationEngines, enabled: enabledTranslationEngines)
+    }
+
+    /// 把开着的一行挪到第 `to` 行(0 起),没开的留在存着的原位。返回变没变(变了由调用方 save)。
+    func moveTranslationEngine(_ engine: TranslationEngine, toEnabledIndex to: Int) -> Bool {
+        let enabled = enabledTranslationEngines
+        guard let from = enabled.firstIndex(of: engine), enabled.indices.contains(to), from != to else { return false }
+        translationEngines = TranslationEngineList.moved(translationEngines, visible: Set(enabled), from: from, to: to)
         return true
     }
 
@@ -1098,7 +1138,7 @@ public final class FeatureSettingsStore: ObservableObject {
         guard !id.isEmpty, trustedPlayers[id] == nil else { return }
         // 内置播放器本来就认,加进来只会让"已信任"列表看起来莫名多几条(引擎侧
         // resolveTrustedPlayers 也会把它们剔掉,这里提前挡住,别让界面先显示后消失)。
-        guard !PlaybackPlayer.allCases.contains(where: { $0 != .auto && $0.bundleIdentifier == id }) else { return }
+        guard PlaybackPlayer.builtin(forBundleID: PlayerBundleAliases.canonical(id)) == nil else { return }
         trustedPlayers[id] = Self.appDisplayName(forBundleID: id) ?? ""
         _ = await save()
     }
@@ -1389,8 +1429,15 @@ public final class FeatureSettingsStore: ObservableObject {
         // 缺的按默认顺序补在末尾(见 completedLyricsPriorityOrder),补完随整份写回。
         lyricsPriorityOrder = Self.completedLyricsPriorityOrder(
             (storedOrder ?? []).compactMap(LyricsPriorityEntry.init(rawValue:)))
+        // 信任名单、排除名单里的播放器别名换成本体的。原件存不下就这次不换,照旧值用。
+        let storedBundles = [Array((f.trustedPlayers ?? [:]).keys), f.lastfmExcludedBundles ?? [],
+                             f.listenBrainzExcludedBundles ?? []].joined()
+        let migratesAliases = PlayerAliasMigration.containsAlias(storedBundles)
+            && PlayerAliasMigration.backUpFeatures(document.url, dataDir: document.url.deletingLastPathComponent())
         // 信任列表里后来成了内置播放器的(KKBOX)挪进播放器选择,见 TrustedPlayers.promotingBuiltins。
-        let promoted = TrustedPlayers.promotingBuiltins(trusted: f.trustedPlayers ?? [:], players: players)
+        let promoted = migratesAliases
+            ? PlayerAliasMigration.trusted(f.trustedPlayers ?? [:], players: players)
+            : TrustedPlayers.promotingBuiltins(trusted: f.trustedPlayers ?? [:], players: players)
         trustedPlayers = promoted.trusted
         players = promoted.players
         playerVariantsOff = Set((f.playerVariantsOff ?? [])
@@ -1400,6 +1447,10 @@ public final class FeatureSettingsStore: ObservableObject {
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
         listenBrainzExcludedBundles = Set((f.listenBrainzExcludedBundles ?? [])
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+        if migratesAliases {
+            lastfmExcludedBundles = PlayerAliasMigration.exclusions(lastfmExcludedBundles)
+            listenBrainzExcludedBundles = PlayerAliasMigration.exclusions(listenBrainzExcludedBundles)
+        }
         listenBrainzSubmit = f.listenBrainzSubmit ?? true
         listenBrainzShortTracks = f.listenBrainzShortTracks ?? false
         listenBrainzScrobblePoint = f.listenBrainzScrobblePoint.flatMap(LastfmScrobblePoint.init(rawValue:)) ?? .half

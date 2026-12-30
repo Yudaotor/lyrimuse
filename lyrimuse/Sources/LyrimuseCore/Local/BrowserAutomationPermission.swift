@@ -46,7 +46,7 @@ public enum BrowserAutomationPermission {
     }
 
     /// bundleID → 这个 Chromium 系浏览器自己的 Preferences JSON 路径。
-    /// 只登记**实测验证过**存在这个 key 的浏览器——Vivaldi/Opera 大概率同源同构,但这台机器
+    /// 只登记**实测验证过**存在这个 key 的浏览器——Vivaldi 大概率同源同构,但这台机器
     /// 没装、没法验证,先不瞎登记一个没实测过的路径。Brave 的厂商目录是两层
     /// (`BraveSoftware/Brave-Browser/`),不是 `Brave/`。
     private static let chromiumPrefsPaths: [String: String] = [
@@ -55,7 +55,21 @@ public enum BrowserAutomationPermission {
         "com.microsoft.edgemac": "\(NSHomeDirectory())/Library/Application Support/Microsoft Edge/Default/Preferences",
         "com.brave.Browser": "\(NSHomeDirectory())/Library/Application Support/BraveSoftware/Brave-Browser/Default/Preferences",
     ]
-    private static let safariBundleID = "com.apple.Safari"
+    /// 内置的 Chromium 系浏览器里,`chromiumPrefsPaths` **没有**登记偏好路径的那几个。
+    /// `family(...)` 要判出它们是 Chromium 系(驱得动、读得到网页),但偏好路径没有可靠依据
+    /// —— `enableChromium` 会覆盖写那个文件,路径猜错就是拿用户的配置文件去赌 —— 所以不登记,
+    /// `status(...)` 恒为 `.unknown`(界面上的「无法确认」),只给手动指引,跟手动加进来的
+    /// Chromium 系同一个降级。Ardia 另有自己的 `session.json` 开关,也不代写,一样按「无法确认」处理。
+    /// 见 02 章决策 253、440。
+    private static let chromiumBundleIDsWithoutKnownPrefs: Set<String> = [
+        "com.vivaldi.Vivaldi",
+        "com.ardia.browser",
+        "com.citrolabs.ego.lite",
+        "ai.perplexity.comet",
+        "com.naver.Whale",
+        "at.studio.AsideBrowser",
+    ]
+    static let safariBundleID = "com.apple.Safari"
     private static let safariPrefKey = "AllowJavaScriptFromAppleEvents" as CFString
     private static let chromiumPrefKey = "allow_javascript_apple_events"
 
@@ -66,21 +80,52 @@ public enum BrowserAutomationPermission {
     ///
     /// **这是一份"默认展示"名单,不是"支持"名单 —— 两件事别混**。这里没有
     /// 的浏览器照样驱得动:能不能驱动由 `family(forBundleID:)` 说了算,而它认的是
-    /// `chromiumPrefsPaths` / Safari / 用户手动加过的那批,跟这份展示名单是两套东西。
-    /// 往这里加的浏览器必须同时在 `chromiumPrefsPaths` 里登记过(或是 Safari),否则菜单里
-    /// 列得出、`family(...)` 却判不出引擎族。见 02 章决策 253。
+    /// `chromiumPrefsPaths` / `chromiumBundleIDsWithoutKnownPrefs` / Safari / 用户手动加过的那批,
+    /// 跟这份展示名单是两套东西。往这里加的浏览器必须同时被 `family(...)` 判得出引擎族
+    /// (在 `chromiumPrefsPaths` 或 `chromiumBundleIDsWithoutKnownPrefs` 里,或是 Safari),否则菜单里
+    /// 列得出、`family(...)` 却判不出引擎族。见 02 章决策 253、440。
     public static let knownBrowserBundleIDs: [String] = [
         "com.google.Chrome",
         "com.microsoft.edgemac", // Edge
         "com.brave.Browser", // Brave
         "company.thebrowser.Browser", // Arc
         safariBundleID,
+        "com.vivaldi.Vivaldi",
+        "com.ardia.browser", // Ardia
+        "com.citrolabs.ego.lite", // ego lite
+        "ai.perplexity.comet", // Comet
+        "com.naver.Whale", // Naver Whale
+        "at.studio.AsideBrowser", // Aside
     ]
 
     public static func family(forBundleID bundleID: String) -> Family? {
         if chromiumPrefsPaths[bundleID] != nil { return .chromium }
+        if chromiumBundleIDsWithoutKnownPrefs.contains(bundleID) { return .chromium }
         if bundleID == safariBundleID { return .safari }
         return manuallyAddedFamilies[bundleID]
+    }
+
+    // MARK: - 不让外部读网页的浏览器
+
+    /// Chromium 系,正常启动时却执行不了外部发来的 JavaScript,也没有给用户的开关:Dia 有这条命令但一律回绝,
+    /// Opera 三款的词典里这条命令在注释里、实际没有。引擎族照判 `.chromium`(播放那一侧的规则要用),
+    /// 往网页里发事件的一律先过 `pageReadingFamily`。浏览器开放之后从这里删掉,并核对它的标签页类
+    /// (`AppleEventBrowser.Dictionary`)。见 02 章决策 427、428。
+    private static let pageReadingBlockedBundleIDs: Set<String> = [
+        "company.thebrowser.dia", // Dia
+        "com.operasoftware.Opera",
+        "com.operasoftware.OperaGX",
+        "com.operasoftware.OperaAir",
+    ]
+
+    /// 这个浏览器的网页读不到:界面上换成一句说明,不给开关指引、检测和授权入口。
+    public static func blocksPageReading(bundleID: String) -> Bool {
+        pageReadingBlockedBundleIDs.contains(bundleID)
+    }
+
+    /// 能往它的网页里发事件时的引擎族;读不到网页的浏览器为 nil,跟没有脚本命令的一样跳过。
+    public static func pageReadingFamily(forBundleID bundleID: String) -> Family? {
+        blocksPageReading(bundleID: bundleID) ? nil : family(forBundleID: bundleID)
     }
 
     // MARK: - 用户手动挑进来的浏览器
@@ -88,7 +133,7 @@ public enum BrowserAutomationPermission {
     /// 用户自己从「应用程序」里挑进来的浏览器 → **实测判定**出的引擎族。
     ///
     /// 上面那两张表只登记实测验证过的浏览器(理由见 `chromiumPrefsPaths` 那段),所以设置页
-    /// 「添加浏览器」菜单原本只列得出四个,而 Brave / Vivaldi / Opera / Chromium / 各种 Beta
+    /// 「添加浏览器」菜单原本只列得出四个,而 Brave / Vivaldi / Chromium / 各种 Beta
     /// 通道其实都是 Chrome 的分支、连脚本字典一起继承了(同一个四字码 `CrSuExJa`),本来就
     /// 驱得动。所以「+」菜单里保留一条「从应用程序中选择…」,让人自己从本机挑
     /// 一个浏览器 —— 这份字典就是那条路的落点。
@@ -135,13 +180,15 @@ public enum BrowserAutomationPermission {
     /// JavaScript"这条命令,而不是"名字看起来像不像浏览器"。判不出来返回 nil,调用方应该
     /// 据此拒绝添加并说清理由,别加进来一个永远不会工作的配对。
     ///
+    /// `blocksPageReading` 名单里的先认下、不看词典:它们本来就读不到网页,收不收不能取决于词典里还有没有那个四字码。
+    ///
     /// 走 bundle 内的 sdef 文件而不是 shell 调 `/usr/bin/sdef`:后者要起一个子进程,而这条
     /// 路径在用户点「选择」之后同步跑;四个浏览器实测都能从 `Info.plist` 的
     /// `OSAScriptingDefinition` 键拿到文件名、在 `Contents/Resources/` 下找到。
     public static func detectedFamily(forAppAt appURL: URL) -> Family? {
-        guard let bundle = Bundle(url: appURL),
-              let rawName = bundle.object(forInfoDictionaryKey: "OSAScriptingDefinition") as? String
-        else { return nil }
+        guard let bundle = Bundle(url: appURL) else { return nil }
+        if let bundleID = bundle.bundleIdentifier, blocksPageReading(bundleID: bundleID) { return .chromium }
+        guard let rawName = bundle.object(forInfoDictionaryKey: "OSAScriptingDefinition") as? String else { return nil }
         // 只取文件名:这个值来自**别人的** Info.plist,原样往路径上拼的话 `../..` 就能让我们
         // 去读 bundle 外的文件。
         let sdefName = (rawName as NSString).lastPathComponent

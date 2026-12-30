@@ -26,6 +26,8 @@ func TestLowConfidenceOtherRecordingOnlyPlainText(t *testing.T) {
 	srcOff := scoreTerm{Kind: scoreTermSourceDurationOff, Points: -400}
 	version := scoreTerm{Kind: scoreTermVersionTags, Points: -600}
 	durOff := scoreTerm{Kind: scoreTermDurationOff, Points: -500}
+	overrun := lowConfidenceCandidate("deezer", 282, overshoot)
+	overrun.overrunsTrack = true
 	plain := "First line of the cut\nSecond line of the cut\nThird line of the cut\nFourth line of the cut"
 	cases := []struct {
 		name       string
@@ -48,6 +50,8 @@ func TestLowConfidenceOtherRecordingOnlyPlainText(t *testing.T) {
 			{Source: "deezer", Lyrics: "[00:05.00]a\n[00:15.00]b", Score: 1, ScoreTerms: []scoreTerm{overshoot}},
 			{Source: "lrclib", Lyrics: "x\ny\nz", Score: -1, PlainTextOnly: true},
 		}, "", "x\ny\nz", "lrclib"},
+		{"末句明显超出曲长,分数再高也只给纯文本", []scoredLyricCandidateResult{overrun}, "", plain, "deezer"},
+		{"末句明显超出曲长,别家有能用的", []scoredLyricCandidateResult{overrun, lowConfidenceCandidate("lrclib", 1, durOff)}, "lrclib", "", ""},
 		{"关掉的源不算", []scoredLyricCandidateResult{lowConfidenceCandidate("netease", 1, overshoot)}, "", "", ""},
 	}
 	for _, c := range cases {
@@ -79,6 +83,48 @@ func TestLowConfidenceOtherRecordingOnlyPlainText(t *testing.T) {
 	}
 	if lyrics, _ := autoPlainTextFallback(scored, "lrclib", plainTextQuery{}); lyrics != "" {
 		t.Errorf("选定的源没有候选,不该取别家的,得到 %q", lyrics)
+	}
+}
+
+// 末句超出曲长 10% 以上、没有别家互证、自报曲长就是本地这一段的,不论分数都只给纯文本;差一条就照常滚动。两条流水线结论一样。
+func TestOverrunLyricsOnlyPlainText(t *testing.T) {
+	setFeatureForTest(t, func(f *featureFlags) {
+		f.LyricsSources = nil
+		f.LyricsSourceMode = lyricsModeSmart
+		f.PreferLocalFileLyrics = false
+	})
+	lines := outroSong() // 末句 150 秒
+	cases := []struct {
+		name               string
+		reported, duration float64
+		scrolls            bool
+	}{
+		{"超出一成多", 130, 130, false},
+		{"没超出一成", 138, 138, true},
+		{"自报曲长跟本地差一截", 132, 130, true},
+		{"没报曲长", 0, 130, true},
+	}
+	for _, c := range cases {
+		raw := map[string]lyricSourceResult{"qq": outroRaw("qq", c.reported, true, lines)}
+		r := raw["qq"]
+		r.matchAlbum = "Same Album"
+		raw["qq"] = r
+		ranked := rankLyricSourceResults("Some Singer", "Long Outro", "Same Album", c.duration, raw)
+		merged := mergeLyricCandidateRounds("Some Singer", "Long Outro", "Same Album", c.duration, ranked, nil)
+		for i, scored := range [][]scoredLyricCandidateResult{ranked, merged} {
+			if !scored[0].hasScoreTerm(scoreTermDurationOvershoot) {
+				t.Fatalf("%s:用例前提是吃了 durationOvershoot,得到 %+v", c.name, scored[0].ScoreTerms)
+			}
+			// 分数压到底分的走原来那条规矩,这里只看分数抬上去之后。
+			scored[0].Score = 282
+			if got := pickLyricCandidate(scored) != nil; got != c.scrolls {
+				t.Errorf("%s(流水线 %d):滚动显示=%v,期望 %v", c.name, i, got, c.scrolls)
+			}
+		}
+	}
+	terms := []scoreTerm{{Kind: scoreTermDurationOvershoot, Points: -700}}
+	if !lyricsOverrunTrack(150, 130, 130, terms, nil) || lyricsOverrunTrack(150, 130, 130, terms, []string{"kugou"}) || lyricsOverrunTrack(150, 130, 130, nil, nil) {
+		t.Error("有别家互证、没扣 durationOvershoot 的都不算")
 	}
 }
 
@@ -129,7 +175,7 @@ func TestLowConfidenceOtherRecordingResolvePaths(t *testing.T) {
 	}{{180, false}, {400, true}} {
 		report = c.report
 		resetDeezerCacheForTest(t)
-		e := resolveTrackEnrichment(context.Background(), rescoreTestArtist, "Cut Song", "Some Album", 400, "", nil, lyricsDecisionPathFirstResolve)
+		e := resolveTrackEnrichment(context.Background(), "", rescoreTestArtist, "Cut Song", "Some Album", 400, "", nil, lyricsDecisionPathFirstResolve)
 		check("首次解析", e, c.wantTimed)
 		if !c.wantTimed {
 			if d := e.LyricsDecision; d == nil || d.Winner != "" || len(d.Candidates) == 0 || d.Candidates[0].Score != lyricScoreFloor {
@@ -189,7 +235,17 @@ func TestDemoteLowConfidenceLyrics(t *testing.T) {
 	withPlain.PlainLyrics, withPlain.PlainLyricsSource = bt("old\nplain\ntext"), "deezer"
 	older := entry(1, dec("lrclib", 1, other))
 	older.LyricsDecision = dec("qq", 900, nil)
+	// 冠军带着 durationOvershoot、条目分数高过底分:看现在这份的末句(35 秒)超没超出那一轮的曲长 10%。
+	overrunEntry := func(score int, dur, reported float64) enrichEntry {
+		d := dec("lrclib", score, []scoreTerm{{Kind: scoreTermDurationOvershoot, Points: -700}})
+		d.DurationSecs = dur
+		for i := range d.Candidates {
+			d.Candidates[i].SourceReportedDurationSecs = reported
+		}
+		return entry(score, d)
+	}
 	entries := map[string]enrichEntry{
+		"a|超长高分|b": overrunEntry(282, 20, 20), "a|只超一点|b": overrunEntry(282, 33, 33), "a|超长自报不符|b": overrunEntry(282, 20, 25),
 		"a|另一录音|b": entry(1, dec("lrclib", 1, other)), "a|早先那一轮|b": older, "a|原来有纯文本|b": withPlain,
 		"a|尾奏长|b": entry(1, dec("lrclib", 1, tail)), "a|高分|b": entry(300, dec("lrclib", 300, other)),
 		"a|条目分数高过底分|b": entry(300, dec("lrclib", 1, other)),
@@ -211,7 +267,7 @@ func TestDemoteLowConfidenceLyrics(t *testing.T) {
 	demoteLowConfidenceLyrics()
 
 	plain := untimedLyricsText(lowConfidenceBody)
-	wantPlain := map[string]string{"a|另一录音|b": plain, "a|早先那一轮|b": plain, "a|原来有纯文本|b": "old\nplain\ntext"}
+	wantPlain := map[string]string{"a|另一录音|b": plain, "a|早先那一轮|b": plain, "a|原来有纯文本|b": "old\nplain\ntext", "a|超长高分|b": plain}
 	enrichMu.Lock()
 	for k, before := range entries {
 		e := enrichCache[k]

@@ -36,6 +36,7 @@ import (
 //   Pine Player  —— App 经辅助功能读它界面上的播放列表(见 pinequeue.go);随机开没开读不出,从换歌行为推断。
 //   reAMP        —— App 读它退出时存的 playlist.m3u(见 reampqueue.go),当前这首不在里面就退回。
 //   Serato DJ    —— 没有队列,读历史库里 DJ 挑出来待放的 Prepare 面板(见 seratoqueue.go),面板空就退回。
+//   Spotube      —— 读它存在本机的队列文件(见 spotubequeue.go),存的就是播放顺序;循环档不落盘。
 //   any-listen   —— 读它库里的播放队列和播放顺序设置(见 anylistenqueue.go),当前这首不在队列里就退回。
 //
 // 所以队列路径拿不到时**退回同专辑预取**,而不是什么都不做:这些情况恰恰会从"有预取"
@@ -162,6 +163,9 @@ func upcomingFromQueue(artist, title, album, bundleID string, durationSecs float
 	case ytmRsBundleID:
 		// 读它设置文件里的会话快照(ytmrsqueue.go;窗口在后台时可能几小时不更新,当前这首对不上就退回同专辑预取)。
 		return ytmRsUpcoming(artist, title, n)
+	case spotubeBundleID:
+		// 读它存在本机的队列文件(spotubequeue.go);换歌、改队列都当场重写。
+		return spotubeUpcoming(artist, title, n)
 	}
 	return browserUpcoming(artist, title, bundleID, durationSecs, n)
 }
@@ -296,7 +300,7 @@ func prefetchUpcoming(currentArtist, currentTitle, album, bundleID string, durat
 // foobar2000 换了列表要开播后 4~5 秒才把它写进 .fplite,开播那一刻读到的是上一份(foobarQueueStamp)。
 // Serato DJ 的 Prepare 面板多半在这一首放着时才被拖进下一首(seratoPrepareStamp)。any-listen 放到一半往「稍后播放」加歌、改列表(anyListenQueueStamp)。
 // 波点开播后才预取下一首、推荐列表放着放着往后加、切单曲循环都只写进日志(bodianQueueStamp)。
-// 新版 Spotify 放到一半往队列里加歌(spotifyQueueStamp)。
+// 新版 Spotify 放到一半往队列里加歌(spotifyQueueStamp)。Spotube 改队列、放到最后一首时自动续上推荐(spotubeQueueStamp)。
 func upcomingQueueStamp(bundleID string) string {
 	switch bundleID {
 	case neteaseMusicBundleID:
@@ -317,6 +321,8 @@ func upcomingQueueStamp(bundleID string) string {
 		return bodianQueueStamp()
 	case spotifyBundleID:
 		return spotifyQueueStamp()
+	case spotubeBundleID:
+		return spotubeQueueStamp()
 	}
 	return ""
 }

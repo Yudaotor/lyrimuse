@@ -21,7 +21,8 @@ import (
 // 条件算的命中率。落盘时顺带算出每个源的摘要和判定,给 healthcheck 用。判定规则
 // 与阈值的依据见 09 章决策 147、202。
 //
-// 只认 first-resolve / refill / upgrade 三条现查路径:批量重打分不一定发新请求,别把它数进来。只有常驻
+// 只认 first-resolve / refill / upgrade 三条现查路径:批量重打分不一定发新请求,别把它数进来。refill 里只数在播那首的:
+// 后台补空搜的都是早知道没有词的歌,数进来各源的命中率全被拉低。「曲库里有这首、没有歌词」的占位不算给了候选。只有常驻
 // 进程记(startLyricSourceStats 在 run 里调);一次性子命令走同一段解析代码时这里是空操作,两个进程同写
 // 这份文件会互相覆盖。
 //
@@ -169,6 +170,9 @@ type lyricSourceStatsDay struct {
 	Word bool `json:"word,omitempty"`
 	// ArtistCapped:这一天从第一轮起就记了按歌手封顶的 Quality* 计数。升级那天不带它,窗口里跳过那天。
 	ArtistCapped bool `json:"artist_capped,omitempty"`
+	// Played:这一天从第一轮起就不数后台补空、占位不算给了候选。没有它的日子两样都混在里面,同类命中率(窗口和基线)、
+	// 质量的窗口都跳过那天。见 09 章决策 555。
+	Played bool `json:"played,omitempty"`
 	// ArtistRounds:当天每位歌手(第一位署名的 lyricSourceArtistHash)已经记了几轮,封顶用。只有今天要用,
 	// 落盘前清掉别的日子的(pruneLyricSourceStats)。
 	ArtistRounds map[uint32]int                   `json:"artist_rounds,omitempty"`
@@ -234,8 +238,10 @@ type lyricSourceStatsFile struct {
 	UpdatedAt int64                           `json:"updated_at"`
 	Days      map[string]*lyricSourceStatsDay `json:"days"`
 	// Recent:各源的逐轮记录(lyricSourceRecentRound),旧的在前。
-	Recent  map[string][]lyricSourceRecentRound `json:"recent,omitempty"`
-	Summary []lyricSourceStatsSummary           `json:"summary"`
+	Recent map[string][]lyricSourceRecentRound `json:"recent,omitempty"`
+	// RecentSince:逐轮记录从这一刻起才照 lyricSourceStatsDay.Played 的口径记,判定只看它之后的(playedLyricSourceRecent)。
+	RecentSince int64                     `json:"recent_since,omitempty"`
+	Summary     []lyricSourceStatsSummary `json:"summary"`
 }
 
 // lyricSourceRoundOutcome:一轮现查里各源的结局。enabled 是这一轮问了的、和在冷却被跳过的源(开着、而且配置上用得了)。
@@ -443,7 +449,17 @@ func lyricSourceOutcomeFromDecision(d *lyricsDecision, enabled, eligible func(st
 	for _, s := range d.SourcesResponded {
 		o.responded[s] = true
 	}
+	placeholder := map[string]bool{}
 	for _, c := range d.Candidates {
+		if c.TrackFoundNoLyrics {
+			placeholder[c.Source] = true
+			delete(o.responded, c.Source)
+		}
+	}
+	for _, c := range d.Candidates {
+		if c.TrackFoundNoLyrics {
+			continue
+		}
 		o.responded[c.Source] = true
 		if c.Score >= 0 {
 			o.usable[c.Source] = true
@@ -461,7 +477,7 @@ func lyricSourceOutcomeFromDecision(d *lyricsDecision, enabled, eligible func(st
 			continue
 		}
 		// 按规矩没问的(批量轮次不问的源、「只查这些源」名单外的)不是这个源的一轮。
-		if d.statsAsked != nil && !asked[s] && !o.skipped[s] && !o.responded[s] {
+		if d.statsAsked != nil && !asked[s] && !o.skipped[s] && !o.responded[s] && !placeholder[s] {
 			continue
 		}
 		o.enabled = append(o.enabled, s)
@@ -484,18 +500,21 @@ func lyricSourceStatsEligible(source string) bool {
 	return true
 }
 
-func lyricSourceStatsCountsPath(path string) bool {
+// lyricSourceStatsCounts:这一轮进不进各源的计数。playing 是评估的是不是在播那首。
+func lyricSourceStatsCounts(path string, playing bool) bool {
 	switch path {
-	case lyricsDecisionPathFirstResolve, lyricsDecisionPathRefill, lyricsDecisionPathUpgrade:
+	case lyricsDecisionPathFirstResolve, lyricsDecisionPathUpgrade:
 		return true
+	case lyricsDecisionPathRefill:
+		return playing
 	}
 	return false
 }
 
-// lyricSourceStatsProvesAlive:这条路径也现查,但不进各源的计数:搜的是缓存里已经有词的歌,算进命中率会把平时的比例抬高。
-// 它只用来说明一个源还活着(addLyricSourceAlive)。
+// lyricSourceStatsProvesAlive:不进计数、但也现查的路径,只用来说明一个源还活着(addLyricSourceAlive)。整首重搜、手动重新匹配
+// 搜的是缓存里已经有词的歌,算进命中率会把平时的比例抬高;后台补空搜的是早知道没有词的歌,会把它拉低。
 func lyricSourceStatsProvesAlive(path string) bool {
-	return path == lyricsDecisionPathSongEntityShare || path == lyricsDecisionPathManualRematch
+	return path == lyricsDecisionPathSongEntityShare || path == lyricsDecisionPathManualRematch || path == lyricsDecisionPathRefill
 }
 
 // ---- 判定 ----
@@ -513,11 +532,13 @@ func sumLyricSourceWindow(days map[string]*lyricSourceStatsDay, source string, k
 			continue
 		}
 		c := d.Sources[source]
+		if d.Played {
+			w.peerRounds += c.PeerRounds
+			w.peerHits += c.PeerHits
+		}
 		w.asked += c.Asked
 		w.skipped += c.Skipped
 		w.skippedBlocked += c.SkippedBlocked
-		w.peerRounds += c.PeerRounds
-		w.peerHits += c.PeerHits
 		for r, n := range c.Trips {
 			w.trips[r] += n
 		}
@@ -640,9 +661,10 @@ func judgeLyricSource(s *lyricSourceStatsSummary, days map[string]*lyricSourceSt
 type lyricSourceQuality struct{ num, den int }
 
 // lyricSourceQualityOf:这一天这个源的可用率或逐字率的分子分母;逐字率只认带 word 标记的那天,其余天 ok=false。
-// 带 artist_capped 标记的那天用按歌手封顶的计数;没有的那天只给基线用原始计数(window=false),窗口里跳过。
+// 带 artist_capped 标记的那天用按歌手封顶的计数;没有的那天只给基线用原始计数(window=false),窗口里跳过。没有 played 标记的
+// 那天窗口里也跳过,基线照用:那时占位也算给了候选,可用率只会偏低,拿来当「平时」不会误报。
 func lyricSourceQualityOf(d *lyricSourceStatsDay, source, kind string, window bool) (q lyricSourceQuality, ok bool) {
-	if d == nil || d.Sources[source] == nil {
+	if d == nil || d.Sources[source] == nil || window && !d.Played {
 		return q, false
 	}
 	c := d.Sources[source]
@@ -723,7 +745,7 @@ func lyricSourcePooledUsual(daily []lyricSourceQuality) (usual float64, ok bool)
 	return float64(sum.num) / float64(sum.den), true
 }
 
-// lyricSourceClassBaseline:两类各自的基线 = keys 那几天(只认带 classes 标记的)里这一类样本
+// lyricSourceClassBaseline:两类各自的基线 = keys 那几天(只认带 classes、played 两个标记的)里这一类样本
 // ≥ lyricSourceBaselineMinRounds 的每天命中率的中位数;够格的天数不到 lyricSourceBaselineMinDays 的那一类
 // 没有基线(have 为 false)。
 func lyricSourceClassBaseline(days map[string]*lyricSourceStatsDay, source string, keys []string) (
@@ -731,7 +753,7 @@ func lyricSourceClassBaseline(days map[string]*lyricSourceStatsDay, source strin
 	var rates [lyricSourceClassCount][]float64
 	for _, k := range keys {
 		d := days[k]
-		if d == nil || !d.Classes || d.Sources[source] == nil {
+		if d == nil || !d.Classes || !d.Played || d.Sources[source] == nil {
 			continue
 		}
 		c := d.Sources[source]
@@ -764,14 +786,14 @@ type lyricSourceMix struct {
 	expected     float64
 }
 
-// lyricSourceMixWindow:keys 那几天(只认带 classes 标记的)按两类各自的基线算「平时应有」。没有基线的那一类
+// lyricSourceMixWindow:keys 那几天(只认带 classes、played 两个标记的)按两类各自的基线算「平时应有」。没有基线的那一类
 // 整类不算 —— 拿不准它平时给多少,就不拿它来比。
 func lyricSourceMixWindow(days map[string]*lyricSourceStatsDay, source string, keys []string,
 	usual [lyricSourceClassCount]float64, have [lyricSourceClassCount]bool) lyricSourceMix {
 	var m lyricSourceMix
 	for _, k := range keys {
 		d := days[k]
-		if d == nil || !d.Classes || d.Sources[source] == nil {
+		if d == nil || !d.Classes || !d.Played || d.Sources[source] == nil {
 			continue
 		}
 		c := d.Sources[source]
@@ -858,6 +880,22 @@ func pruneLyricSourceRecent(recent map[string][]lyricSourceRecentRound, now time
 	}
 }
 
+// playedLyricSourceRecent:逐轮记录里 since 之后记的那部分(lyricSourceStatsFile.RecentSince)。之前的混着后台补空,连成的
+// 「一次都没给」不作数。不改入参。
+func playedLyricSourceRecent(recent map[string][]lyricSourceRecentRound, since int64) map[string][]lyricSourceRecentRound {
+	out := make(map[string][]lyricSourceRecentRound, len(recent))
+	for src, list := range recent {
+		i := 0
+		for i < len(list) && list[i].At < since {
+			i++
+		}
+		if i < len(list) {
+			out[src] = list[i:]
+		}
+	}
+	return out
+}
+
 // ---- 常驻进程里的那一份 ----
 
 type lyricSourceStats struct {
@@ -887,6 +925,9 @@ func loadLyricSourceStats(path string, now func() time.Time) *lyricSourceStats {
 		noteFileErr("read", path, err)
 	}
 	dropRetiredLyricSourceStats(&s.data)
+	if s.data.RecentSince == 0 {
+		s.data.RecentSince = now().Unix()
+	}
 	if s.data.Days == nil {
 		s.data.Days = map[string]*lyricSourceStatsDay{}
 	}
@@ -957,7 +998,7 @@ func lyricSourceStatsOff(ctx context.Context) bool {
 // 进程里时是空操作。
 func noteLyricSourceDecision(d *lyricsDecision) {
 	s := lyricSourceStatsShared.Load()
-	if s == nil || d == nil || d.skipStats || !lyricSourceStatsCountsPath(d.Path) {
+	if s == nil || d == nil || d.skipStats || !lyricSourceStatsCounts(d.Path, lyricsDecisionPlayingNow(d)) {
 		noteLyricSourceAlive(s, d)
 		return
 	}
@@ -1029,7 +1070,7 @@ func (s *lyricSourceStats) today() *lyricSourceStatsDay {
 	k := s.now().Format(lyricSourceStatsDayLayout)
 	d := s.data.Days[k]
 	if d == nil {
-		d = &lyricSourceStatsDay{Classes: true, Word: true, ArtistCapped: true}
+		d = &lyricSourceStatsDay{Classes: true, Word: true, ArtistCapped: true, Played: true}
 		s.data.Days[k] = d
 	}
 	return d
@@ -1060,7 +1101,7 @@ func (s *lyricSourceStats) save() {
 			reasons[prev.Source] = cmp.Or(reasons[prev.Source], prev.Reason)
 		}
 	}
-	s.data.Summary = summarizeLyricSourceStats(s.data.Days, s.data.Recent, now, func(src string) bool { return on[src] })
+	s.data.Summary = summarizeLyricSourceStats(s.data.Days, playedLyricSourceRecent(s.data.Recent, s.data.RecentSince), now, func(src string) bool { return on[src] })
 	noteLyricSourceAlertReasons(s.data.Summary, reasons)
 	s.data.UpdatedAt = now.Unix()
 	b, err := json.Marshal(s.data)

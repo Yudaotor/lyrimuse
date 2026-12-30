@@ -562,7 +562,7 @@ func TestRefetchRecordReachesTheCacheEntry(t *testing.T) {
 		t.Errorf("候选交出去的那一份不带重取记录:%s %v", out, err)
 	}
 
-	e := resolveTrackEnrichment(context.Background(), rescoreTestArtist, "Recorded Song", "Some Album", 180, "", nil, lyricsDecisionPathFirstResolve)
+	e := resolveTrackEnrichment(context.Background(), "", rescoreTestArtist, "Recorded Song", "Some Album", 180, "", nil, lyricsDecisionPathFirstResolve)
 	if e.LyricsSource != refetchTestKey || e.LyricsRefetch != want {
 		t.Fatalf("首次解析写进条目的:来源 %q,记录 %+v", e.LyricsSource, e.LyricsRefetch)
 	}

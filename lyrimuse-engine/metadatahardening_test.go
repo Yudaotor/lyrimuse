@@ -135,10 +135,10 @@ func TestResolveArtistIdentityMBVerifiesName(t *testing.T) {
 			return []byte(`{"name":"Right Person","country":"TW","aliases":[{"name":"对的人","locale":"zh","type":"Artist name"}]}`), nil
 		}
 	})
-	if id := resolveArtistIdentityMB("Wrong Name", ""); id.Mbid != "" || id.Zh != "" {
+	if id := resolveArtistIdentityMB(context.Background(), "Wrong Name", ""); id.Mbid != "" || id.Zh != "" {
 		t.Errorf("对不上名字的首条不该采纳: %+v", id)
 	}
-	if id := resolveArtistIdentityMB("Right Person", ""); id.Mbid != "mbid-right" {
+	if id := resolveArtistIdentityMB(context.Background(), "Right Person", ""); id.Mbid != "mbid-right" {
 		t.Errorf("名字对得上应采纳: %+v", id)
 	}
 }

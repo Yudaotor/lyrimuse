@@ -152,7 +152,7 @@ func hokkienSourceRoma(lyrics, roma string) string {
 }
 
 // borrowHokkienRoma:同一轮里按名次第一份能用在 lyrics 上的台语读音:过了身份关的候选自带的、留得住的(hokkienSourceRoma);
-// 正文跟 lyrics 一字不差就整份用,否则按行对齐搬过来(borrowedTranslation,同借译文的够数规则)。借不到为空。
+// 正文跟 lyrics 一字不差就整份用,否则按行对齐搬过来(borrowedRoma,同借译文的够数规则)。借不到为空。
 func borrowHokkienRoma(lyrics string, scored []scoredLyricCandidateResult) string {
 	for _, c := range scored {
 		if c.Score < 0 || c.Lyrics == "" || c.LyricsRoma == "" || (c.Lyrics != lyrics && !c.lendable()) {
@@ -165,7 +165,7 @@ func borrowHokkienRoma(lyrics string, scored []scoredLyricCandidateResult) strin
 		if c.Lyrics == lyrics {
 			return roma
 		}
-		if moved, ok := borrowedTranslation(lyrics, c.Lyrics, roma); ok {
+		if moved, ok := borrowedRoma(lyrics, c.Lyrics, roma); ok {
 			return moved
 		}
 	}

@@ -1200,7 +1200,8 @@ struct EditorialNotesContent: View {
     let card: EditorialCard
     let primary: Color
     let secondary: Color
-    var maxTextHeight: CGFloat = 220
+    /// 长正文那块滚动区多高;nil = 整段铺开,由宿主自己滚。
+    var maxTextHeight: CGFloat? = 220
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1232,9 +1233,8 @@ struct EditorialNotesContent: View {
             }
             // 高度要确定:灵动岛浮框按 fittingSize 量高,`ScrollView` + `maxHeight` 在那里量出来会被压扁。
             // 所以不长就整段排,长了才放进固定高度的滚动区。
-            if card.text.count > Self.scrollThreshold {
-                ScrollView(.vertical, showsIndicators: false) { paragraph(card.text) }
-                    .frame(height: maxTextHeight)
+            if let maxTextHeight, card.text.count > Self.scrollThreshold {
+                EditorialScrollingText(height: maxTextHeight, ink: primary) { paragraph(card.text) }
             } else {
                 paragraph(card.text)
             }
@@ -1258,5 +1258,58 @@ struct EditorialNotesContent: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .textSelection(.enabled)
+    }
+}
+
+/// 长简介的滚动区:高度定死,底边淡出、右边一根常显的细滚动条,看得出下面还有。
+///
+/// 滚动条自己画:系统的那根平时收着,滚起来又压在每行最后一个字上。它画在卡片右边的留白里(各宿主都留了 14),不接鼠标,
+/// 滚动照旧走滚轮和触控板。见 07 章决策 263。
+private struct EditorialScrollingText<Content: View>: View {
+    let height: CGFloat
+    let ink: Color
+    @ViewBuilder let content: Content
+    @State private var frame: CGRect = .zero
+
+    private static var space: String { "editorial-notes-scroll" }
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            // 末尾留出淡出那么高的空:滚到底时最后一行停在淡出那一截上面,别去掉。
+            content
+                .padding(.bottom, EditorialNotesScroll.fade)
+                .background(GeometryReader { g in
+                    Color.clear.preference(key: EditorialScrollFrameKey.self, value: g.frame(in: .named(Self.space)))
+                })
+        }
+        .coordinateSpace(name: Self.space)
+        .onPreferenceChange(EditorialScrollFrameKey.self) { frame = $0 }
+        .frame(height: height)
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: EditorialNotesScroll.fade)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if let thumb = EditorialNotesScroll.thumb(viewport: height, content: frame.height, offset: -frame.minY) {
+                Capsule()
+                    .fill(ink.opacity(0.35))
+                    .frame(width: 3, height: thumb.height)
+                    .offset(x: 9, y: thumb.y)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+private struct EditorialScrollFrameKey: PreferenceKey {
+    static let defaultValue: CGRect = .zero
+    /// 旁边没报位置的视图也会带着默认值进来合并,别让它盖掉正文报的那份。
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next != .zero { value = next }
     }
 }

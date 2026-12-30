@@ -468,7 +468,7 @@ func runPlayerIdentityTests() {
                 let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
                                           encoding: .utf8)) ?? ""
                 expectEqual(sourceHas(client, "let kuwoLead = KuwoSessionAnchor.lead(bundleID: bundleIdentifier, playing: playing)\n"
-                                      + "timestamp = KuwoSessionAnchor.shifted(ytmRs.timestamp, by: kuwoLead)"), true,
+                                      + "timestamp = KuwoSessionAnchor.shifted(spotube.timestamp, by: kuwoLead)"), true,
                             "酷我锚点接线: 解码系统会话时按这一帧的播放器和在不在放挪时刻")
                 expectEqual(sourceHas(client, "times.elapsedTimeNow.map { $0 + lead - kuwoLead * (plexamp.rate ?? 1) }"), true,
                             "酷我锚点接线: 外推值同扣")
@@ -817,7 +817,8 @@ func runPlayerIdentityTests() {
         expectEqual(sourceHas(browser, "guard FullDiskAccessProbe.isGranted() else { return .unknown }\n return safariStatus(fromPrefValue:"),
                     true, "Safari 开关: 没有完全磁盘访问时不读 Safari 容器里的偏好(02 章决策 239)")
         let playback = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
-        expectEqual(sourceHas(playback, "MusicPlaybackController.spotifyRunningGuard + #\"tell application \"Spotify\" to spotify url of current track\"#"),
+        expectEqual(sourceHas(playback, "MusicPlaybackController.spotifyRunningGuard + #\"\"\"\n tell application \"Spotify\"\n set uri to (spotify url of current track) as text")
+                        && playback.components(separatedBy: "tell application \"Spotify\"").count == 2,
                     true, "Spotify 广告判定: 先判在不在跑,别把退出了的 Spotify 拉起来")
         expectEqual(FullDiskAccessProbe.paths.allSatisfy { $0.hasSuffix("/com.apple.TCC/TCC.db") }, true,
                     "完全磁盘访问: 只探系统权限库,不碰别的 App 的数据")
@@ -927,6 +928,7 @@ func runPlayerIdentityTests() {
             .vlc: ("vlc", "org.videolan.vlc"),
             .applePodcasts: ("apple_podcasts", "com.apple.podcasts"),
             .ytmRs: ("ytm_rs", "io.github.grapedjuice.ytm-rs"),
+            .spotube: ("spotube", "org.spotube.spotube"),
         ]
         for (player, want) in expected {
             expectEqual(player.rawValue, want.raw, "播放器契约: \(player) 的 rawValue")
@@ -1706,12 +1708,15 @@ func runPlayerIdentityTests() {
 
         // 回复文件:版本对、找到了、正文非空才算
         func reply(_ object: [String: Any]) -> Data { (try? JSONSerialization.data(withJSONObject: object)) ?? Data() }
-        let good: [String: Any] = ["schema": 1, "episode": "1000806361556", "found": true, "source": "urlcache", "lines": 2,
+        let good: [String: Any] = ["schema": ApplePodcastTranscripts.replySchema, "episode": "1000806361556", "found": true, "source": "urlcache", "lines": 2, "dur_ms": 900_000,
                                    "lrc": "[00:02.42]President Trump spoke.\n", "yrc": "[2420,2680](2420,480,0)President"]
         expectEqual(ApplePodcastTranscripts.decodeReply(reply(good)),
                     ApplePodcastTranscripts.Transcript(episode: "1000806361556", lrc: "[00:02.42]President Trump spoke.\n",
                                                        yrc: "[2420,2680](2420,480,0)President"), "播客文字稿: 解出回复")
-        var wrongSchema = good; wrongSchema["schema"] = 2
+        var wrongSchema = good; wrongSchema["schema"] = ApplePodcastTranscripts.replySchema - 1
+        var spotifyReply = good; spotifyReply["original_ms"] = 762383; spotifyReply["end_ms"] = 761750
+        let lengths = ApplePodcastTranscripts.decodeReply(reply(spotifyReply))
+        expectEqual([lengths?.originalDuration, lengths?.end], [762.383, 761.75], "播客文字稿: Spotify 单集带上原长和文字稿末尾")
         var notFound = good; notFound["found"] = false; notFound["reason"] = "no-full-disk-access"
         var empty = good; empty["lrc"] = ""
         expectEqual([wrongSchema, notFound, empty].map { ApplePodcastTranscripts.decodeReply(reply($0)) == nil }, [true, true, true],
@@ -1721,27 +1726,29 @@ func runPlayerIdentityTests() {
         // 请求节奏:换集就发,同一集没找到隔 rerequestInterval 再发,找到了不再发
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         let gap = ApplePodcastTranscripts.rerequestInterval
-        expectEqual([ApplePodcastTranscripts.shouldRequest(episode: "2", found: false, lastRequested: "1", lastAt: t0, now: t0),
-                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, lastRequested: "1", lastAt: t0, now: t0 + gap - 1),
-                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, lastRequested: "1", lastAt: t0, now: t0 + gap),
-                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: true, lastRequested: "1", lastAt: t0, now: t0 + gap * 10)],
-                    [true, false, true, false], "播客文字稿: 请求节奏")
+        expectEqual([ApplePodcastTranscripts.shouldRequest(episode: "2", found: false, playing: true, lastRequested: "1", lastAt: t0, now: t0),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, playing: true, lastRequested: "1", lastAt: t0, now: t0 + gap - 1),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, playing: true, lastRequested: "1", lastAt: t0, now: t0 + gap),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: true, playing: true, lastRequested: "1", lastAt: t0, now: t0 + gap * 10),
+                     ApplePodcastTranscripts.shouldRequest(episode: "2", found: false, playing: false, lastRequested: "1", lastAt: t0, now: t0),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, playing: false, lastRequested: "1", lastAt: t0, now: t0 + gap * 10)],
+                    [true, false, true, false, true, false], "播客文字稿: 请求节奏,暂停着只在换集时发一次")
 
         // 端到端(临时目录):先发请求、没回复为 nil;回复写好后拿到文字稿、revision 加一、按单集名 + 节目名给歌词
         let requestURL = transcriptDir.appendingPathComponent(ApplePodcastTranscripts.requestFileName)
         let replyURL = transcriptDir.appendingPathComponent(ApplePodcastTranscripts.replyFileName)
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", now: t0) == nil, true,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", playing: true, duration: 900, now: t0) == nil, true,
                     "播客文字稿: 还没回复为 nil")
         expectEqual((try? JSONSerialization.jsonObject(with: Data(contentsOf: requestURL))) as? [String: String],
                     ["episode": "1000806361556"], "播客文字稿: 按单集商店 id 发请求")
-        expectEqual(ApplePodcastTranscripts.transcript(episode: nil, title: "Up First", artist: "NPR", now: t0) == nil, true,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: nil, title: "Up First", artist: "NPR", playing: true, duration: 900, now: t0) == nil, true,
                     "播客文字稿: 没有单集 id 不请求、为 nil")
         try? reply(good).write(to: replyURL)
         let before = ApplePodcastTranscripts.revision
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", now: t0)?.episode,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", playing: true, duration: 900, now: t0)?.episode,
                     "1000806361556", "播客文字稿: 回复到了就拿到")
         expectEqual(ApplePodcastTranscripts.revision, before + 1, "播客文字稿: 放行的一集换了 revision 加一")
-        _ = ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", now: t0 + 1)
+        _ = ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", playing: true, duration: 900, now: t0 + 1)
         expectEqual(ApplePodcastTranscripts.revision, before + 1, "播客文字稿: 同一集每拍再调 revision 不变")
         let lyrics = ApplePodcastTranscripts.lyrics(bundleID: podcasts, title: "Up First", artist: "NPR")
         expectEqual([lyrics?.lyrics, lyrics?.lyricsYRC, lyrics?.lyricsSource],
@@ -1751,9 +1758,19 @@ func runPlayerIdentityTests() {
                      ApplePodcastTranscripts.lyrics(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier, title: "Up First",
                                                     artist: "NPR") == nil], [true, true],
                     "播客文字稿: 只给放行的那一集、只给「播客」")
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 42, title: "Other", artist: "NPR", now: t0 + 2) == nil, true,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 42, title: "Other", artist: "NPR", playing: true, duration: 900, now: t0 + 2) == nil, true,
                     "播客文字稿: 回复是别的单集时为 nil")
         expectEqual(ApplePodcastTranscripts.isWatchingReply, false, "播客文字稿: 请求的等待窗口早过了就不盯回复")
+        // 暂停着不重发;用户点了「在 Spotify 中打开」之后,暂停着也再发一次
+        func requestAgainAfter(_ secs: TimeInterval) -> Bool {
+            try? FileManager.default.removeItem(at: requestURL)
+            _ = ApplePodcastTranscripts.transcript(episode: 42, title: "Other", artist: "NPR", playing: false, duration: 900, now: t0 + secs)
+            return FileManager.default.fileExists(atPath: requestURL.path)
+        }
+        let pausedRequest = requestAgainAfter(gap * 5)
+        ApplePodcastTranscripts.requestAgain()
+        expectEqual([pausedRequest, requestAgainAfter(gap * 5 + 1), requestAgainAfter(gap * 9)], [false, true, false],
+                    "播客文字稿: 暂停着不重发请求,叫它再找时发一次")
 
         // 回复监视(02 章决策 351):发请求后引擎写来这一集就叫一次 sink 并停盯,先写来的别的单集不叫
         let watchDir = FileManager.default.temporaryDirectory.appendingPathComponent("selftest-podtx-watch-\(UUID().uuidString)")
@@ -1762,7 +1779,7 @@ func runPlayerIdentityTests() {
         ApplePodcastTranscripts.useDirectory(watchDir)
         let fired = DispatchSemaphore(value: 0)
         ApplePodcastTranscripts.setReplySink { fired.signal() }
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR") == nil, true,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR", playing: true, duration: 900) == nil, true,
                     "播客文字稿 监视: 还没回复为 nil")
         expectEqual(ApplePodcastTranscripts.isWatchingReply, true, "播客文字稿 监视: 发了请求就开始盯")
         let watchReply = watchDir.appendingPathComponent(ApplePodcastTranscripts.replyFileName)
@@ -1773,7 +1790,7 @@ func runPlayerIdentityTests() {
         expectEqual(fired.wait(timeout: .now() + 5) == .success, true, "播客文字稿 监视: 写来请求的那一集就叫 sink")
         expectEqual(fired.wait(timeout: .now()) == .timedOut, true, "播客文字稿 监视: 只叫一次,别的单集不叫")
         expectEqual(ApplePodcastTranscripts.isWatchingReply, false, "播客文字稿 监视: 等到了就停盯")
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR")?.episode, "777",
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR", playing: true, duration: 900)?.episode, "777",
                     "播客文字稿 监视: 补的那一拍读得到")
 
         // 接线:有文字稿放行(当有声内容),歌词重载先取它,有声内容判定、重载比对都认「播客」
@@ -1808,7 +1825,7 @@ func runPlayerIdentityTests() {
             .netease: (.netease, [.favorite, .resume, .learnsAnchorLag, .pausedAnchorStartsOnPlay, .catalogMenuRows,
                                   .loopRestartAtPlayingSignal]),
             .kugou: (nil, [.favorite, .resume, .lateAnchorProbe, .resetAnchorCorrection, .stampsCaptureTime, .catalogMenuRows]),
-            .kuwo: (.kuwo, [.extendedControls, .repeatOne, .favorite, .resume, .gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .followsRepublishedAnchors,
+            .kuwo: (.kuwo, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .followsRepublishedAnchors,
                             .snapsToReportedPosition, .stampsCaptureTime, .systemNeverHasArtwork, .catalogMenuRows]),
             .bodian: (.kuwo, [.extendedControls, .repeatOne, .favorite, .resume, .snapsToReportedPosition, .arrivesWhole, .catalogMenuRows]),
             .soda: (.soda, [.favorite, .gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .catalogMenuRows]),
@@ -1821,7 +1838,7 @@ func runPlayerIdentityTests() {
             .kaset: (.youtubeMusic, [.controlScript, .appleScriptSnapshot, .channelFallback, .extendedControls, .repeatOne,
                                      .favorite, .learnsAnchorLag, .arrivesWhole, .adSharesTrackIdentity,
                                      .systemNeverHasArtwork, .catalogMenuRows]),
-            .reamp: (nil, [.extendedControls, .gaplessLead, .lateAnchorProbe, .arrivesWhole]),
+            .reamp: (nil, [.extendedControls, .lateAnchorProbe, .arrivesWhole]),
             .lxMusic: (nil, [.extendedControls, .favorite, .resume, .lateAnchorProbe]),
             .vox: (nil, [.controlScript, .appleScriptSnapshot, .channelFallback, .extendedControls, .repeatOne,
                          .learnsAnchorLag, .arrivesWhole]),
@@ -1831,12 +1848,13 @@ func runPlayerIdentityTests() {
             .weread: (nil, []),
             .swinsian: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .plexamp: (nil, [.extendedControls, .repeatOne, .gaplessLead, .learnsAnchorLag, .arrivesWhole]),
-            .mygoMusic: (nil, [.favorite, .gaplessLead, .lateAnchorProbe]),
+            .mygoMusic: (nil, [.favorite, .lateAnchorProbe]),
             .audirvana: (nil, [.extendedControls, .repeatOne, .arrivesWhole]),
             .cog: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .seratoDJ: (nil, [.arrivesWhole]),
             .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .vlc: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
+            .spotube: (nil, [.lateAnchorProbe, .snapsToReportedPosition, .arrivesWhole]),
             .applePodcasts: (nil, [.learnsAnchorLag]),
             .ytmRs: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .lateAnchorProbe, .learnsAnchorLag,
                                      .snapsToReportedPosition, .catalogMenuRows]),
@@ -2786,26 +2804,6 @@ func runPlayerIdentityTests() {
             expectEqual(YouTubeMusicAdProbe.probeJS.contains(marker), true, "广告判据: JS 里必须有 \(marker)")
         }
 
-        // ④ 生成的 AppleScript 的硬约束。写错了不会编译报错、只会在运行时静默失败。
-        for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-            let s = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.google.Chrome", family: family)
-            // 用 bundle id 而不是写死 App 名字(不受"App 被改名/装了变体版本"影响)。
-            expectEqual(s.contains("tell application id \"com.google.Chrome\""), true,
-                        "广告判据/\(family): 用 tell application id")
-            // 只在 music.youtube.com 的标签页上执行 —— 普通 YouTube 视频不受这条链路影响。
-            expectEqual(s.contains(YouTubeMusicAdProbe.hostMarker), true, "广告判据/\(family): 按 music.youtube.com 过滤标签页")
-            // `with timeout` 是把 Arc 那种"挂起不返回"变成抓得住的错误的唯一手段(裸 try
-            // 抓不住挂起),两处执行点都必须有。
-            expectEqual(s.components(separatedBy: "with timeout of").count - 1, 2,
-                        "广告判据/\(family): 两处执行点都套了 with timeout")
-            expectEqual(s.contains("return \"NOTFOUND\""), true, "广告判据/\(family): 有兜底返回")
-        }
-        // 两种方言不能搞混。
-        let chromium = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.google.Chrome", family: .chromium)
-        let safari = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: .safari)
-        expectEqual(chromium.contains("do JavaScript"), false, "广告判据: chromium 不该出现 Safari 方言")
-        expectEqual(safari.contains("do JavaScript"), true, "广告判据: safari 用 do JavaScript")
-        expectEqual(safari.contains("execute ("), false, "广告判据: safari 不该出现 Chromium 方言")
     }
 
 
@@ -2873,36 +2871,6 @@ func runPlayerIdentityTests() {
             expectEqual(SpotifyWebAdProbe.probeJS.contains(marker), true, "Spotify 广告判据: JS 里要有 \(marker)")
         }
 
-        // ⑤ AppleScript 模板的文本契约,与 YT Music 那组同款。
-        for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-            let s = SpotifyWebAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: family)
-            expectEqual(s.contains("tell application id \"com.apple.Safari\""), true,
-                        "Spotify 广告判据/\(family): 用 tell application id")
-            expectEqual(s.contains(SpotifyWebAdProbe.hostMarker), true,
-                        "Spotify 广告判据/\(family): 按 open.spotify.com 过滤标签页")
-            expectEqual(s.components(separatedBy: "with timeout of").count - 1, 2,
-                        "Spotify 广告判据/\(family): 两处执行点都套了 with timeout")
-            expectEqual(s.contains("return \"NOTFOUND\""), true,
-                        "Spotify 广告判据/\(family): 有兜底返回")
-        }
-
-        // ⑥ 两个探针必须共用**同一份** AppleScript 模板(抽成
-        //    `BrowserTabProbeScript`)。把各自的域名和 JS 抠掉之后,骨架必须逐字相同 ——
-        //    谁把模板 fork 出去改一行,这条当场红。模板里每一行都是踩出来的(先扫当前标签页
-        //    躲 Arc 休眠、with timeout 兜挂起、两种方言的注入命令不同名),漂开的代价是
-        //    "某一个探针悄悄退化,而另一个还好好的"。
-        func skeleton(_ script: String, host: String, js: String) -> String {
-            script.replacingOccurrences(of: js, with: "<JS>")
-                .replacingOccurrences(of: host, with: "<HOST>")
-        }
-        for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-            let yt = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: family)
-            let sp = SpotifyWebAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: family)
-            expectEqual(
-                skeleton(yt, host: YouTubeMusicAdProbe.hostMarker, js: YouTubeMusicAdProbe.probeJS),
-                skeleton(sp, host: SpotifyWebAdProbe.hostMarker, js: SpotifyWebAdProbe.probeJS),
-                "Spotify 广告判据/\(family): 与 YT Music 探针共用同一份 AppleScript 模板")
-        }
     }
     // ---- 「发现新播放器」判据(现象是「没有通知机制」)----
     //
@@ -3203,9 +3171,22 @@ func runPlayerIdentityTests() {
         let arc = "company.thebrowser.Browser"
         expectEqual(BrowserAutomationPermission.family(forBundleID: arc), .chromium,
                     "浏览器适配: Arc 判成 Chromium 系")
-        let expectedOrder = ["com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser", arc, "com.apple.Safari"]
+        let expectedOrder = ["com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser", arc, "com.apple.Safari",
+                             "com.vivaldi.Vivaldi", "com.ardia.browser", "com.citrolabs.ego.lite", "ai.perplexity.comet",
+                             "com.naver.Whale", "at.studio.AsideBrowser"]
         expectEqual(BrowserAutomationPermission.knownBrowserBundleIDs, expectedOrder,
-                    "浏览器默认名单: Chrome / Edge / Brave / Arc / Safari,按这个顺序默认展示")
+                    "浏览器默认名单: Chrome / Edge / Brave / Arc / Safari / Vivaldi / Ardia / ego lite / Comet / Whale / Aside,按这个顺序默认展示")
+        // 新增的六个:判成 Chromium 系(驱得动、读得到网页),而且都不属于「读不到网页」那一类。
+        for id in ["com.vivaldi.Vivaldi", "com.ardia.browser", "com.citrolabs.ego.lite", "ai.perplexity.comet",
+                   "com.naver.Whale", "at.studio.AsideBrowser"] {
+            expectEqual(BrowserAutomationPermission.family(forBundleID: id), .chromium, "浏览器适配: \(id) 判成 Chromium 系")
+            expectEqual(BrowserAutomationPermission.blocksPageReading(bundleID: id), false, "浏览器适配: \(id) 读得到网页")
+        }
+        // Ardia 走自己那本脚本字典(标签页类 DiaT),不是通用 Chromium 的 CrTb;Vivaldi 等其余五个走通用 Chromium。
+        expectEqual(AppleEventBrowser.dictionary(bundleID: "com.ardia.browser", family: .chromium).tabClass, "DiaT",
+                    "浏览器适配: Ardia 用 DiaT 标签页类")
+        expectEqual(AppleEventBrowser.dictionary(bundleID: "com.vivaldi.Vivaldi", family: .chromium).tabClass, "CrTb",
+                    "浏览器适配: Vivaldi 用通用 Chromium 标签页类 CrTb")
         // 默认列出来的每一个都必须判得出引擎族,否则菜单里选得到、选完却驱不动。
         for id in BrowserAutomationPermission.knownBrowserBundleIDs {
             expectEqual(BrowserAutomationPermission.family(forBundleID: id) != nil, true,
@@ -3217,6 +3198,93 @@ func runPlayerIdentityTests() {
         // Firefox 这类没提供脚本命令的浏览器照旧判不出来 —— 反向锚点,证明上面那条不是"什么都返回 chromium"。
         expectEqual(BrowserAutomationPermission.family(forBundleID: "org.mozilla.firefox"), nil,
                     "浏览器适配: 没提供脚本命令的浏览器仍应判不出引擎族")
+
+        // 每个内置浏览器的手动开关指引各不相同(带各自的名字 / 路径),不走 default 那条兜底。
+        let settingsView = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/SettingsView.swift"), encoding: .utf8)) ?? ""
+        let hintBody = sourceBody("private func browserManualEnableHint(bundleID: String) -> String {", in: settingsView)
+        var hintLiterals: [String] = []
+        for id in ["com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser", "company.thebrowser.Browser", "com.apple.Safari",
+                   "com.vivaldi.Vivaldi", "com.ardia.browser", "com.citrolabs.ego.lite", "ai.perplexity.comet",
+                   "com.naver.Whale", "at.studio.AsideBrowser"] {
+            guard let caseRange = hintBody.range(of: "case \"\(id)\":"),
+                  let open = hintBody.range(of: "L10n.t(\"", range: caseRange.upperBound..<hintBody.endIndex),
+                  let close = hintBody.range(of: "\")", range: open.upperBound..<hintBody.endIndex) else {
+                expectEqual(false, true, "浏览器指引: \(id) 要有自己的一条 case")
+                continue
+            }
+            hintLiterals.append(String(hintBody[open.upperBound..<close.lowerBound]))
+        }
+        expectEqual(Set(hintLiterals).count, hintLiterals.count, "浏览器指引: 每个内置浏览器的指引各不相同")
+        expectEqual(hintLiterals.count, 11, "浏览器指引: 十一个内置浏览器各有一条指引")
+    }
+
+    // ---- 不让外部读网页的浏览器(Dia、Opera 三款) ----
+    do {
+        let unreadable = ["company.thebrowser.dia", "com.operasoftware.Opera", "com.operasoftware.OperaGX", "com.operasoftware.OperaAir"]
+        let other = "me.yudaotor.lyrimuse.selftest-chromium"
+        for id in unreadable {
+            expectEqual(BrowserAutomationPermission.knownBrowserBundleIDs.contains(id), false, "读不到网页: \(id) 不在默认名单里")
+            expectEqual(BrowserAutomationPermission.blocksPageReading(bundleID: id), true, "读不到网页: \(id) 是")
+        }
+        let savedFamilies = BrowserAutomationPermission.manuallyAddedFamilies
+        let probe = BrowserPositionProbe.shared
+        let savedPairs = probe.platformBrowserPairs
+        defer {
+            BrowserAutomationPermission.manuallyAddedFamilies = savedFamilies
+            probe.platformBrowserPairs = savedPairs
+            probe.trackChanged()
+        }
+        BrowserAutomationPermission.manuallyAddedFamilies = Dictionary(uniqueKeysWithValues: (unreadable + [other]).map { ($0, .chromium) })
+        for id in BrowserAutomationPermission.knownBrowserBundleIDs + [other] {
+            expectEqual(BrowserAutomationPermission.blocksPageReading(bundleID: id), false, "读不到网页: \(id) 不受影响")
+            expectEqual(BrowserAutomationPermission.pageReadingFamily(forBundleID: id), BrowserAutomationPermission.family(forBundleID: id), "读不到网页: \(id) 照旧能发事件")
+        }
+        for id in unreadable {
+            expectEqual(BrowserAutomationPermission.family(forBundleID: id), .chromium, "读不到网页: 手动选进来的 \(id) 照样判得出引擎族,播放那一侧的规则不变")
+            expectEqual(BrowserAutomationPermission.pageReadingFamily(forBundleID: id), nil, "读不到网页: \(id) 一条事件都不发")
+        }
+        // 对照用一个没装的假浏览器:发起计数同步加,之后发现它没在跑,不会真发事件。
+        for (id, attempts) in unreadable.map({ ($0, 0) }) + [(other, 1)] {
+            probe.trackChanged()
+            probe.platformBrowserPairs = ["youtubeMusic": [id]]
+            let key = "selftest-page-reading-\(UUID().uuidString)"
+            probe.kickIfNeeded(bundleIdentifier: id, key: key, expectedDuration: 240)
+            expectEqual(probe.probeAttempts(forKey: key), attempts, "读不到网页: 配对后 \(id) 发起探测的次数")
+        }
+        let paired: (String) -> Bool = { _ in true }
+        for id in unreadable {
+            expectEqual(YouTubeMusicWebControls.target(reportedBundleID: id, webPlatformID: "youtubeMusic", title: "歌", isPaired: paired) == nil, true,
+                        "读不到网页: \(id) 不走网页版控制")
+        }
+        expectEqual(YouTubeMusicWebControls.target(reportedBundleID: other, webPlatformID: "youtubeMusic", title: "歌", isPaired: paired) != nil, true,
+                    "读不到网页: 别的 Chromium 系照旧走网页版控制")
+
+        // 手动选择时收不收:名单里的不看词典;名单外的照旧看有没有那条命令。
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-sdef-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        func detected(_ id: String, sdef: String?) -> BrowserAutomationPermission.Family? {
+            let app = root.appendingPathComponent("\(UUID().uuidString).app"), resources = app.appendingPathComponent("Contents/Resources")
+            try? FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+            var info = ["CFBundleIdentifier": id, "CFBundlePackageType": "APPL"]
+            if let sdef {
+                info["OSAScriptingDefinition"] = "scripting.sdef"
+                try? Data(sdef.utf8).write(to: resources.appendingPathComponent("scripting.sdef"))
+            }
+            try? PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+                .write(to: app.appendingPathComponent("Contents/Info.plist"))
+            return BrowserAutomationPermission.detectedFamily(forAppAt: app)
+        }
+        let command = #"<command name="execute" code="CrSuExJa"/>"#
+        for id in unreadable {
+            for (what, sdef) in [("命令在注释里", "<dictionary><!-- \(command) --></dictionary>"), ("词典里没有命令", "<dictionary/>"), ("没有词典", nil)] {
+                expectEqual(detected(id, sdef: sdef), .chromium, "读不到网页: \(id) \(what)也照样收下")
+            }
+        }
+        expectEqual([detected(other, sdef: "<dictionary>\(command)</dictionary>"),
+                     detected(other, sdef: #"<dictionary><command name="do JavaScript" code="sfridojs"/></dictionary>"#),
+                     detected(other, sdef: "<dictionary/>"), detected(other, sdef: nil)], [.chromium, .safari, nil, nil],
+                    "手动选浏览器: 名单外的照旧按词典里有没有执行 JavaScript 的命令判")
     }
 
 
@@ -4363,8 +4431,36 @@ private func menuControlDispatchTests() {
                     "按主程序认 App 进程: 知道主程序时同目录的 crashpad_handler 不算,不知道时退回整个目录")
         expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "if let pid = appPIDs(bundleURL: url, in: table).first(where: { $0 != gone })"), true,
                     "播放器进程(契约): 按内核进程表兜底时只认主程序")
+        expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "in isAppExecutable(installedPath(path), mainExecutable: main,"), true,
+                    "播放器进程(契约): 进程路径先换回装着的那份再比主程序")
+        iPadAppPaths()
         expectEqual(PlayerProcess.pid(bundleID: "me.yudaotor.lyrimuse.no-such-player"), nil, "没装的 bundle id 找不到进程")
     }
+}
+
+/// iPad 版(iOS App 跑在 Mac 上)跑起来时进程在只读挂载点下面,路径形状照 iPad 版 foobar2000 在跑时读到的写。
+private func iPadAppPaths() {
+    let folders = "/private/var/folders/7t/2fdb1x2x7s1d05b7ff5tg1kr0000gp/"
+    let point = folders + "X/3EE2DC97-CD71-57A9-B333-EFEF222E993D", source = "/Applications/foobar2000 2.app/Wrapper"
+    let running = point + "/d/Wrapper/foobar2000.app/foobar2000", installed = source + "/foobar2000.app/foobar2000"
+    func path(_ raw: String, _ source: String, _ point: String) -> String { PlayerProcess.installedPath(raw) { _ in (source, point) } }
+    expectEqual([path(running, source, point), path(folders + "T/AppTranslocation/U/d/Foo.app/Contents/MacOS/Foo", "/Users/a/Downloads/Foo.app", folders + "T/AppTranslocation/U"),
+                 path(point + "/d/Other/x", source, point), PlayerProcess.installedPath("/bin/ls"), PlayerProcess.installedPath(folders + "没有这个文件")],
+                [installed, "/Users/a/Downloads/Foo.app/Contents/MacOS/Foo", point + "/d/Other/x", "/bin/ls", folders + "没有这个文件"],
+                "进程路径: 挂载点下面的换回装着的那份,别的原样")
+
+    // 三种包:Mac App、iPad 版外层、在跑时系统给的里层。
+    let fm = FileManager.default
+    let base = fm.temporaryDirectory.appendingPathComponent("lyri-ipad-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: base) }
+    let mac = base.appendingPathComponent("Bar.app"), ipad = base.appendingPathComponent("Foo.app"), bare = base.appendingPathComponent("Bare.app")
+    let inner = ipad.appendingPathComponent("Wrapper/Payload.app")
+    for dir in [mac.appendingPathComponent("Contents"), inner, bare] { try? fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+    for dir in [mac.appendingPathComponent("Contents"), inner] { try? Data().write(to: dir.appendingPathComponent("Info.plist")) }
+    let innerPlist = inner.appendingPathComponent("Info.plist").resolvingSymlinksInPath().path
+    expectEqual([mac, ipad, inner, bare].map { PlayerProcess.infoPlistURL(ofAppAt: $0)?.resolvingSymlinksInPath().path },
+                [mac.appendingPathComponent("Contents/Info.plist").resolvingSymlinksInPath().path, innerPlist, innerPlist, nil],
+                "App 包的 Info.plist: Mac App、iPad 版外层、在跑时给的里层都找得到")
 }
 
 /// 写「喜欢」之前核对点的是不是在放的这首(07 章决策 244)。

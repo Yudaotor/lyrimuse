@@ -10,7 +10,7 @@ struct NotchMilestonePanel: View {
     let animated: Bool
     @State private var shine = false
 
-    private var number: String { milestone.count.formatted(.number) }
+    private var number: String { milestone.count.formatted() }
 
     private var title: String {
         switch milestone.kind {

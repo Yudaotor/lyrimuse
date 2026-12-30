@@ -347,7 +347,7 @@ func runNotchQuickEditTests() {
                     "进出: 行数变了重算窗口高度;不许编辑时不进")
         // 退出条件接线。
         expectEqual(sourceHas(sourceBody("private func syncQuickEditLeave()", in: controller),
-                              "NotchQuickEdit.shouldCountDownLeave(editing: quickEditing, cardHovered: cardHovered,\naddPanelHovered: quickAddHovered, dragging: quickEditDragging)")
+                              "NotchQuickEdit.shouldCountDownLeave(editing: quickEditing, cardHovered: cardInUse,\naddPanelHovered: quickAddHovered, dragging: quickEditDragging)")
                     && sourceHas(controller, "if !cardHovered { hoverSuppressedUntilLeave = false }\nsyncQuickEditLeave()")
                     && sourceHas(controller, "self.exitQuickEdit(.pointerLeft)"), true,
                     "退出: 指针离开卡片后倒数退出,卡片悬停一变就重判")
@@ -479,7 +479,7 @@ private func checkQuickEditHint() {
     let controller = ui("NotchLyricsWindowController.swift"), chrome = ui("NotchChromeSource.swift")
     let actions = ui("NotchQuickActions.swift"), expandedView = ui("NotchLyricsView+Expanded.swift")
     expectEqual([sourceHas(controller, "geo.notchHeight + NotchExpandedMetrics.quickEditMaxHeight,"),
-                 sourceHas(chrome, "quickEditHintHeight: quickEditHintHeight)"),
+                 sourceHas(chrome, "quickEditHintHeight: quickEditHintHeight, islandEarGap: island.earGap)"),
                  sourceHas(sourceBody("var quickEditHintHeight: CGFloat {", in: chrome), "guard quickEditing else { return 0 }"),
                  sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "rowEdge: .bottom,"),
                  sourceHas(expandedView, "let text = NotchQuickEditHint.text"),
@@ -570,11 +570,11 @@ private func checkHoverNames() {
     }
     let view = ui("NotchLyricsView.swift"), expandedView = ui("NotchLyricsView+Expanded.swift"), overlay = ui("NotchQuickActions.swift")
     let bubbleRule = sourceBody("private var showsHeaderBubble: Bool {", in: view)
-    expectEqual([sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "notchWidth: controller.notchWidth))"),
+    expectEqual([sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "notchWidth: controller.coveredTopWidth))"),
                  sourceHas(sourceBody("private func unknownPlayerPanel(_ offer: NotchUnknownPlayerPrompt.Offer) -> some View {", in: view), "notchWidth: notchWidth))"),
                  sourceHas(overlay, "notch: notchSpan(width: proxy.size.width), notchBottom: -NotchExpandedMetrics.trackInfoTopSpacing)"),
                  sourceHas(overlay, "notchWidth > 0 ? (width - notchWidth) / 2...(width + notchWidth) / 2 : nil")],
-                Array(repeating: true, count: 4), "键名躲刘海(契约): 空闲卡片和新播放器提议那块都传刘海宽度")
+                Array(repeating: true, count: 4), "键名躲刘海(契约): 空闲卡片和新播放器提议那块都传顶行中间看不见的宽度")
     expectEqual([sourceHas(bubbleRule, "!key.hasPrefix(QuickActionHint.transportKeyPrefix)"),
                  sourceHas(bubbleRule, "guard let key = shownQuickActionTooltip?.key else { return false }"),
                  sourceHas(sourceBody("var trackInfoHeader: some View {", in: expandedView), "coversLyrics: true))"),

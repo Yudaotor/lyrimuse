@@ -1,5 +1,6 @@
 import Foundation
-import LyrimuseCore
+import JavaScriptCore
+@testable import LyrimuseCore
 
 private typealias C = MusicPlaybackController
 private typealias I = AudirvanaPlayerInfo
@@ -108,17 +109,26 @@ func runAudirvanaTests() {
                      I.controlScript("previous-track", arguments: [])],
                     [tell + "playpause", tell + "resume", tell + "pause", tell + "next track", tell + "previous track"],
                     "Audirvana 控制: 各指令对上字典里的命令")
+        expectEqual(I.controlScript("pause", arguments: [], appID: "com.audirvana.Audirvana"),
+                    "if application id \"com.audirvana.Audirvana\" is not running then return \"\"\ntell application id \"com.audirvana.Audirvana\" to pause",
+                    "Audirvana 控制: 开着的是 3.5 就发给 3.5")
         expectEqual(I.controlScript("seek", arguments: ["21.5"]), tell + "set player position to 21.500",
                     "Audirvana 控制: 跳转写带小数的秒数")
         expectEqual(I.controlScript("pause", arguments: [], appID: "com.audirvana.Audirvana-Origin"),
                     "if application id \"com.audirvana.Audirvana-Origin\" is not running then return \"\"\ntell application id \"com.audirvana.Audirvana-Origin\" to pause",
                     "Audirvana 控制: 开着的是 Origin 就发给 Origin,先判在不在跑")
-        expectEqual(I.editionBundleIDs, ["com.audirvana.Audirvana-Studio", "com.audirvana.Audirvana-Origin"],
-                    "Audirvana 版本: Studio、Origin 两个都认,Studio 在前")
+        expectEqual(I.editionBundleIDs, ["com.audirvana.Audirvana-Studio", "com.audirvana.Audirvana", "com.audirvana.Audirvana-Origin"],
+                    "Audirvana 版本: Studio、3.5、Origin 都认,Studio 在前")
+        expectEqual(PlayerBundleAliases.canonical("com.audirvana.Audirvana"), "com.audirvana.Audirvana-Studio",
+                    "Audirvana 版本: 3.5 登记成别名")
         expectEqual(PlayerBundleAliases.canonical("com.audirvana.Audirvana-Origin"), "com.audirvana.Audirvana-Studio",
                     "Audirvana 版本: Origin 登记成别名,找进程、判装没装、启动时也认它")
-        expectEqual(I.script.contains("for (const id of [\"com.audirvana.Audirvana-Studio\", \"com.audirvana.Audirvana-Origin\"])"), true,
-                    "Audirvana 版本: 读数脚本两个版本都找")
+        expectEqual([I.isAudirvanaBundle("com.audirvana.Audirvana-Studio"), I.isAudirvanaBundle("com.audirvana.Audirvana-Origin"),
+                     I.isAudirvanaBundle("com.audirvana.Audirvana"), I.isAudirvanaBundle("com.apple.Music"), I.isAudirvanaBundle(nil)],
+                    [true, true, true, false, false],
+                    "Audirvana 版本: 系统报的三个版本(别名换过)都认成 Audirvana,别家、空的不认")
+        expectEqual(audirvanaServerAskedPID(request: "audirvana 4321"), "4321", "Audirvana 版本: 常驻脚本读请求里那个进程号")
+        expectEqual(audirvanaServerAskedPID(request: "audirvana"), "none", "Audirvana 版本: 请求没带进程号就不找、不发")
         expectEqual([I.controlScript("seek", arguments: []), I.controlScript("seek", arguments: ["-1"]),
                      I.controlScript("seek", arguments: ["nan"]), I.controlScript("set-shuffle", arguments: [])],
                     [nil, nil, nil, nil], "Audirvana 控制: 没给秒数、负数、非数、字典里没有的动作都不发")
@@ -133,6 +143,38 @@ func runAudirvanaTests() {
                      MediaControlClient.controlScriptTarget(kasetPreferred: false, lxMusicPreferred: false, audirvanaPreferred: true,
                                                             holdingAcrossGap: true, scriptTarget: .spotify)],
                     [.audirvana, .spotify], "Audirvana 控制: 顶替时发给它;切歌间隙保持着别家时照回退目标发")
+    }
+
+    // ---- 同时开着几个版本 ----
+    do {
+        let studio = "com.audirvana.Audirvana-Studio", old = "com.audirvana.Audirvana", origin = "com.audirvana.Audirvana-Origin"
+        expectEqual(I.probeOrder(enabled: [studio, old, origin], lastRead: nil), [studio, old, origin], "Audirvana 版本: 没读到过曲目时照原次序")
+        expectEqual(I.probeOrder(enabled: [studio, old, origin], lastRead: old), [old, studio, origin], "Audirvana 版本: 上次读到曲目的排前面")
+        expectEqual(I.probeOrder(enabled: [studio, origin], lastRead: old), [studio, origin], "Audirvana 版本: 上次那个被关掉就不再认它")
+
+        func json(_ title: String, _ playing: Bool) -> I.Reading? {
+            I.reading(fromScriptOutput: Data(#"{"title":"\#(title)","artist":"A","album":"","duration":60,"playing":\#(playing),"url":"","position":1}"#.utf8),
+                      capturedAt: at)
+        }
+        func pick(first: String, running: [String], _ states: [String: Bool]) -> (edition: String?, asked: [String], listed: Bool) {
+            var asked: [String] = [], listed = false
+            let picked = I.pickReading(first: first, others: { listed = true; return running }, read: { id in
+                asked.append(id)
+                return states[id].flatMap { json(id, $0) }
+            })
+            return (picked?.edition, asked, listed)
+        }
+        let alone = pick(first: studio, running: [studio, old], [studio: true, old: true])
+        expectEqual([alone.edition], [studio], "Audirvana 版本: 认着的那个在放就用它")
+        expectEqual([alone.asked == [studio], alone.listed], [true, false], "Audirvana 版本: 认着的在放时不找、不问别的版本")
+        let other = pick(first: studio, running: [studio, old], [studio: false, old: true])
+        expectEqual([other.edition], [old], "Audirvana 版本: 认着的暂停、另一个在放就用在放的")
+        expectEqual(other.asked, [studio, old], "Audirvana 版本: 每个版本一拍只问一次")
+        expectEqual([pick(first: studio, running: [studio, old], [old: true]).edition,
+                     pick(first: studio, running: [studio, old], [old: false]).edition,
+                     pick(first: studio, running: [studio, old], [studio: false, old: false]).edition,
+                     pick(first: studio, running: [studio, old], [:]).edition],
+                    [old, old, studio, nil], "Audirvana 版本: 认着的没曲目就用别的;都暂停时不换;都没曲目时为空")
     }
 
     // ---- 接线契约 ----
@@ -151,8 +193,10 @@ func runAudirvanaTests() {
         expectEqual(sourceHas(sourceBody("private static func readAudirvanaSnapshot(", in: client),
                               "if reading.isRadio {"),
                     true, "Audirvana 契约: 电台不记成当前这首(封面、当前文件不跟着它走)")
-        expectEqual(sourceHas(body, "if wanted, found?.playing != true, found?.bundleIdentifier != AudirvanaPlayerInfo.bundleID {"),
-                    true, "Audirvana 契约: 系统那边有别家在放就不问它")
+        expectEqual(sourceHas(body, "if wanted, AudirvanaPlayerInfo.isAudirvanaBundle(found?.bundleIdentifier) {"),
+                    true, "Audirvana 契约: 系统报的就是它(新版往系统报)就问脚本一次、脚本那份顶替")
+        expectEqual(sourceHas(body, "} else if wanted, found?.playing != true {"),
+                    true, "Audirvana 契约: 系统没报它、也没报别家在放时(旧版从不报)问它一次")
         expectEqual(sourceHas(client, "let withAudirvana = preferringAudirvana(withKaset, wanted: audirvanaWanted)")
                         && sourceHas(client, "if !audirvanaWanted { forgetAudirvanaPreference() }"),
                     true, "Audirvana 契约: 多选勾了它也问,设置不认它时清掉顶替记录")
@@ -165,17 +209,28 @@ func runAudirvanaTests() {
                     true, "Audirvana 契约: 查、要「自动化」权限对准此刻在跑或装着的那个版本")
         expectEqual(PlayerBundleAliases.automationBundleID(for: .appleMusic), PlaybackPlayer.appleMusic.bundleIdentifier,
                     "自动化对象: 没有别的版本的播放器就是它自己")
+        // 关掉的版本不进系统会话那道门,只能在挑版本时跳过。
+        let info = code("LyrimuseCore/Local/AudirvanaPlayerInfo.swift")
+        expectEqual(sourceHas(sourceBody("public static func runningBundleID()", in: info), "PlayerBundleAliases.enabled(editionBundleIDs)")
+                        && sourceHas(sourceBody("static func readRunningEdition(", in: info), "PlayerBundleAliases.enabled(editionBundleIDs)"),
+                    true, "Audirvana 契约: 挑版本、找别的版本都不算版本浮层里关掉的")
         let read = sourceBody("private static func readAudirvanaSnapshot(", in: client)
         expectEqual(sourceHas(read, "guard !SourceKnockout.isOut(.audirvanaScript) else { return nil }")
-                        && sourceHas(read, "let r = runPlayerScript(\"audirvana\", source: AudirvanaPlayerInfo.script)"),
+                        && sourceHas(read, "let r = runPlayerScript(\"audirvana\", argument: String(pid), source: AudirvanaPlayerInfo.script(pid: String(pid)))"),
                     true, "Audirvana 契约: 读数走 runPlayerScript(卡住退避在那里)")
-        expectEqual(sourceHas(client, "audirvana: () => \\(AudirvanaPlayerInfo.script),"), true,
+        expectEqual(sourceHas(client, "audirvana: () => \\(AudirvanaPlayerInfo.script(pid: \"argument\")),"), true,
                     "Audirvana 契约: 读数走常驻 osascript")
         expectEqual(sourceHas(sourceBody("public static func fetchSnapshotWithProvenance(", in: client), "audirvanaAskedThisRound = false"),
                     true, "Audirvana 契约: 每拍入口清零「问过了」")
-        expectEqual(I.script.contains("A.eventTypesReported = \"TrackChanged\"")
-                        && I.script.contains("JSON.stringify(null)") && I.script.contains("runningApplicationsWithBundleIdentifier"),
+        let script = I.script(pid: "1")
+        expectEqual(script.contains("A.eventTypesReported = \"TrackChanged\"")
+                        && script.contains("JSON.stringify(null)") && script.contains("runningApplicationWithProcessIdentifier"),
                     true, "Audirvana 契约: 脚本先判在不在跑,每个进程第一次读时打开换歌通知")
+        // 「设过了」按进程号各记各的:两个版本同开时不会每拍互相顶掉、反复重设。
+        expectEqual(script.contains("globalThis.lyrimuseAudirvanaEvents[pid]")
+                        && !script.contains("lyrimuseAudirvanaEvents !== pid")
+                        && !script.contains("lyrimuseAudirvanaEvents = pid"),
+                    true, "Audirvana 契约: 「问过了」按进程号记一个集合")
         let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
         expectEqual(sourceHas(source, "forName: NSNotification.Name(AudirvanaPlayerInfo.noticeName),")
                         && sourceHas(source, "guard !SourceKnockout.isOut(.audirvanaNotice) else { return }\nMainActor.assumeIsolated { self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false) }"),
@@ -237,4 +292,25 @@ func runAudirvanaTests() {
                               "return shuffleOn(description: description(shuffleKey)) == want.shuffle && loop(description: description(loopKey)) == want.loop"),
                     true, "Audirvana 契约: 按完读回描述到了目标档才算成")
     }
+}
+
+/// 在 JavaScriptCore 里给常驻 osascript 发一行请求,交回脚本拿去找进程的那个进程号;没去找为 `none`。桩里的进程都当作不在。
+private func audirvanaServerAskedPID(request: String) -> String? {
+    guard let ctx = JSContext() else { return nil }
+    ctx.evaluateScript("""
+    var askedPID = 'none', asked = false;
+    var ObjC = { import: () => {} };
+    var $ = text => ({ dataUsingEncoding: () => text });
+    $.NSUTF8StringEncoding = 4;
+    $.NSString = { alloc: { initWithDataEncoding: data => ({ js: data.text }) } };
+    $.NSRunningApplication = { runningApplicationWithProcessIdentifier: pid => { askedPID = String(pid); return { isNil: () => true }; } };
+    $.NSFileHandle = {
+        fileHandleWithStandardInput: {
+            get availableData() { const text = asked ? '' : '\(request)\\n'; asked = true; return { length: String(text.length), text }; }
+        },
+        fileHandleWithStandardOutput: { writeData: () => {} }
+    };
+    """)
+    ctx.evaluateScript(MediaControlClient.appleScriptServerScript)
+    return ctx.evaluateScript("askedPID")?.toString()
 }

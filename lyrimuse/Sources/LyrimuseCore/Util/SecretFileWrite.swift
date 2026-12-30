@@ -24,19 +24,28 @@ public extension Data {
         let tmp = url.deletingLastPathComponent()
             .appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
         let fd = open(tmp.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
-        guard fd >= 0 else { throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: tmp.path]) }
+        guard fd >= 0 else { throw Self.writeError(errno, for: url) }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         do {
             try handle.write(contentsOf: self)
             try handle.synchronize()
             try handle.close()
-            guard rename(tmp.path, url.path) == 0 else {
-                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path])
-            }
+            guard rename(tmp.path, url.path) == 0 else { throw Self.writeError(errno, for: url) }
         } catch {
             try? FileManager.default.removeItem(at: tmp)
             logger.error("secure write of \(url.lastPathComponent, privacy: .public) failed — \(String(describing: error), privacy: .public)")
             throw error
         }
+    }
+
+    /// 报目标文件,不报临时文件:临时文件名每次随机,账号页拿这句话认「还是同一个原因」,也直接给用户看。
+    private static func writeError(_ code: Int32, for url: URL) -> CocoaError {
+        let reason: CocoaError.Code = switch code {
+        case EACCES, EPERM: .fileWriteNoPermission
+        case ENOSPC, EDQUOT: .fileWriteOutOfSpace
+        case EROFS: .fileWriteVolumeReadOnly
+        default: .fileWriteUnknown
+        }
+        return CocoaError(reason, userInfo: [NSFilePathErrorKey: url.path, NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(code))])
     }
 }

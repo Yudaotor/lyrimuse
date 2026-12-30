@@ -24,6 +24,7 @@ func runRomanizationTests() {
     checkRomanizationPunctuation()
     checkUserReading()
     checkMixedLineReading()
+    checkMandarinReading()
     // ---- Romanizer: 罗马音客户端兜底(服务端没给 lyrics_roma 时用系统 ICU 音译现算一份) ----
 
     expectEqual(Romanizer.romanize(""), nil, "Romanizer: 空输入返回 nil")
@@ -1259,7 +1260,7 @@ func runRomanizationTests() {
         expectEqual(sentenceInZh.hasPrefix("te ni"), true, "整句日文: 中文歌里行首的汉字照日文读:\(sentenceInZh)")
         let mixedInZh = Romanizer.japaneseSegments("三更半夜 さびし的我", songLooksJapanese: false)
             .map(\.latin).joined(separator: " ")
-        expectEqual(mixedInZh.hasPrefix("sān gèng"), true, "整句日文: 混排行照旧兜底成拼音:\(mixedInZh)")
+        expectEqual(mixedInZh.hasPrefix("sān gēng"), true, "整句日文: 混排行照旧兜底成拼音:\(mixedInZh)")
         let zhSong = ["[00:01.00]我们的城市吹着热带的风", "[00:02.00]怪不得你会点起火来", "[00:03.00]手に触れた さよなら",
                       "[00:04.00]希望一直沉睡"].joined(separator: "\n")
         let pinyinOff = LyricsSyncEngine()
@@ -1279,7 +1280,7 @@ func runRomanizationTests() {
                     "整句日文: 拼音开关关着,整句日文照用源给的读音")
         let zhInJa = Romanizer.lineReading("妈妈听见了说", songLooksJapanese: true,
                                            segments: Romanizer.japaneseSegments("妈妈听见了说")) ?? ""
-        expectEqual(zhInJa, "mā mā tīng jiàn le shuō", "中文行: 日文歌里按拼音读,不进日文分词器")
+        expectEqual(zhInJa, "mā ma tīng jiàn le shuō", "中文行: 日文歌里按拼音读,不进日文分词器")
         let jaWithZh = ["[00:01.00]妹は「ねえ、かあちゃん」", "[00:02.00]妹妹说“呐，妈妈”", "[00:03.00]父はそう言った",
                         "[00:04.00]みんな笑っていた"].joined(separator: "\n")
         let zhOff = LyricsSyncEngine()
@@ -1362,7 +1363,7 @@ func runRomanizationTests() {
             expectEqual(r1.contains("sabishi"), true, "行内拼接: 假名段仍出日语读音,实际 \(r1)")
             expectEqual(r1.contains("sankou"), false, "行内拼接: 「三更半夜」不该再读成音读 sankou,实际 \(r1)")
             expectEqual(r1.contains("teki"), false, "行内拼接: 「的」不该再读成音读 teki,实际 \(r1)")
-            expectEqual(r1.lowercased().contains("gèng") || r1.lowercased().contains("geng"), true,
+            expectEqual(r1.lowercased().contains("gēng") || r1.lowercased().contains("geng"), true,
                         "行内拼接: 「更」该出拼音 geng,实际 \(r1)")
 
             // 中间没有任何空格(更严苛的形状):日文假名段前后的纯汉字段
@@ -1420,7 +1421,7 @@ func runRomanizationTests() {
             // (mergingVerbatimRuns)。少了这条,整行会写成"三更 半夜 sabishi 的 我"。
             expectEqual(m1.contains("三更半夜") && m1.contains("的我"), true,
                         "换回原文: 原文里连写的中文段不被分词空格拆开,实际 \(m1)")
-            expectEqual(m1.contains("gèng") || m1.contains("geng"), false,
+            expectEqual(m1.contains("gēng") || m1.contains("gèng") || m1.contains("geng"), false,
                         "换回原文: 中文段不该再出拼音,实际 \(m1)")
             expectEqual(m1.contains("sankou") || m1.contains("teki"), false,
                         "换回原文: 中文段也不该退回日语音读,实际 \(m1)")

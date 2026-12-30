@@ -3,9 +3,9 @@ import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
 /// reAMP 的播放列表,给引擎预解析(`PlayerQueryServer` 的 `reamp_queue`,引擎侧 `reampqueue.go`)。reAMP 把列表存在
-/// `~/Library/Application Support/Reamp/playlist.m3u`(不在沙盒容器里,不要权限),但只在退出时写:文件是上次退出时的列表,
-/// reAMP 重开会恢复它,这一轮换过列表就对不上 —— 引擎按当前文件在里面找不到就退回同专辑预取。每个文件的歌名歌手按认当前这首
-/// 那一套换(`PlayerTitleSplit.identity(from:)`,没写歌名的按文件名拆),跟真放到时写进播放状态的是同一份;随机 / 循环读它菜单里的
+/// `~/Library/Application Support/Reamp/playlist.m3u`(不在沙盒容器里,不要权限),1.x 只在退出时写、2.x 放着时
+/// 换过列表也隔一两分钟存一次:文件可能是旧列表,这一轮刚换过就对不上 —— 引擎按当前文件在里面找不到就退回同专辑预取。
+/// 每个文件的歌名歌手按认当前这首那一套换(`PlayerTitleSplit.identity(from:)`,没写歌名的按文件名拆),跟真放到时写进播放状态的是同一份;随机 / 循环读它菜单里的
 /// 勾(`ReampMenuControl`,是此刻的,同目录 `config` 里那两个开关也是退出时才写)。交出去的形状同 Pine 那份(`PinePlaylist.QueueReply`)。
 /// 见 02 章决策 175。
 public enum ReampPlaylist {

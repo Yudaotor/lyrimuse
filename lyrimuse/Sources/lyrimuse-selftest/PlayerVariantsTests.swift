@@ -39,6 +39,85 @@ func runPlayerVariantsTests() {
         expectEqual(V.sanitized([mac, ipad, lite, qqIPad]), [qqIPad], "排除表: 一款播放器的版本全在表里时整款不算")
     }
 
+    // ---- 设置里留着的别名换成本体 ----
+    do {
+        let spotube = PlaybackPlayer.spotube.bundleIdentifier
+        let legacy = SpotubePlayerInfo.legacyBundleID, nightly = SpotubePlayerInfo.nightlyBundleID
+        let origin = "com.audirvana.Audirvana-Origin"
+        for (alias, player) in PlayerBundleAliases.aliases {
+            let manual = PlayerAliasMigration.trusted([" \(alias) ": "旧名字", "com.example.app": "Example"], players: [.appleMusic])
+            expectEqual(manual.trusted, ["com.example.app": "Example"], "别名迁移: \(alias) 从信任名单里挪走,别的 App 留着")
+            expectEqual(manual.players, [.appleMusic, player], "别名迁移: 手动选择时补勾 \(player.rawValue)")
+            expectEqual(PlayerAliasMigration.exclusions([alias]), [player.bundleIdentifier], "别名迁移: 排除 \(alias) 换成排除本体")
+            expectEqual(PlayerAliasMigration.offsets([alias: -300]), [player.bundleIdentifier: -300], "别名迁移: \(alias) 的偏移换到本体名下")
+        }
+        expectEqual(PlayerAliasMigration.trusted([legacy: "Spotube", nightly: "Spotube"], players: [.auto]).players, [.auto], "别名迁移: 自动识别不用补勾")
+        expectEqual(PlayerAliasMigration.exclusions([legacy, nightly, spotube, " com.example.app ", ""]), [spotube, "com.example.app"], "别名迁移: 排除名单去空白、去重")
+        expectEqual(PlayerAliasMigration.offsets([legacy: 200, spotube: 0, "com.example.app": 50]), [spotube: 0, "com.example.app": 50],
+                    "别名迁移: 本体自己配过的以本体为准,配成 0 也算")
+        expectEqual(PlayerAliasMigration.offsets([legacy: 200, nightly: -100]), [spotube: -100], "别名迁移: 两个别名都配过时结果固定")
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("alias-migration-\(UUID().uuidString)")
+        guard let defaults = InMemoryUserDefaults.make() else { fatalError("alias migration suite") }
+        defer {
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let now = Date(timeIntervalSince1970: 1_798_300_000)
+        let backup = dir.appendingPathComponent("backups/\(StorageMigration.stamp(now))-player-alias")
+        let storedOffsets = "{\"\(origin)\":120}"
+        defaults.set(storedOffsets, forKey: PlayerAliasMigration.offsetsKey)
+        defaults.set([legacy, "com.example.app"], forKey: PlayerAliasMigration.discordExcludedKey)
+        // 备份的位置被一个文件占着:原件存不下,一个键都不动。
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? Data().write(to: dir.appendingPathComponent("backups"))
+        expectEqual(PlayerAliasMigration.migrateDefaults(defaults, dataDir: dir, now: now), false, "别名迁移: 原件存不下就不换")
+        expectEqual(defaults.string(forKey: PlayerAliasMigration.offsetsKey), storedOffsets, "别名迁移: 存不下时设置原样")
+        try? FileManager.default.removeItem(at: dir.appendingPathComponent("backups"))
+        expectEqual(PlayerAliasMigration.migrateDefaults(defaults, dataDir: dir, now: now), true, "别名迁移: UserDefaults 里有别名就换")
+        expectEqual(LyricsOffsetStore.decodedPlayerOffsets(defaults.string(forKey: PlayerAliasMigration.offsetsKey)),
+                    [PlaybackPlayer.audirvana.bundleIdentifier: 120], "别名迁移: 偏移写回本体名下")
+        expectEqual(defaults.stringArray(forKey: PlayerAliasMigration.discordExcludedKey), ["com.example.app", spotube], "别名迁移: Discord 排除名单写回本体")
+        let saved = (try? Data(contentsOf: backup.appendingPathComponent("defaults.json")))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        expectEqual(saved?[PlayerAliasMigration.offsetsKey] as? String, storedOffsets, "别名迁移: 换之前的偏移原样备份")
+        expectEqual(saved?[PlayerAliasMigration.discordExcludedKey] as? [String], [legacy, "com.example.app"], "别名迁移: 换之前的 Discord 名单原样备份")
+        expectEqual(PlayerAliasMigration.migrateDefaults(defaults, dataDir: dir, now: now.addingTimeInterval(5)), false, "别名迁移: 换过之后再跑什么都不做")
+        expectEqual((try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("backups").path))?.count, 1,
+                    "别名迁移: 再跑不多存备份")
+        let features = dir.appendingPathComponent("features.json")
+        try? Data("{}".utf8).write(to: features)
+        expectEqual(PlayerAliasMigration.backUpFeatures(features, dataDir: dir, now: now), true, "别名迁移: features.json 写回前存原件")
+        expectEqual(try? Data(contentsOf: backup.appendingPathComponent("features.json")), Data("{}".utf8), "别名迁移: 存的就是原件")
+        expectEqual(StorageMigration.pruneRewriteBackups(in: dir, now: now.addingTimeInterval(40 * 24 * 3600)), 1, "别名迁移: 过期的备份跟搬迁快照一起清")
+
+        // 引擎只有 shared/players.json 生成的那张表,旧收听日志里的别名靠它认。
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let spec = (try? Data(contentsOf: root.appendingPathComponent("shared/players.json")))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        var shared: [String: String] = [:]
+        for player in spec?["players"] as? [[String: Any]] ?? [] {
+            for alias in player["aliasBundleIDs"] as? [String] ?? [] { shared[alias] = player["bundleID"] as? String }
+        }
+        expectEqual(shared, PlayerBundleAliases.aliases.mapValues(\.bundleIdentifier), "别名表: shared/players.json 跟 PlayerBundleAliases 逐个一致")
+
+        let sources = root.appendingPathComponent("lyrimuse/Sources")
+        func source(_ path: String) -> String { (try? String(contentsOf: sources.appendingPathComponent(path), encoding: .utf8)) ?? "" }
+        let store = source("lyrimuse/Settings/FeatureSettingsStore.swift")
+        let load = sourceBody("public func load()", in: store)
+        expectEqual(["PlayerAliasMigration.backUpFeatures(document.url", "PlayerAliasMigration.trusted(f.trustedPlayers",
+                     "lastfmExcludedBundles = PlayerAliasMigration.exclusions(lastfmExcludedBundles)",
+                     "listenBrainzExcludedBundles = PlayerAliasMigration.exclusions(listenBrainzExcludedBundles)"].filter { !sourceHas(load, $0) }, [],
+                    "别名迁移接线: 读 features.json 时换信任名单和两份排除名单,换之前先存原件")
+        let settings = source("lyrimuse/Settings/AppSettings.swift")
+        let migrate = settings.range(of: "PlayerAliasMigration.migrateDefaults(defaults")
+        let read = settings.range(of: "discordExcludedBundles = Set((defaults.array(")
+        expectEqual(migrate != nil && read != nil && migrate!.lowerBound < read!.lowerBound, true, "别名迁移接线: 排在读 Discord 排除名单之前")
+        expectEqual(sourceHas(sourceBody("public func trust(bundleID:", in: store), "PlayerBundleAliases.canonical(id)")
+                    && sourceHas(source("lyrimuse/SettingsView.swift"), "bundleID: PlayerBundleAliases.canonical(bundleID),"), true,
+                    "别名迁移接线: 手动添加内置播放器的别的版本时按内置的说,不进信任名单")
+    }
+
     // ---- 拨开关 ----
     do {
         let manual: Set<PlaybackPlayer> = [.kugou, .appleMusic]
@@ -79,7 +158,7 @@ func runPlayerVariantsTests() {
                     "门控: 关掉的版本占着焦点按焦点被占处理,不当成没人在报")
         V.note([mac, ipad, lite])
         expectEqual(V.excluded, [], "门控: 手改出来的整款全关按没关处理")
-        V.note([PlaybackPlayer.audirvana.bundleIdentifier])
+        V.note([PlaybackPlayer.audirvana.bundleIdentifier, "com.audirvana.Audirvana"])
         expectEqual(PlayerBundleAliases.automationBundleID(for: .audirvana), "com.audirvana.Audirvana-Origin",
                     "门控: 本体关掉、只剩一个版本时自动化权限对准留下的那个,不回落到关掉的本体")
         V.note([])
@@ -124,7 +203,7 @@ func runPlayerVariantsTests() {
         expectEqual(sourceBody("public func setPlayerVariant(", in: store).contains("PlayerVariants.note("), true,
                     "契约: 拨完当场同步给 Core 的门控")
         let client = source("LyrimuseCore/Local/MediaControlClient.swift")
-        let raw = sourceBody("private static func fetchRawMediaControlSnapshot()", in: client)
+        let raw = sourceBody("public static func rawSnapshot(fromPayload", in: client)
         let gate = raw.range(of: "isTurnedOffVariant(reportedBundleID")
         let noted = raw.range(of: "noteReportingClient(reportedBundleID")
         let ungated = raw.range(of: "recordUngatedNowPlaying(")
@@ -135,7 +214,9 @@ func runPlayerVariantsTests() {
                     "契约: 单问会话的兜底不替关掉的本体问")
         let picker = source("lyrimuse/Settings/PlayerPicker.swift")
         let compactGrid = sourceBody("private func compactGrid(", in: picker)
-        expectEqual(compactGrid.contains("PlayerVariantsLine("), true, "契约: 设置页方块格在名字下面写版本")
+        expectEqual(compactGrid.contains("CompactPlayerTileCell("), true, "契约: 设置页方块格用版本行 + 版本落后标记的格子视图")
+        expectEqual(sourceBody("private struct CompactPlayerTileCell", in: picker).contains("PlayerVariantsLine("), true,
+                    "契约: 设置页方块格在名字下面写版本")
         expectEqual(compactGrid.contains("PlayerPickerLayout.sublineRows(")
                     && compactGrid.components(separatedBy: "reservesSubline: rows.contains(").count - 1 == 2, true,
                     "契约: 方块格和「更多播放器」那一格按行决定空不空名字下面那一行")

@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · [日本語](feature-list.ja.md) · 한국어 · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse는 macOS 14 이상을 지원하고 Apple Silicon과 Intel 칩 모두와 호환되는 오픈 소스(GPL-3.0) macOS 단어별 가사 앱입니다. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, LX Music, Kaset, Pear Desktop, ytm-rs, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, Any Listen, VLC, 그리고 브라우저에서 재생하는 YouTube Music과 Spotify 웹 플레이어의 가사를 단어 단위로 동기화해 표시합니다. 데스크탑 플로팅 가사, 노치, 메뉴 막대, Touch Bar, 가사 윈도우에 표시할 수 있고, 번역과 로마자 표기(병음, 광둥어 Jyutping, 민난어 Tâi-lô, 일본어 로마자, 한국어 로마자)를 제공하며, 재생 기록을 Last.fm과 ListenBrainz에 스크로블하고 Discord에 지금 듣고 있는 노래를 표시할 수도 있습니다. 인터페이스는 중국어 간체, 중국어 번체, 영어, 일본어, 한국어, 스페인어, 프랑스어, 독일어, 이탈리아어, 브라질 포르투갈어, 베트남어, 러시아어, 우크라이나어, 태국어, 튀르키예어, 힌디어를 지원합니다.
+Lyrimuse는 macOS 14 이상을 지원하고 Apple Silicon과 Intel 칩 모두와 호환되는 오픈 소스(GPL-3.0) macOS 단어별 가사 앱입니다. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, LX Music, Kaset, Pear Desktop, Aeri, Spotube, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, Any Listen, VLC, 그리고 브라우저에서 재생하는 YouTube Music과 Spotify 웹 플레이어의 가사를 단어 단위로 동기화해 표시합니다. 데스크탑 플로팅 가사, 노치, 메뉴 막대, Touch Bar, 가사 윈도우에 표시할 수 있고, 번역과 로마자 표기(병음, 광둥어 Jyutping, 민난어 Tâi-lô, 일본어 로마자, 한국어 로마자)를 제공하며, 재생 기록을 Last.fm과 ListenBrainz에 스크로블하고 Discord에 지금 듣고 있는 노래를 표시할 수도 있습니다. 인터페이스는 중국어 간체, 중국어 번체, 영어, 일본어, 한국어, 스페인어, 프랑스어, 독일어, 이탈리아어, 브라질 포르투갈어, 베트남어, 러시아어, 우크라이나어, 태국어, 튀르키예어, 힌디어를 지원합니다.
 
 Lyrimuse의 모든 기능을 무엇을 하는지, 설정의 어디에 있는지, 설치 직후 켜져 있는지 꺼져 있는지와 함께 정리했습니다. 마지막에는 설정 윈도우의 모든 항목을 실었습니다. 이 목록은 코드와 함께 관리되며 기능이 바뀔 때마다 갱신됩니다.
 
@@ -35,7 +35,10 @@ Lyrimuse의 모든 기능을 무엇을 하는지, 설정의 어디에 있는지,
 | [직접 선택한 가사 고정](#feature-lock-hand-picked) | 설정 › 가사 › 출처 › 직접 선택한 가사 고정 |
 | [번역이 없을 때 자동 번역](#feature-machine-translation) | 설정 › 가사 › 언어 › 번역이 없을 때 자동 번역 |
 | [긴 줄 나누기, 짧은 줄 합치기](#feature-split-join-lines) | 설정 › 가사 › 타이밍 및 줄 나눔 › 긴 줄 나누기 |
+| [Spotify 에피소드에 광고가 있을 때 전사문을 소리에 맞추기](#feature-transcript-follows-audio) | 설정 › 가사 › 타이밍 및 줄 나눔 › 팟캐스트 전사문 |
+| [소리를 듣고 가사 맞추기](#feature-lyrics-align-by-listening) | 설정 › 가사 › 타이밍 및 줄 나눔 › 노래 가사 |
 | [노치 가사](#feature-notch-lyrics) | 설정 › 가사 표시 › 노치 › 노치 가사 |
+| [실시간 현황](#feature-live-activities) | 설정 › 가사 표시 › 실시간 현황 › 실시간 현황 |
 | [메뉴 막대 가사](#feature-menu-bar-lyrics) | 설정 › 가사 표시 › 메뉴 막대 › 메뉴 막대 가사 |
 | [Touch Bar 가사](#feature-touch-bar-lyrics) | 설정 › 가사 표시 › Touch Bar › Touch Bar 가사 |
 | [입력 중에는 Touch Bar 양보](#feature-touch-bar-collapse-while-typing) | 설정 › 가사 표시 › Touch Bar › 동작 › 입력 중 접기 |
@@ -64,6 +67,7 @@ Lyrimuse의 모든 기능을 무엇을 하는지, 설정의 어디에 있는지,
 | [Discord에 지금 듣는 노래 표시](#feature-discord) | 설정 › Discord › Discord에 표시 |
 | [공유할 수 있는 ‘지금 듣는 중’ 웹 페이지](#feature-now-playing-page) | 설정 › 실험실 › 웹 푸시 › 연결 정보 |
 | [일간, 주간, 월간, 연간 청취 요약](#feature-digests) | 설정 › 푸시 알림 › 알림 채널 |
+| [Dock 아이콘에 재생 진행 상황 표시](#feature-dock-progress) | 설정 › 일반 › Dock › 아이콘에 재생 진행 상황 표시 |
 | [조용히 실행](#feature-silent-launch) | 설정 › 일반 › 시동 및 알림 › 조용히 실행 |
 | [노래 변경 시 알림 표시](#feature-song-notifications) | 설정 › 일반 › 시동 및 알림 › 노래 변경 시 알림 표시 |
 | [베타 업데이트](#feature-beta-updates) | 설정 › 소프트웨어 업데이트 › 업데이트 설정 › 베타 업데이트 |
@@ -139,7 +143,7 @@ NetEase Cloud Music, QQ Music, Kugou, Kuwo, Migu, LRCLIB, LyricFind, Deezer, AML
 
 ### 플레이어가 이 Mac에 저장한 가사 바로 사용
 
-Apple Music, Spotify, Kugou, Kuwo, Bodian Music, KKBOX, Amazon Music, LX Music, Any Listen이 이 Mac에 저장한 가사를 바로 사용할 수 있으며, 플레이어에 표시되는 버전과 같고 더 빠릅니다(Apple Music과 Spotify는 플레이어에서 가사를 표시한 적이 있는 노래만 해당). QQ Music은 QQ 클라이언트의 로컬 캐시에 있는 단어 단위 가사를 읽어 옵니다. NetEase Cloud Music은 이 Mac의 보관함으로 재생 중인 노래를 알아내 검색 없이 같은 버전의 가사를 바로 가져옵니다. reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, MyGo Music, Audirvana, Serato DJ, IINA, VLC에서 재생할 때, 그리고 Apple Music이 보관함의 로컬 파일을, LX Music이 로컬 목록의 노래를, Any Listen이 로컬 파일을 재생할 때는 파일에 포함된 가사나 같은 이름의 .lrc 파일을 사용합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 시스템 설정에서 Lyrimuse에 ‘전체 디스크 접근 권한’을 허용해야 하며, 허용하지 않아도 온라인에서 가사를 찾을 수 있습니다.
+Apple Music, Spotify, Kugou, Kuwo, Bodian Music, KKBOX, Amazon Music, LX Music, Any Listen이 이 Mac에 저장한 가사를 바로 사용할 수 있으며, 플레이어에 표시되는 버전과 같고 더 빠릅니다(Apple Music과 Spotify는 플레이어에서 가사를 표시한 적이 있는 노래만 해당). QQ Music은 QQ 클라이언트의 로컬 캐시에 있는 단어 단위 가사를 읽어 옵니다. NetEase Cloud Music은 이 Mac의 보관함으로 재생 중인 노래를 알아내 검색 없이 같은 버전의 가사를 바로 가져옵니다. reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, MyGo Music, Audirvana, Serato DJ, IINA, VLC에서 재생할 때, 그리고 Apple Music이 보관함의 로컬 파일을, LX Music이 로컬 목록의 노래를, Any Listen과 Spotube가 로컬 파일을 재생할 때는 파일에 포함된 가사나 같은 이름의 .lrc 파일을 사용합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 시스템 설정에서 Lyrimuse에 ‘전체 디스크 접근 권한’을 허용해야 하며, 허용하지 않아도 온라인에서 가사를 찾을 수 있습니다.
 
 - 기본으로 꺼짐
 - 설정 위치: 플레이어 › 권한 및 서비스 › 전체 디스크 접근 권한
@@ -298,6 +302,24 @@ Apple Music, Spotify, Kugou, Kuwo, Bodian Music, KKBOX, Amazon Music, LX Music, 
 - 설정 위치: 키보드 단축키 › 가사 늦추기
 - 설정 위치: 키보드 단축키 › 가사 오프셋 초기화
 
+<a id="feature-transcript-follows-audio"></a>
+
+### Spotify 에피소드에 광고가 있을 때 전사문을 소리에 맞추기
+
+Spotify는 일부 팟캐스트 에피소드에 광고를 삽입하기 때문에 전사문의 시간이 어긋납니다. 켜면 Lyrimuse가 플레이어의 소리를 몇 초 듣고 이 Mac에서 인식해 전사문에서 해당 위치를 찾으며, 광고가 나오는 동안에는 전사문을 숨깁니다. 소리와 인식 결과는 저장하거나 업로드하지 않습니다. macOS 26 이상이 필요하며, 일부 언어는 먼저 시스템 언어 팩을 다운로드해야 합니다.
+
+- 기본으로 꺼짐
+- 설정 위치: 가사 › 타이밍 및 줄 나눔 › 팟캐스트 전사문
+
+<a id="feature-lyrics-align-by-listening"></a>
+
+### 소리를 듣고 가사 맞추기
+
+가사가 빠르거나 느리면 가사 윈도우의 ‘⋯’ 메뉴에서 ‘소리로 맞추기’를 선택하십시오. Lyrimuse가 몇 초에서 1분 정도 소리를 듣고 차이를 계산해 가사를 맞추며, 실행 취소할 수 있습니다. 알아내지 못하면 아무것도 바꾸지 않습니다. 설정을 켜면 가사와 노래 길이가 다르거나 뮤직비디오, 라디오를 재생할 때 자동으로 맞춥니다. 직접 조정한 노래는 그대로 둡니다. 인식은 이 Mac에서만 하며 소리와 인식 결과는 저장하거나 업로드하지 않습니다. 표준 중국어, 광둥어, 영어, 일본어를 지원합니다. macOS 26 이상이 필요하며, 일부 언어는 먼저 시스템 언어 팩을 다운로드해야 합니다.
+
+- 기본으로 꺼짐
+- 설정 위치: 가사 › 타이밍 및 줄 나눔 › 노래 가사
+
 <a id="section-display"></a>
 
 ## 가사 표시 위치와 모양
@@ -332,6 +354,15 @@ Apple Music, Spotify, Kugou, Kuwo, Bodian Music, KKBOX, Amazon Music, LX Music, 
 - 설정 위치: 키보드 단축키 › 노치 가사 보기/가리기
 - 설정 위치: 키보드 단축키 › 노치 가사 잠깐 보기
 - 설정 위치: 가사 표시 › 노치 › 펼쳤을 때 › 빠른 동작
+
+<a id="feature-live-activities"></a>
+
+### 실시간 현황
+
+아트워크와 현재 가사를 macOS 실시간 현황으로 표시합니다. Dynamic Island가 있는 MacBook Pro에서는 Dynamic Island에, 다른 Mac에서는 메뉴 막대의 캡슐로 표시되며, 부르는 위치에 따라 글자가 밝아집니다. 클릭하면 제목, 아티스트, 현재 가사, 재생 진행 상황이 담긴 카드가 열립니다. 일시 정지하고 30초가 지나면 자동으로 사라집니다. macOS 27.3 이상과 Apple Silicon을 탑재한 Mac이 필요합니다.
+
+- 기본으로 꺼짐
+- 설정 위치: 가사 표시 › 실시간 현황 › 실시간 현황
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -498,10 +529,11 @@ Apple Music, QQ Music 또는 NetEase Cloud Music에서 움직이는 아트워크
 
 ### 포인터를 올리면 흐리게
 
-포인터를 플로팅 가사 위로 옮기면 반투명해져 아래 내용을 가리지 않습니다. 미니 가사 윈도우는 따로 켜고 끌 수 있으며, 흐려진 동안 클릭이 아래 윈도우로 통과하도록 설정할 수 있고, ⌥ 키를 누르고 있으면 미니 윈도우를 조작할 수 있습니다.
+포인터를 플로팅 가사 위로 옮기면 반투명해져 아래 내용을 가리지 않습니다. 배경이 있으면 배경 어디에 올려도 흐려집니다. ‘포인터를 올렸을 때 불투명도’로 흐려지는 정도를 조절할 수 있으며, 완전히 보이지 않게 할 수도 있습니다. 미니 가사 윈도우는 따로 켜고 끌 수 있으며, 흐려진 동안 클릭이 아래 윈도우로 통과하도록 설정할 수 있고, ⌥ 키를 누르고 있으면 미니 윈도우를 조작할 수 있습니다.
 
 - 기본으로 꺼짐
 - 설정 위치: 가사 표시 › 플로팅 가사 › 동작 › 포인터를 올리면 흐리게
+- 설정 위치: 가사 표시 › 플로팅 가사 › 동작 › 포인터를 올렸을 때 불투명도
 - 설정 위치: 가사 표시 › 가사 윈도우 › 동작 › 포인터를 올리면 흐리게
 - 설정 위치: 가사 표시 › 가사 윈도우 › 동작 › 흐려졌을 때 클릭 통과
 
@@ -520,11 +552,12 @@ Apple Music, QQ Music 또는 NetEase Cloud Music에서 움직이는 아트워크
 
 ### 포인터를 올리면 재생 제어 표시
 
-포인터를 플로팅 가사 위로 옮기면 빠른 버튼 한 줄이 나타납니다. 메뉴 막대 가사도 포인터를 올리면 재생 제어를 표시할 수 있습니다.
+포인터를 플로팅 가사 위로 옮기면 빠른 버튼 한 줄이 나타납니다. 메뉴 막대 가사도 포인터를 올리면 재생 제어를 표시할 수 있습니다. 플로팅 가사의 재생 제어는 테마 색상에 맞출 수 있습니다.
 
 - 기본으로 켜짐
 - 설정 위치: 가사 표시 › 플로팅 가사 › 동작 › 마우스를 올리면 재생 제어 보기
-- 설정 위치: 가사 표시 › 가사 윈도우 › 동작 › 포인터를 올리면 컨트롤 표시
+- 설정 위치: 가사 표시 › 플로팅 가사 › 색상 › 재생 제어를 테마에 맞춤
+- 설정 위치: 가사 표시 › 가사 윈도우 › 동작 › 마우스를 올리면 재생 제어 보기
 - 설정 위치: 가사 표시 › 메뉴 막대 › 동작 › 마우스를 올리면 재생 제어 보기
 
 <a id="feature-hide-in-screenshots"></a>
@@ -684,9 +717,9 @@ Apple Music, QQ Music 또는 NetEase Cloud Music에서 움직이는 아트워크
 
 <a id="feature-players"></a>
 
-### 30개 플레이어, 여러 개 선택 또는 자동 감지
+### 31개 플레이어, 여러 개 선택 또는 자동 감지
 
-Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, Any Listen, KKBOX, StreetVoice, Amazon Music, Winamp 스타일의 reAMP, 무손실 및 고해상도 음질을 내세운 로컬 플레이어 VOX, 무료이면서 거의 모든 형식을 지원하는 로컬 플레이어 Pine Player, Windows에서 이식된 전통 있는 로컬 플레이어 foobar2000, 게임 음악과 트래커 포맷까지 재생하는 오픈 소스 로컬 플레이어 Cog, 대용량 라이브러리를 위한 로컬 플레이어 Swinsian, 직접 운영하는 서버의 라이브러리를 재생하는 Plex 음악 플레이어 Plexamp, 로컬 파일을 재생하고 다른 음원은 플러그인으로 추가하는 오픈 소스 MyGo Music, 오디오 애호가를 위한 하이레조 플레이어 Audirvana, 프로 DJ가 즐겨 쓰는 DJ 소프트웨어 Serato DJ, mpv 기반 오픈 소스 미디어 플레이어 IINA, VideoLAN의 오픈 소스 미디어 플레이어 VLC, YouTube Music 앱 Kaset, 오픈 소스 YouTube Music 데스크톱 앱 Pear Desktop, Rust로 만든 네이티브 YouTube Music 클라이언트 ytm-rs, 오디오북을 듣는 WeRead, 그리고 macOS 기본 앱 Apple Podcasts(에피소드는 노래로 취급하지 않지만, Podcasts가 대본을 저장해 둔 에피소드는 단어별로 표시). 여러 개를 동시에 선택하거나, 자동 감지로 두어 macOS ‘지금 재생 중’의 플레이어를 따를 수 있습니다. Apple Music 라디오를 지원하며, 진행자가 말하는 동안 방송국 이름과 로고를 표시합니다. Spotify 팟캐스트는 에피소드 제목, 프로그램 이름, 커버를 표시하고, Spotify에 동기화된 대본이 있는 에피소드는 단어별로 표시합니다.
+Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, Any Listen, KKBOX, StreetVoice, Amazon Music, Winamp 스타일의 reAMP, 무손실 및 고해상도 음질을 내세운 로컬 플레이어 VOX, 무료이면서 거의 모든 형식을 지원하는 로컬 플레이어 Pine Player, Windows에서 이식된 전통 있는 로컬 플레이어 foobar2000, 게임 음악과 트래커 포맷까지 재생하는 오픈 소스 로컬 플레이어 Cog, 대용량 라이브러리를 위한 로컬 플레이어 Swinsian, 직접 운영하는 서버의 라이브러리를 재생하는 Plex 음악 플레이어 Plexamp, 로컬 파일을 재생하고 다른 음원은 플러그인으로 추가하는 오픈 소스 MyGo Music, 오디오 애호가를 위한 하이레조 플레이어 Audirvana, 프로 DJ가 즐겨 쓰는 DJ 소프트웨어 Serato DJ, mpv 기반 오픈 소스 미디어 플레이어 IINA, VideoLAN의 오픈 소스 미디어 플레이어 VLC, YouTube Music 앱 Kaset, 오픈 소스 YouTube Music 데스크톱 앱 Pear Desktop, Rust로 만든 네이티브 YouTube Music 클라이언트 Aeri (이전 이름 ytm-rs), 플러그인으로 음원 카탈로그를 불러오는 오픈 소스 음악 클라이언트 Spotube, 오디오북을 듣는 WeRead, 그리고 macOS 기본 앱 Apple Podcasts(에피소드는 노래로 취급하지 않지만, Podcasts가 대본을 저장해 둔 에피소드는 단어별로 표시). 여러 개를 동시에 선택하거나, 자동 감지로 두어 macOS ‘지금 재생 중’의 플레이어를 따를 수 있습니다. Apple Music 라디오를 지원하며, 진행자가 말하는 동안 방송국 이름과 로고를 표시합니다. Spotify 팟캐스트는 에피소드 제목, 프로그램 이름, 커버를 표시하고, Spotify에 동기화된 대본이 있는 에피소드는 단어별로 표시합니다.
 
 - 설정 위치: 플레이어 › 음악 앱
 - 설정 위치: 플레이어 › 음악 앱 › 감지할 버전 선택
@@ -714,7 +747,7 @@ Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, 
 
 ### 다른 플레이어 추가
 
-목록에 없는 플레이어는 ‘응용 프로그램’에서 선택해 신뢰 목록에 추가할 수 있습니다. 알 수 없는 플레이어가 재생 중인 것을 감지하면 추가할지 묻기도 합니다.
+목록에 없는 플레이어는 ‘응용 프로그램’에서 선택해 추가할 수 있습니다. 알 수 없는 플레이어가 재생 중인 것을 감지하면 추가할지 묻기도 합니다.
 
 - 설정 위치: 플레이어 › 기타 앱
 - 설정 위치: 플레이어 › 앱 추가…
@@ -724,19 +757,19 @@ Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, 
 
 ### 필요할 때만 권한 요청
 
-Apple Music, Spotify, Kaset, VOX, Swinsian, Audirvana는 재생 상태를 읽으려면 ‘자동화’ 권한이 필요합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 이 Mac의 가사와 재생 대기열을 사용하려면 ‘전체 디스크 접근 권한’이 필요하고, Soda Music, VOX, Cog는 재생 대기열을 읽는 데 이 권한이 필요합니다. Kuwo의 즐겨찾기와 로컬 아트워크에도 이 권한이 쓰입니다. Apple Podcasts는 에피소드 대본을 단어별로 표시하는 데 이 권한이 필요합니다. StreetVoice는 곡 길이, 가사, 곡 페이지를 읽는 데 이 권한을 씁니다. Amazon Music, Pine Player, Cog, IINA의 진행 보정, Pine Player의 재생 목록, QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Kugou, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, IINA, Any Listen의 임의 재생·반복·즐겨찾기 버튼, foobar2000과 Cog의 음량, 그리고 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때 QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, IINA, Any Listen의 재생 버튼에는 ‘손쉬운 사용’ 권한이 필요합니다. 브라우저의 웹 플레이어는 브라우저에 ‘자동화’ 권한을 허용하고, 브라우저에서 ‘Apple 이벤트의 JavaScript 허용’을 켜야 합니다. Firefox 기반 브라우저에는 둘 다 필요 없으며 Lyrimuse 확장 프로그램만 설치하면 됩니다. Serato DJ는 처음 사용할 때 ‘로컬 네트워크’ 접근을 허용해야 합니다. Pear Desktop에서 API 서버를 켜고 ‘허용’을 클릭하면 뮤직비디오와 팟캐스트를 구별하고 다음 몇 곡의 가사를 미리 준비할 수 있습니다. ytm-rs 설정의 ‘연결’에서 Stream Deck을 켜면 임의 재생, 반복, 즐겨찾기, 음량을 읽고 바꿀 수 있고 재생 위치도 더 정확해집니다. 다른 플레이어는 권한이 필요 없습니다. 설정에 항목별 현재 권한 상태가 표시됩니다. VLC의 ‘자동화’ 권한은 음량과, 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때의 재생 버튼에만 사용합니다. VLC의 임의 재생·반복 버튼과 재생 목록을 읽어 다음 가사를 미리 찾는 기능은 Lyrimuse에 ‘손쉬운 사용’ 권한이 이미 있을 때만 동작합니다.
+Apple Music, Spotify, Kaset, VOX, Swinsian, Audirvana는 재생 상태를 읽으려면 ‘자동화’ 권한이 필요합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 이 Mac의 가사와 재생 대기열을 사용하려면 ‘전체 디스크 접근 권한’이 필요하고, Soda Music, VOX, Cog는 재생 대기열을 읽는 데 이 권한이 필요합니다. Kuwo의 즐겨찾기와 로컬 아트워크에도 이 권한이 쓰입니다. Apple Podcasts는 에피소드 대본을 단어별로 표시하는 데 이 권한이 필요합니다. StreetVoice는 곡 길이, 가사, 곡 페이지를 읽는 데 이 권한을 씁니다. Amazon Music, Pine Player, Cog, IINA의 진행 보정, Pine Player의 재생 목록, QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Kugou, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, IINA, Any Listen의 임의 재생·반복·즐겨찾기 버튼, foobar2000과 Cog의 음량, 그리고 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때 QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, IINA, Any Listen의 재생 버튼에는 ‘손쉬운 사용’ 권한이 필요합니다. 브라우저의 웹 플레이어는 브라우저에 ‘자동화’ 권한을 허용하고, 브라우저에서 ‘Apple 이벤트의 JavaScript 허용’을 켜야 합니다. Firefox 기반 브라우저에는 둘 다 필요 없으며 Lyrimuse 확장 프로그램만 설치하면 됩니다. Serato DJ는 처음 사용할 때 ‘로컬 네트워크’ 접근을 허용해야 합니다. Pear Desktop에서 API 서버를 켜고 ‘허용’을 클릭하면 뮤직비디오와 팟캐스트를 구별하고 다음 몇 곡의 가사를 미리 준비할 수 있습니다. Aeri 설정의 ‘연결’에서 Stream Deck을 켜면 임의 재생, 반복, 즐겨찾기, 음량을 읽고 바꿀 수 있고 재생 위치도 더 정확해집니다. 다른 플레이어는 권한이 필요 없습니다. 설정에 항목별 현재 권한 상태가 표시됩니다. VLC의 ‘자동화’ 권한은 음량과, 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때의 재생 버튼에만 사용합니다. VLC의 임의 재생·반복 버튼과 재생 목록을 읽어 다음 가사를 미리 찾는 기능은 Lyrimuse에 ‘손쉬운 사용’ 권한이 이미 있을 때만 동작합니다.
 
 - 설정 위치: 플레이어 › 권한 및 서비스 › 자동화 권한
 - 설정 위치: 플레이어 › 권한 및 서비스 › 전체 디스크 접근 권한
 - 설정 위치: 플레이어 › 권한 및 서비스 › 손쉬운 사용 권한
 - 설정 위치: 플레이어 › 권한 및 서비스 › Pear Desktop API
-- 설정 위치: 플레이어 › 권한 및 서비스 › ytm-rs API
+- 설정 위치: 플레이어 › 권한 및 서비스 › Aeri API
 
 <a id="feature-controls"></a>
 
 ### 재생 제어와 진행 위치 이동
 
-가사 윈도우와 펼친 노치에서 재생, 일시 정지, 노래 넘기기를 하고 진행 막대를 드래그해 이동할 수 있습니다. 임의 재생, 반복, 즐겨찾기, 음량은 플레이어 지원 여부에 따라 다릅니다. Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Bodian Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, ytm-rs, IINA, Any Listen, VLC, 브라우저의 YouTube Music은 그중 일부 또는 전부를 지원하고, NetEase Cloud Music, Kugou Music, Soda Music, LX Music, MyGo Music은 즐겨찾기를 지원하며, LX Music은 설정에서 Open API를 켜면 음량도 조절할 수 있습니다. 재생, 일시 정지, 노래 넘기기, 즐겨찾기에는 전역 키보드 단축키를 지정할 수도 있습니다. 브라우저 동영상 같은 앱이 시스템 ‘지금 재생 중’을 차지하고 있으면 QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, IINA, Any Listen의 재생, 일시 정지, 노래 넘기기는 해당 앱의 메뉴나 재생 막대를 통해 작동하며, 이때는 진행 막대를 드래그해 이동할 수 없습니다. VLC는 대신 VLC 자체의 AppleScript로 조작합니다.
+가사 윈도우와 펼친 노치에서 재생, 일시 정지, 노래 넘기기를 하고 진행 막대를 드래그해 이동할 수 있습니다. 임의 재생, 반복, 즐겨찾기, 음량은 플레이어 지원 여부에 따라 다릅니다. Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Bodian Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, Aeri, IINA, Any Listen, VLC, 브라우저의 YouTube Music은 그중 일부 또는 전부를 지원하고, NetEase Cloud Music, Kugou Music, Soda Music, LX Music, MyGo Music은 즐겨찾기를 지원하며, LX Music은 설정에서 Open API를 켜면 음량도 조절할 수 있습니다. 재생, 일시 정지, 노래 넘기기, 즐겨찾기에는 전역 키보드 단축키를 지정할 수도 있습니다. 브라우저 동영상 같은 앱이 시스템 ‘지금 재생 중’을 차지하고 있으면 QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, IINA, Any Listen의 재생, 일시 정지, 노래 넘기기는 해당 앱의 메뉴나 재생 막대를 통해 작동하며, 이때는 진행 막대를 드래그해 이동할 수 없습니다. VLC는 대신 VLC 자체의 AppleScript로 조작합니다.
 
 - 설정 위치: 가사 표시 › 노치 › 펼쳤을 때 › 재생 제어 보기
 - 설정 위치: 키보드 단축키 › 재생/일시 정지
@@ -954,11 +987,11 @@ lyrimuse:// 링크로 설정의 모든 페이지, 가사 윈도우, 가사 관�
 12가지 아이콘을 제공하며, 재생 중에는 음악에 맞춰 움직이고 일시 정지하면 멈춥니다. 컬러 앱 아이콘이나 재생 중인 앨범 아트워크로 바꿀 수도 있고, 크기를 조절할 수 있습니다. 자주 쓰는 작업은 모두 드롭다운 메뉴에 있습니다.
 
 - 기본으로 켜짐
-- 설정 위치: 일반 › 메뉴 막대 및 Dock › 메뉴 막대 아이콘
-- 설정 위치: 일반 › 메뉴 막대 및 Dock › 앱 아이콘
-- 설정 위치: 일반 › 메뉴 막대 및 Dock › 앨범 아트워크
-- 설정 위치: 일반 › 메뉴 막대 및 Dock › 아이콘 크기
-- 설정 위치: 일반 › 메뉴 막대 및 Dock › 아이콘 애니메이션
+- 설정 위치: 일반 › 메뉴 막대 아이콘 › 메뉴 막대 아이콘
+- 설정 위치: 일반 › 메뉴 막대 아이콘 › 앱 아이콘
+- 설정 위치: 일반 › 메뉴 막대 아이콘 › 앨범 아트워크
+- 설정 위치: 일반 › 메뉴 막대 아이콘 › 아이콘 크기
+- 설정 위치: 일반 › 메뉴 막대 아이콘 › 아이콘 애니메이션
 
 <a id="feature-dock-icon"></a>
 
@@ -967,7 +1000,16 @@ lyrimuse:// 링크로 설정의 모든 페이지, 가사 윈도우, 가사 관�
 끄면 메뉴 막대 아이콘만 남습니다.
 
 - 기본으로 켜짐
-- 설정 위치: 일반 › 메뉴 막대 및 Dock › Dock에 표시
+- 설정 위치: 일반 › Dock › Dock에 표시
+
+<a id="feature-dock-progress"></a>
+
+### Dock 아이콘에 재생 진행 상황 표시
+
+재생하는 동안 Dock 아이콘 아래쪽에 얇은 진행 막대를 표시합니다.
+
+- 기본으로 꺼짐
+- 설정 위치: 일반 › Dock › 아이콘에 재생 진행 상황 표시
 
 <a id="feature-launch-at-login"></a>
 
@@ -1053,7 +1095,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 
 ## 모든 설정 항목
 
-설정 윈도우의 모든 항목을 위치별로 나열했습니다. 모두 402개입니다. 설정 윈도우 사이드바 위쪽의 검색 필드에 이름을 입력하면 해당 항목으로 바로 이동합니다.
+설정 윈도우의 모든 항목을 위치별로 나열했습니다. 모두 408개입니다. 설정 윈도우 사이드바 위쪽의 검색 필드에 이름을 입력하면 해당 항목으로 바로 이동합니다.
 
 ### 가사 › 출처
 
@@ -1083,6 +1125,8 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **긴 줄 나누기**: 한 줄에 다 표시되지 않으면 여러 부분으로 나누어 차례로 표시합니다
 - **짧은 줄 합치기**: 인접한 짧은 줄이 한 줄에 들어가면 합쳐서 표시합니다
 - **타이밍 오프셋**: 양수 값은 가사를 더 일찍, 음수 값은 더 늦게 표시합니다
+- **팟캐스트 전사문**: Spotify 에피소드에 광고가 삽입되면 소리를 듣고 전사문의 시간을 맞춥니다
+- **노래 가사**: 가사와 노래 길이가 다르거나 뮤직비디오, 라디오를 재생할 때 소리를 듣고 가사의 시간을 맞춥니다
 
 ### 가사 › 가사 보관함
 
@@ -1094,7 +1138,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **단어별 가사 포맷**
 - **가사 폴더 가져오기**: 폴더의 가사 파일을 보관함의 곡에 대응시킵니다. 가져오기 전에 미리 볼 수 있습니다
 - **폴더 가져오기 방식**
-- **감시 폴더**: 폴더에 추가되거나 변경된 가사 파일은 자동으로 가져옵니다. 가사가 없는 곡에는 바로 채우고, 가사가 있는 곡은 그대로 둡니다
+- **감시 폴더**: 추가되거나 변경된 가사 파일을 자동으로 가져오며, 가사가 있는 곡은 그대로 둡니다
 - **가져오기 보관함**: 가져온 가사 보기 및 삭제
 
 ### 플레이어
@@ -1120,7 +1164,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **손쉬운 사용 권한**
 - **LX Music Open API**: Lyrimuse는 이 API를 통해 LX Music의 재생 위치를 읽고 음량을 조절합니다
 - **Pear Desktop API**: Lyrimuse는 이 API로 Pear Desktop에서 현재 곡의 ID와 유형, 재생 대기열을 읽습니다
-- **ytm-rs API**: Lyrimuse는 이 API를 통해 ytm-rs의 재생 상태를 읽고 임의 재생, 반복, 즐겨찾기, 음량을 제어합니다
+- **Aeri API**
 - **가사 엔진**: 재생 상태를 읽고 가사와 아트워크를 가져옵니다
 
 ### 플레이어 › 실행 및 종료
@@ -1137,7 +1181,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **테마**
 - **너비**
 - **위치**
-- **기본값으로 복원**: 테마, 서체 및 색상만 재설정합니다
+- **기본값으로 복원**: 테마, 서체, 색상 및 포인터를 올렸을 때 불투명도만 재설정합니다
 
 ### 가사 표시 › 플로팅 가사 › OBS
 
@@ -1176,6 +1220,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **배경 색상**
 - **반투명 유리 배경**
 - **유리 농도**
+- **재생 제어를 테마에 맞춤**: 막대와 아이콘에 가사의 배경 색상과 텍스트 색상을 사용합니다
 
 ### 가사 표시 › 플로팅 가사 › 내용
 
@@ -1198,6 +1243,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **위치 잠금**
 - **길게 클릭하여 드래그**
 - **포인터를 올리면 흐리게**
+- **포인터를 올렸을 때 불투명도**
 - **마우스를 올리면 재생 제어 보기**
 - **스크린샷에서 가리기**
 - **일시 정지 시 가리기**
@@ -1331,6 +1377,10 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 
 - **하단 막대**
 
+### 가사 표시 › 실시간 현황
+
+- **실시간 현황**: 가사가 Dynamic Island에 표시되며, Dynamic Island가 없는 Mac에서는 메뉴 막대에 표시됩니다
+
 ### 가사 표시 › Touch Bar
 
 - **Touch Bar 가사**
@@ -1380,7 +1430,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **통계 출처**
 - **로마자 표기**
 - **번역**
-- **진행 막대** (미니 크기만): 끄면 포인터를 올려 재생 컨트롤이 표시될 때만 나타납니다
+- **진행 막대** (미니 크기만): 끄면 포인터를 올려 재생 제어가 표시될 때만 나타납니다
 
 ### 가사 표시 › 가사 윈도우 › 웹 가사
 
@@ -1426,7 +1476,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 
 ### 가사 표시 › 가사 윈도우 › 동작
 
-- **포인터를 올리면 컨트롤 표시** (미니 크기만)
+- **마우스를 올리면 재생 제어 보기** (미니 크기만)
 - **포인터를 올리면 흐리게** (미니 크기만)
 - **흐려졌을 때 클릭 통과** (미니 크기만): 흐려졌을 때 클릭이 아래 윈도우로 전달됩니다. ⌥ 키를 누르고 있으면 불투명해져 조작할 수 있습니다
 - **스크린샷에서 가리기** (미니 크기만)
@@ -1503,14 +1553,18 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **이 줄 다시 듣기**
 - **현재 가사 복사**
 
-### 일반 › 메뉴 막대 및 Dock
+### 일반 › 메뉴 막대 아이콘
 
 - **메뉴 막대 아이콘**
 - **앱 아이콘**
 - **앨범 아트워크**
 - **아이콘 크기**
 - **아이콘 애니메이션**
+
+### 일반 › Dock
+
 - **Dock에 표시**
+- **아이콘에 재생 진행 상황 표시**
 
 ### 일반 › 화면 모드 및 언어
 
@@ -1607,7 +1661,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **제목**
 - **아티스트**
 - **전송 시점**
-- **30초 미만 트랙 전송**: 켜면 절반 이상 재생했을 때 전송합니다
+- **30초 미만 트랙 전송**
 - **재생 기록을 전송할 플레이어**
 - **Last.fm에서 동기화**
 - **자동 동기화**
@@ -1641,7 +1695,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **제목**
 - **아티스트**
 - **스크로블 시점**
-- **30초 미만 트랙 스크로블**: 켜면 절반 이상 재생했을 때 기록합니다. Last.fm 공식 규칙에서는 기록하지 않습니다
+- **30초 미만 트랙 스크로블**
 - **스크로블할 플레이어**
 - **ListenBrainz에서 동기화**
 - **자동 동기화**

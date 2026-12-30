@@ -49,15 +49,19 @@ let groups: [TestGroup] = [
     TestGroup(name: "editorial-cache", summary: "简介结论落盘:期限 / 过期 / 坏文件 / 读盘期间取到的 / 上限 / 各张表都走落盘 / Last.fm 没问成歇一阵", run: runEditorialCacheTests),
     TestGroup(name: "source-borrow", summary: "App 借歌词来源的接口取简介跟着来源开关走:统一入口 / 关着不发、开着照发、记着的照用、不记成明确没有(假传输层)/ 接线契约", run: runLyricSourceBorrowTests),
     TestGroup(name: "lyrics-credit", summary: "社区歌词的署名:地址只认核过的 / 收尾那一行的显示时段 / 存取一字段不少 / 各显示处接线", run: runLyricsCreditTests),
+    TestGroup(name: "lyrics-search-review", summary: "搜索小窗:逐句时间差和小结 / 候选行数 / 来源配色 / 空状态按钮 / 「采用」的说法", run: runLyricsSearchReviewTests),
     TestGroup(name: "lyrics-manager", summary: "歌词管理:列宽 / 写回合并 / 备份归档 / 重匹配 / 锁定 / 排序", run: runLyricsManagerTests),
+    TestGroup(name: "lyrics-manager-review", summary: "歌词管理:读不出来和真没有记录 / 导入文件夹的计数、去重和说法 / 删除清理确认框 / 菜单项说明", run: runLyricsManagerReviewTests),
     TestGroup(name: "lyrics-edit", summary: "逐字歌词只改字 / 歌词窗口外部编辑器:摊开的文本 / 套回逐字 / 整行歌词跟着改 / 工作副本与存回来的判定", run: runLyricsEditTests),
     TestGroup(name: "playback-position", summary: "播放位置:外推伺服 / 锚点 / seek / 浏览器探针", run: runPlaybackPositionTests),
     TestGroup(name: "playback-source", summary: "播放源加固:轮询单飞 / 停播清理 / 焦点宽限归类 / 最近记录计次与拼页 / 广告探针与跳过复核 / 资料库删除 / 缓存读取与退避", run: runPlaybackSourceHardeningTests),
     TestGroup(name: "position-replay", summary: "位置状态机回放:一串快照 + 暂停 / 恢复通知 → 屏上位置 / 暂停残差 / 偏置 / 学习表", run: runPositionReplayTests),
+    TestGroup(name: "resume-anchor", summary: "恢复播放的锚点:录到的事件流从原始标识走完整条路,暂停的时长不算进位置 / 没登记的照旧 / Spotube 三版从头再放", run: runResumeAnchorTests),
     TestGroup(name: "players", summary: "播放器身份 / 信任列表 / 播放模式 / 多选 / 广告判据 / 健康徽标", run: runPlayerIdentityTests),
     TestGroup(name: "player-commands", summary: "播放器把上一首 / 下一首 / 跳转标成不可用:解析 / 只管内置表以外 / 没登记当能用 / 换歌防抖与过期 / 内置播放器不变 / 各展示面接线", run: runPlayerCommandTests),
     TestGroup(name: "browser-extension", summary: "Firefox 系浏览器扩展通道:消息解析 / 源判定 / 挑标签页 / 报告当探针读数 / 存取 / 扩展源码契约", run: runBrowserExtensionTests),
     TestGroup(name: "player-variants", summary: "播放器版本角标:版本目录跟别名表对得上 / 排除表 / 拨开关与关掉最后一个 / 空表等价 / 门控 / 读设置 / 接线契约", run: runPlayerVariantsTests),
+    TestGroup(name: "player-version-prompt", summary: "装的大版本比实测新的提示:只比主版本 / 读不出不提示 / 0.x 边界 / 按 bundle id 各记 / 忽略到更高才再提示 / 没在识别和关掉的版本不提示 / 登记表无本机路径 / 邮件正文 / 接线契约", run: runPlayerVersionPromptTests),
     TestGroup(name: "amazon-music", summary: "Amazon Music 位置:日志重放 / 自记时 / 开播校准 / 陈旧元数据(样例与引擎共用)", run: runAmazonMusicTests),
     TestGroup(name: "netease-ipad", summary: "iPad 版网易云:按 Mac 版认 / 锁屏歌词占掉的歌名还原 / 换歌那一帧的撕裂 / 🅴 / 接线契约", run: runNetEaseIPadTests),
     TestGroup(name: "qq-ipad", summary: "iPad 版 QQ 音乐:按 Mac 版认 / 「歌名 — 歌手」改写帧还原 / Mac 版位置修正不套 / 两版都开着不按本体菜单 / 接线契约", run: runQQIPadTests),
@@ -74,17 +78,22 @@ let groups: [TestGroup] = [
     TestGroup(name: "iina", summary: "IINA:视频与换文件过渡帧 / 位置那块表(开播补量、旧位置重报、改速接续、暂停恢复跳转)/ 进度滑块校准 / 媒体类型 / 回放 / 登记与接线契约", run: runIINATests),
     TestGroup(name: "vlc", summary: "VLC:整秒锚点的起点区间与位置那块表(开播沿用文件名那一帧、暂停恢复、改速接续、循环回到开头)/ 视频与文件名那一帧 / 脚本控制与音量 / 菜单里的随机与循环 / 播放列表待播 / 回放 / 登记与接线契约", run: runVLCTests),
     TestGroup(name: "bodian", summary: "波点音乐:整秒读数的起点区间与位置那块表(开播、恢复、暂停、跳转、换歌带旧进度)/ 歌手里的零宽空格 / 事件流回放对真声 / 登记与接线契约", run: runBodianTests),
+    TestGroup(name: "spotube", summary: "Spotube:三种锚点(没报速率的、换歌带旧进度的、在走的)/ 去掉「- Topic」/ 本机文件自然连播时按开着的文件认 / 登记与接线契约", run: runSpotubeTests),
     TestGroup(name: "anylisten", summary: "any-listen:config.json 的播放顺序、音量、速度 / 队列里认出当前这首(队列行没解析时按列表行)/ 本机文件与我喜欢(临时库)/ 网页播放条认键 / 能力与失焦通路 / 接线契约", run: runAnyListenTests),
     TestGroup(name: "tag-repeats", summary: "本机文件多值标签:「;」连着的乱码和正常文字收成一份 / 正常含「;」的歌名、多歌手不误伤 / 只接在本机文件那几条路(流媒体、在线音源原样)/ MyGo、网易云报的不是标签原样时收过再认开着的文件 / MyGo、Cog 用「, 」连多位歌手时拆开再认 / 封面载荷同一个身份 / 接线契约", run: runRepeatedTagValuesTests),
     TestGroup(name: "swinsian", summary: "Swinsian:通知与脚本读数 / 两份锚点取最新、整秒核对出跳转、盯跳变对时(真机录到的一段回放)/ 按开着的文件认曲目 / 接线契约", run: runSwinsianTests),
     TestGroup(name: "audirvana", summary: "Audirvana:脚本读数(斜杠也编码的地址、没写标签的文件、精确位置、文件时长)/ 封面归属 / 播放控制脚本与通路 / 接线契约", run: runAudirvanaTests),
     TestGroup(name: "serato", summary: "Serato DJ:历史库读法(真机表结构)/ 文件路径 / 上台时刻 / 挑哪一台 / 合成快照 / 控制不发 / Lite 与 Pro 一律用 Pro 图标、名字不带版本 / 接线契约", run: runSeratoTests),
     TestGroup(name: "serato-remote", summary: "Serato DJ 遥控协议:OSC 编解码与切帧 / 认证摘要 / 真机报文回放(放停、曲尾、重新载入、心跳、只在转折处报变化)/ Pro 与 Lite 同开的真机回放(按连接各存台面、推子选台)/ 断开撑 5 秒退回历史库、重连切回 / 两台怎么挑 / 接线契约", run: runSeratoRemoteTests),
+    TestGroup(name: "reamp-anchor", summary: "reAMP:补报时位置没跟上的锚点往前挪(翻在放那一刻 / 停住位置 / 没翻在放的固定值)/ 准的、拖动的不动 / 解码与单问接线契约", run: runReampSessionAnchorTests),
+    TestGroup(name: "reamp-stream", summary: "reAMP 2.x 放网络电台:挂着的上一首时长去掉、换标题不归零的进度按标题起算 / 没看见连接那一拍的怎么认 / 本地歌不误判 / 单问那条路到屏上 / 接线契约", run: runReampStreamSessionTests),
     TestGroup(name: "ytm-rs", summary: "ytm-rs:换歌、循环回到开头晚到的开播锚点挪回换会话那一帧 / 原样重发的 0 秒锚点沿用 / MV 换歌曲版带过来的旧钟不当位置 / 遥控接口的帧解析、开播时刻、加载中、倍速(按进格的节奏量速度、调慢时下一格逾期落到最慢一档、回到 1 倍重夹)、模式命令 / 接线契约", run: runYtmRsTests),
+    TestGroup(name: "aeri-name", summary: "Aeri(旧名 ytm-rs)写哪个名字:按装着的那份的 CFBundleName / 没装写 Aeri / 原地升级后跟着变 / 设置搜索两个名字都认 / 接线契约", run: runYtmRsEditionTests),
     TestGroup(name: "mygo", summary: "MyGo Music:开播锚点按混音缓冲和设备延迟后挪 / 封面锚点沿用开播那份 / 接线契约", run: runMyGoTests),
     TestGroup(name: "progress-bar-duration", summary: "系统会话不报时长时按播放器界面进度条补:认哪根滑块 / 换歌头一秒不读 / 界面停住或长度没更新不认 / 只对开了开关的播放器 / 接线契约", run: runProgressBarDurationTests),
     TestGroup(name: "plexamp", summary: "Plexamp:本机播放器接口的时间线解析 / 循环档 / 失焦控制路径 / 接线契约", run: runPlexampTests),
     TestGroup(name: "foobar", summary: "foobar2000:开播锚点随封面重报那一份不采信 / 按开着的文件认当前文件 / 光盘占位图 / 播放顺序与音量 / 失焦时的菜单 / 播放列表 / 接线契约", run: runFoobarTests),
+    TestGroup(name: "ipad-foobar", summary: "iPad 版 foobar2000:按 Mac 版认 / 冷恢复不等设备、不带变速 / 没标签按文件名拆、不读它容器里的文件 / 占位图", run: runFoobarMobileTests),
     TestGroup(name: "playback-state", summary: "播放状态文件(App 写、引擎读):契约样例(与引擎共用)/ 序号与位置 / 撕裂快照守卫 / 封面标识", run: runPlaybackStateTests),
     TestGroup(name: "single-file-album-core", summary: "单文件专辑: 严格证据与曲目校验 / 多碟 roundtrip / 时长容差 / 时间轴与控制边界", run: runSingleFileAlbumCoreTests),
     TestGroup(name: "single-file-album-providers", summary: "单文件专辑: Apple / MusicBrainz 解析 / 限速冷却 / 持久缓存 / resolver 竞态", run: runSingleFileAlbumProviderTests),
@@ -100,15 +109,27 @@ let groups: [TestGroup] = [
     TestGroup(name: "listen-sync", summary: "Last.fm 与 ListenBrainz 收听同步:那一行的状态 / 能不能点 / 确认框 / 按来源勾选 / 规则卡接线 / 只在假服务器上真跑", run: runListenSyncTests),
     TestGroup(name: "listenbrainz-history", summary: "ListenBrainz 喜欢与收听历史:喜欢降级链 / 打哪边 / 导出包 / 翻页断点 / 尾段定账 / 写法族 / 第 N 次 / 热力图", run: runListenBrainzHistoryTests),
     TestGroup(name: "web-lyrics", summary: "网页歌词:HTTP / WebSocket / 谁能打开 / 副屏尺寸 / OBS 消息 / 离屏拼图层树 / 接线", run: runWebLyricsTests),
+    TestGroup(name: "web-lyrics-ui", summary: "网页歌词界面:停播底色 / 断线提示 / OBS 竖版比例 / 端口填错 / 二维码单独一组", run: runWebLyricsUITests),
     TestGroup(name: "discord", summary: "Discord「正在听」:帧编解码 / activity 组装 / 暂停宽限 / 节流去重 / 假 Discord 走一遍握手、发送、断线重连", run: runDiscordPresenceTests),
     TestGroup(name: "cover-art", summary: "封面取图 / 取色 / 专辑简介", run: runCoverArtTests),
     TestGroup(name: "spotify-native", summary: "Spotify 原生客户端本机数据:图床换档 / 通知广告分类 / 位置探针输出解析", run: runSpotifyNativeTests),
+    TestGroup(name: "transcript-align", summary: "播客文字稿按声音对时:词流匹配 / 响静节奏 / 偏移分段 / 开听停听 / 录音环", run: runTranscriptAlignTests),
+    TestGroup(name: "podcast-timeline", summary: "「播客」文字稿跟插了广告的声音对时:分段 / 去假匹配 / 换算 / 怎么显示 / 要材料的节奏 / 指纹比对", run: runPodcastTimelineTests),
+    TestGroup(name: "song-align", summary: "听声音对齐歌词:唱词匹配 / 两窗一致与门槛 / 行首作证 / 分段复核 / 什么时候听 / 自动那一层不碰手调 / 接线", run: runSongAlignTests),
     TestGroup(name: "spotify-web-probe", summary: "网页版 Spotify:浏览器位置探针输出的封面地址段", run: runSpotifyWebProbeReadingTests),
+    TestGroup(name: "browser-tabs", summary: "给浏览器发事件:中途退出就停、按进程号发不启动对方 / 找标签页的次序 / 切标签页 / 三本脚本字典 / 不许用 osascript 的守卫", run: runBrowserTabDriverTests),
     TestGroup(name: "menu-bar", summary: "菜单栏跑马灯 / 逐字染色 / 进度图标", run: runMenuBarTests),
+    TestGroup(name: "live-activity", summary: "实时活动:分行断句 / 内容帧 / 发起更新结束的判断 / 接线", run: runLiveActivityTests),
     TestGroup(name: "touch-bar", summary: "触控栏歌词:显示哪一档 / 私有入口收口 / 接线", run: runTouchBarTests),
     TestGroup(name: "overlay", summary: "桌面悬浮歌词 / 歌词窗口的几何与命中测试", run: runOverlayTests),
+    TestGroup(name: "overlay-guides", summary: "悬浮歌词的描边圈、调宽和拖动的框线、把手,两处菜单的偏移行变灰", run: runOverlayGuideTests),
+    TestGroup(name: "info-panel", summary: "「显示简介」标签列宽:16 种语言 / 歌词窗口与网页歌词同一条规则", run: runInfoPanelLabelTests),
     TestGroup(name: "lyrics-window", summary: "歌词窗口:空状态优先级 / 字号 / 景深 / 迷你两行 / 窗口位置 / 文字色调 / vibrancy / Last.fm 喜欢 / 进度外推", run: runLyricsWindowTests),
+    TestGroup(name: "lyrics-window-review", summary: "歌词窗口:面板锚点 / 迷你窗装得下 / 滚动条位置 / 没词可调放什么 / 旁白焦点框 / 纯文本渐隐 / 文案", run: runLyricsWindowReviewTests),
     TestGroup(name: "notch", summary: "灵动岛:展开区 / 音浪包络 / 换桌面后的恢复判定", run: runNotchTests),
+    TestGroup(name: "notch-card-state", summary: "灵动岛卡片跟着状态走的几处:时间轴微调画不画 / 状态文字居中 / 微调的悬停说明 / 按钮排补格 / 多行歌词边上不露半行 / 偏移提示的写法", run: runNotchCardStateTests),
+    TestGroup(name: "notch-ad-header", summary: "灵动岛广告卡:展开时状态进头部、歌词那一格不留、剩余时间只写一遍、横幅有地方落,窄卡放不下时先收什么", run: runNotchAdHeaderTests),
+    TestGroup(name: "notch-island", summary: "灵动岛岛屏:判据 / 小牌子与接收条 / 点按展开收起 / 触屏自动收起 / 收起让位 / 假装岛屏", run: runNotchIslandTests),
     TestGroup(name: "notch-quick-edit", summary: "灵动岛快捷操作就地编辑:移除 / 添加 / 对调与边界 / 落格 / 手势与退出 / 同一入口 / 不收起 / 文案", run: runNotchQuickEditTests),
     TestGroup(name: "notch-sound-panel", summary: "灵动岛音浪点开的声音面板:开关与收回条件 / 点设备 / 摆位 / 滑杆取值 / 深链命令 / 同一入口 / 不收起 / 文案", run: runNotchSoundPanelTests),
     TestGroup(name: "notch-sound-quality", summary: "声音面板顶行的音质:Apple Music 档位 → 徽标 / 有损不显示 / 补读与记忆 / 来源 / 文件格式 / 采样率 / 真文件 / helper 与接线 / 文案", run: runNotchSoundQualityTests),
@@ -130,17 +151,20 @@ let groups: [TestGroup] = [
     TestGroup(name: "lyric-plugin-auto-update", summary: "自定义歌词来源的自动检查更新:开关 / 一天一次与错开(给定时刻算)/ 失败不重试 / 结论记账与作废 / 记录文件跟着来源目录 / App 接线", run: runLyricPluginAutoUpdateTests),
     TestGroup(name: "bergamot-models", summary: "Bergamot 翻译模型:内置清单 / 一跳两跳 / 下载校验安放 / 坏包与取消不留东西 / 删除 / 默认关与接线", run: runBergamotModelTests),
     TestGroup(name: "deep-links", summary: "lyrimuse:// 路由表:老链接兼容 / 认不出不落进授权回调 / 往返 / 设置二级分段对得上 App 枚举", run: runDeepLinkTests),
+    TestGroup(name: "settings-layout", summary: "设置页排法:分段小点 / 权限分到哪一处 / 翻译来源开着与没开两截 / 歌词窗口示例歌 / 悬浮歌词颜色分组 / 保存状态 / 网页歌词没开时 / 次数千位分隔", run: runSettingsLayoutTests),
     TestGroup(name: "settings-search", summary: "设置搜索:目录 ↔ 源码调用点 ↔ catalog 三方对账 / 匹配排序", run: runSettingsSearchTests),
     TestGroup(name: "seasonal-easter-egg", summary: "设置窗口节日彩蛋:圣诞 / 元旦 / 春节 / 情人节 / 万圣节 / 愚人节 / 中秋 / 世界音乐日日期边界(跨时区、非公历日历、腊月二十九的除夕、闰八月)/ 八节不重叠 / 调试覆盖 / 侧栏图标 / 减弱动态效果分支 / 连点计数 / 金色版两个分支 / 灵动岛彩蛋碎屑限流 / 接线契约", run: runSeasonalEasterEggTests),
     TestGroup(name: "sidebar-ornament", summary: "设置侧栏底部的节日摆件:让位三档边界 / 八张表读得懂 / 静止无动画 / 点击与连点上限 / 减弱动态效果只动明暗 / 播完与半路收干净 / 只有摆件接点击 / 换节日换档换可见性 / 接线", run: runSidebarOrnamentTests),
     TestGroup(name: "festival-pile", summary: "设置卡片边上的节日堆积:八张表读得懂 / 不超过卡片间距 / 成堆不成排 / 慢慢长满自停 / 减弱动态效果静止 / 看不见时停 / 不吃点击 / 只在设置窗口里、只画近的卡 / 接线", run: runFestivalPileTests),
     TestGroup(name: "app-icon", summary: "App 图标外轮廓:各档跟连续圆角方块对得上 / 不带 1x 小图 / 图案铺满画布(系统不套灰底板)", run: runAppIconShapeTests),
+    TestGroup(name: "dock-progress", summary: "Dock 图标上的播放进度:画多长 / 何时重画 / 何时停 / 跟节日图标叠加 / 接线", run: runDockProgressTests),
     TestGroup(name: "festival-dock-icon", summary: "节日里的程序坞图标:什么时候读图 / 设 / 还原 / 不碰 / 程序坞显示重开 / 缺图 / 按日期逐天走 / 八张图随包 / 接线 / App 里跟着换的那几处画哪张、大小对齐、换与不换的名单", run: runFestivalDockIconTests),
     TestGroup(name: "menubar-app-icon", summary: "菜单栏图标「App 图标」:三档占位、位图对齐、节日图的配件不裁、旧设置值照读、换图时跟着换", run: runMenuBarAppIconTests),
     TestGroup(name: "onboarding", summary: "首启引导:步骤序列 / 翻页防越界 / 锁与收尾 / 体检清单 / 收尾页顺序 / 开场时间轴与月桂冠 / 撒花几何", run: runOnboardingTests),
     TestGroup(name: "contracts-core", summary: "跨文件契约(扫源码文本):歌词窗口 / 本地化 / 滑杆 / 封面口径 / Spotify / Last.fm 播放器排除", run: runSourceContractTests),
     TestGroup(name: "contracts-surfaces", summary: "跨文件契约(扫源码文本):灵动岛 / 菜单栏 / 歌词窗口 / 悬浮歌词 / 引导页 / 反馈 / 许可", run: runSourceContractSurfaceTests),
     TestGroup(name: "contracts-settings", summary: "跨文件契约(扫源码文本):设置页闸 / 玻璃门控 / 两侧镜像 / 歌词源名单 / 采纳候选 / 菜单栏 / 预发布", run: runSourceContractSettingsTests),
+    TestGroup(name: "settings-surfaces", summary: "设置页各处小件:恢复默认之后的撤销 / 快捷键录制框量宽 / 撞键提示次序 / ⌘W / 足迹方块定高 / 浮层分列", run: runSettingsSurfaceTests),
     TestGroup(name: "contracts-identity", summary: "跨文件契约(扫源码文本):身份与路径 / 主题 / 诊断导出 / omitempty / 日志规范 / 设置页判定 / 排字语言", run: runSourceContractIdentityTests),
     TestGroup(name: "docs-local", summary: "只留本地的文档对得上:署名轮次计数 / 项目级 skill / releasing.md、AGENTS.md(CI 与提交校验里没有这些文件,整组跳过)", run: runLocalDocsTests),
     TestGroup(name: "ops-diagnostics", summary: "诊断脱敏 / 备份发现 / 导入策略 / 安全写文件 / launchd / 进程", run: runOpsDiagnosticsTests),
@@ -152,6 +176,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "external-open", summary: "打开外部链接:App 侧不直接调同步的 NSWorkspace.open / 替身验当场返回、前台与否、失败回调、hold-opens", run: runExternalOpenTests),
     TestGroup(name: "window-ticker", summary: "跟着窗口走的轮询拍子:看得见才走 / 关窗、最小化、锁屏停 / 重新上屏补一拍 / 引导页接线 / 关窗定时拆", run: runWindowBoundTickerTests),
     TestGroup(name: "hidden-pollers", summary: "屏幕看不见时的常驻轮询:停表 / 60 秒一拍 / 恢复后错开补一次,停播页、遮挡、跟随窗口、循环动画的接线", run: runHiddenAwarePollerTests),
+    TestGroup(name: "cold-lookup-indexes", summary: "冷启动后查歌词用的宽松索引在后台建:没精确命中的首帧有词 / 等不到时建好再来 / 封面索引 / 重解后索引在手(子进程 + 临时数据目录)", run: runColdLookupIndexTests),
     TestGroup(name: "main-thread-io", summary: "主线程不碰磁盘:按 mtime 缓存的状态文件 / 单飞的后台读 / 播放状态写盘队列 / 各观察器与启动步骤只在后台读,异常守卫,App 所在卷卸载,发版闸门", run: runMainThreadIOTests),
 ]
 
@@ -175,6 +200,9 @@ let childFlag = "--child-group"
 let childCountsPrefix = "@@selftest-counts"
 var childGroup: String?
 var badArgument: String?
+/// 系统认的语言 / 地区参数(`-AppleLanguages '(en-US)' -AppleLocale en_US`):Foundation 自己从命令行读,这里只放行、转给各组的
+/// 子进程。scripts/ci-rehearsal.py 靠它在中文系统上照英文 runner 跑。
+var localeArguments: [String] = []
 var argIterator = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = argIterator.next() {
     switch arg {
@@ -187,6 +215,12 @@ while let arg = argIterator.next() {
     case childFlag:
         if let value = argIterator.next(), !value.isEmpty {
             childGroup = value
+        } else {
+            badArgument = arg
+        }
+    case "-AppleLanguages", "-AppleLocale":
+        if let value = argIterator.next(), !value.isEmpty {
+            localeArguments += [arg, value]
         } else {
             badArgument = arg
         }
@@ -296,16 +330,18 @@ func runGroup(_ group: TestGroup) {
     print("## \(group.name): \(assertions - assertionsBefore) 条断言\(failed == 0 ? "" : ", \(failed) 条 FAIL"), \(elapsedMs) ms")
 }
 
-/// 每组起一个子进程(本程序 + `--child-group <组名>`),同时跑的不超过 CPU 核数。各组的输出收齐之后按表里的
+/// 每组起一个子进程(本程序 + `--child-group <组名>`),同时跑的不超过 CPU 核数(环境变量 LYRIMUSE_SELFTEST_JOBS 可以改少)。各组的输出收齐之后按表里的
 /// 顺序原样打出,计数从子进程最后一行读出来加进总数。子进程起不来、超时、或没报计数,都记一条 FAIL 并打出它的输出。
 ///
 /// 起子进程的顺序按上一次各组的用时从长到短(记在本程序旁边的 `lyrimuse-selftest-durations.tsv`,每次跑完更新;
 /// 没记过的组当最长、排最前,一样长的按表序)。别按表序起:表尾的长组会最后才开跑,拖长整套。15 章决策 142。
 func runInParallel(_ batch: [TestGroup]) {
     let executable = Bundle.main.executablePath ?? CommandLine.arguments[0]
-    let passThrough = quietOutput ? ["-q"] : []
+    let passThrough = (quietOutput ? ["-q"] : []) + localeArguments
     let outputs = ParallelGroupOutputs(count: batch.count)
-    let slots = DispatchSemaphore(value: max(2, ProcessInfo.processInfo.activeProcessorCount))
+    let cores = ProcessInfo.processInfo.activeProcessorCount
+    let jobs = ProcessInfo.processInfo.environment["LYRIMUSE_SELFTEST_JOBS"].flatMap(Int.init) ?? cores
+    let slots = DispatchSemaphore(value: max(2, min(jobs, cores)))
     let done = DispatchGroup()
     let durationsFile = URL(fileURLWithPath: executable).deletingLastPathComponent()
         .appendingPathComponent("lyrimuse-selftest-durations.tsv")

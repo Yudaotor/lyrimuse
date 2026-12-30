@@ -11,6 +11,7 @@ private typealias I = OnboardingIntro
 
 func runOnboardingTests() {
     checkOnboardingFlow()
+    checkAutomationRequestNotes()
     checkOnboardingIntro()
     // ---- 撒花:同一个 seed 同一场雪 ----
     //
@@ -312,6 +313,93 @@ private func checkOnboardingFlow() {
         expectEqual(unreachable, [], "体检清单: 每条「去处理」的目标都在本轮步骤里")
     }
 
+    // ---- 权限行:没开过 / 开好了 / 被拒绝 ----
+    do {
+        print("\n== 引导流程:权限行 ==")
+        expectEqual([F.permissionLook(granted: false, refused: false), F.permissionLook(granted: false, refused: true),
+                     F.permissionLook(granted: true, refused: false), F.permissionLook(granted: true, refused: true)],
+                    [.notAsked, .refused, .granted, .granted], "权限行: 没开过是中性的,只有确实被拒才算被拒;开好了盖过先前的被拒")
+        expectEqual([F.showsPermissionSteps(.notAsked, asked: false), F.showsPermissionSteps(.notAsked, asked: true),
+                     F.showsPermissionSteps(.refused, asked: false), F.showsPermissionSteps(.granted, asked: true)],
+                    [false, true, true, false], "权限行: 操作步骤点过按钮才写,被拒绝的直接写,开好了不写")
+
+        let disk = F.fullDiskAccessPurposes([.applePodcasts, .netease, .qqMusic, .soda, .spotify])
+        expectEqual(disk.map(\.purpose), [.lyrics, .queue, .transcripts], "权限行: 完全磁盘访问按用处归组,一种一句")
+        expectEqual(disk.map(\.players), [[.netease, .qqMusic], [.soda], [.applePodcasts]],
+                    "权限行: 组内保持传入的顺序,不要这项权限的播放器不出现")
+        let access = F.accessibilityPurposes([.qqMusic, .amazonMusic, .reamp, .netease, .mygoMusic, .audirvana])
+        expectEqual(access.map(\.purpose), [.favorites, .playMode, .progress, .modeAndVolume, .transport],
+                    "权限行: 辅助功能按用处归组")
+        expectEqual(access.first?.players, [.qqMusic, .netease], "权限行: 有喜欢按钮的几家合成一句")
+        // 每家要权限的播放器都得有一句用处,漏掉的那家行里只剩按钮、不说为什么要。
+        let all = PlaybackPlayer.allCases.filter { $0 != .auto }
+        expectEqual(Set(F.fullDiskAccessPurposes(all).flatMap(\.players)), Set(all.filter(\.needsFullDiskAccess)),
+                    "权限行: 要完全磁盘访问的每家都有用处")
+        expectEqual(Set(F.accessibilityPurposes(all).flatMap(\.players)), Set(all.filter(\.needsAccessibilityPermission)),
+                    "权限行: 要辅助功能的每家都有用处")
+    }
+
+    // ---- 收尾页「要处理的」、撒花、打开播放器 ----
+    do {
+        print("\n== 引导流程:收尾页 ==")
+        let items = F.readinessItems(.init(engineRunning: false, automationTargets: [.appleMusic, .spotify], authorized: [.spotify],
+                                           fullDiskAccessGranted: false, browserPaired: false, displayModeEnabled: true,
+                                           accessibilityGranted: false))
+        let pending = F.pending(items)
+        expectEqual(pending.required.map(\.kind), [.engine, .browser], "收尾页: 没好的必需项逐条列,一条不并")
+        expectEqual(pending.optional.map(\.kind), [.automation(.appleMusic), .fullDiskAccess, .accessibility],
+                    "收尾页: 没开的推荐权限单独一组,已授权的不算进项数")
+        expectEqual(Set(pending.optional.map(\.target)), [.background], "收尾页: 合并那一行的「前往开启」回到启用歌词引擎与权限")
+        let ready = F.pending(F.readinessItems(.init(engineRunning: true, automationTargets: [.appleMusic], authorized: [.appleMusic],
+                                                     fullDiskAccessGranted: true, browserPaired: nil, displayModeEnabled: true)))
+        expectEqual(ready.isEmpty, true, "收尾页: 都好了整张卡不出现")
+        func missing(_ kinds: F.ReadinessKind...) -> [F.ReadinessItem] { kinds.map { .init(kind: $0, ok: false, target: .background) } }
+        expectEqual([F.optionalImpact(missing(.automation(.appleMusic), .fullDiskAccess)), F.optionalImpact(missing(.accessibility)),
+                     F.optionalImpact(missing(.fullDiskAccess)), F.optionalImpact(missing(.automation(.spotify), .automation(.kaset)))],
+                    [.playback, .playback, .extras, .lyrics([.kaset])],
+                    "收尾页: 靠自动化权限读曲目的播放器没授权时,不说「不影响歌词显示」")
+
+        func bursts(_ step: OnboardingStep = .done, ready: Bool = true, checked: Bool = true, already: Bool = false) -> Bool {
+            F.celebrates(at: step, requiredReady: ready, engineChecked: checked, alreadyCelebrated: already)
+        }
+        expectEqual(bursts(), true, "撒花: 走到收尾页、必需项都好就撒")
+        expectEqual(bursts(ready: false), false, "撒花: 还有必须处理的项目时不撒")
+        expectEqual(bursts(checked: false), false, "撒花: 歌词引擎还没重新查过时不撒")
+        expectEqual(bursts(already: true), false, "撒花: 这一次已经撒过,状态来回变不重撒")
+        expectEqual(bursts(.displayMode), false, "撒花: 不在收尾页不撒")
+
+        let order: [PlaybackPlayer] = [.appleMusic, .applePodcasts, .qqMusic, .netease, .spotify, .vlc, .auto]
+        let everything: (PlaybackPlayer) -> Bool = { _ in true }
+        expectEqual(F.launchers(players: [.spotify, .netease], displayOrder: order, isInstalled: everything), [.netease, .spotify],
+                    "打开播放器: 只给选了的,按展示顺序")
+        expectEqual(F.launchers(players: [.spotify, .netease], displayOrder: order) { $0 == .spotify }, [.spotify],
+                    "打开播放器: 选了但没装的不给")
+        expectEqual(F.launchers(players: [.auto], displayOrder: order) { $0 != .appleMusic }, [.qqMusic, .netease],
+                    "打开播放器: 自动识别时给装了的前两家,跳过播客")
+        expectEqual(F.launchers(players: [.auto], displayOrder: order) { $0 == .vlc || $0 == .applePodcasts }, [],
+                    "打开播放器: 自动识别时不拿放视频、播客的凑数")
+        expectEqual(F.launchers(players: [.applePodcasts], displayOrder: order, isInstalled: everything), [.applePodcasts],
+                    "打开播放器: 自己选了播客就给")
+        expectEqual(F.launchers(players: [.auto], displayOrder: order) { _ in false }, [], "打开播放器: 一家都没装就没有按钮")
+
+        let view = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/OnboardingView.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("private func launcherButton(", in: view), "IdlePlaybackActions.openPlayerApp(player)")
+                    && !view.contains("IdlePlaybackActions.resume("), true, "打开播放器(契约): 按钮只打开,不替人开始播放")
+        expectEqual(view.components(separatedBy: "confettiBurst += 1").count - 1 == 1
+                    && sourceHas(sourceBody("private func celebrateIfReady()", in: view), "guard OnboardingFlow.celebrates("), true,
+                    "撒花(契约): 只有 celebrateIfReady 一处触发")
+        let background = [view.range(of: "private var backgroundStep"), view.range(of: "private static let setupRowIndent")]
+        let rows = background.compactMap { $0 }.count == 2 ? String(view[background[0]!.lowerBound..<background[1]!.lowerBound]) : ""
+        expectEqual(!rows.isEmpty && !rows.contains(".iconName(") && !rows.contains(".iconColor("), true,
+                    "权限行(契约): 引导不用设置页共用的图标和颜色(没开过的在那边是橙色问号)")
+        let thumbnail = sourceBody("private struct DisplayModeThumbnail: View", in: view)
+        expectEqual(sourceHas(thumbnail, "private static let hardware = Color.black")
+                    && sourceCount(thumbnail, ".fill(Self.hardware)") == 2, true, "示意图(契约): 刘海和触控栏固定黑色,不跟着外观变")
+        expectEqual(view.components(separatedBy: ".font(.title2.bold())").count - 1, 2,
+                    "标题(契约): 各步的标题都走 stepHeading(另一处是收尾页居中的头部),说明间距只定一次")
+    }
+
     // ---- 收尾页「你选的播放器」----
     do {
         print("\n== 引导流程:收尾页顺序 ==")
@@ -417,6 +505,40 @@ private func checkOnboardingFlow() {
 }
 
 // 第一页开场(14 章决策 109):时间轴的先后、光点可复现、光球落在图标上、月桂冠不压图标。
+/// 请求自动化权限的两种提示(引导页、设置页共用):有结论就收。
+private func checkAutomationRequestNotes() {
+    func run(_ steps: (inout AutomationRequestNotes) -> Void) -> [Bool] {
+        var n = AutomationRequestNotes()
+        steps(&n)
+        return [n.requesting.contains(.spotify), n.timedOut.contains(.spotify)]
+    }
+    expectEqual([run { $0.began(.spotify) }, run { $0.began(.spotify); $0.gaveUp(.spotify) },
+                 run { $0.began(.spotify); $0.answered(.spotify) }],
+                [[true, false], [false, true], [false, false]], "请求权限提示: 等着、超时、请求自己回来")
+    for grant in [AutomationAlert.Grant.authorized, .denied] {
+        expectEqual(run { $0.began(.spotify); $0.gaveUp(.spotify); $0.observed(.spotify, grant) }, [false, false],
+                    "请求权限提示: 超时之后查到 \(grant) 就收掉「耗时较长」")
+        expectEqual(run { $0.began(.spotify); $0.observed(.spotify, grant); $0.gaveUp(.spotify) }, [false, false],
+                    "请求权限提示: 还没到点就查到 \(grant),到点不再冒出超时提示")
+    }
+    expectEqual(run { $0.began(.spotify); $0.gaveUp(.spotify); $0.observed(.spotify, .undetermined) }, [false, true],
+                "请求权限提示: 还没点对话框时超时提示留着")
+    expectEqual(run { $0.began(.spotify); $0.gaveUp(.spotify); $0.observed(.appleMusic, .authorized) }, [false, true],
+                "请求权限提示: 别家有结论不影响这一家")
+    expectEqual(run { $0.began(.spotify); $0.gaveUp(.spotify); $0.began(.spotify) }, [true, false], "请求权限提示: 再点一次重新等")
+
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func app(_ rel: String) -> String { (try? String(contentsOf: root.appendingPathComponent("lyrimuse/" + rel), encoding: .utf8)) ?? "" }
+    let store = app("Settings/PlayerAutomationPermissions.swift")
+    expectEqual([sourceHas(sourceBody("private func apply(", in: store), "updated.observed(player, latest.grant)"),
+                 sourceHas(sourceBody("func request(_ player: PlaybackPlayer, launchIfNeeded: Bool = true)", in: store),
+                           "self.notes.gaveUp(player)\nif let late = await MusicAutomationPermission.lateAnswer(bundleID: bundleID) {")],
+                [true, true], "请求权限提示(契约): 每次查到状态都过一遍,超时之后接着等那次请求")
+    let banner = sourceBody("private var liveBanner: some View {", in: app("OnboardingView.swift"))
+    expectEqual(sourceHas(banner, "if state == .noLyrics {\nButton(L10n.t(\"搜索歌词…\")) { AppActions.shared.openLyricsQuickSearch?() }")
+                    && !banner.contains("openLyricsManager"), true, "收尾页没找到歌词(契约): 写歌名,按钮开搜索小窗")
+}
+
 private func checkOnboardingIntro() {
 
     // ---- 缓动曲线 ----

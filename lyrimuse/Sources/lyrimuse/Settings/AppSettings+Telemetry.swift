@@ -7,7 +7,7 @@ import LyrimuseCore
 /// 新加设置时两处选一处加。见 14 章决策 169。
 extension AppSettings {
     /// 不比的属性:状态记号、发心跳时一定开着的遥测开关、每台随机生成的访问令牌、由颜色和字体名算出来的派生值。
-    static let telemetryExcludedSettings: Set<String> = ["backgroundColor", "backgroundIsVisible", "browserJSVerifiedAt", "browserPlatformPairs", "foregroundColor", "hasCompletedOnboarding", "hasOfferedICloudImport", "hasSeenChineseLyrics", "hasShownMenuBarPositionHint", "karaokeUnsungColor", "mainFont", "manualBrowserFamilies", "notchMainDetailFont", "notchMainFont", "notchMainNSFont", "notchScreenID", "notchSecondaryFont", "notchSecondaryNSFont", "obsLyricsToken", "overlayNSFonts", "previewFont", "previewRomanizationFont", "romanizationFont", "telemetryEnabled", "textStrokeColor", "translationFont", "webLyricsToken"]
+    static let telemetryExcludedSettings: Set<String> = ["backgroundColor", "backgroundIsVisible", "browserJSVerifiedAt", "browserPlatformPairs", "foregroundColor", "hasCompletedOnboarding", "hasOfferedICloudImport", "hasSeenChineseLyrics", "hasShownMenuBarPositionHint", "karaokeUnsungColor", "lyricsAutoAlign", "mainFont", "manualBrowserFamilies", "notchMainDetailFont", "notchMainFont", "notchMainNSFont", "notchScreenID", "notchSecondaryFont", "notchSecondaryNSFont", "obsLyricsToken", "overlayNSFonts", "previewFont", "previewRomanizationFont", "romanizationFont", "telemetryEnabled", "textStrokeColor", "translationFont", "webLyricsToken"]
 
     /// 枚举类设置里有意不报取值的(`setting_values`)。别的枚举类设置都要登记进 Core `TelemetrySettingChoices.values`,
     /// selftest telemetry 组扫源码核对;新加枚举设置时两处选一处加。
@@ -31,6 +31,7 @@ extension AppSettings {
             ("perWordReadingPosition", perWordReadingPosition),
             ("showRomanization", showRomanization),
             ("splitLongLyricLines", splitLongLyricLines),
+            ("podcastTranscriptFollowsAudio", podcastTranscriptFollowsAudio),
             ("mergeShortLyricLines", mergeShortLyricLines),
             ("romanizationScripts", romanizationScripts),
             ("showTranslation", showTranslation),
@@ -42,6 +43,7 @@ extension AppSettings {
             ("quitWithPlayers", quitWithPlayers),
             ("engineServiceEnabled", engineServiceEnabled),
             ("showInDock", showInDock),
+            ("showsDockProgress", showsDockProgress),
             ("nowPlayingNotifications", nowPlayingNotifications),
             ("webLyricsEnabled", webLyricsEnabled),
             ("webLyricsAllowLAN", webLyricsAllowLAN),
@@ -82,6 +84,7 @@ extension AppSettings {
             ("overlayNextLineScale", overlayNextLineScale),
             ("showLyricsInMenuBar", showLyricsInMenuBar),
             ("showLyricsInTouchBar", showLyricsInTouchBar),
+            ("showLiveActivity", showLiveActivity),
             ("touchBarLyricsKaraoke", touchBarLyricsKaraoke),
             ("touchBarLyricsColorMode", touchBarLyricsColorMode),
             ("touchBarLyricsColorHex", touchBarLyricsColorHex),
@@ -154,6 +157,7 @@ extension AppSettings {
             ("notchShowsProgressLine", notchShowsProgressLine),
             ("notchProgressLineStyle", notchProgressLineStyle),
             ("overlayFadeOnHover", overlayFadeOnHover),
+            ("overlayHoverOpacity", overlayHoverOpacity),
             ("overlayDragNeedsLongPress", overlayDragNeedsLongPress),
             ("overlayShowHoverControls", overlayShowHoverControls),
             ("overlayFollowsActiveScreen", overlayFollowsActiveScreen),
@@ -276,6 +280,7 @@ extension AppSettings {
             ("overlayBackgroundGlass", overlayBackgroundGlass),
             ("overlayGlassIntensity", overlayGlassIntensity),
             ("overlayTextOpacity", overlayTextOpacity),
+            ("overlayToolbarFollowsTheme", overlayToolbarFollowsTheme),
             ("followsCoverArt", followsCoverArt),
             ("customColorThemes", customColorThemes),
             ("customNotchPresets", customNotchPresets),

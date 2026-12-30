@@ -41,7 +41,7 @@ func runSongEntitiesCLI(args []string) {
 	neteaseNames := fs.String("netease-names", "", "网易云登记名补扫结果的文件(缺省是配置目录里常驻引擎写的那份)")
 	fetchNetease := fs.Bool("fetch-netease-names", false, "建表前先把到期的网易云歌曲 id 补扫进 -netease-names 那个文件(联网)")
 	mbRecordings := fs.String("mb-recordings", "", "MusicBrainz 录音补扫结果的文件(缺省是配置目录里常驻引擎写的那份)")
-	fetchMB := fs.Bool("fetch-mb-recordings", false, "建表前先把到期的号按 MusicBrainz 补扫进 -mb-recordings 那个文件(联网,每秒一次)")
+	fetchMB := fs.Bool("fetch-mb-recordings", false, "建表前先把到期的号按 MusicBrainz 补扫进 -mb-recordings 那个文件(联网,按后台节奏,约 8 秒一次)")
 	sharePlan := fs.String("share-plan", "", "阶段 3 空跑:谁会换词、谁按不变式 6 留着自己那份、哪些单曲偏移会对不上,写到这个文件(只读、不联网)")
 	offsetsPath := fs.String("offsets", "", "跟 -share-plan 一起用:App 单曲偏移的 JSON(defaults read me.yudaotor.lyrimuse np:lyricsOffsetsByTrackJSON 的输出)")
 	shareEval := fs.String("share-eval", "", "阶段 3 正式空跑:要换词的共享组逐个以整首歌重搜一轮(联网),结果边跑边写到这个文件,不写缓存")

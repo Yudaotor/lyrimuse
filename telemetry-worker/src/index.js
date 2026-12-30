@@ -29,12 +29,17 @@ const MAX_BODY = 64 * 1024;
 const ACTIONS = ["lyrics_window", "lyrics_picked", "offset_adjusted", "share_card", "lyrics_writeback"];
 // 每日活动里放过的歌各拿到哪档歌词、是什么语言,跟 Core TelemetryLyricsResult、TelemetrySongLanguage 的 rawValue 一致。
 const LYRICS_RESULTS = ["word", "line", "plain", "instrumental", "none"];
+// lyrics 里没找到的另按原因记的一笔,跟 Core TelemetryLyricsMiss 的键逐字一致:没有任何源应答 / 有源收录但没有歌词 / 源应答了但没有这首。
+// none 仍是全部没找到的首数;判不出原因的只有 none,旧版 App 不发这三个键。见 14 章决策 391。
+const LYRICS_MISSES = ["none:no_reply", "none:listed", "none:not_found"];
 // 歌词文件夹里逐字歌词存成的格式,跟 Core LyricsWordFormat 的 rawValue 一致;心跳里第一个是主格式。
 const LYRICS_WORD_FORMATS = ["yrc", "ttml", "qrc", "krc", "enhanced-lrc"];
 // 每日活动里逐字 / 逐行 / 纯文本的歌显示的那份各来自哪个源,键是「源:档」(如 netease:line)。源名单跟 Core TelemetryLyricSource.tags
 // 逐字一致(引擎的歌词源、本机来源、用户添加的歌词源 plugin、字幕,加 unknown / other),档跟 TelemetryLyricSource.results 一致,selftest telemetry 组核对。
 // 见 14 章决策 208。
 const LYRIC_SOURCES = ["netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "betterlyrics", "unison", "kkbox", "spotify", "amazon", "localfile", "lxmusic", "anylisten", "ytmrs", "streetvoice", "import", "plugin", "subtitles", "unknown", "other"];
+// 内置的联网歌词源,lyrics_sources_off(关掉了哪几个)只收这里面的名字,跟 Core TelemetryLyricSource.builtin 逐字一致。
+const BUILTIN_LYRIC_SOURCES = ["netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "betterlyrics", "unison"];
 const LYRIC_SOURCE_RESULTS = ["word", "line", "plain"];
 // 「源:档」之外另收「源:档:local|net」:显示那份的正文读自本机 / 联网取的那部分首数,跟 Core TelemetryLyricSource.origins 一致。
 // 不带尾巴的键仍是全部首数,旧版 App 只发两段键。见 14 章决策 246。
@@ -161,7 +166,7 @@ const HANG_THERMAL = ["nominal", "fair", "serious", "critical"];
 const HANG_WINDOWS = ["settings", "lyrics-manager", "lyrics-window", "lyrics-quick-search", "lyrics-share", "whats-new", "onboarding", "menubar-panel"];
 // 卡住时设置窗口停在哪一页(深链 settings/<路径>[/<分段>] 的路径),跟 Core TelemetryHang.settingsPages 一致;名单外的、旧版 App 记空
 // (14 章决策 241)。
-const HANG_SETTINGS_PAGES = ["lyrics", "lyrics/fetch", "lyrics/translation", "lyrics/display", "lyrics/manage", "player", "player/players", "player/linkage", "player/permissions", "appearance", "appearance/overlay", "appearance/notch", "appearance/menu-bar", "appearance/touch-bar", "appearance/lyrics-window", "shortcuts", "general", "about", "account/listenbrainz", "account/listenbrainz/stats", "account/listenbrainz/chart", "account/listenbrainz/footprint", "account/listenbrainz/settings", "account/relay", "account/bark", "account/lastfm", "account/lastfm/stats", "account/lastfm/chart", "account/lastfm/on-this-day", "account/lastfm/settings", "account/discord", "account/discord/display", "account/discord/buttons", "account/discord/privacy", "software-update", "lastfm-suggestions", "labs", "labs/lyric-plugins"];
+const HANG_SETTINGS_PAGES = ["lyrics", "lyrics/fetch", "lyrics/translation", "lyrics/display", "lyrics/manage", "player", "player/players", "player/linkage", "player/permissions", "appearance", "appearance/overlay", "appearance/notch", "appearance/live-activity", "appearance/menu-bar", "appearance/touch-bar", "appearance/lyrics-window", "shortcuts", "general", "about", "account/listenbrainz", "account/listenbrainz/stats", "account/listenbrainz/chart", "account/listenbrainz/footprint", "account/listenbrainz/settings", "account/relay", "account/bark", "account/lastfm", "account/lastfm/stats", "account/lastfm/chart", "account/lastfm/on-this-day", "account/lastfm/settings", "account/discord", "account/discord/display", "account/discord/buttons", "account/discord/privacy", "software-update", "lastfm-suggestions", "labs", "labs/lyric-plugins"];
 // 崩溃时开着的窗口种类,跟 Core CrashOpenWindows.kinds 一致,selftest telemetry 组核对;名单外的丢掉。旧版 App、没有对得上的
 // 记录时不带,列为空;一扇没开存 []。设置页名认 HANG_SETTINGS_PAGES(14 章决策 353)。
 const CRASH_WINDOWS = ["settings", "lyrics-manager", "lyrics-window", "lyrics-quick-search", "lyrics-share", "whats-new", "onboarding", "menubar-panel", "lyrics-mini", "overlay", "notch", "notch-panel", "menubar-lyrics", "apple-music-login", "popover", "sheet", "other"];
@@ -176,6 +181,11 @@ const MAX_HANG_PAGEINS = 10000000;
 const MAX_HANG_MAIN_CPU_MS = 3600000;
 // 停顿期间设置页列布局跑了几次的上限,跟 Core TelemetryHang.maxSettingsLayouts 一致;设置窗口关着、旧版 App 不发,列为空(14 章决策 347)。
 const MAX_HANG_SETTINGS_LAYOUTS = 1000000;
+// 停顿期间主线程多半处在哪种运行状态(running 含排着队轮不到 CPU 的)、看到的最低优先级、看门狗自己最晚的一拍晚了多少毫秒,
+// 跟 Core HangScheduling 的 RunState / maxPriority / maxLateMilliseconds 一致;旧版 App 不发,三列为空(14 章决策 388)。
+const HANG_THREAD_STATES = ["running", "stopped", "waiting", "uninterruptible", "halted"];
+const MAX_HANG_THREAD_PRIORITY = 127;
+const MAX_HANG_WATCHDOG_LATE_MS = 3600000;
 // 调试深链 / 启动参数故意造的停顿,概况带 simulated: true(Core TelemetryHang.simulated):照存(hang_events.simulated = 1),
 // /v1/stats 不算;App 也不把它计进活动的 hangs,所以收概况的条数上限另加上这几条(14 章决策 240)。
 // 每台每天的卡顿概况条数:没被压着的、被压着的各有名额(Core TelemetryActivity 的两个同名常量)。
@@ -479,7 +489,10 @@ function cleanFeatures(f) {
   f = f && typeof f === "object" ? f : {};
   return {
     surfaces: tags(f.surfaces), players_selected: tags(f.players_selected, 40),
+    // 启用的歌词源个数:只有旧版 App 发。
     lyrics_source_mode: tag(f.lyrics_source_mode), lyrics_sources_enabled: int(f.lyrics_sources_enabled, 0, 100),
+    // 关掉的内置歌词源,按名单顺序。旧版 App 不发时不带这个键,跟「一个都没关」的 [] 分开。
+    ...(Array.isArray(f.lyrics_sources_off) ? { lyrics_sources_off: BUILTIN_LYRIC_SOURCES.filter((s) => f.lyrics_sources_off.includes(s)) } : {}),
     translation: bool(f.translation), romanization: bool(f.romanization), machine_translation: bool(f.machine_translation),
     accounts: tags(f.accounts), trusted_players: ids(f.trusted_players), web_platforms: tags(f.web_platforms),
     show_in_dock: bool(f.show_in_dock), launch_at_login: bool(f.launch_at_login),
@@ -560,7 +573,7 @@ async function heartbeat(request, env) {
                                                    performance = excluded.performance, lyrics_offsets = excluded.lyrics_offsets,
                                                    writeback = excluded.writeback`
     ).bind(a.day, installID, JSON.stringify(ids(a.players_played)), hangs,
-           JSON.stringify(counts(a.actions, ACTIONS)), JSON.stringify(counts(a.lyrics, LYRICS_RESULTS)),
+           JSON.stringify(counts(a.actions, ACTIONS)), JSON.stringify(counts(a.lyrics, [...LYRICS_RESULTS, ...LYRICS_MISSES])),
            JSON.stringify(counts(a.languages, SONG_LANGUAGES)), JSON.stringify(cleanLayoutLimits(a.layout_limits)),
            throttledHangs == null ? null : Math.min(throttledHangs, hangs),
            // 旧版 App 不发 lyric_sources,存空,统计里跟「报了但一首都没有」分得开。
@@ -583,13 +596,15 @@ async function heartbeat(request, env) {
       `INSERT INTO hang_events (day, install_id, seq, received_at, app_version, os_version, arch, duration, since_launch,
                                 since_wake, player, windows, thermal, stack, signature, throttled, memory_pressure, pageins,
                                 main_cpu_ms, simulated, settings_page, binary_uuid, app_memory, other_threads,
-                                since_unlock, display_asleep, settings_layouts)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)`
+                                since_unlock, display_asleep, settings_layouts, main_thread_state, main_thread_priority,
+                                watchdog_late_ms)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27,
+               ?28, ?29, ?30)`
     ).bind(a.day, installID, seq, now, h.app_version ?? e.app_version, e.os_version, e.arch, h.duration, h.since_launch, h.since_wake,
            h.player, JSON.stringify(h.windows), h.thermal, JSON.stringify(h.stack), hangSignature(h.stack),
            h.throttled.length ? JSON.stringify(h.throttled) : null, h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page,
            h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),
-           h.since_unlock, h.display_asleep, h.settings_layouts)));
+           h.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));
   }
   await env.DB.batch(statements);
   return json({ ok: true });
@@ -670,6 +685,10 @@ function cleanHang(h) {
     settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),
     // 停顿期间设置页列布局跑了几次;设置窗口关着且没排过、旧版 App 记空。
     settings_layouts: int(h.settings_layouts, 0, MAX_HANG_SETTINGS_LAYOUTS),
+    // 旧版 App 不发、App 读不到、名单外或超出范围的记空。
+    main_thread_state: oneOf(h.main_thread_state, HANG_THREAD_STATES),
+    main_thread_priority: int(h.main_thread_priority, 0, MAX_HANG_THREAD_PRIORITY),
+    watchdog_late_ms: int(h.watchdog_late_ms, 0, MAX_HANG_WATCHDOG_LATE_MS),
     // 记卡顿时的 App 版本;旧版 App 不发,入库时退回心跳的版本。
     app_version: str(h.app_version, 32),
     // 记卡顿那个进程主程序的 UUID;1.15 之前的 App 不发、格式不对的记空(14 章决策 255)。
@@ -914,7 +933,7 @@ async function loadStatsRows(db, since) {
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, app_version, duration, since_launch, since_wake, player, windows, thermal, stack, signature, received_at,
                        throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,
-                       since_unlock, display_asleep, settings_layouts
+                       since_unlock, display_asleep, settings_layouts, main_thread_state, main_thread_priority, watchdog_late_ms
                 FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1`).bind(since).all(),
     db.prepare(`SELECT install_id FROM excluded_installs`).all(),
     db.prepare(`SELECT * FROM first_day WHERE day >= ?1`).bind(since).all(),
@@ -1049,6 +1068,28 @@ function distinct(rows, size) {
   return n;
 }
 
+// 没找到歌词的原因(窗口内首数之和)。只数报了原因的那些机器日:songs 是它们全部没找到的首数,三种之和可以小于它(判不出原因的)。
+// 旧版 App 不报原因,那些机器日的 none 不进来;一首都没有判出原因的机器日同样不进来。
+function lyricsMissStats(activity) {
+  const totals = Object.fromEntries(LYRICS_MISSES.map((k) => [k, 0]));
+  let reports = 0, songs = 0;
+  for (const { lyrics } of activity) {
+    if (!LYRICS_MISSES.some((k) => lyrics[k])) continue;
+    reports += 1;
+    songs += lyrics.none || 0;
+    for (const k of LYRICS_MISSES) totals[k] += lyrics[k] || 0;
+  }
+  return { reports, songs, reasons: LYRICS_MISSES.map((k) => ({ reason: k.slice("none:".length), songs: totals[k] })) };
+}
+
+function lyricSourcesOffStats(rows) {
+  const reported = rows.map((r) => r.features.lyrics_sources_off).filter(Array.isArray);
+  return {
+    reports: reported.length, installs: reported.filter((off) => off.length > 0).length,
+    sources: countBy(reported, (off) => off),
+  };
+}
+
 function computeStats(raw, { days, now, includeExcluded }) {
   const since = windowSince(now, days);
   const since7 = windowSince(now, 7);
@@ -1180,6 +1221,10 @@ function computeStats(raw, { days, now, includeExcluded }) {
     actions: ACTIONS.map((k) => ({ action: k, total: actionTotals[k] || 0, installs: actionInstalls[k] ? actionInstalls[k].size : 0 })),
     // 放过的歌各拿到哪档歌词、各是什么语言(窗口内首数之和;同一首一台机器一天只算一次)。lyrics_daily 每天一行,installs 是报了的机器数。
     lyrics: LYRICS_RESULTS.map((k) => ({ result: k, songs: lyricsTotals[k] || 0 })),
+    // 没找到歌词的原因,口径见 lyricsMissStats。
+    lyrics_misses: lyricsMissStats(activity.results),
+    // 关掉了哪些内置歌词源:按每台窗口内最近那条心跳算;reports 是报了这一项的台数(旧版 App 不报),sources 每个源几台关着。
+    lyrics_sources_off: lyricSourcesOffStats(rows),
     languages: SONG_LANGUAGES.map((k) => ({ language: k, songs: languageTotals[k] || 0 })),
     lyrics_daily: Object.values(lyricsByDay).sort((a, b) => (a.day < b.day ? -1 : 1)),
     // 逐字 / 逐行 / 纯文本的歌显示的那份各来自哪个源(窗口内首数之和,同一首一台机器一天只算一次),songs 是三档之和,
@@ -1543,6 +1588,9 @@ function hangSummary(parsed, withCatalog = false) {
     main_cpu: countBy(parsed, (h) => mainCPUBucket(h.main_cpu_ms)),
     settings_page: countBy(parsed, (h) => settingsPageBucket(h)),
     settings_layouts: countBy(parsed, (h) => settingsLayoutsBucket(h)),
+    main_thread_state: countBy(parsed, (h) => h.main_thread_state || "(not reported)"),
+    main_thread_priority: countBy(parsed, (h) => threadPriorityBucket(h.main_thread_priority)),
+    watchdog_late: countBy(parsed, (h) => watchdogLateBucket(h.watchdog_late_ms)),
     app_memory: countBy(parsed, (h) => h.app_memory || "(not reported)"),
     since_unlock: countBy(parsed, (h) => h.since_unlock || "(not reported)"),
     display_asleep: parsed.filter((h) => h.display_asleep).length,
@@ -1572,6 +1620,9 @@ function hangSummary(parsed, withCatalog = false) {
       main_cpu: countBy(list, (h) => mainCPUBucket(h.main_cpu_ms)),
       settings_page: countBy(list, (h) => settingsPageBucket(h)),
       settings_layouts: countBy(list, (h) => settingsLayoutsBucket(h)),
+      main_thread_state: countBy(list, (h) => h.main_thread_state || "(not reported)"),
+      main_thread_priority: countBy(list, (h) => threadPriorityBucket(h.main_thread_priority)),
+      watchdog_late: countBy(list, (h) => watchdogLateBucket(h.watchdog_late_ms)),
       app_memory: countBy(list, (h) => h.app_memory || "(not reported)"),
       since_unlock: countBy(list, (h) => h.since_unlock || "(not reported)"),
       display_asleep: list.filter((h) => h.display_asleep).length,
@@ -1617,6 +1668,21 @@ function settingsLayoutsBucket(h) {
   if (n < 10) return "3-9";
   if (n < 100) return "10-99";
   return n < 1000 ? "100-999" : "1000+";
+}
+
+// 停顿期间主线程的最低优先级:4 以下是后台档(App 自己会打 low_priority),平常 31～47;旧版 App 没报的单独一档。
+function threadPriorityBucket(n) {
+  if (n == null) return "(not reported)";
+  if (n <= 4) return "0-4";
+  if (n < 31) return "5-30";
+  return n < 48 ? "31-47" : "48+";
+}
+
+// 看门狗自己最晚的一拍晚了多久:1 秒以内是计时器的余量,几秒说明整个进程都没轮到;旧版 App 没报的单独一档。
+function watchdogLateBucket(ms) {
+  if (ms == null) return "(not reported)";
+  if (ms < 1000) return "<1s";
+  return ms < 5000 ? "1-5s" : "5s+";
 }
 
 function primaryWordFormat(r) {
@@ -1707,6 +1773,7 @@ const LABELS = { app_version: "版本", os_version: "macOS 大版本", arch: "�
 const ACTION_LABELS = { lyrics_window: "打开歌词窗口", lyrics_picked: "手动采用歌词", offset_adjusted: "调时间偏移", share_card: "分享歌词卡",
   lyrics_writeback: "写入歌曲文件" };
 const LYRICS_LABELS = { word: "逐字", line: "逐行", plain: "纯文本", instrumental: "纯音乐", none: "没找到" };
+const MISS_LABELS = { no_reply: "没有任何源应答", listed: "有源收录但没有歌词", not_found: "源应答了,没有这首" };
 const LANGUAGE_LABELS = { zh: "中文", yue: "粤语", ja: "日语", ko: "韩语", ru: "俄语", uk: "乌克兰语", bg: "保加利亚语",
   be: "白俄罗斯语", sr: "塞尔维亚语", mk: "马其顿语", kk: "哈萨克语", el: "希腊语", th: "泰语", ar: "阿拉伯字母", hi: "印地语等",
   bn: "孟加拉语", pa: "旁遮普语", gu: "古吉拉特语", ta: "泰米尔语", te: "泰卢固语", kn: "卡纳达语", ml: "马拉雅拉姆语",
@@ -1739,6 +1806,9 @@ function render(s) {
       [ACTION_LABELS[a.action] || a.action, a.total + " 次 · " + a.installs + " 台"])) + "</div>" +
     '<div class="card"><h2>歌词结果(首)</h2>' + table((s.lyrics || []).map((r) => [LYRICS_LABELS[r.result] || r.result, r.songs]),
       (s.lyrics || []).reduce((n, r) => n + r.songs, 0)) + "</div>" +
+    '<div class="card"><h2>没找到歌词的原因(首,报了原因的那些天)</h2>' + table(((s.lyrics_misses || {}).reasons || []).map((r) =>
+      [MISS_LABELS[r.reason] || r.reason, r.songs]), (s.lyrics_misses || {}).songs || 0) + "</div>" +
+    '<div class="card"><h2>关掉的歌词源(台)</h2>' + table((s.lyrics_sources_off || {}).sources || [], (s.lyrics_sources_off || {}).reports || 0) + "</div>" +
     '<div class="card"><h2>歌曲语言(首)</h2>' + table((s.languages || []).filter((r) => r.songs > 0).map((r) => [LANGUAGE_LABELS[r.language] || r.language, r.songs]),
       (s.languages || []).reduce((n, r) => n + r.songs, 0)) + "</div>" +
     '<div class="card"><h2>歌词来源(首,逐字 / 逐行 / 纯文本)</h2>' + table(((s.lyric_sources || {}).sources || []).map((r) =>
@@ -1762,7 +1832,8 @@ function render(s) {
       ["since_unlock", "解锁后多久"],
       ["player", "最近放歌的播放器"], ["windows", "开着的窗口"], ["thermal", "温度状态"], ["memory_pressure", "内存压力"],
       ["pageins", "换页次数"], ["main_cpu", "主线程 CPU 时间"], ["settings_page", "设置窗口停在哪一页"],
-      ["settings_layouts", "卡住期间设置页排了几次"]].map(([k, label]) =>
+      ["settings_layouts", "卡住期间设置页排了几次"], ["main_thread_state", "主线程运行状态"],
+      ["main_thread_priority", "主线程最低优先级"], ["watchdog_late", "看门狗晚醒"]].map(([k, label]) =>
       '<div class="card"><h2>' + label + "(带概况的 " + hg.detailed + " 次)</h2>" + table(ctx[k] || [], hg.detailed) + "</div>").join("") + "</div>";
     html += '<div class="card"><h2>卡顿(按卡住的位置)</h2>' + (hg.hotspots || []).map((h) =>
       "<details><summary><b>" + h.n + " 次 · " + h.installs + " 台</b> " + esc(h.signature) + ' <span class="muted">' +
@@ -1776,6 +1847,9 @@ function render(s) {
            "主线程 CPU: " + (h.main_cpu || []).map(([k, v]) => k + " " + v).join(" · "),
            "设置页: " + (h.settings_page || []).map(([k, v]) => k + " " + v).join(" · "),
            "设置页排版次数: " + (h.settings_layouts || []).map(([k, v]) => k + " " + v).join(" · "),
+           "主线程状态: " + (h.main_thread_state || []).map(([k, v]) => k + " " + v).join(" · "),
+           "主线程最低优先级: " + (h.main_thread_priority || []).map(([k, v]) => k + " " + v).join(" · "),
+           "看门狗晚醒: " + (h.watchdog_late || []).map(([k, v]) => k + " " + v).join(" · "),
            ...uuidLines(h),
            ...(h.other_threads || []).flatMap((t) => ["别的线程 " + (t.name || "(无名)") + " " + (t.share ?? "?") + "%:",
                                                       ...t.stack.map((f) => "  " + frameLine(f))])].join("\\n")) + "</pre></details>").join("") +

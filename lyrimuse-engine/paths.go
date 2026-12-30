@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -99,8 +101,8 @@ func cacheDir() string {
 	return caches
 }
 
-// ensureCacheDir 在进程起来时把缓存目录建好:写缓存走 writeFileAtomic,它不建上一层目录,新装的机器上缓存目录
-// (~/Library/Caches/<bundle id>)可能还不存在,不建的话所有查询缓存都静默写不进去。数据目录由 App 建。
+// ensureCacheDir 在进程起来时把缓存目录建好:新装的机器上缓存目录
+// (~/Library/Caches/<bundle id>)可能还不存在。运行中被删掉的由 recreateCacheDirFor 补。数据目录由 App 建。
 func ensureCacheDir() {
 	dir := cacheDir()
 	if dir == "" {
@@ -109,6 +111,25 @@ func ensureCacheDir() {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		noteFileErr("mkdir", dir, err)
 	}
+}
+
+// recreateCacheDirFor:写 path 报「目录不存在」(err)、而它在缓存目录下时,把所在的目录建回来,返回该不该再写一次。清理软件
+// 会在运行中把整个缓存目录删掉,ensureCacheDir 只在启动时建一次。数据目录不建:它没了是真出了事,缓存目录跟数据目录是同一个
+// (测试、另起的排查实例)时也照数据目录算。见 15 章决策 207。
+func recreateCacheDirFor(path string, err error) bool {
+	root, dir := cacheDir(), filepath.Dir(path)
+	if !errors.Is(err, os.ErrNotExist) || root == "" || root == configDir() {
+		return false
+	}
+	if rel, relErr := filepath.Rel(root, dir); relErr != nil || !filepath.IsLocal(rel) {
+		return false
+	}
+	if mkErr := os.MkdirAll(dir, 0o755); mkErr != nil {
+		noteFileErr("mkdir", dir, mkErr)
+		return false
+	}
+	slog.Info("cache directory was gone, recreated", "path", dir)
+	return true
 }
 
 // cacheFilePath 是缓存目录下的一个文件。

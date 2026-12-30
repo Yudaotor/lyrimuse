@@ -114,6 +114,8 @@ protocol NotchChromeSource: ObservableObject {
     /// 物理刘海的宽度,顶行中间要给它让出空当。无刘海屏幕是 0。
     var notchWidth: CGFloat { get }
     var contentTopInset: CGFloat { get }
+    /// 这块屏是刘海屏还是岛屏(`NotchIsland`)。
+    var island: NotchIslandPlacement { get }
     /// 卡片稳态 / 展开态的**真实**宽(经耳朵下限与「展开 ≥ 稳态」)。歌词行按形态各自定宽、以卡片中心为锚,
     /// 换形态时在原地交叉淡入淡出而不是跟着卡片边沿平移(见 `NotchLyricsView.lyricRowSlot`)。
     /// 真窗口是控制器 recomputeGeometry 算出的那两个数;编辑台由 NotchEditorStage 用同一套公式算好推进来。
@@ -135,9 +137,9 @@ protocol NotchChromeSource: ObservableObject {
     /// 按同一个判据留白了),留着 44pt 纯白只是白占空间。
     /// 刻意不看"在不在播":暂停中仍然有曲目,歌名/歌词/封面都该照常显示。
     var hasTrack: Bool { get }
-    /// 此刻在放的是不是广告。决定展开态头部**只剩快捷操作那排键**(见 `trackInfoShowsTrackFields`):
-    /// 广告期间歌名位只会写「广告中」、歌手/专辑一律留空(`metadataText` 的既有规矩),封面位是广告物料,
-    /// 这四项一律不画;广告态的状态文字与倒计时由歌词行接管(`adStatusColumn`)。
+    /// 此刻在放的是不是广告。决定展开态头部换成广告状态加快捷操作那排键(`adStatusInHeader`,`adHeaderStatus`):
+    /// 歌名、歌手、专辑、封面四项一律不画(`trackInfoShowsTrackFields`),歌词那一格不留;没展开时状态文字与倒计时在歌词行上
+    /// (`adStatusColumn`)。
     /// 真窗口 = 控制器镜像的 `isAdBreakNow`(它同时也是 `isCollapsed` 的第三个输入);预览同源(`PlaybackCoordinator`
     /// 的 `isCurrentTrackAdBreak`),但不替门槛轮询登记需求(`NotchLyricsView.drivesAdSkipGate`)。
     var isAdBreakNow: Bool { get }
@@ -292,7 +294,7 @@ extension NotchChromeSource {
             expandedShowsQuickActions: expandedShowsQuickActions,
             expandedQuickActionRows: NotchQuickEdit.shownRowCount(quickSlots, visibleSlots: expandedQuickVisibleSlots, editing: quickEditing),
             idlePanelHeight: idlePanelHeight,
-            topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight)
+            topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight, islandEarGap: island.earGap)
     }
 
     /// 展开卡头部快捷操作一行看得见几格:按展开卡的真实宽度、封面和文字开着没有算(按设置算、不看广告态:广告期间文字项
@@ -350,29 +352,44 @@ extension NotchChromeSource {
     var showsExpandedLyricList: Bool { cardLayout.showsExpandedLyricList }
     var trackInfoShowsTrackFields: Bool { cardLayout.trackInfoShowsTrackFields }
     var showsExpandedTrackInfo: Bool { cardLayout.showsExpandedTrackInfo }
+    var adStatusInHeader: Bool { cardLayout.adStatusInHeader }
+    var expandedLyricCellHeight: CGFloat { cardLayout.expandedLyricCellHeight }
     var expandedTrackInfoHeight: CGFloat { cardLayout.expandedTrackInfoHeight }
     var expandedTrackInfoHeaderHeight: CGFloat { cardLayout.expandedTrackInfoHeaderHeight }
     var expandedExtraHeightMax: CGFloat { cardLayout.expandedExtraHeightMax }
     var topRowPadding: CGFloat { cardLayout.topRowPadding }
+    /// 「中间」那一句左右两段之间的空当:刘海,岛屏上是给系统灵动岛留的空。
+    var topRowLineGap: CGFloat { NotchTopRowLyrics.lineGap(notchWidth: notchWidth, islandEarGap: island.earGap) }
+    /// 顶行中间看不见的那一段多宽:刘海,岛屏上是给系统灵动岛留的空。往上弹的提示气泡按它躲。
+    var coveredTopWidth: CGFloat { max(notchWidth, island.earGap) }
     /// 两只耳朵朝里那一侧的内缩:画着「中间」那一句时让出 `NotchTopRowLyrics.earLyricGap`(跟 `topRowEarWidth` 算耳宽时同一份),
     /// 别的时候 `earNotchInset`。
     var earInnerInset: CGFloat {
         showsTopRowLyrics ? NotchTopRowLyrics.earLyricGap : NotchMetrics.earNotchInset
     }
-    /// 耳朵里封面、没有曲目时那枚图标的边长。按稳态那只耳朵收:收起、展开、动画途中同一个大小,不重新光栅化。
+    /// 耳朵里封面、没有曲目时那枚图标的边长。按稳态那只耳朵收(岛屏按收起那只,不往系统灵动岛那段溢出):收起、展开、
+    /// 动画途中同一个大小,不重新光栅化。
     var earArtworkSide: CGFloat { fittedToSteadyEar(NotchMetrics.earArtworkSide(contentTopInset: contentTopInset)) }
     var idleEarIconSide: CGFloat { fittedToSteadyEar(NotchMetrics.earAppIconSide(contentTopInset: contentTopInset)) }
     private func fittedToSteadyEar(_ side: CGFloat) -> CGFloat {
+        if island.isIsland {
+            return min(side, NotchMetrics.collapsedEarWidth(contentTopInset: contentTopInset) - NotchMetrics.earNotchInset)
+        }
         let padding = NotchMetrics.cardHorizontalPadding
         return NotchEarMetrics.fittedSide(side, earWidth: cardLayout.steadySpan.left - padding, cardPadding: padding,
                                           contentTopInset: contentTopInset)
     }
     /// 广告喇叭的字号。带「可跳过」提示时比耳朵里别的内容都宽,按此刻这一态的耳宽收。
     func adEarIconSize(hint: Bool) -> CGFloat {
-        NotchEarMetrics.fittedSide(NotchMetrics.earAdIconSize(contentTopInset: contentTopInset),
-                                   widthPerSide: hint ? NotchEarAdIconGlyphs.hintWidthPerSide : NotchEarAdIconGlyphs.widthPerSide,
-                                   earWidth: earWidth(cardWidth: cardWidth), cardPadding: topRowPadding,
-                                   contentTopInset: contentTopInset)
+        let size = NotchMetrics.earAdIconSize(contentTopInset: contentTopInset)
+        let widthPerSide = hint ? NotchEarAdIconGlyphs.hintWidthPerSide : NotchEarAdIconGlyphs.widthPerSide
+        if island.isIsland {
+            return NotchEarMetrics.islandSide(size, widthPerSide: widthPerSide, cardWidth: cardWidth, earGap: island.earGap,
+                                              cardPadding: topRowPadding)
+        }
+        return NotchEarMetrics.fittedSide(size, widthPerSide: widthPerSide,
+                                          earWidth: earWidth(cardWidth: cardWidth), cardPadding: topRowPadding,
+                                          contentTopInset: contentTopInset)
     }
     func earWidth(cardWidth: CGFloat) -> CGFloat { cardLayout.earWidth(cardWidth: cardWidth) }
     func earWidths(cardWidth: CGFloat, offset: CGFloat) -> (left: CGFloat, right: CGFloat) {
@@ -408,7 +425,7 @@ extension NotchChromeSource {
     var cardOutline: NotchCardOutline {
         NotchCardOutline(notchHeight: contentTopInset, collapsedHeight: cardHeight(expanded: false),
                          expandedHeight: cardHeight(expanded: true), isExpanded: isExpanded,
-                         notchOffset: cardOffset, cornerOverride: cornerOverride)
+                         notchOffset: cardOffset, cornerOverride: cornerOverride, floating: island.floats)
     }
 }
 

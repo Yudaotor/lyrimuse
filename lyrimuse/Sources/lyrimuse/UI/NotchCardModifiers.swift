@@ -120,9 +120,13 @@ struct NotchHangingShape: Shape {
     var notchHeight: CGFloat?
     /// 「圆角 / 展开圆角」的两态规则(`NotchCardOutline.corner`);nil = 默认,按高度自适应。
     var corner: NotchCornerProfile?
+    /// 悬空圆角岛(`NotchIslandPlacement.floats`):没有肩膀,四个角同一个半径。
+    var floating = false
 
-    static func card(notchHeight: CGFloat, corner: NotchCornerProfile? = nil) -> NotchHangingShape {
-        NotchHangingShape(bottomCornerRadius: nil, notchHeight: notchHeight, corner: corner)
+    static func card(notchHeight: CGFloat, corner: NotchCornerProfile? = nil, floating: Bool = false) -> NotchHangingShape {
+        var shape = NotchHangingShape(bottomCornerRadius: nil, notchHeight: notchHeight, corner: corner)
+        shape.floating = floating
+        return shape
     }
 
     init(bottomCornerRadius: CGFloat?, notchHeight: CGFloat? = nil, corner: NotchCornerProfile? = nil) {
@@ -133,6 +137,11 @@ struct NotchHangingShape: Shape {
 
     /// 这个矩形上的肩膀和底角半径。沿耳朵的进度线(`NotchEarProgressLine`)也读这里,跟外形不会对不上。
     func cornerMetrics(in rect: CGRect) -> (shoulder: CGFloat, radius: CGFloat) {
+        if floating {
+            let wanted = corner?.radius(height: rect.height)
+                ?? NotchIsland.cornerRadius(height: rect.height, cutoutHeight: notchHeight ?? 0)
+            return (0, max(0, min(wanted, rect.width / 2, rect.height / 2)))
+        }
         let s = notchHeight.map { NotchOutline.shoulder(width: rect.width, height: rect.height, notchHeight: $0) } ?? 0
         let bodyWidth = rect.width - 2 * s
         // 圆角只由这一帧的矩形决定(按高度挑 / 混合规则),尺寸动画里自然连续,不靠插值。
@@ -153,6 +162,18 @@ struct NotchHangingShape: Shape {
         let left = rect.minX + s
         let right = rect.maxX - s
         var path = Path()
+        if floating {
+            path.addFlattenedArc(center: CGPoint(x: left + r, y: rect.minY + r), radius: r,
+                                 from: .degrees(180), to: .degrees(270))
+            path.addFlattenedArc(center: CGPoint(x: right - r, y: rect.minY + r), radius: r,
+                                 from: .degrees(-90), to: .degrees(0))
+            path.addFlattenedArc(center: CGPoint(x: right - r, y: rect.maxY - r), radius: r,
+                                 from: .degrees(0), to: .degrees(90))
+            path.addFlattenedArc(center: CGPoint(x: left + r, y: rect.maxY - r), radius: r,
+                                 from: .degrees(90), to: .degrees(180))
+            path.closeSubpath()
+            return path
+        }
         path.move(to: CGPoint(x: rect.minX, y: rect.minY))
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
         if s > 0 {

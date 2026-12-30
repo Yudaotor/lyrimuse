@@ -21,6 +21,8 @@ public struct MenuBarPanelLayout: Equatable, Sendable {
         case lyricsWindow = "lyrics-window"
         /// 只在这台 Mac 此刻有触控栏时画出来;没有时坑位照占着,也不进「可添加」。
         case touchBar = "touchbar"
+        /// 只在系统和安装包都支持实时活动时画出来,处理同 `touchBar`;默认布局里没有它。
+        case liveActivity = "live-activity"
         case lyricsManager = "lyrics-manager"
         case translation
         case romanization
@@ -55,6 +57,7 @@ public struct MenuBarPanelLayout: Equatable, Sendable {
             case .menuBar: return .menuBar
             case .lyricsWindow, .miniWindow, .lyricsWindowPin, .lyricsWindowFullScreen: return .lyricsWindow
             case .touchBar: return .touchBar
+            case .liveActivity: return .liveActivity
             case .lyricsManager, .translation, .romanization, .hideAllLyrics, .searchLyrics, .lyricsAdvance, .lyricsDelay,
                  .lyricsOffsetReset:
                 return .lyrics
@@ -79,7 +82,7 @@ public struct MenuBarPanelLayout: Equatable, Sendable {
 
     /// 「可添加」面板的分组,按这个顺序摆。见 06 章决策 89。
     public enum TileGroup: String, CaseIterable, Sendable {
-        case nowPlaying, overlay, notch, menuBar, lyricsWindow, touchBar, lyrics
+        case nowPlaying, overlay, notch, liveActivity, menuBar, lyricsWindow, touchBar, lyrics
     }
 
     /// 小占 2 列(一排 3 个)、中占 3 列(一排 2 个)、大占 3 列 2 行,加宽占满一排 6 列、2 行(只给正在播放卡),

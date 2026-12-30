@@ -19,9 +19,9 @@ Les plus courants se copient depuis **Liens profonds**, en bas de Réglages › 
 | Lien | Ce qu’il fait |
 |---|---|
 | `lyrimuse://lyrics-window` | Ouvre la fenêtre des paroles |
-| `lyrimuse://lyrics-window/search` | Ouvre la fenêtre des paroles et la fenêtre « Rechercher les paroles » (la même que `lyrics-search`) |
+| `lyrimuse://lyrics-window/search` | Ouvre la fenêtre des paroles et la fenêtre « Chercher les paroles » (la même que `lyrics-search`) |
 | `lyrimuse://lyrics-manager` | Ouvre le Gestionnaire de paroles |
-| `lyrimuse://lyrics-search` | Ouvre la fenêtre « Rechercher les paroles » pour le morceau en cours |
+| `lyrimuse://lyrics-search` | Ouvre la fenêtre « Chercher les paroles » pour le morceau en cours |
 | `lyrimuse://lyrics-share` | Ouvre la fenêtre « Partager les paroles » pour le morceau en cours |
 | `lyrimuse://menubar-panel` | Ouvre ou ferme le panneau de la barre des menus |
 | `lyrimuse://menubar-panel?quick=overlay` | Ouvre le panneau de la barre des menus sur les réglages rapides d’une vignette (ouvre seulement, ne ferme jamais). `quick` vaut `overlay`, `notch`, `menubar`, `touchbar`, `lyrics-window`, `lyrics-manager`, `translation`, `romanization`, `overlay-font`, `lyrics-offset`, `lock-position`, `mini-window` ou `volume` |
@@ -37,7 +37,7 @@ Les plus courants se copient depuis **Liens profonds**, en bas de Réglages › 
 |---|---|---|
 | `/lyrics` | Paroles | `/fetch` ou `/sources` Source, `/translation` ou `/language` Langue, `/display` ou `/timing` Minutage, `/manage` ou `/library` Bibliothèque de paroles |
 | `/player` | Lecteur | `/players` Lecteur, `/linkage` Lancer et quitter, `/permissions` Autorisations et services |
-| `/appearance` | Affichage des paroles | `/overlay` Paroles flottantes, `/notch` Encoche, `/menu-bar` Barre des menus, `/touch-bar` Touch Bar, `/lyrics-window` Fenêtre des paroles |
+| `/appearance` | Affichage des paroles | `/overlay` Paroles flottantes, `/notch` Encoche, `/live-activity` Activités en direct, `/menu-bar` Barre des menus, `/touch-bar` Touch Bar, `/lyrics-window` Fenêtre des paroles |
 | `/shortcuts` | Raccourcis clavier | — |
 | `/general` | Général | — |
 | `/about` | À propos | — |
@@ -80,7 +80,7 @@ Ce sont les mêmes actions que les raccourcis clavier de Réglages › Raccourci
 | `open-lyrics-manager` | Ouvre le Gestionnaire de paroles | — |
 | `open-lyrics-window` | Ouvre la fenêtre des paroles | — |
 | `toggle-lyrics-window-mini` | Fait passer la fenêtre des paroles de la taille mini à la taille complète et inversement ; si elle est fermée, l’ouvre en taille mini | `on` (`1` mini, `0` complète) |
-| `search-lyrics` | Ouvre la fenêtre « Rechercher les paroles » | — |
+| `search-lyrics` | Ouvre la fenêtre « Chercher les paroles » | — |
 | `open-settings` | Ouvre les Réglages | — |
 | `open-player` | Fait passer au premier plan le lecteur que vous utilisez | — |
 | `toggle-menubar-panel` | Ouvre ou ferme le panneau de la barre des menus, comme un clic sur son icône | — |

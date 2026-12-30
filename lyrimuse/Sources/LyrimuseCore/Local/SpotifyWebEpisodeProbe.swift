@@ -8,10 +8,10 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 /// Spotify 网页版此刻放的是不是播客单集、是哪一集,以及页面自己已经下载好的那份同步文字稿。
 ///
 /// 网页版单集的系统会话跟歌一个样(歌名 = 单集名、歌手 = 发布者、专辑 = 节目名),只有页面的播放器状态(`playerAPI.getState().item.type`)
-/// 分得开。文字稿只从页面内存里读:网页打开右侧「正在播放」栏或点「转录」时自己下载,存在它的查询缓存里;页面没下载过就没有,
-/// 这里不向 Spotify 发请求,也不碰登录信息。见 02 章决策 383。
+/// 分得开。文字稿只从页面内存里读:网页打开右侧「正在播放」栏或点「转录」时自己下载,存在它的查询缓存里;页面没下载过的由
+/// `SpotifyWebTranscriptLoader` 在看不见的单集页里替用户点。这里不向 Spotify 发请求,也不碰登录信息。见 02 章决策 383。
 ///
-/// 跟 `SpotifyWebAdProbe` 一样后台读、只交缓存。Safari、Chromium 系走 AppleScript 注入的脚本,Firefox 系走扩展的 `spotifyEpisode`、
+/// 跟 `SpotifyWebAdProbe` 一样后台读、只交缓存。Safari、Chromium 系给浏览器发事件执行 JS(`BrowserTabProbeScript`),Firefox 系走扩展的 `spotifyEpisode`、
 /// `spotifyTranscript` 命令,两边输出逐字一致,改一边另一边一起改。
 public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
     public static let shared = SpotifyWebEpisodeProbe()
@@ -78,7 +78,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
             }
         }
         public let episodeID: String
-        /// 页面自己的同步状态编号:2 逐词、3 逐句,1 只有文字。
+        /// 页面自己的同步状态编号:2 逐词、3 逐句,1 是静态的(点了「转录」才下载的那种,多半也带逐词时间)。
         public let status: Int
         public let originalDuration: Double
         public let sentences: [Sentence]
@@ -90,7 +90,16 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
             self.sentences = sentences
         }
 
-        public var isSynced: Bool { status == 2 || status == 3 }
+        /// 有时间轴可用。静态的看时间本身:每个起点都在同一刻就是没有。
+        public var isSynced: Bool {
+            switch status {
+            case 2, 3: return true
+            case 1:
+                guard let first = sentences.first?.startMs else { return false }
+                return sentences.contains { $0.startMs != first || $0.words.contains { $0.startMs != first } }
+            default: return false
+            }
+        }
     }
 
     /// 新的一条最多等这么久的结论:这段时间 Discord 保持上一份,页面也只读到这时候。
@@ -103,13 +112,15 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
     static let remembered = 16
     /// 文字稿没读到时隔多久再读一次,用完停在最后一档:文字稿可能是用户放到一半才打开「正在播放」栏下载的。
     static let pullDelays: [TimeInterval] = [1, 2, 4, 8, 15, 30, 60]
+    /// 主页面读过这么多次都没有,才去替用户点「转录」:「正在播放」栏开着时页面开播几秒内自己会下载。
+    static let readsBeforeLoading = 2
     static let platformID = "spotifyWeb"
 
     // MARK: - 页面脚本
 
     /// 从正在播放那块往上找播放器(`api`)和查询缓存(`qc`),两段脚本共用。不许有双引号和反斜杠(见 `BrowserTabProbeScript`)。
     /// 原长先取单集资料;那份资料页面不一定下载,没有就取播放队列里当前这一条的,它同样不含插播广告。
-    private static let findJS = [
+    static let findJS = [
         "var w = document.querySelector('\(SpotifyWebAdProbe.nowPlayingWidgetSelector)');",
         "var fk = w ? Object.keys(w).filter(function(k){ return k.indexOf('__reactFiber') === 0; })[0] : null;",
         "var f = fk ? w[fk] : null, api = null, qc = null;",
@@ -136,28 +147,34 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         ].joined(),
         pageVisible: SpotifyWebAdProbe.pageWorldVisibleJS)
 
-    /// 此刻这一集的文字稿,一句一条、RS 分隔:第一条 `地址 US 同步状态 US 原长毫秒`,之后每条 `起点 US 句子 US 词`,词是
-    /// `离句首的毫秒,字数;…`(36 进制)。只有空白的段并进前一个词。上一集的数据会留在页面里,所以按此刻的地址对查询键。
-    /// 句子里的 `NOTFOUND` 换个等长写法,不然挑标签页那段 AppleScript 会当成没读到。
+    /// 把查询缓存里的一份文字稿写成一串:一句一条、RS 分隔,第一条 `地址 US 同步状态 US 原长毫秒`,之后每条 `起点 US 句子 US 词`,词是
+    /// `离句首的毫秒,字数;…`(36 进制)。只有空白的段并进前一个词。句子里的 `NOTFOUND` 换个等长写法,不然挑标签页那段 AppleScript
+    /// 会当成没读到。太长的给空串。接在 `findJS` 后面用。
+    static let encodeJS = [
+        "var encode = function(doc){ var ctl = new RegExp('[' + String.fromCharCode(1) + '-' + US + ']', 'g');",
+        "var out = [uri + US + String(doc.timeSyncedStatus) + US + len];",
+        "for (var i = 0; i < doc.section.length; i++) { var t = doc.section[i].text, s = t ? t.sentence : null; if (!s) continue;",
+        " var x = String(s.text || ''), h = s.highlight || [], b = Number(s.startMs) || 0, ws = [], at = 0;",
+        " for (var j = 0; j < h.length; j++) { var n = Number(h[j].numChars) || 0, blank = !x.substr(at, n).trim(); at += n;",
+        "  if (blank && ws.length) ws[ws.length - 1][1] += n; else ws.push([Number(h[j].startMs) - b, n]); }",
+        " x = x.replace(ctl, ' ').replace(/notfound/gi, 'n0tf0und');",
+        " out.push(b.toString(36) + US + x + US + ws.map(function(p){ return p[0].toString(36) + ',' + p[1].toString(36); }).join(';')); }",
+        "out = out.join(String.fromCharCode(30));",
+        "return out.length > \(maxTranscriptChars) ? '' : out; };",
+    ].joined()
+
+    /// 此刻这一集的文字稿(写法见 `encodeJS`)。上一集的数据会留在页面里,所以按此刻的地址对查询键。
     public static let transcriptJS = BrowserTabProbeScript.inPageWorld(
         core: [
-            "function(){", findJS,
+            "function(){", findJS, encodeJS,
             "if (uri.indexOf('spotify:episode:') !== 0 || !len) return 'NOTFOUND';",
             "var best = null, count = 0;",
             "all.forEach(function(q){ var k = q.queryKey, d = q.state ? q.state.data : null;",
             " if (!k || k[0] !== 'transcriptV2' || !k[1] || k[1].episodeUri !== uri || !d || !d.section) return;",
             " if (d.section.length > count) { best = d; count = d.section.length; } });",
             "if (!best) return 'NOTFOUND';",
-            "var ctl = new RegExp('[' + String.fromCharCode(1) + '-' + US + ']', 'g');",
-            "var out = [uri + US + String(best.timeSyncedStatus) + US + len];",
-            "for (var i = 0; i < best.section.length; i++) { var t = best.section[i].text, s = t ? t.sentence : null; if (!s) continue;",
-            " var x = String(s.text || ''), h = s.highlight || [], b = Number(s.startMs) || 0, ws = [], at = 0;",
-            " for (var j = 0; j < h.length; j++) { var n = Number(h[j].numChars) || 0, blank = !x.substr(at, n).trim(); at += n;",
-            "  if (blank && ws.length) ws[ws.length - 1][1] += n; else ws.push([Number(h[j].startMs) - b, n]); }",
-            " x = x.replace(ctl, ' ').replace(/notfound/gi, 'n0tf0und');",
-            " out.push(b.toString(36) + US + x + US + ws.map(function(p){ return p[0].toString(36) + ',' + p[1].toString(36); }).join(';')); }",
-            "out = out.join(String.fromCharCode(30));",
-            "return out.length > \(maxTranscriptChars) ? 'NOTFOUND' : (st.isPaused ? 'PAUSED:' : '') + out;",
+            "var text = encode(best);",
+            "return text ? (st.isPaused ? 'PAUSED:' : '') + text : 'NOTFOUND';",
             "}",
         ].joined(),
         pageVisible: SpotifyWebAdProbe.pageWorldVisibleJS)
@@ -199,7 +216,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         return Transcript(episodeID: id, status: status, originalDuration: ms / 1000, sentences: sentences)
     }
 
-    /// osascript 在输出末尾补一个换行。
+    /// 去掉末尾的换行。
     private static func trimmed(_ raw: String) -> String {
         raw.trimmingCharacters(in: CharacterSet(charactersIn: "\r\n"))
     }
@@ -223,7 +240,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
                 Document.Section(startMs: s.startMs, text: .init(sentence: .init(
                     startMs: s.startMs, text: s.text, highlight: s.words.map { .init(startMs: $0.startMs, numChars: $0.numChars) })))
             },
-            timeSyncedStatus: transcript.status == 2 ? "SYLLABLE_SYNCED" : transcript.status == 3 ? "SENTENCE_SYNCED" : "UNSYNCED"))
+            timeSyncedStatus: transcript.status == 2 ? "SYLLABLE_SYNCED" : transcript.status == 3 ? "SENTENCE_SYNCED" : "STATIC"))
     }
 
     /// 名字对得上会话的歌名才算说的是这一条。
@@ -245,6 +262,8 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         var attempts = 0
         var nextAt = Date.distantPast
         var inFlight = false
+        /// 页面里那份已经读到过(没有时间轴,或者引擎解析不出来):不用再替用户点。
+        var known = false
     }
 
     private let lock = NSLock()
@@ -331,7 +350,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
 
     private func kick(bundleID: String, key: String, title: String) {
         guard let host = BrowserPositionProbe.probeTargetBundleID(forReported: bundleID) else { return }
-        let family = BrowserAutomationPermission.family(forBundleID: host)
+        let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host)
         guard family != nil || BrowserExtensionBridge.isExtensionBrowser(host) else { return }
         let now = Date()
         lock.lock()
@@ -354,7 +373,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
     private static func settle(host: String, family: BrowserAutomationPermission.Family?, title: String, deadline: Date) -> Verdict? {
         var reads = 0
         while true {
-            let raw = read(host: host, family: family, js: episodeJS, action: "spotifyEpisode", label: "spotify-episode")
+            let raw = read(host: host, family: family, js: episodeJS, action: "spotifyEpisode")
             reads += 1
             switch outcome(raw.flatMap(parseEpisode), sessionTitle: title) {
             case .verdict(let verdict): return verdict
@@ -389,10 +408,10 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         sink?()
     }
 
-    private static func read(host: String, family: BrowserAutomationPermission.Family?, js: String, action: String, label: String) -> String? {
+    static func read(host: String, family: BrowserAutomationPermission.Family?, js: String, action: String) -> String? {
         let out = family.map {
             BrowserTabProbeScript.run(bundleID: host, family: $0, hostMarker: SpotifyWebAdProbe.hostMarker, js: js,
-                                      eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout, label: label)
+                                      eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout)
         } ?? BrowserExtensionStore.shared.run(bundleID: host, host: SpotifyWebAdProbe.hostMarker, action: action, timeout: processTimeout)
         guard let out, !out.hasPrefix("NOTFOUND") else { return nil }
         return out
@@ -403,10 +422,14 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
     /// 屏上这一集还没有文字稿:到点就去页面里读一次,读到了写成文件交给引擎解析。在放的时候每拍调一次。
     func pullTranscript(for episode: SpotifyEpisodes.Episode, now: Date = Date()) {
         guard let bundleID = episode.webBundleID, let host = BrowserPositionProbe.probeTargetBundleID(forReported: bundleID) else { return }
-        let family = BrowserAutomationPermission.family(forBundleID: host)
+        let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host)
         guard family != nil || BrowserExtensionBridge.isExtensionBrowser(host) else { return }
         lock.lock()
         if pull.episodeID != episode.id { pull = Pull(episodeID: episode.id) }
+        let load = !pull.inFlight && pull.attempts >= Self.readsBeforeLoading && !pull.known
+        lock.unlock()
+        if load, SpotifyWebTranscriptLoader.shared.want(episode, browser: .init(bundleID: host, family: family), now: now) { return }
+        lock.lock()
         guard !pull.inFlight, now >= pull.nextAt else {
             lock.unlock()
             return
@@ -415,16 +438,17 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         pull.attempts += 1
         lock.unlock()
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            var raw = Self.read(host: host, family: family, js: Self.transcriptJS, action: "spotifyTranscript", label: "spotify-transcript")
+            var raw = Self.read(host: host, family: family, js: Self.transcriptJS, action: "spotifyTranscript")
             if raw == nil, family != nil {
                 Thread.sleep(forTimeInterval: Self.rereadDelay)
-                raw = Self.read(host: host, family: family, js: Self.transcriptJS, action: "spotifyTranscript", label: "spotify-transcript")
+                raw = Self.read(host: host, family: family, js: Self.transcriptJS, action: "spotifyTranscript")
             }
             self?.received(raw.flatMap(Self.parseTranscript), for: episode)
         }
     }
 
-    private func received(_ transcript: Transcript?, for episode: SpotifyEpisodes.Episode) {
+    /// 主页面里读到的,或者 `SpotifyWebTranscriptLoader` 拿到的。
+    func received(_ transcript: Transcript?, for episode: SpotifyEpisodes.Episode) {
         let mine = transcript?.episodeID == episode.id
         var delivered = false
         if let transcript, mine, transcript.isSynced {
@@ -435,7 +459,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         if pull.episodeID == episode.id {
             pull.inFlight = false
             // 没有时间轴的、交给引擎却解析不出来的,再读多半还是那份:隔最久那一档再来。
-            if mine { pull.attempts = Self.pullDelays.count }
+            if mine { (pull.attempts, pull.known) = (Self.pullDelays.count, true) }
             pull.nextAt = Date().addingTimeInterval(Self.pullDelay(afterAttempts: pull.attempts))
         }
         // 页面上已经是同名的另一集:把认过的那条作废,重新认。

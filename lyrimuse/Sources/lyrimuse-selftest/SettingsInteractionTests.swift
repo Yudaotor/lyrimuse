@@ -481,6 +481,55 @@ func runSettingsInteractionTests() {
         expectEqual(engine, all, "通知平台排列: 引擎 notify.go 的平台常量跟 App 一致")
     }
 
+    // ---- 账号页没存成之后什么时候再存(14 章决策 394)----
+    do {
+        // 照账号页那一套走:输入停下来就自动保存;没存成时报错那一下又算一次「有变化」。
+        var gate = FailedSaveGate<String>()
+        var typed = "token", stored = "", broken = true, saves = 0
+        func save(_ now: TimeInterval) {
+            saves += 1
+            if broken { gate.saveFailed(typed, message: "只读", now: now) } else { gate.saved(); stored = typed }
+        }
+        func settle(_ now: TimeInterval) { if gate.allowsAutosave(typed, dirty: typed != stored) { save(now) } }
+        func turnPage(_ now: TimeInterval) { if gate.allowsRetry(dirty: typed != stored, now: now) { save(now) } }
+        expectEqual([gate.allowsAutosave("", dirty: false), gate.allowsRetry(dirty: true, now: 0)], [false, false],
+                    "没存成再存: 没改动不存;没失败过,翻页不多存一次")
+        for now in stride(from: 10.0, to: 40, by: 1.2) { settle(now) }
+        expectEqual([saves, gate.failedMessage == "只读" ? 1 : 0], [1, 1], "没存成再存: 内容没变,后台不重存")
+        turnPage(12)
+        expectEqual(saves, 1, "没存成再存: 刚失败过,翻页那两下(旧页收起、新页打开)不连着试")
+        turnPage(20)
+        settle(21)
+        expectEqual(saves, 2, "没存成再存: 翻页、关窗、回到 App 再试一次,又没成也不循环")
+        broken = false
+        settle(30)
+        expectEqual([saves, stored == typed ? 1 : 0], [2, 0], "没存成再存: 外面修好了,光等着不会存")
+        turnPage(31)
+        expectEqual([saves, stored == typed ? 1 : 0, gate.failedMessage == nil ? 1 : 0], [3, 1, 1], "没存成再存: 修好之后翻页就存上了")
+        broken = true
+        typed = "token2"
+        settle(40)
+        typed = "token3"
+        settle(42)
+        expectEqual(saves, 5, "没存成再存: 失败之后用户又改了内容,照常自动保存")
+
+        let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let store = (try? String(contentsOf: base.appendingPathComponent("lyrimuse/Settings/ConfigStore.swift"), encoding: .utf8)) ?? ""
+        let tab = (try? String(contentsOf: base.appendingPathComponent("lyrimuse/AccountLinkingTab.swift"), encoding: .utf8)) ?? ""
+        let saveBody = sourceBody("public func save() async -> Bool {", in: store)
+        expectEqual([saveBody.contains("lastError = ConfigFileSaveError") || saveBody.contains("lastError = String"),
+                     sourceCount(saveBody, "return saveFailed(") == 4, sourceCount(saveBody, "return false") == 0,
+                     sourceHas(sourceBody("public func commitSnapshot() {", in: store), "saveGate.saved()"),
+                     sourceHas(sourceBody("private func performAutoSave() async {", in: tab), "guard config.autoSaveHasFreshChanges, !isSaving else { return }"),
+                     sourceHas(tab, "await performAutoSave()\nawait config.retryFailedSave()"),
+                     sourceHas(tab, "config.reloadIfVaultWasUnreadable()\nTask { await config.retryFailedSave() }"),
+                     sourceHas(store, "forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in\nTask { @MainActor in await ConfigStore.shared.retryFailedSave() }"),
+                     sourceHas(sourceBody("public func reloadIfVaultWasUnreadable() {", in: store), "Task { await retryFailedSave(force: true) }"),
+                     sourceHas(sourceBody("public func retryFailedSave(force: Bool = false) async {", in: store), "} else if dismissed, lastError == before {\nlastError = nil\n}")],
+                    [false, true, true, true, true, true, true, true, true, true],
+                    "没存成再存(接线): 四种失败都记下,输入停下、翻页、关窗、回到 App、钥匙串解锁各走各的判据,关掉的提示同样的原因不再弹")
+    }
+
     // ---- 保存时的键差分(EngineRestartPolicy.changedKeys,只给日志用)----
     do {
         // 键差分:值变了 / 键被删 / 键新增都算变,值没变不算。
@@ -1372,7 +1421,8 @@ func runSettingsInteractionTests() {
                     "设置深链(契约): tabNames 与 SettingsTab 的 case 逐个一致、顺序相同")
         expectEqual(SettingsDeepLink.Account.allCases.allSatisfy { settingsView.contains("case .\($0.rawValue): self = .account(") }, true,
                     "设置深链(契约): 每个账号路径在 App 侧都映射到一个账号页")
-        expectEqual(appSource("Settings/DeepLinkRouter.swift").contains("SettingsDeepLink(path: SettingsDeepLink.pagePath(of: path)).flatMap(SettingsSidebarItem.init(deepLink:))"), true,
+        expectEqual(sourceBody("func requestSettings(path: String) {", in: appSource("Settings/AppActions.swift")).contains("SettingsDeepLink(path: SettingsDeepLink.pagePath(of: path)).flatMap(SettingsSidebarItem.init(deepLink:))")
+                    && appSource("Settings/DeepLinkRouter.swift").contains("AppActions.shared.openSettings(path: path)"), true,
                     "设置深链(契约): URL 回调按路径翻页(带分段时先去掉分段)")
     }
 
@@ -1744,7 +1794,7 @@ private func runPermissionGuideContracts() {
                 && ax.contains("if !prompted, !revoked { request(need) }")
                 && ax.contains("guard trusted, !everGranted else { return }"), true,
                 "权限说明(契约): 辅助功能授权过又没了 → 「授权已失效」、按钮直接开系统设置")
-    let steps = sourceBody("func steps(_ need: Need) -> String", in: ax)
+    let steps = sourceBody("func steps(_ need: Need, listedAbove: Bool = false) -> String", in: ax)
     expectEqual(sourceHas(steps, "AccessibilityAccess.guidance(trusted: trusted, everGranted: everGranted, scoped: AccessibilityAccess.isScoped)")
                 && sourceHas(steps, """
                     case .readdWithScope:
@@ -1758,11 +1808,11 @@ private func runPermissionGuideContracts() {
     expectEqual(fda.contains("case .denied: return everGranted ? L10n.t(\"授权已失效\")")
                 && fda.contains("guard !everGranted, let state, !state.readable.isEmpty else { return }"), true,
                 "权限说明(契约): 完全磁盘访问被拒且授权过 → 「授权已失效」;引擎读得到任意一家就记授权过")
-    expectEqual(ax.contains("Text(model.steps(need))") && fda.contains("Text(model.steps(players))")
+    expectEqual(ax.contains("Text(model.steps(need, listedAbove: listedAbove))") && fda.contains("Text(model.steps(players))")
                 && !ax.contains("showsReason") && !fda.contains("showsReason"), true,
                 "权限说明(契约): 设置页那段只讲怎么补,用途在「?」里不重复")
     expectEqual(onboarding.contains("Text(accessibility.steps(.players(missing)))")
-                && onboarding.contains("accessibility.prompted || accessibility.everGranted")
+                && onboarding.contains("showsPermissionSteps(look, asked: accessibility.prompted)")
                 && onboarding.contains("Text(fullDiskAccess.steps(targets))")
                 && onboarding.contains("Text(fullDiskAccess.stillDeniedNote)")
                 && lockHelp.contains("Text(fullDiskAccess.steps(denied: true))")
@@ -1809,6 +1859,7 @@ private func runPermissionGuideContracts() {
     }
 
     runSettingsAuditContracts()
+    runSettingsCellSegmentContracts()
     runSettingsWritePressureContracts()
 }
 

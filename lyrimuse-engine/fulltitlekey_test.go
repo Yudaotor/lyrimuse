@@ -47,13 +47,18 @@ func TestPlayingEnrichKeyUsesLegacyEntry(t *testing.T) {
 }
 
 func TestLyricsDecisionIsPlaying(t *testing.T) {
-	d := &lyricsDecision{QueryArtist: "丁世光", QueryTitle: "不散的筵席", QueryAlbum: "神經志"}
+	// 条目用的是完整歌名的 key;查询词剥过括号,不参与比较。
+	const key = "丁世光|不散的筵席（I Miss You）|神經志"
+	d := &lyricsDecision{entryKey: key, QueryArtist: "丁世光", QueryTitle: "不散的筵席", QueryAlbum: "神經志"}
+	if lyricsDecisionIsPlaying(&lyricsDecision{QueryArtist: "丁世光", QueryTitle: "不散的筵席"}, "") {
+		t.Error("没有条目的那一轮不算在播")
+	}
 	for _, c := range []struct {
 		playing string
 		want    bool
 	}{
-		{"丁世光|不散的筵席（I Miss You）|神經志", true},
-		{"丁世光|不散的筵席|神經志", true},
+		{key, true},
+		{"丁世光|不散的筵席|神經志", false},
 		{"丁世光|不散的筵席 (Live)|神經志", false},
 		{"丁世光|别的歌|神經志", false},
 	} {

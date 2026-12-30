@@ -33,6 +33,13 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     /// 停顿期间主线程用掉的 CPU 时间(毫秒,`MainThreadCPU`):先记到报卡顿那一刻为止的,恢复时补成整段的;
     /// 读不到为 nil,编码时不带这个键。
     public var mainCPUMilliseconds: Int?
+    /// 停顿期间主线程多半处在哪种运行状态(`HangScheduling.RunState` 的取值):`waiting` 在等,`running` 在跑或排着队轮不到 CPU
+    /// (看 `mainCPUMilliseconds` 分)。先记到报卡顿那一刻为止的,恢复时补成整段的;读不到为 nil,编码时不带这个键。见 14 章决策 388。
+    public var mainThreadState: String?
+    /// 停顿期间看到的主线程最低优先级(平常 31～47,后台档 4);记法同上。
+    public var mainThreadPriority: Int?
+    /// 停顿期间看门狗自己最晚的一拍晚了多少毫秒:几百以内正常,几秒说明整个进程都没轮到;记法同上。
+    public var watchdogLateMilliseconds: Int?
     /// 报卡顿那一刻 App 进程的内存占用分档(`TelemetryPerformance.memoryBuckets`);读不到为 nil,编码时不带这个键。见 14 章决策 310。
     public var appMemory: String?
     /// 记这一条时的 App 版本(`CFBundleShortVersionString`)。心跳带的是发出时的版本,升级当天旧版记的卡顿要按这一项归版本;
@@ -102,6 +109,14 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
         case memoryPressure = "memory_pressure", pageins, mainCPUMilliseconds = "main_cpu_ms", appVersion = "app_version"
         case binaryUUID = "binary_uuid", simulated, settingsPage = "settings_page", settingsLayouts = "settings_layouts", appMemory = "app_memory"
         case otherThreads = "other_threads", sinceUnlock = "since_unlock", displayAsleep = "display_asleep"
+        case mainThreadState = "main_thread_state", mainThreadPriority = "main_thread_priority", watchdogLateMilliseconds = "watchdog_late_ms"
+    }
+
+    /// 记下 `scheduling` 攒到此刻的三项,没读到的不动。
+    public mutating func note(_ scheduling: HangScheduling) {
+        if let state = scheduling.runState { mainThreadState = state.rawValue }
+        if let priority = scheduling.priority { mainThreadPriority = priority }
+        if let late = scheduling.watchdogLateMilliseconds { watchdogLateMilliseconds = late }
     }
 
     public static let unrecovered = "unrecovered"
@@ -149,7 +164,7 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     public static let settingsPages = [
         "lyrics", "lyrics/fetch", "lyrics/translation", "lyrics/display", "lyrics/manage",
         "player", "player/players", "player/linkage", "player/permissions",
-        "appearance", "appearance/overlay", "appearance/notch", "appearance/menu-bar", "appearance/touch-bar",
+        "appearance", "appearance/overlay", "appearance/notch", "appearance/live-activity", "appearance/menu-bar", "appearance/touch-bar",
         "appearance/lyrics-window",
         "shortcuts", "general", "about",
         "account/listenbrainz", "account/listenbrainz/stats", "account/listenbrainz/chart", "account/listenbrainz/footprint", "account/listenbrainz/settings", "account/relay", "account/bark",

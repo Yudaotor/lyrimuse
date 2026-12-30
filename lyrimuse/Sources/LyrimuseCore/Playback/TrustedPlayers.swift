@@ -209,7 +209,7 @@ public enum TrustedPlayers {
     ///
     /// 不挪的后果:内置播放器会被剔出信任列表(引擎 `resolveTrustedPlayers`),而没勾「自动识别」的人
     /// 又没勾它 —— 升级之后这个播放器悄无声息地不再被认。勾着「自动识别」的不用补勾,自动识别本来就认全部
-    /// 内置播放器。引擎侧 `promoteTrustedBuiltins` 同一条规则,两侧读同一份文件、得出同一个结果。
+    /// 内置播放器。引擎不挪,只认 App 写回的文件。只认本体的 bundle id,别名先由 `PlayerAliasMigration.trusted` 换成本体。
     public static func promotingBuiltins(trusted: [String: String], players: Set<PlaybackPlayer>)
         -> (trusted: [String: String], players: Set<PlaybackPlayer>) {
         var trusted = trusted
@@ -248,6 +248,8 @@ public enum TrustedPlayers {
     /// 顺序有讲究:`builtin` 排在 `alreadyTrusted` 前面 —— 内置播放器本来就不该出现在信任
     /// 列表里(`trust` 挡着、引擎的 `resolveTrustedPlayers` 也会剔掉),真撞上了(手改过
     /// 共享文件)该说的是"它是内置的",而不是"它已经在列表里了"。
+    ///
+    /// `bundleID` 由调用方先换成本体的(`PlayerBundleAliases.canonical`,这一层够不到那张表):挑的是内置播放器的别的版本时也该说「它是内置的」。
     public static func manualTrustOutcome(
         bundleID: String, trusted: [String: String], selfBundleID: String?
     ) -> ManualTrustOutcome {

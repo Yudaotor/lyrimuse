@@ -1,6 +1,6 @@
 // Lyrimuse Bridge 内容脚本:在 music.youtube.com 读这一页此刻在放什么,交给后台转给 Lyrimuse。
 //
-// 读法逐项照 App 里 AppleScript 那条路的探针(Firefox 没有脚本接口,那条路进不来):
+// 读法逐项照 App 直接发给 Safari、Chromium 系页面的探针(Firefox 不收这类事件,那条路进不来):
 //   probe    同 YouTubeMusicAdProbe.probeJS 的五段 ad-showing|徽章|裸标题|计数|页面专辑,App 用同一个 parse 解;
 //   duration / elapsed 同 BrowserPositionProbe.youtubeMusicScript 读进度文字里的总时长和已播秒数
 //            (App 拿 elapsed 校验 currentTime:电台 / 续播模式下 currentTime 是整个会话的累计时间);

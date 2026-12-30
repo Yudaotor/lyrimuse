@@ -86,11 +86,30 @@ func telemetryNotchChecks() {
         expectEqual(shifted?.windows.map { [$0.top, $0.width] }, [[6, 70]], "刘海: 内建屏不是主屏(全局坐标有偏移)时按这块屏的范围算附近和上沿")
         var asked: [Int32] = []
         _ = TelemetryNotch.make(screen: screen(), entries: entries, ownPID: 9, executablePath: { asked.append($0); return paths[$0] })
-        expectEqual(asked, [1, 2, 2, 3, 4, 5], "刘海: 只对挑中的窗口查进程路径(整屏的、普通层的、离得远的、自己的不查)")
+        expectEqual(asked, [1, 1, 2, 2, 3, 4, 5], "刘海: 只对挑中的和盖满整屏的窗口查进程路径(普通层的、离得远的、自己的不查)")
         let crowd = (0..<20).map { info(pid: 3, owner: "x", layer: 100 + $0, CGRect(x: 700, y: 0, width: 10 + CGFloat($0), height: 10)) }
         expectEqual(TelemetryNotch.make(screen: screen(), entries: ScreenGeometryReport.entries(fromWindowList: crowd), ownPID: 9,
                                         executablePath: { _ in nil })?.windows.map(\.layer),
                     Array((112..<120).reversed()), "刘海: 最多报 \(TelemetryNotch.maxWindows) 扇,留层级最高的")
+
+        // 系统灵动岛:MenuBarAgent 一扇盖满整屏的窗。
+        let islandPaths = paths.merging([6: "/System/Library/CoreServices/MenuBarAgent.app/Contents/MacOS/MenuBarAgent",
+                                         7: "/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock"]) { $1 }
+        let full = CGRect(x: 0, y: 0, width: 1470, height: 956)
+        let covering = [info(pid: 1, owner: "Window Server", layer: 2_147_483_646, full), info(pid: 3, owner: "SecretApp", layer: 1000, full),
+                        info(pid: 7, owner: "程序坞", layer: 20, full), info(pid: 6, owner: "菜单栏", layer: 26, full),
+                        info(pid: 6, owner: "菜单栏", layer: 0, full), info(pid: 6, owner: "菜单栏", layer: 25, CGRect(x: 700, y: 0, width: 40, height: 33))]
+        func windows(_ list: [[String: Any]]) -> [TelemetryNotch.Window]? {
+            TelemetryNotch.make(screen: screen(), entries: ScreenGeometryReport.entries(fromWindowList: list), ownPID: 9,
+                                executablePath: { islandPaths[$0] })?.windows
+        }
+        let islandWindow = TelemetryNotch.Window(layer: 26, width: 1470, height: 956, top: 0, onScreen: true, process: "MenuBarAgent")
+        expectEqual(windows(covering), [islandWindow, .init(layer: 25, width: 40, height: 33, top: 0, onScreen: true, process: "MenuBarAgent")],
+                    "刘海: 盖满整屏的只放行 MenuBarAgent 那扇(系统灵动岛在里面),窗口服务器、程序坞、第三方的照旧不算")
+        expectEqual(windows(crowd + covering).map { [$0.count, $0.first?.layer ?? 0, $0.last == islandWindow ? 1 : 0] }, [8, 119, 1],
+                    "刘海: 附近的高层窗口超过 \(TelemetryNotch.maxWindows) 扇时,系统灵动岛那扇也留着")
+        expectEqual(((try? JSONSerialization.jsonObject(with: JSONEncoder().encode(islandWindow))) as? [String: Any])?.keys.sorted(),
+                    ["h", "layer", "on", "process", "w", "y"], "刘海: 系统灵动岛那扇的字段跟别的窗口一样")
 
         expectEqual([TelemetryNotch.hardwareModel("Mac17,3"), TelemetryNotch.hardwareModel("MacBookPro18,3"), TelemetryNotch.hardwareModel(""),
                      TelemetryNotch.hardwareModel(nil), TelemetryNotch.hardwareModel("Mac 17,3"), TelemetryNotch.hardwareModel(String(repeating: "M", count: 33))],
@@ -106,7 +125,7 @@ func telemetryNotchChecks() {
                     "进程名: proc_pidpath 读得到本进程的可执行文件")
 
         let env = TelemetryEnvironment(appVersion: "1", build: "1", osVersion: "27.0", arch: "arm64", uiLanguage: "en", systemLanguage: "en")
-        let features = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+        let features = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesOff: [],
                                          translation: false, romanization: false, machineTranslation: false, accounts: [],
                                          trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false)
         func keys(_ beat: TelemetryHeartbeat) -> [String] {

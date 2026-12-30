@@ -75,8 +75,9 @@ extension View {
     /// 密码框(`SecureField`)同样挂这个。放在 sheet 里传 `inSheet: true`,画 sheet 里的替身(sheet 里的玻璃一直是失焦那一档)。
     /// 小号(`.controlSize(.small)`)跟小号玻璃按钮一样高。
     /// macOS 26 之前退回 quaternary 底加描边,同 `settingsSearchFieldBackground`。见 14 章决策 289。
-    func settingsGlassTextField(inSheet: Bool = false, focused: Bool? = nil) -> some View {
-        modifier(SettingsGlassTextField(inSheet: inSheet, focused: focused))
+    /// `invalid`:填的内容不能用,描边换成红的(焦点在不在里面都一样)。
+    func settingsGlassTextField(inSheet: Bool = false, focused: Bool? = nil, invalid: Bool = false) -> some View {
+        modifier(SettingsGlassTextField(inSheet: inSheet, focused: focused, invalid: invalid))
     }
 
     /// 歌词窗口播放时弹出的那组浮层的底(「⋯」菜单、你的常听、翻译与发音、输出设备、简介、操作提示)。
@@ -117,8 +118,10 @@ extension View {
     /// 更早的系统退回原来的 .borderedProminent —— 两者都吃 .tint。
     /// sheet 里跟 `settingsGlassButtons(inSheet: true)` 并排时传 `inSheet: true`:那边的替身画成胶囊,
     /// 常规尺寸的 .glassProminent 默认是圆角矩形,不传两颗形状对不上。
-    func settingsProminentGlassButton(tint: Color, inSheet: Bool = false) -> some View {
-        modifier(SettingsProminentGlassButton(tint: tint, inSheet: inSheet))
+    /// 从不激活的面板、气泡里(迷你歌词窗口、菜单栏图标位置提示)传 `inInactivePanel: true`:那里 .glassProminent 恒画成失焦的灰色,
+    /// 像禁用;改用 .borderedProminent 并按激活状态画,尺寸不变。见 07 章决策 249。
+    func settingsProminentGlassButton(tint: Color, inSheet: Bool = false, inInactivePanel: Bool = false) -> some View {
+        modifier(SettingsProminentGlassButton(tint: tint, inSheet: inSheet, inInactivePanel: inInactivePanel))
     }
 
     /// 行尾控件里的按钮统一套玻璃按钮样式。
@@ -162,8 +165,21 @@ extension View {
     /// 画成无边框菜单,外面套同一种可交互玻璃,宽高跟玻璃文字按钮一致(24pt 高);更早的系统用按钮样式的菜单。
     /// 标签写成文字里嵌符号(`Text(Image(systemName:))`):单独一个 Image 时旧系统按符号本身的高度画,ellipsis 很扁。
     /// 鼠标事件被菜单自己接走,外面那层可交互玻璃收不到,悬停、按下的反馈由 `GlassMenuFeedback` 补(见 11 章决策 135)。
+    ///
+    /// 菜单自己的悬停说明传 `help`,别在 `Menu` 外面挂 `.help`:那样里面每一项自己的说明都会丢(见 11 章决策 217)。
+    func settingsGlassMenu(help: String? = nil) -> some View {
+        settingsGlassMenuShape().background {
+            if let help {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .help(help)
+                    .overlay { MenuButtonToolTip(text: help) }
+            }
+        }
+    }
+
     @ViewBuilder
-    func settingsGlassMenu() -> some View {
+    private func settingsGlassMenuShape() -> some View {
         if #available(macOS 26.0, *) {
             menuStyle(.borderlessButton)
                 .frame(width: 38, height: 24)
@@ -399,6 +415,7 @@ private struct SettingsCardBackground: ViewModifier {
 private struct SettingsGlassTextField: ViewModifier {
     let inSheet: Bool
     let focused: Bool?
+    let invalid: Bool
     @FocusState private var ownFocus: Bool
     @Environment(\.controlSize) private var controlSize
     @Environment(\.colorScheme) private var colorScheme
@@ -420,8 +437,9 @@ private struct SettingsGlassTextField: ViewModifier {
             .padding(.horizontal, small ? 9 : 11)
             .padding(.vertical, small ? 3 : 5)
             .opacity(isEnabled ? 1 : 0.55)
-        let edge = shape.strokeBorder(isFocused ? Color.accentColor.opacity(0.75) : Color.primary.opacity(0.1),
-                                      lineWidth: isFocused ? 1.5 : 0.5)
+        let edge = shape.strokeBorder(invalid ? Color.red.opacity(0.85)
+                                          : isFocused ? Color.accentColor.opacity(0.75) : Color.primary.opacity(0.1),
+                                      lineWidth: invalid || isFocused ? 1.5 : 0.5)
             .allowsHitTesting(false)
         if #available(macOS 26.0, *), !glassDisabled {
             if inSheet {
@@ -439,10 +457,14 @@ private struct SettingsGlassTextField: ViewModifier {
 private struct SettingsProminentGlassButton: ViewModifier {
     let tint: Color
     let inSheet: Bool
+    let inInactivePanel: Bool
     @Environment(\.settingsGlassDisabled) private var glassDisabled
 
     func body(content: Content) -> some View {
-        if #available(macOS 26.0, *), !glassDisabled {
+        if inInactivePanel {
+            // 两样缺一不可:.glassProminent 配这个环境值是更深的灰,.borderedProminent 不配它照样是灰的。
+            content.buttonStyle(.borderedProminent).tint(tint).environment(\.controlActiveState, .key)
+        } else if #available(macOS 26.0, *), !glassDisabled {
             // 只在玻璃这一支换胶囊:旧系统上 sheet 里的取消键也是系统默认样子,保持同形。
             if inSheet {
                 content.buttonStyle(.glassProminent).tint(tint).buttonBorderShape(.capsule)
@@ -846,6 +868,10 @@ private struct SettingsBoxedGroupsKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct SettingsSegmentsFollowWindowKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 private struct SettingsOutlinedTilesKey: EnvironmentKey {
     static let defaultValue = false
 }
@@ -855,6 +881,13 @@ extension EnvironmentValues {
     var settingsInPopover: Bool {
         get { self[SettingsInPopoverKey.self] }
         set { self[SettingsInPopoverKey.self] = newValue }
+    }
+
+    /// `SettingsPillSegmentedControl` 的选中底跟着窗口退成灰色。只有设置窗口给 true;菜单栏面板、歌词窗口这类从不激活的
+    /// 面板不给,那里 `controlActiveState` 一直是没激活,跟着走就永远是灰的(14 章决策 382)。
+    var settingsSegmentsFollowWindow: Bool {
+        get { self[SettingsSegmentsFollowWindowKey.self] }
+        set { self[SettingsSegmentsFollowWindowKey.self] = newValue }
     }
 
     /// 小块(`SettingsToggleTile` / `SettingsControlCell`)画成极淡的底加一圈细描边,不用默认的灰底。直接铺在设置页卡片上、
@@ -965,6 +998,12 @@ struct SettingsRowGroup<Content: View>: View {
 struct SettingsTileGrid<Content: View>: View {
     var title: String?
     var help: String?
+    /// 组名那一行右边的控件:管着整组的开关(关着时下面的格子可以一格都没有)。
+    var accessory: AnyView?
+    /// 设置搜索里这一组的名字,跟 `title` 不同才给(组名已经说了管什么,格子里就不再重复)。
+    var searchTitle: String?
+    /// 最后一行只剩一格时让它占满整行,不留空位。
+    var fillsLastRow = false
     /// 浮层里的列数。卡片(「全部设置」抽屉)比浮层窄,最多排 2 列:3 列时名字截成「纯音乐/无歌词时收…」、附加按钮挤成「…」。
     var columns: Int = 2
     @ViewBuilder let content: () -> Content
@@ -980,11 +1019,16 @@ struct SettingsTileGrid<Content: View>: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.secondary)
                     if let help { HelpButton(text: help) }
+                    if let accessory {
+                        Spacer(minLength: 8)
+                        accessory
+                    }
                 }
                 .padding(.leading, 6)
-                .settingsSearchHighlight(title: title)
+                .padding(.trailing, accessory == nil ? 0 : 10)
+                .settingsSearchHighlight(title: searchTitle ?? title)
             }
-            SettingsEqualColumns(columns: effectiveColumns, spacing: 6) { content() }
+            SettingsEqualColumns(columns: effectiveColumns, spacing: 6, fillsLastRow: fillsLastRow) { content() }
         }
         .padding(.horizontal, 10)
     }
@@ -1011,6 +1055,8 @@ struct SettingsControlCell<Control: View>: View {
     var icon: String?
     let title: String
     var help: String?
+    /// 设置搜索里的名字,跟 `title` 不同才给(同 `SettingsTileGrid.searchTitle`)。
+    var searchTitle: String?
     @ViewBuilder let control: () -> Control
     /// 禁用时图标和名字变淡(同 `SettingsToggleTile`)。
     @Environment(\.isEnabled) private var isEnabled
@@ -1036,7 +1082,7 @@ struct SettingsControlCell<Control: View>: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .modifier(SettingsTileBackground())
-        .settingsSearchHighlight(title: title)
+        .settingsSearchHighlight(title: searchTitle ?? title)
     }
 
     /// `fits`:排一行那一档按名字的完整宽度量(`fixedSize`),量不下才换到两行;两行那一档名字仍是单行、放不下照旧截断。
@@ -1071,6 +1117,8 @@ struct SettingsToggleTile<Accessory: View>: View {
     let title: String
     var help: String?
     var detail: String?
+    /// 设置搜索里的名字,跟 `title` 不同才给(同 `SettingsTileGrid.searchTitle`)。
+    var searchTitle: String?
     let isOn: Binding<Bool>
     @ViewBuilder var accessory: () -> Accessory
     /// 禁用时图标、名字、小字跟开关一起变淡(`Toggle` 自己会变淡,`Text` 不会)。
@@ -1091,6 +1139,7 @@ struct SettingsToggleTile<Accessory: View>: View {
                     accessory()
                         .fixedSize()
                         .settingsGlassButtons()
+                        .buttonBorderShape(.capsule)
                 }
                 VStack(alignment: .trailing, spacing: 4) {
                     HStack(spacing: 6) {
@@ -1103,6 +1152,7 @@ struct SettingsToggleTile<Accessory: View>: View {
                     accessory()
                         .fixedSize()
                         .settingsGlassButtons()
+                        .buttonBorderShape(.capsule)
                 }
             }
             Toggle("", isOn: isOn)
@@ -1114,7 +1164,7 @@ struct SettingsToggleTile<Accessory: View>: View {
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .modifier(SettingsTileBackground())
-        .settingsSearchHighlight(title: title)
+        .settingsSearchHighlight(title: searchTitle ?? title)
     }
 
     @ViewBuilder private var iconView: some View {
@@ -1239,29 +1289,35 @@ struct SettingsLanguageTile: View {
 struct SettingsEqualColumns: Layout {
     var columns: Int
     var spacing: CGFloat
+    /// 最后一行只剩一格时让它占满整行。
+    var fillsLastRow = false
+
+    private func width(of index: Int, count: Int, total: CGFloat) -> CGFloat {
+        fillsLastRow && index == count - 1 && index % columns == 0 ? total : cellWidth(total)
+    }
 
     private func cellWidth(_ width: CGFloat) -> CGFloat {
         max(0, (width - spacing * CGFloat(columns - 1)) / CGFloat(columns))
     }
 
-    private func rowHeights(_ subviews: Subviews, cellWidth: CGFloat) -> [CGFloat] {
+    private func rowHeights(_ subviews: Subviews, total: CGFloat) -> [CGFloat] {
         stride(from: 0, to: subviews.count, by: columns).map { start in
-            subviews[start..<min(start + columns, subviews.count)]
-                .map { $0.sizeThatFits(ProposedViewSize(width: cellWidth, height: nil)).height }
+            (start..<min(start + columns, subviews.count))
+                .map { subviews[$0].sizeThatFits(ProposedViewSize(width: width(of: $0, count: subviews.count, total: total), height: nil)).height }
                 .max() ?? 0
         }
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 320
-        let rows = rowHeights(subviews, cellWidth: cellWidth(width))
+        let rows = rowHeights(subviews, total: width)
         let height = rows.reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
         return CGSize(width: width, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let w = cellWidth(bounds.width)
-        let rows = rowHeights(subviews, cellWidth: w)
+        let rows = rowHeights(subviews, total: bounds.width)
         var y = bounds.minY
         for (r, rowHeight) in rows.enumerated() {
             for c in 0..<columns {
@@ -1269,7 +1325,8 @@ struct SettingsEqualColumns: Layout {
                 guard index < subviews.count else { break }
                 let x = bounds.minX + CGFloat(c) * (w + spacing)
                 subviews[index].place(at: CGPoint(x: x, y: y), anchor: .topLeading,
-                                      proposal: ProposedViewSize(width: w, height: rowHeight))
+                                      proposal: ProposedViewSize(width: width(of: index, count: subviews.count, total: bounds.width),
+                                                                 height: rowHeight))
             }
             y += rowHeight + spacing
         }
@@ -1475,6 +1532,50 @@ extension SettingsCardHeader where Trailing == EmptyView {
     }
 }
 
+// MARK: - 收起一组行
+
+/// 卡片里收起一组行的那一行:整行可点,展开后的行由调用方接在它下面。
+struct SettingsDisclosureRow: View {
+    let icon: String
+    var iconTint: Color?
+    let title: String
+    let subtitle: String
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        Button {
+            withAnimation(.settingsCardReveal) { isExpanded.toggle() }
+        } label: {
+            HStack(spacing: SettingsRowMetrics.iconTextSpacing) {
+                SymbolImage(name: icon, size: 13)
+                    .foregroundStyle(iconTint ?? Color.secondary)
+                    .frame(width: SettingsRowMetrics.iconWidth, alignment: .center)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 13))
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+            .padding(.vertical, SettingsRowMetrics.verticalPadding)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.glassRow)
+        .accessibilityValue(isExpanded ? L10n.t("已展开") : L10n.t("已折叠"))
+    }
+}
+
 // MARK: - 主行
 
 // 「前导图标 + 标题(+副标题) + 尾部控件」。
@@ -1634,6 +1735,7 @@ struct SettingsRow<Trailing: View>: View {
             // 实机截图就是这个样子),跟参考设计差得很远。
             .toggleStyle(.switch)
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
     }
 }
 
@@ -1786,6 +1888,7 @@ struct SettingsSubRow<Trailing: View>: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
                 .frame(maxWidth: trailingWidth)
         }
         // 直接取主行文字左起点 —— 标题落在主行标题那一列。
@@ -1810,6 +1913,9 @@ struct SettingsRawRow<Content: View>: View {
     var insetToText = false
     /// 只在 `insetToText` 时画,放在图标列里。一张卡里别的行都有图标时给上,免得这一行像漏画了图标。
     var icon: String?
+    /// 第一行里有输入框、按钮、分段这类比文字高的控件时给 true:图标对着第一行居中,不然顶端对齐会比文字高出几个点。
+    /// 内容不止一行时,第一行要挂 `settingsIconLine()`(只有一行的不用,默认就是整块的中线)。
+    var centersIconOnFirstLine = false
     @ViewBuilder let content: () -> Content
 
     /// 有图标时图标列 + 间距补足 `textLeadingInset`;没有图标时由内边距直接补足。别靠一个包着条件视图的
@@ -1820,7 +1926,7 @@ struct SettingsRawRow<Content: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: SettingsRowMetrics.iconTextSpacing) {
+        HStack(alignment: centersIconOnFirstLine ? .settingsIconLine : .top, spacing: SettingsRowMetrics.iconTextSpacing) {
             if insetToText, let icon {
                 SymbolImage(name: icon, size: 13)
                     .foregroundStyle(.secondary)
@@ -1828,7 +1934,7 @@ struct SettingsRawRow<Content: View>: View {
                     // 符号有 CJK 变体,中文界面下会被渲染成汉字)。
                     .environment(\.locale, Locale(identifier: "en"))
                     .frame(width: SettingsRowMetrics.iconWidth, alignment: .center)
-                    .padding(.top, 1)
+                    .padding(.top, centersIconOnFirstLine ? 0 : 1)
             }
             content()
         }
@@ -1836,6 +1942,22 @@ struct SettingsRawRow<Content: View>: View {
         .padding(.trailing, SettingsRowMetrics.horizontalPadding)
         .modifier(SettingsRowVerticalPadding())
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private enum SettingsIconLineAlignment: AlignmentID {
+    static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+}
+
+private extension VerticalAlignment {
+    /// `SettingsRawRow` 的图标对着内容里哪条线,见 `centersIconOnFirstLine`。
+    static let settingsIconLine = VerticalAlignment(SettingsIconLineAlignment.self)
+}
+
+extension View {
+    /// `SettingsRawRow(centersIconOnFirstLine: true)` 里内容不止一行时,挂在第一行上:图标对着它居中。
+    func settingsIconLine() -> some View {
+        alignmentGuide(.settingsIconLine) { $0[VerticalAlignment.center] }
     }
 }
 
@@ -2193,10 +2315,24 @@ struct SettingsFlowRow: Layout {
             y += rowHeight + spacing
         }
     }
+
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
+                           cache: inout ()) -> CGFloat? {
+        guard guide == .settingsFirstRowCenter else { return nil }
+        return (measure(subviews, available: bounds.width).map(\.height).max() ?? 0) / 2
+    }
+}
+
+extension VerticalAlignment {
+    private enum FirstRowCenter: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context.height / 2 }
+    }
+    /// 第一行的中线:`SettingsFlowRow` 报第一行的,别的视图就是自己的中线。`SettingsTrailingAccessoryRow` 按它对齐两边。
+    static let settingsFirstRowCenter = VerticalAlignment(FirstRowCenter.self)
 }
 
 /// 左边一块内容(通常是 `SettingsFlowRow`)、右上角一个按钮:内容在扣掉按钮和 `spacing` 后的宽度里放得下就并排,
-/// 按钮贴右缘;连最窄的排法都放不下时按钮单占第一行贴右,内容挪到下一行、用整行宽度排。正好两个子视图:内容在前、按钮在后。
+/// 按钮贴右缘、跟内容第一行同一条中线;连最窄的排法都放不下时按钮单占第一行贴右,内容挪到下一行、用整行宽度排。正好两个子视图:内容在前、按钮在后。
 struct SettingsTrailingAccessoryRow: Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
@@ -2205,6 +2341,9 @@ struct SettingsTrailingAccessoryRow: Layout {
         let beside: Bool
         let content: CGSize
         let accessory: CGSize
+        /// 并排时两边各自往下挪多少,两条中线才对齐;不并排是 0。
+        var contentDrop: CGFloat = 0
+        var accessoryDrop: CGFloat = 0
     }
 
     private func arrange(width: CGFloat, _ subviews: Subviews) -> Arrangement {
@@ -2212,7 +2351,11 @@ struct SettingsTrailingAccessoryRow: Layout {
         let room = max(width - accessory.width - spacing, 0)
         let content = subviews[0].sizeThatFits(ProposedViewSize(width: room, height: nil))
         if ChipFlowGeometry.fitsBeside(content: content.width, accessory: accessory.width, spacing: spacing, available: width) {
-            return Arrangement(beside: true, content: content, accessory: accessory)
+            let contentCenter = subviews[0].dimensions(in: ProposedViewSize(width: room, height: nil))[.settingsFirstRowCenter]
+            let accessoryCenter = subviews[1].dimensions(in: .unspecified)[.settingsFirstRowCenter]
+            return Arrangement(beside: true, content: content, accessory: accessory,
+                               contentDrop: max(0, accessoryCenter - contentCenter),
+                               accessoryDrop: max(0, contentCenter - accessoryCenter))
         }
         let full = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
         return Arrangement(beside: false, content: full, accessory: accessory)
@@ -2226,7 +2369,9 @@ struct SettingsTrailingAccessoryRow: Layout {
             return CGSize(width: content.width + spacing + accessory.width, height: max(content.height, accessory.height))
         }
         let a = arrange(width: width, subviews)
-        if a.beside { return CGSize(width: width, height: max(a.content.height, a.accessory.height)) }
+        if a.beside {
+            return CGSize(width: width, height: max(a.contentDrop + a.content.height, a.accessoryDrop + a.accessory.height))
+        }
         return CGSize(width: max(width, a.content.width, a.accessory.width),
                       height: a.accessory.height + lineSpacing + a.content.height)
     }
@@ -2234,9 +2379,9 @@ struct SettingsTrailingAccessoryRow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard subviews.count == 2 else { return }
         let a = arrange(width: bounds.width, subviews)
-        subviews[1].place(at: CGPoint(x: bounds.maxX - a.accessory.width, y: bounds.minY), anchor: .topLeading,
+        subviews[1].place(at: CGPoint(x: bounds.maxX - a.accessory.width, y: bounds.minY + a.accessoryDrop), anchor: .topLeading,
                           proposal: ProposedViewSize(a.accessory))
-        let contentY = a.beside ? bounds.minY : bounds.minY + a.accessory.height + lineSpacing
+        let contentY = a.beside ? bounds.minY + a.contentDrop : bounds.minY + a.accessory.height + lineSpacing
         subviews[0].place(at: CGPoint(x: bounds.minX, y: contentY), anchor: .topLeading,
                           proposal: ProposedViewSize(width: a.beside ? bounds.width - a.accessory.width - spacing : bounds.width,
                                                      height: nil))
@@ -2420,8 +2565,8 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
     /// 不能选的档悬停时说为什么(`hoverNote`,返回 nil 不说)。给了说明的档不挂 `.disabled`:禁用的控件收不到悬停,
     /// 说明弹不出来;改成点了不切档、不画悬停淡底,变灰照旧。nil = 不挂悬停说明,不能选的档照旧 `.disabled`。
     var disabledHelp: ((T) -> String?)? = nil
-    /// 档名后面亮一颗橙色小点(那一段里有要处理的事,比如权限没给)。
-    var badge: (T) -> Bool = { _ in false }
+    /// 档名后面的小点:橙色是那一段里有要处理的事(比如权限没给),强调色是那一段管的功能正开着。
+    var mark: (T) -> SettingsTabMark? = { _ in nil }
     @Environment(\.controlActiveState) private var activeState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 每一项在这排 tab 里的位置(按下标),选中胶囊照它摆。
@@ -2439,11 +2584,8 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
                 } label: {
                     HStack(spacing: 5) {
                         Text(label(option))
-                        if badge(option) {
-                            Circle()
-                                .fill(Color.orange)
-                                .frame(width: 6, height: 6)
-                                .accessibilityLabel(L10n.t("需要处理"))
+                        if let mark = mark(option) {
+                            SettingsTabMarkDot(mark: mark, onAccent: selected && activeState != .inactive)
                         }
                     }
                     .font(.system(size: compact ? 12 : 13, weight: .medium))
@@ -2490,6 +2632,26 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
     private static var space: String { "SettingsGlassTabPicker" }
 }
 
+/// 分段名字后面那颗小点。`onAccent`:选中那一档底下已经是强调色,「正开着」换成白点才看得见。
+private struct SettingsTabMarkDot: View {
+    let mark: SettingsTabMark
+    let onAccent: Bool
+
+    private var color: Color {
+        switch mark {
+        case .attention: return .orange
+        case .enabled: return onAccent ? .white : .accentColor
+        }
+    }
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 6, height: 6)
+            .accessibilityLabel(mark == .attention ? L10n.t("需要处理") : L10n.t("已开启"))
+    }
+}
+
 /// 页头下面单独成行的页内 tab(「歌词」「歌词显示」「Last.fm」):放得下用 `SettingsGlassTabPicker` 原样,
 /// 放不下换紧凑档,再放不下退成下拉。tab 自己定宽、压不扁,内容列比它窄时会把整个分栏撑出窗口
 /// (侧边栏被推到窗口左边外面);西语这类档名长的语言在窗口拖窄时就会碰上。
@@ -2498,12 +2660,29 @@ struct SettingsPageTabPicker<T: Hashable>: View {
     @Binding var selection: T
     let options: [T]
     let label: (T) -> String
+    /// 见 `SettingsGlassTabPicker.mark`。退成下拉时不画。
+    var mark: (T) -> SettingsTabMark? = { _ in nil }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            SettingsGlassTabPicker(selection: $selection, options: options, label: label)
-            SettingsGlassTabPicker(selection: $selection, options: options, label: label, compact: true)
+            SettingsGlassTabPicker(selection: $selection, options: options, label: label, mark: mark)
+            SettingsGlassTabPicker(selection: $selection, options: options, label: label, compact: true, mark: mark)
             SettingsGlassMenuPicker(selection: $selection, options: options, label: label)
+        }
+    }
+}
+
+/// 两列小格(`SettingsControlCell`)里的几选一:放得下用小一号的 `SettingsGlassTabPicker` 原样,放不下退成下拉。分段自己定宽、
+/// 压不扁,小格最窄时控件只有约 216pt 可用,档名长的语言会画到格子外面。见 14 章决策 376。
+struct SettingsCellTabPicker<T: Hashable>: View {
+    @Binding var selection: T
+    let options: [T]
+    let label: (T) -> String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            SettingsGlassTabPicker(selection: $selection, options: options, label: label, compact: true)
+            SettingsGlassMenuPicker(selection: $selection, options: options, label: label, compact: true)
         }
     }
 }
@@ -2595,8 +2774,11 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
             if scrolls {
                 // 选项多(「推送时间」半小时一档,48 个)时浮层封顶、自己滚,打开时把当前项滚到中间。
                 ScrollViewReader { reader in
-                    ScrollView { list }
+                    // 宽度按最长那一项再加滚动条:滚动条设成一直显示时占着宽,不加的话最长那一项会折成两行。
+                    widestRow
+                        .padding(.trailing, Self.scrollerWidth)
                         .frame(height: capHeight)
+                        .overlay { ScrollView { list } }
                         .onAppear {
                             guard let hit = items.first(where: isChecked) else { return }
                             reader.scrollTo(hit, anchor: .center)
@@ -2616,6 +2798,24 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
     private var capHeight: CGFloat { showsAllItems ? screenCap : Self.scrollHeight }
     private var scrolls: Bool {
         showsAllItems ? CGFloat(items.count) * Self.rowHeight + 10 > screenCap : items.count > Self.scrollThreshold
+    }
+
+    /// 只用来量宽,看不见。
+    private var widestRow: some View {
+        ZStack {
+            ForEach(items, id: \.self) { item in
+                GlassPopoverMenuRow(title: itemLabel(item), checked: false) {}
+            }
+        }
+        .padding(5)
+        .frame(minWidth: 140)
+        .fixedSize()
+        .hidden()
+        .accessibilityHidden(true)
+    }
+
+    private static var scrollerWidth: CGFloat {
+        NSScroller.preferredScrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
     }
 
     private var list: some View {
@@ -3027,7 +3227,7 @@ private struct GlassPopoverMenuRow: View {
                         .font(.system(size: 10, weight: .semibold))
                         .opacity(checked ? 1 : 0)
                 }
-                Text(title).font(.system(size: 13))
+                Text(title).font(.system(size: 13)).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(hovered ? Color.white : destructive ? Color.red : Color.primary)
@@ -3044,7 +3244,8 @@ private struct GlassPopoverMenuRow: View {
 
 // MARK: - 自定义分段控件
 
-/// 胶囊分段选择器:选中项强调色底、白字。纯 SwiftUI 手搭,每项给 `minWidth`,整体宽度只由自己定 —— 系统分段控件会随
+/// 胶囊分段选择器:选中项强调色底、白字,设置页上窗口不在前台时退成灰底(同 `SettingsGlassTabPicker`;浮层、sheet、别的窗口里
+/// 恒为强调色)。纯 SwiftUI 手搭,每项给 `minWidth`,整体宽度只由自己定 —— 系统分段控件会随
 /// 选中项改变整体宽度(见 04 章「对齐方式」那条决策),在浮层里选中态还是灰底,跟这个不是一套。
 /// `fillsWidth` 时各项均分整行;否则按理想宽度落位(`.fixedSize`)。不固定的话放进 `SettingsRow` 尾部时,那一行的标题列、
 /// Spacer 和它三者均分剩余宽度,它会被压到 minWidth 下限,英文标签被截成「Automa…」;固定之后亏空转给标题(换行还读得出来)。
@@ -3057,6 +3258,11 @@ struct SettingsPillSegmentedControl<T: Hashable>: View {
     /// 暂时不能选的档:变灰、点不了,位置照留(理由同 `SettingsGlassTabPicker.isDisabled`)。
     var isDisabled: (T) -> Bool = { _ in false }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.controlActiveState) private var activeState
+    @Environment(\.settingsSegmentsFollowWindow) private var followsWindow
+    @Environment(\.settingsInPopover) private var inPopover
+
+    private var dimmed: Bool { followsWindow && !inPopover && activeState == .inactive }
 
     var body: some View {
         let fade: Animation? = reduceMotion ? nil : .easeOut(duration: 0.15)
@@ -3083,7 +3289,7 @@ struct SettingsPillSegmentedControl<T: Hashable>: View {
                     $0.foregroundStyle(isSelected ? AnyShapeStyle(Color.white) : disabled ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
                 }
                 .background {
-                    Capsule().fill(Color.accentColor)
+                    Capsule().fill(dimmed ? Color.secondary.opacity(0.55) : Color.accentColor)
                         .animation(fade) { $0.opacity(isSelected ? 1 : 0) }
                 }
                 .disabled(disabled)
@@ -3245,6 +3451,62 @@ struct OnboardingWindowBackground: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             window?.titleVisibility = .visible
+        }
+    }
+}
+
+/// 把悬停说明设到系统菜单按钮(`NSPopUpButton`)自己身上。挂在 `Menu` 上的 `.help` 会清掉各项的说明,挂在标签上的不显示,
+/// 垫在底下的 `.help` 又只在按钮以外露出来的那一圈起作用。自己不画东西、不接鼠标,摆在菜单底下、跟它一样大。
+private struct MenuButtonToolTip: NSViewRepresentable {
+    let text: String
+
+    func makeNSView(context: Context) -> Finder { Finder() }
+
+    func updateNSView(_ view: Finder, context: Context) {
+        view.text = text
+        view.applySoon()
+    }
+
+    final class Finder: NSView {
+        var text = ""
+        /// 热区按设的那一刻按钮多大定,尺寸变了要重设。
+        private var appliedSize = NSSize.zero
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            applySoon()
+        }
+
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            applySoon()
+        }
+
+        /// 等这一轮布局排完,按钮有了位置和大小再找。
+        func applySoon() { DispatchQueue.main.async { [weak self] in self?.apply() } }
+
+        private func apply() {
+            guard window != nil, let button = menuButton() else { return }
+            if button.toolTip == text, button.bounds.size == appliedSize { return }
+            appliedSize = button.bounds.size
+            button.toolTip = nil
+            button.toolTip = text
+        }
+
+        /// 往上一层层找,第一个跟自己叠着的菜单按钮。
+        private func menuButton() -> NSPopUpButton? {
+            var node = superview
+            while let current = node {
+                if let hit = Self.buttons(in: current).first(where: { convert($0.bounds, from: $0).intersects(bounds) }) { return hit }
+                node = current.superview
+            }
+            return nil
+        }
+
+        private static func buttons(in view: NSView) -> [NSPopUpButton] {
+            view.subviews.flatMap { ($0 as? NSPopUpButton).map { [$0] } ?? buttons(in: $0) }
         }
     }
 }

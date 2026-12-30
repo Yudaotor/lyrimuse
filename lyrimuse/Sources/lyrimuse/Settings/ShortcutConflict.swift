@@ -65,11 +65,12 @@ enum ShortcutConflict {
                 return .otherHotkey(KeyboardShortcuts.Name.title(for: other))
             }
         }
-        if let item = mainMenuItem(matching: event) {
-            return .mainMenu(item)
-        }
+        // 系统占用排在主菜单前面:⌘空格两边都有时,按不出来是因为系统占着。
         if isTakenBySystem(shortcut) {
             return .system
+        }
+        if let item = mainMenuItem(matching: event) {
+            return .mainMenu(item)
         }
         return nil
     }

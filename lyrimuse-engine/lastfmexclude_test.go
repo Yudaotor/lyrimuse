@@ -52,6 +52,32 @@ func TestLastfmExcluded(t *testing.T) {
 	}
 }
 
+// 播放器别名:名单、信任列表里留着的,和旧收听日志里记着的,都按本体算。
+func TestPlayerAliasesResolveToMainBundle(t *testing.T) {
+	saved, savedPath := features(), lastfmExcludePath
+	defer func() {
+		setFeatures(saved)
+		setLastfmExcludePath(savedPath)
+	}()
+	setLastfmExcludePath("")
+	const alias = "oss.krtirtho.spotube"
+	for _, stored := range []string{alias, spotubeBundleID} {
+		excluded := resolveLastfmExcludedBundles([]string{stored})
+		featuresRef().LastfmExcludedBundles, featuresRef().ListenBrainzExcludedBundles = excluded, excluded
+		for _, played := range []string{alias, spotubeBundleID} {
+			if !lastfmExcluded(played) || !lbExcluded(played) {
+				t.Errorf("excluded %q but %q still goes out", stored, played)
+			}
+		}
+	}
+	if got := mediaPlayerLabel(alias); got != mediaPlayerLabel(spotubeBundleID) {
+		t.Errorf("label of an old listen from %q = %q", alias, got)
+	}
+	if got := resolveTrustedPlayers(map[string]string{alias: "Spotube", "com.example.app": "Example"}); len(got) != 1 || got["com.example.app"] == "" {
+		t.Errorf("trusted players keep a built-in alias: %v", got)
+	}
+}
+
 // features.json 改了之后不重启也要生效:按 mtime 热重读这一个键。
 func TestLastfmExcludedHotReloadsFromFile(t *testing.T) {
 	savedPath, savedFeatures := lastfmExcludePath, features()

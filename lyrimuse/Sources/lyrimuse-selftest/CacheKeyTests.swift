@@ -307,7 +307,8 @@ func runCacheKeyTests() {
                     true, "补读(契约): 被动补读先试增量,显式 reload()(侧栏「刷新」)照旧整份读")
         // 改动交给引擎之后的重读也先试增量(11 章决策 165)。
         expectEqual(sourceBytes(storeSource, contain: "        await reload(onlyIfChanged: false, tryIncremental: true)\n        LyricsManagerBaseline.logAfterEditReload(since: start)")
-                    && storeSource.components(separatedBy: "if !isReleased { await reloadAfterEdit() }").count - 1 == 2
+                    && sourceCount(storeSource, "if !isReleased { await reloadAfterEdit() }") == 1
+                    && sourceCount(storeSource, "if !isReleased || unreadable != nil { await reloadAfterEdit() }") == 1
                     && sourceBytes(storeSource, contain: "        guard stale else { return }\n        await reloadAfterEdit()")
                     && !storeSource.contains("{ await reload() }"), true,
                     "操作后重读(契约): 交给引擎之后、从快照恢复之后、保存前核对都先试增量,不再直接整份读")

@@ -79,7 +79,7 @@ public enum LyricsCandidateComparison {
         public var isIdentical: Bool { changed == 0 && onlyCandidate == 0 && onlyCurrent == 0 && retimed == 0 }
     }
 
-    /// 参与对照的一句:时间是这份歌词实际生效的时间(LRC 时间戳减去它自带的 `[offset:]`),没有时间戳为 nil。
+    /// 参与对照的一句:时间是这份歌词播放时换到这一句的时间(有逐字歌词就是逐字的句首,减去自带的 `[offset:]`),没有时间戳为 nil。
     public struct Line: Equatable, Sendable {
         public let timeMs: Int?
         public let text: String
@@ -331,10 +331,28 @@ extension LyricsCandidateComparison {
     static let shiftSpreadMs = 300
     static let shiftMinBlocks = 3
 
+    /// 每一行所在那一块开头那句的时间差(候选减当前,毫秒),只在块的第一行有;有一边没时间戳、只一边有的句子为 nil。
+    private static func blockDeltas(_ pairs: [Pair], candidate: [Line], current: [Line]) -> [Int?] {
+        pairs.map { pair in
+            guard !pair.continuation, let i = pair.candidate, let j = pair.current.first,
+                  let ti = candidate[i].timeMs, let tj = current[j].timeMs else { return nil }
+            return ti - tj
+        }
+    }
+
+    /// 逐句对照里哪几行标「早 / 晚 X 秒」,跟 `pairs` 一一对应,值是这一句实际差多少。整体错开时只标扣掉整体差之后仍差
+    /// 超过 `retimeThresholdMs` 的,有几处就等于 `RowDigest.residualRetimed`(11 章决策 211)。
+    public static func lineDeltas(_ pairs: [Pair], candidate: [Line], current: [Line], overallShiftMs: Int?) -> [Int?] {
+        guard let shift = overallShiftMs else { return pairs.map(\.deltaMs) }
+        return blockDeltas(pairs, candidate: candidate, current: current).map { delta in
+            delta.flatMap { abs($0 - shift) > retimeThresholdMs ? $0 : nil }
+        }
+    }
+
     /// `pairs` 是 `align(candidate:current:)` 对这两份的结果。见 11 章决策 193。
     public static func rowDigest(_ pairs: [Pair], candidate: [Line], current: [Line]) -> RowDigest {
         let summary = summary(pairs)
-        var deltas: [Int] = []
+        let deltas = blockDeltas(pairs, candidate: candidate, current: current).compactMap { $0 }
         var totalChars = 0
         var diffChars = 0
         func letterCount(_ text: String) -> Int { text.reduce(0) { $0 + ($1.isLetter || $1.isNumber ? 1 : 0) } }
@@ -348,10 +366,6 @@ extension LyricsCandidateComparison {
                 for j in pair.current { diffChars += letterCount(current[j].text) }
             case .same, .resegmented, .changed:
                 diffChars += pair.candidateMarks.count + pair.currentMarks.reduce(0) { $0 + $1.count }
-                if !pair.continuation, let i = pair.candidate, let j = pair.current.first,
-                   let ti = candidate[i].timeMs, let tj = current[j].timeMs {
-                    deltas.append(ti - tj)
-                }
             }
         }
         var shift: Int?

@@ -50,7 +50,7 @@ enum LyricsBackupStore {
     }
 
     /// `FeatureSettingsStore.load()` 里用这个:那时 `shared` 还没初始化完。
-    static func hasNoLyricsFiles(in dir: URL) -> Bool {
+    nonisolated static func hasNoLyricsFiles(in dir: URL) -> Bool {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return true }
         return !names.contains { LyricsBackupArchive.sanitizedFileName($0) != nil }
     }
@@ -228,7 +228,7 @@ enum LyricsBackupStore {
     /// 之后马上要用"的东西,不该受"用户有没有配 iCloud / 那个目录还在不在"的影响,也不该
     /// 每次清空都往用户的云盘里塞几 MB。`uninstall.sh --purge` 删整个 CONFIG_DIR,顺带
     /// 把它收走,不用另外维护一条清理路径。
-    static var autoSnapshotDir: URL {
+    nonisolated static var autoSnapshotDir: URL {
         LyrimusePaths.configFile("lyrics-backups")
     }
 
@@ -276,7 +276,7 @@ enum LyricsBackupStore {
     }
 
     /// 现有的自动快照,**按时间倒序**(最新的在前)——恢复入口默认就该指向刚刚那一份。
-    static func autoSnapshots() -> [Snapshot] {
+    nonisolated static func autoSnapshots() -> [Snapshot] {
         let dir = autoSnapshotDir
         guard let urls = try? FileManager.default.contentsOfDirectory(
             at: dir, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey])

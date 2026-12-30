@@ -37,7 +37,7 @@
 |---|---|---|
 | `/lyrics` | 가사 | `/fetch` 또는 `/sources` 출처, `/translation` 또는 `/language` 언어, `/display` 또는 `/timing` 타이밍, `/manage` 또는 `/library` 가사 보관함 |
 | `/player` | 플레이어 | `/players` 플레이어, `/linkage` 실행 및 종료, `/permissions` 권한 및 서비스 |
-| `/appearance` | 가사 표시 | `/overlay` 플로팅 가사, `/notch` 노치, `/menu-bar` 메뉴 막대, `/touch-bar` Touch Bar, `/lyrics-window` 가사 윈도우 |
+| `/appearance` | 가사 표시 | `/overlay` 플로팅 가사, `/notch` 노치, `/live-activity` 실시간 현황, `/menu-bar` 메뉴 막대, `/touch-bar` Touch Bar, `/lyrics-window` 가사 윈도우 |
 | `/shortcuts` | 키보드 단축키 | — |
 | `/general` | 일반 | — |
 | `/about` | 정보 | — |

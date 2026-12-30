@@ -674,8 +674,8 @@ func runTouchBarTests() {
 
     // ---- 按宽度断句:触控栏是第四个断句的面,按它自己报的宽拆长句、并短句;没报宽度时一句一句换 ----
     do {
-        expectEqual(LineBreakSurface.allCases.map(\.rawValue), ["overlay", "notch", "menuBar", "touchBar"],
-                    "触控栏断句: 断句的面是三个形态加触控栏")
+        expectEqual(LineBreakSurface.allCases.map(\.rawValue), ["overlay", "notch", "menuBar", "touchBar", "liveActivity"],
+                    "触控栏断句: 断句的面是三个形态加触控栏、实时活动")
         expectEqual(LyricsSurface.allCases.map { LineBreakSurface($0).rawValue }, LyricsSurface.allCases.map(\.rawValue),
                     "触控栏断句: 三个形态对得上同名的断句面")
         // 量宽:每个字符 10pt(同 sync-engine 组那一段),期望值可以手算。
@@ -1244,7 +1244,7 @@ func runTouchBarTests() {
         let notchRow = code(appDir.appendingPathComponent("UI/NotchLyricsView+LyricRow.swift")) ?? ""
         let notchExpanded = code(appDir.appendingPathComponent("UI/NotchLyricsView+Expanded.swift")) ?? ""
         expectEqual(notchRow.contains("let fg = NSColor(lyricInk)")
-                        && sourceHas(notchRow, "rainbow: lyricsRainbow,\nrainbowPaused: !playback.lyricsClockRunning || !layerActive),")
+                        && sourceHas(notchRow, "rainbow: lyricsRainbow,\nrainbowPaused: !playback.lyricsClockRunning || !layerActive)\nspec.followAnchorX = followAnchorX")
                         && notchRow.components(separatedBy: ".notchLyricPaint(rainbow: lyricsRainbow, flowing: lyricsRainbowFlowing)").count - 1 == 2
                         && notchExpanded.contains(".rainbowFill(lyricsRainbow, flowing: lyricsRainbowFlowing)"), true,
                     "灵动岛彩虹: 逐字主行、整行主行、副行、展开态下一句都接上")

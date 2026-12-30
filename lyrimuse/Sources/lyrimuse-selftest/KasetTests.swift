@@ -888,6 +888,11 @@ func runKasetTests() {
                         && client.contains("guard let pid = runningPID(PlaybackPlayer.kaset.bundleIdentifier),")
                         && client.contains("guard runningPID(player.bundleIdentifier) != nil else { continue }"), true,
                     "Kaset 契约: 轮询线程上判它在不在跑按记下的进程号问内核,不靠 NSRunningApplication")
+        let kasetPreferBody = sourceBody("private static func kasetToPrefer(", in: client)
+        expectEqual(sourceHas(kasetPreferBody, "if let found, found.bundleIdentifier == PlaybackPlayer.kaset.bundleIdentifier {"),
+                    true, "Kaset 契约: 系统报的就是它(0.16 起用原生音频往系统报)就问脚本一次、脚本那份顶替")
+        expectEqual(sourceHas(kasetPreferBody, "if let found, found.playing == true {\n            return nil"),
+                    true, "Kaset 契约: 系统报的是别家在放时才不问它")
         expectEqual(sourceHas(client, "if playerContentNotMusic(bundleID: target.bundleID, snapshot: s) { return nil }\n            // 开播那一帧还没有歌手(KKBOX)是在加载这一首,同主路径按「在加载」交回空,不记成「不是歌」。\n            if artistNotYetReported(bundleID: target.bundleID, snapshot: s) { return nil }"), true,
                     "焦点回退契约: 开播那一帧还没有歌手按「在加载」处理,跟主路径一样")
         expectEqual(src("lyrimuse/LastfmStatsSection.swift").contains(
@@ -899,8 +904,8 @@ func runKasetTests() {
                     "Kaset 契约: 等着开始时轮询留在播放中的节拍")
         expectEqual(source.contains("ad: isCurrentTrackAdBreak && !Self.adSharesTrackIdentity(bundleID: bundleID), positionSecs: positionSecs,"),
                     true, "Kaset 契约: 前贴片广告不写进播放状态(引擎会把整首当广告)")
-        expectEqual(source.contains("playerSaysAd: snapshot.isAd)") && source.contains(
-            "pageVerdict: isSpotifyNative ? nil : Self.playerAdVerdict(snapshot.isAd) ?? youTubeMusicVerdict)"), true,
+        expectEqual(source.contains("playerSaysAd: playerSaysAd)") && source.contains(
+            "pageVerdict: Self.playerAdVerdict(playerSaysAd) ?? (isSpotifyNative ? nil : youTubeMusicVerdict))"), true,
                     "Kaset 契约: 广告结论接进「广告中」状态机,正片在走时能回落")
     }
 }

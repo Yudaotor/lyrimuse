@@ -614,6 +614,29 @@ func runNotchPresetTests() {
         }
     }
 
+    // ---- 试看期间不落盘:`AppSettings.withoutSaving` 用的那个落点 ----
+    do {
+        let stored = InMemoryUserDefaults.make()!
+        stored.set(480.0, forKey: "np:notchContentWidth")
+        stored.set("title", forKey: "np:notchLeftEar")
+        let slot = DefaultsSlot(stored), before = stored.dictionaryRepresentation() as NSDictionary
+        expectEqual(slot.current === stored, true, "不落盘: 平时存取的就是交进来的那份")
+        var ran = false
+        slot.withoutSaving {
+            ran = true
+            expectEqual(slot.current.double(forKey: "np:notchContentWidth"), 480, "不落盘: 期间照存着的起步")
+            slot.current.set(200.0, forKey: "np:notchContentWidth")
+            slot.current.removeObject(forKey: "np:notchLeftEar")
+            expectEqual(slot.current.double(forKey: "np:notchContentWidth"), 200, "不落盘: 期间写的当场读得回")
+            slot.withoutSaving { slot.current.set(1.0, forKey: "np:notchContentWidth") }
+            expectEqual(slot.current.double(forKey: "np:notchContentWidth"), 200, "不落盘: 套着用也只退回外面那层")
+        }
+        expectEqual([ran, stored.dictionaryRepresentation() as NSDictionary == before, slot.current === stored], [true, true, true],
+                    "不落盘: 期间写的、删的都没进存着的那份,结束换回来")
+        slot.current.set(300.0, forKey: "np:notchContentWidth")
+        expectEqual(stored.double(forKey: "np:notchContentWidth"), 300, "不落盘: 结束后照常落盘")
+    }
+
     // ---- 跟 App 的接线(扫源码) ----
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func app(_ rel: String) -> String { (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/" + rel), encoding: .utf8)) ?? "" }
@@ -733,7 +756,7 @@ func runNotchPresetTests() {
     // 宽度两种情况都按建议值抬或压、走编辑台唯一的落盘路径。
     let applyBody = sourceBody("func apply(to s: AppSettings) {", in: presetApp)
     let commitBody = sourceBody("fileprivate func commit(_ outcome: NotchPresetOutcome, to s: AppSettings) {", in: presetApp)
-    let writeBody = sourceBody("private func writeKeys(to s: AppSettings) {", in: presetApp)
+    let writeBody = sourceBody("fileprivate func writeKeys(to s: AppSettings) {", in: presetApp)
     expectEqual(sourceHas(applyBody, "commit(applyOutcome(current: NotchStylePreset.current(s), widths: UnsavedNotchPresetSnapshot.widths(s),\n remembered: NotchWidthsBeforeNarrowing.load(), rules: NotchStylePreset.earRules), to: s)")
                 && sourceHas(commitBody, "if outcome.writesKeys { writeKeys(to: s) }\n NotchWidthsBeforeNarrowing.save(outcome.remember)\n if let widths = outcome.widths {\n NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)")
                 && sourceHas(coreSource, "return NotchPresetOutcome(writesKeys: !matches(current, rules: rules), widths: plan.widths, remember: plan.remember)")
@@ -791,19 +814,20 @@ func runNotchPresetTests() {
                 && sourceHas(commitBody, "let after = outcome.resultingWidths(current: UnsavedNotchPresetSnapshot.widths(s))")
                 && sourceHas(sourceBody("NotchLyricsWindowController.batchingGeometry(expandedWidth: CGFloat(max(after.steady, after.expanded))) {", in: commitBody),
                              "NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)")
-                && sourceCount(presetApp, "NotchLyricsWindowController.batchingGeometry(") == 1, true,
-                "批量几何: 套用和恢复之前的自定义(都走 commit)整组键和宽度包在批量里,按写完的展开宽先撑宽")
+                && sourceCount(presetApp, "NotchLyricsWindowController.batchingGeometry(") == 2, true,
+                "批量几何: 套用和恢复之前的自定义(都走 commit)、调试临时换布局整组键和宽度包在批量里,按写完的展开宽先撑宽")
     expectEqual(sourceHas(writeBody, "if s[keyPath: keyPath] != value { s[keyPath: keyPath] = value }")
                 && sourceHas(writeBody, "if s.notchEarsBeforeEarLyrics != nil { s.notchEarsBeforeEarLyrics = nil }")
                 && sourceHas(writeBody, "if s.notchLyricsBeforeHidden != nil { s.notchLyricsBeforeHidden = nil }"), true,
                 "套用: 判等再写、清记忆")
     expectEqual(sourceCount(writeBody, "set(\\.notch"), 36, "套用: 36 个键都写到")
     // 「之前的自定义」:套用之后连同前后宽度记一份;恢复按草稿的宽度规则写回,卡片和深链同一条路。
-    let keepBody = sourceBody("func applyKeepingUnsaved(to s: AppSettings) {", in: presetApp)
-    let applyAt = keepBody.range(of: "apply(to: s)")
-    let saveAt = keepBody.range(of: "UnsavedNotchPresetSnapshot.save(.remembering(unsaved, widthsBefore: widthsBefore,")
+    let keepBody = sourceBody("static func keeping(_ s: AppSettings, _ body: () -> Void) {", in: presetApp)
+    let applyAt = keepBody.range(of: "        body()\n")
+    let saveAt = keepBody.range(of: "save(.remembering(unsaved, widthsBefore: widthsBefore,")
     expectEqual(applyAt != nil && saveAt != nil && applyAt!.lowerBound < saveAt!.lowerBound
-                && sourceHas(keepBody, "let widthsBefore = UnsavedNotchPresetSnapshot.widths(s)"), true,
+                && sourceHas(keepBody, "let widthsBefore = widths(s)")
+                && sourceHas(sourceBody("func applyKeepingUnsaved(to s: AppSettings) {", in: presetApp), "UnsavedNotchPresetSnapshot.keeping(s) { apply(to: s) }"), true,
                 "之前的自定义: 套用前记下宽度、套用后连同抬上去的宽度一起存")
     let restoreBody = sourceBody("static func restore(_ s: AppSettings) {", in: presetApp)
     expectEqual(sourceHas(restoreBody, "draft.preset.commit(draft.restoreOutcome(current: NotchStylePreset.current(s), widths: widths(s),")
@@ -846,6 +870,26 @@ func runNotchPresetTests() {
                  sourceHas(settings, "if defaults === UserDefaults.standard { ConfigPortability.pruneObsoleteDefaults() }"),
                  !hoverSrc.contains("UserDefaults") && !hoverSrc.contains("commitWidths") && !hoverSrc.contains("applyKeepingUnsaved")],
                 Array(repeating: true, count: 6), "悬停预览: 只写不落盘的副本,不记压窄、不写偏好、不套用")
+    // 真窗口临时换布局(`debug/notch-look`):从存着的设置算起,抄进来时不落盘,每一项灵动岛设置要么跟着换回来、要么在不动的名单里。
+    let tryout = sourceBody("enum NotchLookTryout {", in: presetApp)
+    expectEqual([sourceHas(tryout, "guard let stored = settings.previewCopy() else { return false }"),
+                 sourceHas(tryout, "preset.previewLook(stored)"),
+                 sourceHas(tryout, "s.withoutSaving {\n NotchStylePreset.current(look).writeKeys(to: s)"),
+                 !tryout.contains("UserDefaults") && !tryout.contains("NotchWidthsBeforeNarrowing") && !tryout.contains("applyKeepingUnsaved"),
+                 sourceHas(settings, "private let defaultsSlot: DefaultsSlot\n private var defaults: UserDefaults { defaultsSlot.current }"),
+                 sourceHas(sourceBody("func withoutSaving(_ body: () -> Void) {", in: settings), "defaultsSlot.withoutSaving(body)"),
+                 sourceHas(debug, "if NotchLookTryout.shown != nil { NotchLookTryout.show(NotchLookTryout.saved, lyrics: nil, width: nil) }")],
+                Array(repeating: true, count: 7), "临时换布局: 不写偏好,每次从存着的设置算起,debug/restore 换回来")
+    let published = settings.components(separatedBy: "\n").compactMap { line -> String? in
+        guard let range = line.range(of: "    @Published var notch"), range.lowerBound == line.startIndex else { return nil }
+        return "notch" + line[range.upperBound...].prefix { $0.isLetter || $0.isNumber }
+    }
+    let writer = sourceBody("fileprivate func writeKeys(to s: AppSettings) {", in: presetApp)
+    let missing = published.filter { name in
+        name != "notchOverlayEnabled" && !writer.contains("set(\\.\(name),") && !tryout.contains("set(\\.\(name))")
+            && !tryout.contains("look.\(name)")
+    }
+    expectEqual([published.count > 50, missing.isEmpty], [true, true], "临时换布局: 漏抄的灵动岛设置 \(missing)")
     expectEqual([sourceHas(rows, "Button {\n action()\n NotchPresetHoverPreview.shared.clear()\n } label: {"),
                  sourceHas(rows, "if let previewID { NotchPresetHoverPreview.shared.hover(previewID, inside: inside) }"),
                  sourceHas(rows, "help: NotchStylePreset.builtInHelp(preset.id), previewID: preset.id) {"),
@@ -867,9 +911,9 @@ func runNotchPresetTests() {
                  sourceHas(listSrc, "settingsSource = settings.sink { [weak self] in self?.bindSettings($0) }"),
                  !listSrc.contains("AppSettings.shared.$"),
                  sourceHas(app("UI/NotchLyricsView.swift"), "NotchPlayback(gate: controller.feedGate, settings: controller.lookSettingsChanges)"),
-                 sourceHas(app("UI/NotchLyricsView.swift"), "NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)"),
+                 sourceHas(app("UI/NotchLyricsView.swift"), "NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)"),
                  sourceHas(app("UI/NotchCornerLive.swift"), "NotchOutline.cornerProfile(collapsedSetting: cornerOverride?.collapsed ?? live.collapsed,"),
-                 sourceHas(app("UI/NotchChromeSource.swift"), "notchOffset: cardOffset, cornerOverride: cornerOverride)")],
+                 sourceHas(app("UI/NotchChromeSource.swift"), "notchOffset: cardOffset, cornerOverride: cornerOverride, floating: island.floats)")],
                 Array(repeating: true, count: 11), "悬停预览: 换一份设置时卡片各块(chrome、NotchPlayback、多行歌词、圆角)一起换,清掉回到当前设置")
     expectEqual([sourceHas(stageSrc, "private var steadyCardWidth: CGFloat {\n chrome.steadyWidth(base: CGFloat(drawnBaseWidth))"),
                  sourceHas(stageSrc, "expandedSetting: CGFloat(drawnExpandedBaseWidth))"),

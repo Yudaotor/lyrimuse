@@ -17,6 +17,7 @@ Contents/Resources/。
   5. rime-cantonese 粤拼词典数据(单字+词级) — CC-BY-4.0     (内嵌于引擎,见 jyutping.go)
   6. koroman 韩文罗马字规则(移植成 Swift)   — MIT           (内嵌于 App 与 lyrics-romanize,见 KoreanRomanization.swift)
  17. taibun 台罗词典数据与分词规则          — MIT / CC-BY-SA-4.0 / CC0 (内嵌于引擎,见 tailo.go)
+ 29. Unicode Unihan 汉字数据库              — Unicode License v3 (内嵌于引擎与 App,见 MandarinReadingsTable.swift / HanVariantsTable.swift)
 
 运行时联网取用、不随包分发的数据:
 
@@ -2172,3 +2173,52 @@ If you break this license, your permission ends. If it is your first breach and 
 ## 8. Takedowns
 
 If you hold the rights to a song and want its lyrics removed, email unison-takedown@boidu.dev. Include a link to the lyrics on Unison and proof that you hold the rights. We remove the lyrics once we confirm both, and we may turn down requests that leave either out.
+
+================================================================================
+29. Unicode Unihan 汉字数据库
+   https://www.unicode.org/charts/unihan.html
+   数据文件 https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip
+   两处改编:多音字读音表(kTGHZ2013 字段,由 scripts/gen-mandarin-readings.py 生成进 App 与 lyrics-romanize 的
+   LyrimuseCore/Lyrics/MandarinReadingsTable.swift);异体字表(变体、区域集字段,由 scripts/gen-han-variants.py 生成进
+   LyrimuseCore/Lyrics/HanVariantsTable.swift 与引擎的 dictionary/HanVariants.txt)。
+================================================================================
+
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.

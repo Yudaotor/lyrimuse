@@ -37,7 +37,7 @@
 |---|---|---|
 | `/lyrics` | Текст | `/fetch` или `/sources` Источник, `/translation` или `/language` Язык, `/display` или `/timing` Тайминг, `/manage` или `/library` Библиотека текстов |
 | `/player` | Плеер | `/players` Плеер, `/linkage` Запуск и выход, `/permissions` Разрешения и службы |
-| `/appearance` | Показ текста | `/overlay` Плавающий текст, `/notch` Вырез, `/menu-bar` Строка меню, `/touch-bar` Touch Bar, `/lyrics-window` Окно текста |
+| `/appearance` | Показ текста | `/overlay` Плавающий текст, `/notch` Вырез, `/live-activity` Эфир активности, `/menu-bar` Строка меню, `/touch-bar` Touch Bar, `/lyrics-window` Окно текста |
 | `/shortcuts` | Сочетания клавиш | — |
 | `/general` | Основные | — |
 | `/about` | О программе | — |

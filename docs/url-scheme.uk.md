@@ -37,7 +37,7 @@
 |---|---|---|
 | `/lyrics` | Текст | `/fetch` або `/sources` Джерело, `/translation` або `/language` Мова, `/display` або `/timing` Таймінг, `/manage` або `/library` Бібліотека текстів |
 | `/player` | Програвач | `/players` Програвач, `/linkage` Запуск і завершення, `/permissions` Дозволи й служби |
-| `/appearance` | Показ тексту | `/overlay` Плаваючий текст, `/notch` Виріз, `/menu-bar` Смуга меню, `/touch-bar` Touch Bar, `/lyrics-window` Вікно тексту |
+| `/appearance` | Показ тексту | `/overlay` Плаваючий текст, `/notch` Виріз, `/live-activity` Дії наживо, `/menu-bar` Смуга меню, `/touch-bar` Touch Bar, `/lyrics-window` Вікно тексту |
 | `/shortcuts` | Клавіатурні скорочення | — |
 | `/general` | Загальні | — |
 | `/about` | Про програму | — |

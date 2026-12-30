@@ -23,6 +23,8 @@ final class ListenMilestoneCenter: ObservableObject {
     /// 那次真取还没回来时,隔多久再看、最多再看几次。
     static let recheckDelay: Duration = .seconds(6)
     static let maxRechecks = 2
+    /// 接着放、灵动岛回到屏上之后隔多久判:刚回来时卡片还在往外撑,又马上停掉的也不算。
+    static let resumeDelay: DispatchQueue.SchedulerTimeType.Stride = .seconds(1)
     /// 报喜面板停多久(指针停在卡片上时,控制器等它离开再收)。
     static let showDuration: Duration = .milliseconds(4_500)
 
@@ -31,6 +33,11 @@ final class ListenMilestoneCenter: ObservableObject {
 
     private var trackObserver: AnyCancellable?
     private var checkTask: Task<Void, Never>?
+    /// 到点了还判不了的那首(没在放、在放广告、灵动岛哪块屏上都不在),换歌作废。
+    private var held: (title: String, artist: String, rechecks: Int)?
+    /// 只在 `held` 有值时订着;靠播放状态和灵动岛的通知,不轮询。
+    private var heldObserver: AnyCancellable?
+    private let surfaceReturned = PassthroughSubject<Void, Never>()
     /// 各个灵动岛实例(主实例 + 「所有屏幕」的副本)报的「此刻放不放得下报喜」(`NotchLyricsWindowController.canShowMilestone`)。
     /// 控制器建好时登记、teardown 时摘掉;中心自己不碰 `.shared`(碰一下就会建窗口)。
     private var surfaces: [ObjectIdentifier: () -> Bool] = [:]
@@ -42,6 +49,12 @@ final class ListenMilestoneCenter: ObservableObject {
     func unregisterSurface(_ owner: AnyObject) {
         surfaces[ObjectIdentifier(owner)] = nil
     }
+
+    /// 控制器的窗口上屏、重新看得见、从刘海里长回来时调。
+    func surfaceDidReturn() {
+        if held != nil { surfaceReturned.send() }
+    }
+
     private var dismissTask: Task<Void, Never>?
 
     private init() {
@@ -61,6 +74,7 @@ final class ListenMilestoneCenter: ObservableObject {
 
     private func trackChanged(title: String, artist: String) {
         checkTask?.cancel()
+        dropHeld()
         guard !title.isEmpty, enabled else { return }
         guard let stats = ListeningStatsHub.shared.nowPlayingSource else { return }
         // 先把这首的「第 N 次听」取起来,到判的时候多半已经落定。
@@ -74,21 +88,23 @@ final class ListenMilestoneCenter: ObservableObject {
 
     private func evaluate(title: String, artist: String, rechecks: Int) {
         let playback = PlaybackCoordinator.shared
-        guard enabled, playback.title == title, playback.artist == artist,
-              playback.isPlayingSmoothed, !playback.isCurrentTrackAdBreak else { return }
-        // 灵动岛此刻哪块屏上都不在(全屏时隐藏、锁屏、熄屏):不判、不记账,留到下一首再判 —— 先记账再显示的话,
-        // 这一档白白记掉、以后再也不报。
-        guard surfaces.values.contains(where: { $0() }) else { return }
+        // 灵动岛此刻哪块屏上都不在(全屏时隐藏、锁屏、熄屏)时同样留着、不记账:先记账再显示的话,这一档白白记掉、以后再也不报。
+        switch ListenMilestoneRules.readiness(enabled: enabled,
+                                              sameTrack: playback.title == title && playback.artist == artist,
+                                              isPlaying: playback.isPlayingSmoothed, isAdBreak: playback.isCurrentTrackAdBreak,
+                                              surfaceVisible: surfaces.values.contains(where: { $0() })) {
+        case .drop: return dropHeld()
+        case .hold: return hold(title: title, artist: artist, rechecks: rechecks)
+        case .ready: dropHeld()
+        }
         guard let stats = ListeningStatsHub.shared.nowPlayingSource else { return }
         var ledger = loadLedger()
         // 累计先判:很稀,也不占单曲的每日名额。
         if let total = stats.overview?.total {
             let milestone = ledger.takeTotalMilestone(ordinal: total + 1, source: stats.service.rawValue)
+            if let milestone { show(ListenMilestone(kind: .total, count: milestone, title: title, artist: artist)) }
             saveLedger(ledger)
-            if let milestone {
-                show(ListenMilestone(kind: .total, count: milestone, title: title, artist: artist))
-                return
-            }
+            guard milestone == nil else { return }
         }
         guard let count = stats.nowPlayingCount else {
             guard rechecks < Self.maxRechecks else { return }
@@ -104,9 +120,31 @@ final class ListenMilestoneCenter: ObservableObject {
                                                  count: count)
         let today = Self.dayString(Date())
         guard ledger.allowsTrack(key, today: today) else { return }
+        show(ListenMilestone(kind: .track, count: count, title: title, artist: artist))
         ledger.recordTrack(key, today: today)
         saveLedger(ledger)
-        show(ListenMilestone(kind: .track, count: count, title: title, artist: artist))
+    }
+
+    private func hold(title: String, artist: String, rechecks: Int) {
+        held = (title, artist, rechecks)
+        // 已经订着就不重订:`$` 一订阅就先吐当前值,判完又重订会自己转起来。
+        guard heldObserver == nil else { return }
+        let playback = PlaybackCoordinator.shared
+        heldObserver = Publishers.Merge3(
+            playback.$isPlayingSmoothed.dropFirst().filter { $0 }.map { _ in () },
+            playback.$isCurrentTrackAdBreak.dropFirst().filter { !$0 }.map { _ in () },
+            surfaceReturned
+        )
+        .debounce(for: Self.resumeDelay, scheduler: DispatchQueue.main)
+        .sink { [weak self] in
+            guard let self, let held = self.held else { return }
+            self.evaluate(title: held.title, artist: held.artist, rechecks: held.rechecks)
+        }
+    }
+
+    private func dropHeld() {
+        held = nil
+        heldObserver = nil
     }
 
     /// 「试一下」:拿正在放的歌摆一次「第 100 次听」,不记账。

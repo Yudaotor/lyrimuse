@@ -50,6 +50,54 @@ public enum MenuBarOccupancyReads {
 
     public static let fullRoundSecs: TimeInterval = 300
 
+    /// 前台菜单有项、却没有一项有宽度:还没排版(App 没到过前台),或菜单栏上摆的不是它的菜单(只有菜单栏图标的 App)。
+    /// 当成「左边没有菜单」会盖住此刻菜单栏上那一份。一项都没有是真没有菜单,不算。见 06 章决策 142。
+    public static func menusNotLaidOut(_ frames: [CGRect]) -> Bool {
+        !frames.isEmpty && !frames.contains { $0.width > 0 }
+    }
+
+    /// 前台菜单读到没排版的结果后隔多久重读、读几次。读成一次、换了一家、`clear()` 之后重新数;
+    /// 次数用完就停,等下一次切换前台或定时复查。计时器归调用方。
+    public struct MenuRetries: Sendable {
+        public static let delays: [TimeInterval] = [0.3, 1, 3]
+
+        public enum Outcome: Equatable, Sendable {
+            case adopt
+            /// 当作没读成,沿用上一次的读数;`retryAfter` 不是 nil 时隔这么久再读一次。
+            case keep(retryAfter: TimeInterval?)
+        }
+
+        private var pid: Int32?
+        private var waiting = false
+        /// 这一家已经排过几次重读。
+        public private(set) var used = 0
+
+        public init() {}
+
+        /// 读回来一次。屏幕看不见时不排重读。
+        public mutating func note(_ frames: [CGRect], of pid: Int32, screensHidden: Bool) -> Outcome {
+            if self.pid != pid { clear() }
+            guard MenuBarOccupancyReads.menusNotLaidOut(frames) else {
+                clear()
+                return .adopt
+            }
+            self.pid = pid
+            guard !waiting, !screensHidden, used < Self.delays.count else { return .keep(retryAfter: nil) }
+            waiting = true
+            used += 1
+            return .keep(retryAfter: Self.delays[used - 1])
+        }
+
+        /// 排着的那一次到点了:还要不要读。
+        public mutating func due(for pid: Int32, screensHidden: Bool) -> Bool {
+            guard waiting else { return false }
+            waiting = false
+            return self.pid == pid && !screensHidden
+        }
+
+        public mutating func clear() { self = MenuRetries() }
+    }
+
     public enum Event: Equatable, Sendable {
         case launched(Int32)
         case quit

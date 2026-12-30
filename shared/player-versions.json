@@ -1,0 +1,705 @@
+{
+  "$comment": "内置播放器每个版本（按 bundle id）实测过哪些版本号、最新版从哪查。tested.how：played 是真机放过歌，static 只核对过文件或脚本、不算测过。compareWith 是跟用户装着的哪个版本号比：shortVersion = CFBundleShortVersionString，macOS = 系统版本，none = 比不了。监控脚本和通知规则见 watch.py 头注；测完新版用 watch.py tested 补一条。",
+  "schemaVersion": 1,
+  "updated": "2026-12-28",
+  "versions": [
+    {
+      "bundleID": "com.apple.Music",
+      "player": "apple_music",
+      "variant": "macOS",
+      "name": "Apple Music",
+      "tested": [
+        {"version": "27.3.1", "date": "2026-12-24", "how": "played", "evidence": "播放器漂移审计真机记录（引擎日志 12-22～12-24 真机记录，读到系统待播队列 30 次）"}
+      ],
+      "untestedReason": null,
+      "scheme": "macos",
+      "majorRule": "跟着系统更新，按 macOS 版本记；macOS 第一段数字变了算大更新",
+      "compareWith": "macOS",
+      "sources": [
+        {"channel": "macOS 系统更新", "type": "macos", "url": "https://support.apple.com/en-us/100100"}
+      ]
+    },
+    {
+      "bundleID": "com.apple.podcasts",
+      "player": "apple_podcasts",
+      "variant": "macOS",
+      "name": "Apple Podcasts",
+      "tested": [
+        {"version": "27.3.1", "date": "2026-12-24", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 404（播客真机；同日本机为 27.3.1、播客构建 4027.300.28，文中只写到 27.3）"}
+      ],
+      "untestedReason": null,
+      "scheme": "macos",
+      "majorRule": "跟着系统更新，按 macOS 版本记（App 自己的版本号一直是 1.1.0，只有构建号会变）；macOS 第一段数字变了算大更新",
+      "compareWith": "macOS",
+      "sources": [
+        {"channel": "macOS 系统更新", "type": "macos", "url": "https://support.apple.com/en-us/100100"}
+      ]
+    },
+    {
+      "bundleID": "com.tencent.QQMusicMac",
+      "player": "qq_music",
+      "variant": "mac",
+      "name": "QQ 音乐",
+      "tested": [
+        {"version": "11.10.0", "date": "2026-10-08", "how": "played", "evidence": "docs/features/07-lyrics-window.md 「菜单 / 模式」对照表"},
+        {"version": "11.11.1", "date": "2026-12-03", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 329"},
+        {"version": "11.12.0", "date": "2026-12-24", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 400"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "595615424", "region": "cn"},
+        {"channel": "官网（经 Homebrew 登记）", "type": "cask", "token": "qqmusic"}
+      ]
+    },
+    {
+      "bundleID": "com.tencent.QQMusic",
+      "player": "qq_music",
+      "variant": "ipad",
+      "name": "QQ 音乐 iPad 版",
+      "tested": [
+        {"version": "20.9.6", "date": "2026-10-29", "how": "played", "evidence": "docs/features/16-player-integration.md 22.4 节"},
+        {"version": "21.0.5", "date": "2026-12-24", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 402、403"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "414603431", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.netease.163music",
+      "player": "netease_music",
+      "variant": "mac",
+      "name": "网易云音乐",
+      "tested": [
+        {"version": "3.1.12", "date": "2026-12-18", "how": "played", "evidence": "tab 代理真机验证记录"},
+        {"version": "3.1.15", "date": "2026-12-24", "how": "played", "evidence": "播放器漂移审计真机记录（日志 222 次换歌）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "944848654", "region": "cn"},
+        {"channel": "官网（经 Homebrew 登记）", "type": "cask", "token": "neteasemusic"}
+      ]
+    },
+    {
+      "bundleID": "com.netease.cloudmusic",
+      "player": "netease_music",
+      "variant": "ipad",
+      "name": "网易云音乐 iPad 版",
+      "tested": [
+        {"version": "9.6.13", "date": "2026-10-28", "how": "played", "evidence": "docs/features/16-player-integration.md 22.3 节；版本号见 播放器漂移审计真机记录"},
+        {"version": "9.6.43", "date": "2026-12-24", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 401、405、407"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "590338362", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.kugou.mac.Music",
+      "player": "kugou_music",
+      "variant": "mac",
+      "name": "酷狗音乐",
+      "tested": [
+        {"version": "20.3.8", "date": "2026-12-24", "how": "played", "evidence": "docs/features/16-player-integration.md 第 16 节；播放器漂移审计真机记录（日志 143 次待播）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "658741592", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.kugou.kugou1002",
+      "player": "kugou_music",
+      "variant": "ipad",
+      "name": "酷狗音乐 iPad 版",
+      "tested": [
+        {"version": "20.9.1", "date": "2026-11-23", "how": "played", "evidence": "docs/features/16-player-integration.md 第 32 节"},
+        {"version": "20.9.4", "date": "2026-12-16", "how": "played", "evidence": "docs/features/16-player-integration.md 第 32 节（12-16 真机复测；版本按本机安装日期 12-14 推断）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "472208016", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.kugou.kgyouth",
+      "player": "kugou_music",
+      "variant": "concept",
+      "name": "酷狗概念版",
+      "tested": [
+        {"version": "5.3.4", "date": "2026-12-16", "how": "played", "evidence": "docs/features/16-player-integration.md 第 39 节"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "1480205582", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.wenyu.kwplayermac",
+      "player": "kuwo_music",
+      "variant": "mac",
+      "name": "酷我音乐",
+      "tested": [
+        {"version": "1.8.0", "date": "2026-12-25", "how": "played", "evidence": "tab 代理真机验证记录"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "1119452668", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "cn.wenyu.bodian.bodianPc",
+      "player": "bodian_music",
+      "variant": "mac",
+      "name": "波点音乐",
+      "tested": [
+        {"version": "1.1.7", "date": "2026-12-23", "how": "played", "evidence": "docs/features/16-player-integration.md 第 41 节"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [],
+      "noSourceReason": "官网不写版本号，只有手机版上了 App Store，也没有 Homebrew 登记和公开的更新源；只能隔段时间打开官网下载包手动看"
+    },
+    {
+      "bundleID": "com.soda.music",
+      "player": "soda_music",
+      "variant": "mac",
+      "name": "汽水音乐",
+      "tested": [
+        {"version": "2.9.1", "date": "2026-10-26", "how": "played", "evidence": "docs/features/16-player-integration.md 第 21.6 节"},
+        {"version": "3.7.0", "date": "2026-10-27", "how": "played", "evidence": "docs/features/decisions/09-lyrics-resolution.md 决策 343（官网版）"},
+        {"version": "3.9.0", "date": "2026-12-26", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 414（App Store 版）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store 的 Mac 版（中国区）", "type": "appstore-mac", "id": "1605585211", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.kkbox.electron-app",
+      "player": "kkbox",
+      "variant": "mac",
+      "name": "KKBOX",
+      "tested": [
+        {"version": "26.9.1", "date": "2026-10-08", "how": "played", "evidence": "docs/features/07-lyrics-window.md 「菜单 / 模式」对照表"},
+        {"version": "26.10.4", "date": "2026-12-24", "how": "static", "evidence": "播放器漂移审计真机记录（只读跑了本机数据，登录失效没放歌）"}
+      ],
+      "untestedReason": null,
+      "scheme": "date",
+      "majorRule": "版本号是年.月.次数，跨年数字变大不算大更新；只看改名、换渠道和更新说明",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网（经 Homebrew 登记）", "type": "cask", "token": "kkbox"}
+      ]
+    },
+    {
+      "bundleID": "streetvoice.streetvoice.streetvoicecn",
+      "player": "streetvoice_cn",
+      "variant": "mac",
+      "name": "街声",
+      "tested": [
+        {"version": "5.14.1", "date": "2026-12-18", "how": "played", "evidence": "docs/features/16-player-integration.md 第 40 节"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "1007130248", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.spotify.client",
+      "player": "spotify",
+      "variant": "mac",
+      "name": "Spotify",
+      "tested": [
+        {"version": "1.3.14.3042", "date": "2026-12-24", "how": "played", "evidence": "docs/features/decisions/09-lyrics-resolution.md 决策 541、543（文中写 1.3.14，构建号按本机安装的记）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段一直是 1，前两段（1.3）变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网（经 Homebrew 登记）", "type": "cask", "token": "spotify"}
+      ],
+      "majorParts": 2
+    },
+    {
+      "bundleID": "com.amazon.music",
+      "player": "amazon_music",
+      "variant": "mac",
+      "name": "Amazon Music",
+      "tested": [
+        {"version": "9.5.2", "date": "2026-12-24", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 68；播放器漂移审计真机记录（日志 161 次待播）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网（经 Homebrew 登记）", "type": "cask", "token": "amazon-music", "take": 3}
+      ]
+    },
+    {
+      "bundleID": "com.sertacozercan.Kaset",
+      "player": "kaset",
+      "variant": "mac",
+      "name": "Kaset",
+      "tested": [
+        {"version": "0.14.1", "date": "2026-12-03", "how": "played", "evidence": "docs/features/16-player-integration.md 第 12 节；docs/features/decisions/02-playback-source.md 决策 329"},
+        {"version": "0.16.1", "date": "2026-12-28", "how": "played", "evidence": "0.16 改用原生音频自报系统会话，kasetToPrefer 加前置分支读脚本顶替（A/B 日志坐实）；docs/features/decisions/02-playback-source.md 决策 448"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "GitHub 正式版", "type": "github", "repo": "sozercan/kaset"}
+      ]
+    },
+    {
+      "bundleID": "com.github.th-ch.youtube-music",
+      "player": "pear_desktop",
+      "variant": "mac",
+      "name": "Pear Desktop",
+      "tested": [
+        {"version": "3.12.0", "date": "2026-12-03", "how": "played", "evidence": "docs/features/16-player-integration.md 第 24 节；docs/features/decisions/02-playback-source.md 决策 329"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "GitHub 正式版", "type": "github", "repo": "pear-devs/pear-desktop"}
+      ]
+    },
+    {
+      "bundleID": "ru.alexfreud.ReAmp",
+      "player": "reamp",
+      "variant": "mac",
+      "name": "reAMP",
+      "tested": [
+        {"version": "1.7.0", "date": "2026-10-26", "how": "played", "evidence": "docs/features/16-player-integration.md 第 17 节、21.10 节"},
+        {"version": "2.1.0", "date": "2026-12-27", "how": "played", "evidence": "docs/features/16-player-integration.md 第 17 节"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网（经 Homebrew 登记）", "type": "cask", "token": "reamp", "page": "https://update.re-amp.ru/changelog.html"}
+      ],
+      "note": "2.1.0 正在另一个会话里测，测完用 watch.py tested 补。官网更新源 https://update.re-amp.ru/appcast.xml 从家里 MBP 连不上（公司 Mac 能连），所以走 Homebrew 登记，看不到更新说明正文"
+    },
+    {
+      "bundleID": "cn.toside.music.desktop",
+      "player": "lx_music",
+      "variant": "mac",
+      "name": "洛雪音乐",
+      "tested": [
+        {"version": "2.12.6", "date": "2026-12-24", "how": "played", "evidence": "docs/features/16-player-integration.md 第 18 节；播放器漂移审计真机记录"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "GitHub 正式版", "type": "github", "repo": "lyswhut/lx-music-desktop"}
+      ]
+    },
+    {
+      "bundleID": "com.coppertino.Vox",
+      "player": "vox",
+      "variant": "mac",
+      "name": "VOX",
+      "tested": [
+        {"version": "3.7.7", "date": "2026-10-21", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 152"},
+        {"version": "3.8", "date": "2026-12-03", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 329"},
+        {"version": "3.8.1", "date": "2026-12-25", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 408、409"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新源", "type": "appcast", "url": "https://cdn.vox.rocks/vox-player/releases/update.xml"},
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "461369673", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.digipine.pineplayer",
+      "player": "pine_player",
+      "variant": "Pine Player",
+      "name": "Pine Player",
+      "tested": [
+        {"version": "6.2.3", "date": "2026-10-22", "how": "played", "evidence": "docs/features/16-player-integration.md 第 20 节"},
+        {"version": "7.0.4", "date": "2026-12-25", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 398、414"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "1112075769", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.digipine.pineplayer.pro",
+      "player": "pine_player",
+      "variant": "Pro",
+      "name": "Pine Player Pro",
+      "tested": [],
+      "untestedReason": "收费（¥298），本机没装过，按免费版同一套行为认（02 章决策 165）",
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "6474128342", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.digipine.pineplayer.origin",
+      "player": "pine_player",
+      "variant": "Origin",
+      "name": "Pine Player Pro the Origin",
+      "tested": [],
+      "untestedReason": "收费（¥298），本机没装过，按免费版同一套行为认（02 章决策 165）",
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "6727009528", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.foobar2000.mac",
+      "player": "foobar2000",
+      "variant": "mac",
+      "name": "foobar2000",
+      "tested": [
+        {"version": "2.25.10", "date": "2026-10-29", "how": "played", "evidence": "docs/features/16-player-integration.md 第 23 节"},
+        {"version": "2.26", "date": "2026-12-03", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 329"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新日志", "type": "page", "url": "https://www.foobar2000.org/changelog-mac", "pattern": "(\\d+\\.\\d+(?:\\.\\d+)*) released on \\d{4}-", "datePattern": "{v} released on (\\d{4}-\\d\\d-\\d\\d)"}
+      ]
+    },
+    {
+      "bundleID": "com.foobar2000.mobile",
+      "player": "foobar2000",
+      "variant": "ipad",
+      "name": "foobar2000 iPad 版",
+      "tested": [
+        {"version": "2.26.5", "date": "2026-12-27", "how": "played", "evidence": "tab 代理真机验证记录；docs/features/decisions/02-playback-source.md 决策 437"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区）", "type": "appstore", "id": "1072807669", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.swinsian.Swinsian",
+      "player": "swinsian",
+      "variant": "mac",
+      "name": "Swinsian",
+      "tested": [
+        {"version": "3.0.8", "date": "2026-11-07", "how": "played", "evidence": "docs/features/16-player-integration.md 第 26 节"},
+        {"version": "3.1.0", "date": "2026-12-28", "how": "static", "evidence": "docs/features/16-player-integration.md 第 26 节（静态核二进制+签名+脚本字典，本机试用到期没放歌；新增的变速读不到倍率）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新源", "type": "appcast", "url": "https://www.swinsian.com/sparkle/sparklecast.xml"}
+      ]
+    },
+    {
+      "bundleID": "tv.plex.plexamp",
+      "player": "plexamp",
+      "variant": "mac",
+      "name": "Plexamp",
+      "tested": [
+        {"version": "4.13.2", "date": "2026-11-17", "how": "played", "evidence": "docs/features/16-player-integration.md 第 27 节"},
+        {"version": "4.50.20", "date": "2026-11-08", "how": "played", "evidence": "docs/features/16-player-integration.md 第 27 节（Tauri 版复测）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新源", "type": "json", "url": "https://plexamp.plex.tv/desktop/tauri-update.json", "page": "https://www.plex.tv/plexamp/"}
+      ]
+    },
+    {
+      "bundleID": "dev.egoist.music",
+      "player": "mygo_music",
+      "variant": "mac",
+      "name": "MyGo Music",
+      "tested": [
+        {"version": "0.1.22", "date": "2026-12-24", "how": "played", "evidence": "docs/features/16-player-integration.md 第 28 节；播放器漂移审计真机记录（日志 112 次待播）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "GitHub 正式版", "type": "github", "repo": "egoist/mygo-music"}
+      ]
+    },
+    {
+      "bundleID": "com.audirvana.Audirvana-Studio",
+      "player": "audirvana",
+      "variant": "Studio",
+      "name": "Audirvana Studio",
+      "tested": [
+        {"version": "3.4.1", "date": "2026-11-10", "how": "played", "evidence": "docs/features/16-player-integration.md 第 29 节"},
+        {"version": "3.5.0", "date": "2026-12-28", "how": "static", "evidence": "docs/features/decisions/02-playback-source.md 决策 446（新版往系统报媒体键，静态核二进制+签名，本机卡授权框没放歌）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新源", "type": "appcast", "url": "https://audirvana.com/delivery/studio/mac/audirvana_studio_appcast.xml"}
+      ]
+    },
+    {
+      "bundleID": "com.audirvana.Audirvana-Origin",
+      "player": "audirvana",
+      "variant": "Origin",
+      "name": "Audirvana Origin",
+      "tested": [
+        {"version": "3.1.1", "date": "2026-11-10", "how": "played", "evidence": "docs/features/16-player-integration.md 第 29 节"},
+        {"version": "3.2.0", "date": "2026-12-28", "how": "static", "evidence": "docs/features/decisions/02-playback-source.md 决策 446（新版往系统报媒体键，静态核二进制+签名，本机卡授权框没放歌）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新源", "type": "appcast", "url": "https://audirvana.com/delivery/origin/mac/audirvana_origin_appcast.xml"}
+      ]
+    },
+    {
+      "bundleID": "com.audirvana.Audirvana",
+      "player": "audirvana",
+      "variant": "3.5",
+      "name": "Audirvana 3.5",
+      "tested": [
+        {"version": "3.5.50", "date": "2026-12-27", "how": "static", "evidence": "tab 代理真机验证记录；docs/features/decisions/02-playback-source.md 决策 435（只核过脚本字典）"}
+      ],
+      "untestedReason": "第一次启动要授权或申请试用，还没放过歌",
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新源", "type": "appcast", "url": "https://audirvana.com/delivery/audirvana3_5_appcast.xml"}
+      ]
+    },
+    {
+      "bundleID": "org.cogx.cog",
+      "player": "cog",
+      "variant": "mac",
+      "name": "Cog",
+      "tested": [
+        {"version": "3890", "date": "2026-11-18", "how": "played", "evidence": "docs/features/16-player-integration.md 第 31 节"}
+      ],
+      "untestedReason": null,
+      "scheme": "build",
+      "majorRule": "版本号就是构建号，数字变大不说明改了多少；只看改名、换渠道和更新说明",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新源", "type": "appcast", "url": "https://cogcdn.cog.losno.co/mercury.xml", "anonymous": true},
+        {"channel": "App Store 的 Mac 版（中国区）", "type": "appstore-mac", "id": "1630499622", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.tencent.weread",
+      "player": "weread",
+      "variant": "ipad",
+      "name": "微信读书",
+      "tested": [
+        {"version": "10.2.3", "date": "2026-11-06", "how": "played", "evidence": "docs/features/16-player-integration.md 第 25 节"},
+        {"version": "10.3.1", "date": "2026-12-24", "how": "static", "evidence": "播放器漂移审计真机记录（本机装着，更新后没放过）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "App Store（中国区，外区同版本）", "type": "appstore", "id": "952059546", "region": "cn"}
+      ]
+    },
+    {
+      "bundleID": "com.serato.seratodj",
+      "player": "serato_dj",
+      "variant": "Lite / Pro",
+      "name": "Serato DJ",
+      "tested": [
+        {"version": "5.1.0", "date": "2026-11-29", "how": "played", "evidence": "docs/features/16-player-integration.md 第 33 节（Lite、Pro 都放过）"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网 Pro", "type": "page", "url": "https://serato.com/dj/pro/downloads", "raw": true, "pattern": "\"Serato DJ Pro (\\d+(?:\\.\\d+)+)\",\"application_installer\",\"release\"", "datePattern": "\"Serato DJ Pro {v}\",\"application_installer\".{0,300}?\"(\\d{4}-\\d\\d-\\d\\d)T"},
+        {"channel": "官网 Lite", "type": "page", "url": "https://serato.com/dj/lite/downloads", "raw": true, "pattern": "\"Serato DJ Lite (\\d+(?:\\.\\d+)+)\",\"application_installer\",\"release\"", "datePattern": "\"Serato DJ Lite {v}\",\"application_installer\".{0,300}?\"(\\d{4}-\\d\\d-\\d\\d)T"}
+      ]
+    },
+    {
+      "bundleID": "com.colliderli.iina",
+      "player": "iina",
+      "variant": "mac",
+      "name": "IINA",
+      "tested": [
+        {"version": "1.5.1", "date": "2026-12-05", "how": "played", "evidence": "docs/features/16-player-integration.md 第 34 节；docs/features/decisions/02-playback-source.md 决策 343"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新源", "type": "appcast", "url": "https://www.iina.io/appcast.xml"}
+      ]
+    },
+    {
+      "bundleID": "cn.toside.anylisten.desktop",
+      "player": "any_listen",
+      "variant": "mac",
+      "name": "Any Listen",
+      "tested": [
+        {"version": "0.10.1", "date": "2026-12-03", "how": "played", "evidence": "docs/features/16-player-integration.md 第 35 节"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "GitHub 正式版", "type": "github", "repo": "any-listen/any-listen-desktop"}
+      ]
+    },
+    {
+      "bundleID": "org.videolan.vlc",
+      "player": "vlc",
+      "variant": "mac",
+      "name": "VLC",
+      "tested": [
+        {"version": "3.0.24", "date": "2026-12-23", "how": "played", "evidence": "docs/features/16-player-integration.md 第 36 节；播放器漂移审计真机记录"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "官网更新源", "type": "appcast", "url": "https://update.videolan.org/vlc/sparkle/vlc-arm64.xml"}
+      ]
+    },
+    {
+      "bundleID": "io.github.grapedjuice.ytm-rs",
+      "player": "ytm_rs",
+      "variant": "mac",
+      "name": "Aeri",
+      "tested": [
+        {"version": "0.4.1", "date": "2026-12-26", "how": "played", "evidence": "tab 代理真机验证记录；docs/features/decisions/02-playback-source.md 决策 419、421"},
+        {"version": "0.5.0", "date": "2026-12-26", "how": "played", "evidence": "tab 代理真机验证记录；docs/features/decisions/02-playback-source.md 决策 419、421"},
+        {"version": "0.5.1", "date": "2026-12-28", "how": "played", "evidence": "tab 代理干净重跑对比 0.5.0 无回归；docs/features/decisions/02-playback-source.md 决策 447"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "GitHub 正式版", "type": "github", "repo": "grapedjuice/aeri"}
+      ],
+      "note": "0.5.0 之前叫 ytm-rs"
+    },
+    {
+      "bundleID": "org.spotube.spotube",
+      "player": "spotube",
+      "variant": "6.x",
+      "name": "Spotube",
+      "tested": [
+        {"version": "6.2.0", "date": "2026-12-25", "how": "played", "evidence": "docs/features/16-player-integration.md 第 42 节"},
+        {"version": "6.3.0", "date": "2026-12-27", "how": "played", "evidence": "tab 代理真机验证记录；docs/features/decisions/02-playback-source.md 决策 418"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "GitHub 正式版", "type": "github", "repo": "team-spotube/spotube", "match": "^v([6-9]|\\d\\d)\\."}
+      ]
+    },
+    {
+      "bundleID": "org.spotube.spotube.nightly",
+      "player": "spotube",
+      "variant": "Nightly",
+      "name": "Spotube Nightly",
+      "tested": [
+        {"version": "2026-12-23-574", "date": "2026-12-27", "how": "played", "evidence": "tab 代理真机验证记录（12-26 下的包，当时最新的就是 574；包里版本号仍写旧的，看不出是哪一次构建）"}
+      ],
+      "untestedReason": null,
+      "scheme": "nightly",
+      "majorRule": "按构建日期编号，没有更新说明，看不出大小，一律算小更新",
+      "compareWith": "none",
+      "sources": [
+        {"channel": "GitHub 每夜构建", "type": "github", "repo": "team-spotube/spotube", "nightly": "nightly"}
+      ]
+    },
+    {
+      "bundleID": "oss.krtirtho.spotube",
+      "player": "spotube",
+      "variant": "5.x",
+      "name": "Spotube 5.x",
+      "tested": [
+        {"version": "5.1.2", "date": "2026-12-25", "how": "played", "evidence": "docs/features/16-player-integration.md 第 42 节"}
+      ],
+      "untestedReason": null,
+      "scheme": "semver",
+      "majorRule": "第一段数字变了算大更新",
+      "compareWith": "shortVersion",
+      "sources": [
+        {"channel": "GitHub 正式版", "type": "github", "repo": "team-spotube/spotube", "match": "^v5\\."}
+      ]
+    }
+  ]
+}

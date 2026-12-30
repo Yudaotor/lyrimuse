@@ -228,8 +228,8 @@ func runRepeatedTagValuesTests() {
                 "多歌手 认文件: 两个都只靠拆开才对得上的不认、别的播放器不放宽、MyGo 缓存里对得上的算在线音源、"
                 + "一位歌手名本来带「,」时照原样对上的优先")
     expectEqual(F.joinedArtistsBundleIDs, [PlaybackPlayer.mygoMusic.bundleIdentifier, PlaybackPlayer.cog.bundleIdentifier,
-                                           PlaybackPlayer.foobar2000.bundleIdentifier],
-                "多歌手 认文件: 只对 MyGo、Cog、foobar2000 放宽")
+                                           PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.spotube.bundleIdentifier],
+                "多歌手 认文件: 只对 MyGo、Cog、foobar2000、Spotube 放宽")
     expectEqual(F.joinedArtistsBundleIDs.contains(PlaybackPlayer.foobar2000.bundleIdentifier)
                 && !F.joinedArtistsBundleIDs.contains(PlaybackPlayer.netease.bundleIdentifier)
                 && !F.joinedArtistsBundleIDs.contains(PlaybackPlayer.swinsian.bundleIdentifier), true,
@@ -247,7 +247,7 @@ func runRepeatedTagValuesTests() {
                            "return RepeatedTagValues.collapsing(FileIdentity(")],
                 [true, true], "多值标签 接线: 快照链在对上开着的文件之后收、文件标签身份收")
     let openFile = text("LyrimuseCore/Local/PlayerOpenFile.swift")
-    expectEqual([sourceHas(openFile, "joinsArtists: joinedArtistsBundleIDs.contains(bundleID), now: now) else { return snapshot }"),
+    expectEqual([sourceHas(openFile, "joinsArtists: joinedArtistsBundleIDs.contains(bundleID), now: now) else {"),
                  sourceHas(openFile, "baseName: baseName, skipsWhenCacheMatches: mygo, joinsArtists: joinsArtists)"),
                  sourceHas(openFile, "skipsWhenCacheMatches: bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier, "
                                      + "joinsArtists: joinedArtistsBundleIDs.contains(bundleID))?.path"),

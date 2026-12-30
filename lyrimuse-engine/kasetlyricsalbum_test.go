@@ -140,7 +140,7 @@ func TestLyricsDecisionLogPlayingWithListedAlbum(t *testing.T) {
 	t.Cleanup(func() { log.SetOutput(prev) })
 	scored := []scoredLyricCandidateResult{{Source: "qq", Score: 900}}
 	noteEnrichPlayingKey(enrichKey("a", "t", ""))
-	buildLyricsDecision(lyricsDecisionPathRescore, "a", "t", "Listed", 0, scored, &scored[0], false)
+	buildLyricsDecision(lyricsDecisionPathRescore, enrichKey("a", "t", ""), "a", "t", "Listed", 0, scored, &scored[0], false)
 	if !strings.Contains(buf.String(), "path=rescore playing=true") {
 		t.Errorf("在播那首的重新打分要落 Info 并标 playing=true: %q", buf.String())
 	}

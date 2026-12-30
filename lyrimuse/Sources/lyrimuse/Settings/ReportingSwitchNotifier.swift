@@ -84,12 +84,17 @@ final class ReportingSwitchNotifier {
         }
     }
 
-    /// 点通知:把那个播放器叫到前台(开关在它自己的设置里);没在跑就打开它。
+    /// 点通知:把那个播放器叫到前台(开关在它自己的设置里),没在跑就打开它。在跑的也走 `openApplication`:Lyrimuse 在后台时
+    /// 直接唤起会被系统拒掉(02 章决策 436)。只认传进来的这一个 bundle id,不经 `PlayerBundleAliases.applicationURL`:
+    /// 它本体优先,iPad 版出声时会打开 Mac 版。
     static func openPlayer(bundleID: String) {
-        if let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first {
-            app.activate()
-        } else if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
-            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.bundleURL
+        guard let url = running ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
+            guard let error else { return }
+            shared.log.notice("opening \(bundleID, privacy: .public) from the reporting switch hint failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 }

@@ -54,7 +54,7 @@ struct OverlayScrollingLyricRow: NSViewRepresentable {
     /// 只为写命中矩形,尺寸照旧交给默认(返回 nil)。在这里写而不等 AppKit 那一趟 layout:悬浮窗读热区的
     /// GeometryReader 在这一行定尺寸之后才求值。
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: OverlayLyricScrollView, context: Context) -> CGSize? {
-        if let sink = contentRectSink, let width = proposal.width, width.isFinite, width > 0 {
+        if let sink = contentRectSink, let width = WrapLayoutMath.usableWidth(proposal.width) {
             sink.rect = OverlayLyricScrollView.textRect(
                 spec: spec, width: width, height: proposal.height.flatMap { $0.isFinite ? $0 : nil } ?? 0)
             sink.owner = sinkOwner
@@ -220,7 +220,7 @@ final class OverlayLyricScrollView: NSView {
             || spec?.timingEpoch != next.timingEpoch || spec?.rate != next.rate || spec?.still != next.still
             || spec?.rainbowPaused != next.rainbowPaused || spec?.restsAtLineStart != next.restsAtLineStart
         // 居中偏移只改摆位、不算换图,同一句显示着时换了排法也要当场挪过去。
-        let placementChanged = spec?.centerShift != next.centerShift
+        let placementChanged = spec?.centerShift != next.centerShift || spec?.followAnchorX != next.followAnchorX
         spec = next
         if imagesChanged { rebuildImages(spec: next) }
         // 在跑时动画不在(首次装上 / 上一轮判成不用滚)要重装;停着时本来就不装动画,不算缺。
@@ -422,7 +422,9 @@ final class OverlayLyricScrollView: NSView {
             let reading = bleed == 0 ? readingPath
                 : readingPath.map { MenuBarMarquee.KaraokeFillPoint(ms: $0.ms, x: $0.x - bleed) }
             scrollPath = MenuBarMarquee.followScrollPath(reading: reading,
-                                                         windowWidth: viewW, textWidth: layoutW)
+                                                         windowWidth: viewW, textWidth: layoutW,
+                                                         anchorFraction: spec.followAnchorX.map { $0 / viewW }
+                                                             ?? MenuBarMarquee.followAnchorFraction)
         }
         installedAtMs = nowMs
         installedAtTime = CACurrentMediaTime()

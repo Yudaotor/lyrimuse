@@ -71,8 +71,8 @@ func runListenBrainzLastfmHistoryHintTests(tab: String, syncRow: String, app: (S
     expectEqual(sourceHas(sourceBody("@ViewBuilder private var recentContent: some View", in: section),
                           "} else if stats.recentUpdatedAt != nil, let hint = lastfmHistory.hint(ignoringDismissed: true) {")
                 && sourceHas(sourceBody("@ViewBuilder private var recentContent: some View", in: section),
-                             "Text(L10n.t(\"暂无收听记录\"))\nButton(L10n.t(\"导入 Last.fm 上的收听\")) { ListenBrainzLastfmHistoryStore.reveal(hint) }"), true,
-                "空状态: 最近记录空着时的入口复用同一判据(不看隐藏过)")
+                             "Text(L10n.t(\"暂无收听记录\")).foregroundStyle(.secondary)\nButton(L10n.t(\"导入 Last.fm 上的收听\")) { ListenBrainzLastfmHistoryStore.reveal(hint) }\n.buttonStyle(.link)\n}\n.font(.callout)\n.frame(maxWidth: .infinity)"), true,
+                "空状态: 最近记录空着时的入口复用同一判据(不看隐藏过),灰色只给说明那句、不盖住链接")
     let service = app("lyrimuse/Settings/ListenImportService.swift")
     expectEqual(sourceHas(service, "previewFailed = (out == nil)\nListenBrainzLastfmHistoryStore.shared.noteImport(state)")
                 && sourceHas(sourceBody("func startImport() {", in: service), "ListenBrainzLastfmHistoryStore.shared.noteImport(self.state)")

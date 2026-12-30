@@ -3083,32 +3083,24 @@ func runLastfmTests() {
             if let a = s.album { fields.append("\"cover_album\":\"\(a)\"") }
             all[s.key] = entry("{" + fields.joined(separator: ",") + "}")
         }
-        let d = EnrichCacheReader.buildDerivedIndexes(all)
+        let d = EnrichCacheReader.buildCoverIndexes(all)
         expectEqual(d.covers, EnrichCacheReader.coverIndexByArtistTitle(covers), "派生索引: 按歌名查封面那份跟现建的一样")
         expectEqual(d.albumCovers, EnrichCacheReader.albumCoverIndex(rows), "派生索引: 按专辑查封面那份跟现建的一样")
-        var loose: [String: String] = [:]
-        for (k, e) in all {
-            let lk = EnrichCacheKeys.looseKey(k)
-            if let cur = loose[lk], let ce = all[cur], !EnrichCacheReader.betterEntry(e, ce, k, cur) { continue }
-            loose[lk] = k
-        }
-        expectEqual(d.loose, loose, "派生索引: 宽松匹配那份每组挑的代表跟引擎同序")
-        let again = EnrichCacheReader.buildDerivedIndexes(all, looseKeyMemo: d.looseKeyMemo, titleCoverKeyMemo: d.titleCoverKeyMemo,
-                                          albumCoverKeyMemo: d.albumCoverKeyMemo, nameLooseKeyMemo: d.nameLooseKeyMemo)
-        expectEqual(again.loose == d.loose && again.covers == d.covers && again.albumCovers == d.albumCovers, true,
-                    "派生索引: 带着上一版的记忆表再建,结果一样")
+        let again = EnrichCacheReader.buildCoverIndexes(all, titleCoverKeyMemo: d.titleCoverKeyMemo, albumCoverKeyMemo: d.albumCoverKeyMemo,
+                                                        nameLooseKeyMemo: d.nameLooseKeyMemo)
+        expectEqual(again.covers == d.covers && again.albumCovers == d.albumCovers, true, "派生索引: 带着上一版的记忆表再建,结果一样")
     }
     do {
         let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let reader = (try? String(contentsOf: base.appendingPathComponent("LyrimuseCore/Local/EnrichCacheReader.swift"),
                                   encoding: .utf8)) ?? ""
         expectEqual(reader.isEmpty, false, "派生索引(契约): 读到源码")
-        expectEqual(sourceHas(reader, "// 派生索引也在这里建好,主线程接过去只换指针(见 DerivedIndexes);输入没变就沿用手上那份\n            let derived = refresh.flatMap { r in"),
+        expectEqual(sourceHas(reader, "let derived = refresh.flatMap { r in r.derivedInputsChanged ? DerivedIndexes(r.entries, memos: memos) : nil }"),
                     true, "派生索引(契约): 后台解码那一路顺带建索引")
         expectEqual(reader.contains("derived: derived.map(DerivedUpdate.replace) ?? .keep, fingerprints: refresh.fingerprints,"), true,
                     "派生索引(契约): 采纳新内容时连同建好的索引一起换上(输入没变的沿用)")
-        expectEqual(sourceHas(reader, "case .replace(let d):\n            cachedCoverIndex = d.covers\n            cachedAlbumCoverIndex = d.albumCovers\n            cachedLooseIndex = d.loose"),
-                    true, "派生索引(契约): 换上的就是后台建的那三份,不在主线程作废重建")
+        expectEqual(sourceHas(reader, "case .replace(let d):\nindexInputsGeneration += 1\ninstallLookupIndexes(d.lookups)\ninstallCoverIndexes(d.covers)"),
+                    true, "派生索引(契约): 换上的就是后台建的那几份(旧规则宽松索引在内),不在主线程作废重建")
     }
 
     // ---- 冷启动补本机封面不在主线程整份解码、建索引(12 章决策 97) ----
@@ -3122,13 +3114,22 @@ func runLastfmTests() {
             "陳奕迅|孤獨探戈|The Easy Ride": entry("{\"lyrics\":\"x\",\"lyrics_score\":95}"),
             "K/DA|POP/STARS|POP/STARS": entry("{\"lyrics\":\"x\"}"),
         ]
-        let expected = EnrichCacheReader.groupIndex(all) { EnrichCacheKeys.looseKey(EnrichCacheKeys.legacyKey(ofKey: $0)) }
-        let built = EnrichCacheReader.buildLegacyLooseIndex(all)
-        expectEqual(built.index, expected, "旧规则宽松索引: 后台建的跟主线程按需建的逐条相同")
-        expectEqual(built.legacyLooseKeyMemo.count, all.count, "旧规则宽松索引: 每条 key 的旧规则宽松 key 都记下")
-        let again = EnrichCacheReader.buildLegacyLooseIndex(all, looseKeyMemo: EnrichCacheReader.buildDerivedIndexes(all).looseKeyMemo,
-                                            legacyLooseKeyMemo: built.legacyLooseKeyMemo)
-        expectEqual(again.index, expected, "旧规则宽松索引: 带着记忆表再建,结果一样")
+        // 掺进几百条:没记过的 key 超过 512 条时分段并行算。
+        var many = all
+        for i in 0..<700 { many["歌手\(i % 90)|第 \(i) 首\(i % 3 == 0 ? "（副題\(i)）" : "")|專輯\(i % 40)"] = entry("{\"lyrics\":\"x\",\"lyrics_score\":\(i % 97)}") }
+        expectEqual(many.keys.contains { EnrichCacheKeys.legacyKey(ofKey: $0) != $0 }, true, "宽松索引: 样本里有旧规则形态不同的 key")
+        for (name, library) in [("几条", all), ("几百条", many)] {
+            let loose = EnrichCacheReader.groupIndex(library) { EnrichCacheKeys.looseKey($0) }
+            let legacy = EnrichCacheReader.groupIndex(library) { EnrichCacheKeys.looseKey(EnrichCacheKeys.legacyKey(ofKey: $0)) }
+            let built = EnrichCacheReader.buildLookupIndexes(library)
+            expectEqual([built.loose, built.legacyLoose], [loose, legacy], "宽松索引: 后台建的两份跟逐条现算的完全相同(\(name))")
+            expectEqual([built.looseKeyMemo.count, built.legacyLooseKeyMemo.count], [library.count, library.count],
+                        "宽松索引: 每条 key 的两种宽松 key 都记下(\(name))")
+            let again = EnrichCacheReader.buildLookupIndexes(library, looseKeyMemo: built.looseKeyMemo, legacyLooseKeyMemo: built.legacyLooseKeyMemo)
+            expectEqual([again.loose, again.legacyLoose], [loose, legacy], "宽松索引: 带着记忆表再建,结果一样(\(name))")
+            let partial = EnrichCacheReader.buildLookupIndexes(library, looseKeyMemo: built.looseKeyMemo.filter { $0.key.count % 2 == 0 })
+            expectEqual([partial.loose, partial.legacyLoose], [loose, legacy], "宽松索引: 记忆表只有一部分时补算,结果一样(\(name))")
+        }
     }
     do {
         let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -3159,18 +3160,16 @@ func runLastfmTests() {
                      "resolvePlayCounts(for: batch.rows, priority: batch.priority)"].allSatisfy { prepared.contains($0) }, true,
                     "冷启动补封面(契约): 备好时等着的几处都补算,等着的补次数原样重发")
         let prepare = sourceBody("public static func prepareCoverLookupsInBackground(", in: reader)
-        let detached = prepare.range(of: "Task.detached(priority: .userInitiated) {")
-        let decode = prepare.range(of: "FileIO.decodeJSON([String: EnrichCacheEntry].self, from: data, source: url)")
-        let indexes = prepare.range(of: "buildLegacyLooseIndex(all,")
-        expectEqual(detached != nil && decode != nil && indexes != nil && detached!.lowerBound < decode!.lowerBound
-                        && decode!.lowerBound < indexes!.lowerBound, true,
-                    "冷启动补封面(契约): 整份解码和建索引都在后台那一段里")
-        expectEqual(prepare.contains("decodeSynchronously()") || prepare.contains("loadEntries()") || prepare.contains("looseIndex(in:")
-                        || prepare.contains("coverByArtistTitle()"), false,
-                    "冷启动补封面(契约): 预备不在主线程解码、不走按需建索引那几条")
-        let finish = sourceBody("private static func finishCoverLookups(", in: reader)
-        expectEqual(sourceHas(finish, "if let entries = prepared.entries, let decodedFrom, cachedEntries == nil, contentGeneration == gen {\n                adopt(entries: entries, mtime: decodedFrom.mtime, fromIndex: decodedFrom.fromIndex,\n                      derived: .replace(prepared.derived), fingerprints: prepared.fingerprints)\n                installLegacyLooseIndex(prepared.legacy)"),
-                    true, "冷启动补封面(契约): 还是冷的才采纳,连同后台建好的索引一起换上")
+        expectEqual(sourceHas(prepare, "if cachedEntries == nil {\nguard !releasedUnderMemoryPressure, startColdDecode() != nil else { return false }\n}\ncoverLookupWaiters = [done]\nbuildMissingIndexes()")
+                        && !prepare.contains("loadEntries()"), true,
+                    "冷启动补封面(契约): 还没解过就跟着冷启动那次后台解码,不另解一份、不在主线程等")
+        let build = sourceBody("private static func buildMissingIndexes()", in: reader)
+        let lookupsAt = build.range(of: "BoundedWaitBackgroundWork(work: {\n                buildLookupIndexes(all,")
+        let coversAt = build.range(of: "Task.detached(priority: .userInitiated) {\n                let built = buildCoverIndexes(all,")
+        expectEqual(lookupsAt != nil && coversAt != nil && lookupsAt!.lowerBound < coversAt!.lowerBound, true,
+                    "索引只在后台建(契约): 先宽松索引、再封面索引,都在后台那一段里")
+        expectEqual([sourceCount(reader, "buildLookupIndexes(all,"), sourceCount(reader, "buildCoverIndexes(all,"), sourceCount(reader, "groupIndex(all)")],
+                    [2, 2, 2], "索引只在后台建(契约): 整表建索引只有后台重解、冷启动补建两处调用,主线程没有按需现建的路")
     }
 
     // ---- 本机封面兜底只在有面板在屏上时跟着缓存重算(契约) ----
@@ -3552,6 +3551,10 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("private func lastfmProNote(", in: tab), ".keepingLastfmTermsTogether")
                     && sourceHas(sourceBody("private func lastfmStatusDot(", in: tab), "Text(text.keepingLastfmTermsTogether)"), true,
                     "Last.fm 说明文字: API Key / Last.fm Pro 折行时不拆开")
+        // 说明整段是次要色,链接要自己写回链接色,不然跟着变灰。
+        expectEqual(sourceHas(sourceBody("private func lastfmProNote(", in: tab),
+                              #"Button(L10n.t("赞助")) { openLyrimuseSponsorPage() } .buttonStyle(.link) .foregroundStyle(Color(nsColor: .linkColor))"#), true,
+                    "Last.fm 说明文字: 「赞助」是链接色,不被整段的次要色盖灰")
         let notifier = sourceText("lyrimuse/Settings/LastfmMirrorNotifier.swift")
         expectEqual(sourceHas(notifier, "info.keyRejected ? .keyRejected : .authRevoked") && sourceHas(notifier, #"L10n.t("Last.fm 拒绝了 API Key")"#), true,
                     "key 被拒: 系统通知分文案")
@@ -3966,7 +3969,7 @@ func runLastfmTests() {
                      #"case .keyRejected: return L10n.t("需要 Last.fm Pro，Scrobble 已暂停")"#,
                      #"case .relogin: return L10n.t("需重新登录，Scrobble 已暂停")"#,
                      #"case .builtinKeyRejected: return L10n.t("内置 API Key 未开通 Pro，Scrobble 已暂停")"#,
-                     #"return String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: count), "\(count)")"#,
+                     #"return String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: count), count.formatted())"#,
                      #"case .readsNeedPro: return L10n.t("统计类功能已暂停，Scrobble 照常")"#].allSatisfy { sourceHas(message, $0) }, true,
                     "侧栏提示(契约): 每种一句,先说是哪种问题,再说 Scrobble 怎样了")
         let store = sourceBody("final class LastfmAccountAlertStore: ObservableObject {", in: suggestions)
@@ -4061,6 +4064,16 @@ func runLastfmTests() {
                     "读 key: 内置的也被拒时这边撞上的不换")
         expectEqual(LastfmKeyPolicy.overlayOwnRejection([:], own: "other", rejectedAt: here, now: now), [:],
                     "读 key: 这边撞上的是另一把 key 不叠")
+        let ownHealth = health("own", own, rejected: true, ago: 30)
+        expectEqual([LastfmKeyPolicy.overlayOwnRejection(ownHealth, own: own, rejectedAt: nil, now: now),
+                     LastfmKeyPolicy.overlayOwnRejection([:], own: "", rejectedAt: here, now: now)], [ownHealth, [:]],
+                    "读 key: 这边没撞上过、没填个人 key 时原样返回")
+        let policySource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("LyrimuseCore/Local/LastfmBuiltinCredentials.swift"), encoding: .utf8)) ?? ""
+        let overlayBody = sourceBody("public static func overlayOwnRejection(", in: policySource)
+        expectEqual(sourceHas(overlayBody, "guard !own.isEmpty, let r = rejectedAt, now.timeIntervalSince(r.at) < recheck, r.fp == fingerprint(own) else { return health }")
+                        && sourceCount(overlayBody, "fingerprint(own)") == 1, true,
+                    "读 key(契约): 没有被拒记录时不算指纹(每次挑 key 都走这里,一次 SHA-256)")
         // 设置页「N 条收听状态未知」跟着结论重算:只看 state 和指纹,checked 刷新不算变。
         let sig = LastfmKeyPolicy.verdictSignature
         expectEqual(sig(health("own", own, rejected: true, ago: 60)) == sig(health("own", own, rejected: true, ago: 600)), true,

@@ -15,6 +15,17 @@ private typealias M = HangMemory
 private typealias R = LogRedactor
 private typealias S = MainThreadWatchdog.SampleState
 private typealias T = MainThreadThrottle
+private typealias Sched = HangScheduling
+
+private final class SpinFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stopped = false
+    var port: mach_port_t = 0
+    var stop: Bool {
+        get { lock.withLock { stopped } }
+        set { lock.withLock { stopped = newValue } }
+    }
+}
 private typealias W = MainThreadWatchdog
 
 private final class Counter: @unchecked Sendable {
@@ -279,6 +290,18 @@ func runOpsDiagnosticsTests() {
                        "np:debugHUD", "np:menuBarLyricsScroll", "np:notchShowArtwork", "np:lastfmSponsorNoteDismissed"]
         expectEqual(retired.filter { !obsolete.contains("\"\($0)\",") }, [],
                     "设置备份(契约): 发布版留下的死键都登记进 obsoleteDefaultsKeys")
+    }
+
+    // ---- writeSecurely 写不进去时报目标文件:账号页拿这句话认「还是同一个原因」(14 章决策 394) ----
+    do {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyri-ro-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o500])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let messages = (0..<2).map { _ -> String in
+            do { try Data("{}".utf8).writeSecurely(to: dir.appendingPathComponent("config.json")); return "写成了" } catch { return error.localizedDescription }
+        }
+        expectEqual([messages[0] == messages[1], messages[0].contains("config.json"), messages[0].contains(".tmp")], [true, true, false],
+                    "writeSecurely: 同一个原因每次报的话一样,说的是目标文件、不是随机的临时文件名")
     }
 
     // ---- writeSecurely(含凭据的文件必须落成 0600) ----
@@ -655,6 +678,45 @@ func runOpsDiagnosticsTests() {
                     "引擎存活: 中间看到过一次进程,不在的起点从那之后算")
     }
 
+    // ---- App 自己重启引擎时「没在跑」不算要处理(权限卡、侧栏红点不闪) ----
+    do {
+        print("\n== 引擎重启不算待处理 ==")
+        // 一次重启按真实的先后走:请求、收工(`end`)、引擎真的起来(`up`)。设置页每 2 秒读一次,读数晚 `lag` 秒才回来。
+        // 返回读到「没在跑」而且没放过的时刻。
+        func alarms(begin: Double, end: Double, up: Double, until: Double, lag: Double = 0.3) -> [Double] {
+            var grace = EngineRestartGrace(), out: [Double] = []
+            var events: [(at: Double, run: () -> Void)] = [
+                (begin, { grace.restartChanged(active: true, now: begin) }), (end, { grace.restartChanged(active: false, now: end) }),
+            ]
+            for asked in stride(from: 0.0, through: until, by: 2) {
+                let running = asked < begin || asked >= up
+                events.append((asked + lag, { if !running, !grace.excuses(running: running, askedAt: asked) { out.append(asked) } else if running { _ = grace.excuses(running: true, askedAt: asked) } }))
+            }
+            for event in events.sorted(by: { $0.at < $1.at }) { event.run() }
+            return out
+        }
+        expectEqual(alarms(begin: 3, end: 4.2, up: 4.1, until: 20), [], "重启不待处理: 收工前读的那次晚回来,不闪一下")
+        expectEqual(alarms(begin: 3, end: 6.5, up: 13.5, until: 30), [], "重启不待处理: 收工之后 7 秒才起来,也不报")
+        expectEqual(alarms(begin: 3, end: 6.5, up: 1000, until: 32), [28, 30, 32], "重启不待处理: 一直没起来,20 秒之后照报")
+        var idle = EngineRestartGrace()
+        expectEqual(idle.excuses(running: false, askedAt: 5), false, "重启不待处理: 没人重启它,没在跑当场报")
+        idle.restartChanged(active: false, now: 6)
+        expectEqual(idle.excuses(running: false, askedAt: 7), false, "重启不待处理: 没开始过的收工不算")
+        idle.restartChanged(active: true, now: 10)
+        idle.restartChanged(active: false, now: 12)
+        _ = idle.excuses(running: true, askedAt: 13)
+        expectEqual(idle.excuses(running: false, askedAt: 15), false, "重启不待处理: 起来过又没了,是另一回事,当场报")
+
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func text(_ path: String) -> String { (try? String(contentsOf: sources.appendingPathComponent(path), encoding: .utf8)) ?? "" }
+        let settings = text("lyrimuse/SettingsView.swift"), monitor = text("lyrimuse/Settings/PlayerHealthMonitor.swift")
+        expectEqual([sourceHas(settings, "let engineNeedsAttention = engineStateLoaded && !shownEngineState.isRunning && !playerHealth.engineExcused"),
+                     sourceHas(monitor, "self.engineExcused = EngineRestartCoordinator.shared.excusesDowntime(running: engine.isRunning, askedAt: askedAt)\nif engine != self.engineState { self.engineState = engine }"),
+                     sourceHas(monitor, "engineRunning: engine.isRunning || self.engineExcused,"),
+                     sourceHas(text("lyrimuse/Settings/EngineRestartCoordinator.swift"), "didSet { grace.restartChanged(active: isRestarting, now: ProcessInfo.processInfo.systemUptime) }")],
+                    [true, true, true, true], "重启不待处理(接线): 权限卡和侧栏红点用同一次读数的结论,先于引擎状态更新")
+    }
+
     // ---- BlockingCallGate(可能永久阻塞的同步调用) ----
     //
     // 自动化权限查询(AEDeterminePermissionToAutomateTarget)会无限期不返回,见 02 章决策 8。
@@ -689,8 +751,13 @@ func runOpsDiagnosticsTests() {
         expectEqual(other.value, 7, "闸门: 一个 key 卡住不挡别的 key")
 
         let late = ask("a", timeout: 5, stuck)
+        let joined = Slot()
+        expectEqual(gate.join(key: "a") { joined.value = $0; joined.done.signal() }, true, "闸门: 在飞时能接着等,不设超时")
         release.signal()
         _ = late.done.wait(timeout: .now() + 3)
+        _ = joined.done.wait(timeout: .now() + 3)
+        expectEqual(joined.value, 42, "闸门: 超时之后接着等的人拿到迟到的结果")
+        expectEqual(gate.join(key: "a") { _ in }, false, "闸门: 已经返回了就不接,也不另起一次调用")
         expectEqual(late.value, 42, "闸门: 卡住的调用返回时,还在等的人拿到它的结果")
         expectEqual(calls.value, 1, "闸门: 挂在在飞调用后面的请求不会自己再调一次")
 
@@ -1256,8 +1323,68 @@ func runOpsDiagnosticsTests() {
         }
         bgThread.start()
         bgReady.wait()
-        let bgReading = T.read(thread: bgPort)
+        // bgReady 只说明线程开跑,不保证它已经 park 到 bgDone.wait();重活一起跑时 BG 档线程会卡在 signal 和 wait 之间、
+        // 被读成「在跑」。循环读到「在等」(线程此刻必然会 park,收敛可靠);上限只有真 bug 时才等得满,别往短里调:忙的时候后台档线程
+        // 可能好几秒排不上 CPU。
+        var bgReading = T.read(thread: bgPort)
+        let bgParkDeadline = Date().addingTimeInterval(15)
+        while bgReading.runState != .waiting, Date() < bgParkDeadline {
+            Thread.sleep(forTimeInterval: 0.005)
+            bgReading = T.read(thread: bgPort)
+        }
         bgDone.signal()
+        // 主线程运行状态(14 章决策 388):堵在信号量上的读到「在等」,空转的读到「在跑」。后台档的线程空转、CPU 全让给别人时也是
+        // 这一种,「排不上」就靠它跟「在等」分开。
+        expectEqual(bgReading.runState, .waiting, "运行状态: 等信号量的线程读到 waiting")
+        let spinning = SpinFlag()
+        let spinReady = DispatchSemaphore(value: 0)
+        let spinThread = Thread {
+            setpriority(PRIO_DARWIN_THREAD, 0, PRIO_DARWIN_BG)
+            spinning.port = pthread_mach_thread_np(pthread_self())
+            spinReady.signal()
+            while !spinning.stop {}
+        }
+        spinThread.start()
+        spinReady.wait()
+        let spinReading = T.read(thread: spinning.port)
+        spinning.stop = true
+        expectEqual([spinReading.runState == .running, spinReading.priority.map { $0 <= T.lowPriorityCeiling } ?? false], [true, true],
+                    "运行状态: 要跑的线程(含排着队的)读到 running,连同优先级")
+        expectEqual([1, 2, 3, 4, 5, 0, 9].map { Sched.RunState(rawRunState: $0) }, [.running, .stopped, .waiting, .uninterruptible, .halted, nil, nil],
+                    "运行状态: TH_STATE_* 逐个对上,认不出的不报")
+        // 三种「没节流标记、几乎没用 CPU」的停顿各长什么样。
+        var blocked = Sched(), starved = Sched(), suspended = Sched()
+        for now in [2.0, 4.1, 6.0] {
+            blocked.observe(runState: .waiting, priority: 31)
+            blocked.noteTick(due: now, now: now + 0.1)
+            starved.observe(runState: .running, priority: now == 4.1 ? 20 : 31)
+            starved.noteTick(due: now, now: now + 0.2)
+        }
+        suspended.observe(runState: .waiting, priority: 31)
+        suspended.noteTick(due: 2, now: 9.5)
+        suspended.noteTick(due: 11.5, now: 11.6)
+        expectEqual([blocked, starved, suspended].map { "\($0.runState?.rawValue ?? "-") \($0.priority ?? -1) \(($0.watchdogLateMilliseconds ?? 0) >= 1000)" },
+                    ["waiting 31 false", "running 20 false", "waiting 31 true"],
+                    "停顿里的主线程: 在等、排不上、整个进程没轮到三种分得开;优先级取最低的,看门狗取最晚的一拍")
+        expectEqual(abs((starved.watchdogLateMilliseconds ?? 0) - 200) <= 1 && abs((blocked.watchdogLateMilliseconds ?? 0) - 100) <= 1, true,
+                    "停顿里的主线程: 看门狗晚了多少按毫秒记")
+        var mixed = Sched()
+        mixed.observe(runState: .running, priority: nil)
+        mixed.observe(runState: .waiting, priority: nil)
+        let tied = mixed.runState
+        mixed.observe(runState: .running, priority: 999)
+        mixed.observe(runState: .running, priority: nil)
+        mixed.observe(runState: .waiting, priority: nil)
+        mixed.noteTick(due: 10, now: 9)
+        expectEqual([tied, mixed.runState, Sched().runState], [.waiting, .running, nil], "停顿里的主线程: 状态取看到最多的,一样多取最近的,没读过不报")
+        expectEqual([mixed.priority, mixed.watchdogLateMilliseconds, Sched().priority, Sched().watchdogLateMilliseconds], [Sched.maxPriority, 0, nil, nil],
+                    "停顿里的主线程: 优先级封顶,早到的一拍算没晚,没读过不报")
+        var forever = Sched()
+        forever.noteTick(due: 0, now: 1e9)
+        forever.noteTick(due: nil, now: 5)
+        expectEqual(forever.watchdogLateMilliseconds, Sched.maxLateMilliseconds, "停顿里的主线程: 晚醒毫秒数封顶")
+        expectEqual([suspended.logNote, Sched().logNote], [" (main thread waiting, priority 31, watchdog 7500 ms late)", ""],
+                    "停顿里的主线程: 日志行尾带三样,没读到时不带")
         let ownPriority = T.readOnCurrentThread().priority
         expectEqual([bgReading.priority.map { $0 <= T.lowPriorityCeiling }, ownPriority.map { $0 > T.lowPriorityCeiling }], [true, true],
                     "节流读数: 跨线程读得到优先级,后台档的线程读到 4 及以下,平常的线程在它之上")
@@ -1528,10 +1655,22 @@ func runOpsDiagnosticsTests() {
                         "发布签名: release.yml 把导入的证书交给 build.sh")
             expectEqual(wf.contains("set-key-partition-list"), true,
                         "发布签名: release.yml 设了 partition list(不设 codesign 会卡在弹窗上)")
-            expectEqual(wf.contains("LYRIMUSE_REQUIRE_STABLE_SIGNATURE: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}"), true,
-                        "发布签名: 打 tag 的构建强制过闸")
+            expectEqual(wf.contains("LYRIMUSE_REQUIRE_STABLE_SIGNATURE: ${{ needs.tag.outputs.kind != 'dry-run' && '1' || '' }}"), true,
+                        "发布签名: 除了空跑(打 tag、预编)都强制过闸")
             expectEqual(wf.contains("security delete-keychain"), true,
                         "发布签名: 临时钥匙串用完删掉")
+            // 实时活动附加件的开关:off 时两份工作流的编译作业都跳过,后面的作业认「被跳过」但只在开关是 off 时认。
+            let ci = (try? String(contentsOf: workflow.deletingLastPathComponent().appendingPathComponent("ci.yml"), encoding: .utf8)) ?? ""
+            expectEqual([sourceHas(wf, "live_activity: ${{ env.LYRIMUSE_LIVE_ACTIVITY }}"),
+                         sourceHas(wf, "with:\nlive-activity: ${{ needs.tag.outputs.live_activity }}"),
+                         sourceHas(wf, "needs: tag\nif: needs.tag.outputs.live_activity != 'off' && needs.tag.outputs.prebuilt == ''"),
+                         sourceHas(wf, "if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'\nid: live-activity\nenv:"),
+                         sourceHas(wf, "needs: build\nif: ${{ !cancelled() && needs.build.result == 'success' }}"),
+                         sourceHas(wf, "(needs.tag.outputs.prebuilt != '' ||\n(needs.checks.result == 'success' && needs.build.result == 'success' && "
+                                   + "needs.intel-launch.result == 'success' &&\n"
+                                   + "(needs.live-activity.result == 'success' || needs.tag.outputs.live_activity == 'off')))"),
+                         sourceHas(ci, "if: inputs.live-activity != 'off'\nruns-on: xcode-27")], Array(repeating: true, count: 7),
+                        "发布: 不带实时活动附加件时编译作业跳过、后面照常走;要求带时没编成、被取消都不发布")
         } else {
             expectEqual(true, false, "发布签名: 读不到 package.sh 或 .github/workflows/release.yml(路径挪了?)")
         }
@@ -1557,9 +1696,9 @@ func runOpsDiagnosticsTests() {
             }
             expectEqual(sourceHas(pkg, "./scripts/check-plugin-host.sh \"$app\""), true,
                         "发布包必备组件: 每个变体都真跑一次包里的 plugin-host(握手、沙箱复核、加载脚本),不过就不打包")
-            let gate = pkg.range(of: "missing=\"$(missing_contents \"$app\")\"")
+            let gate = pkg.range(of: "missing=\"$(missing_contents \"$app\"; live_activity_problems \"$app\" \"$want\")\"")
             let archGate = pkg.range(of: "bad=\"$(arch_problems \"$app\" \"$want\")\"")
-            expectEqual(gate != nil && archGate != nil, true, "发布包必备组件: 每个变体都过这道闸和架构闸")
+            expectEqual(gate != nil && archGate != nil, true, "发布包必备组件: 每个变体都过这道闸(含实时活动附加件)和架构闸")
             if let gate, let archGate {
                 expectEqual(gate.lowerBound < archGate.lowerBound, true,
                             "发布包必备组件: 排在架构闸前面(缺整件时架构闸不会响)")
@@ -1608,7 +1747,7 @@ func runOpsDiagnosticsTests() {
                                   encoding: .utf8)) ?? ""
         expectEqual(sourceBytes(reader, contain: "guard releasedUnderMemoryPressure || EnrichIndexRefreshPolicy.shouldRedecode("), true,
                     "重解节奏(契约): 轮询发现文件变了先问节奏")
-        expectEqual(sourceHas(reader, "let entry = all[matchedKey] else {\n            redecodeSoonIfNewer()"), true,
+        expectEqual(sourceHas(reader, "if !lookupsDeferred { redecodeSoonIfNewer() }"), true,
                     "重解节奏(契约): 查歌词查不到时走提前重解")
         for getter in ["func platformLinks(", "func trackDurationSecs(", "func sourceInfo(", "func appleAlbumRef(",
                        "func youtubeMusicAlbum(", "func youtubeMusicIsMV("] {
@@ -1856,8 +1995,8 @@ func runOpsDiagnosticsTests() {
                         "构建产品: 编译的 swift build 都要带 --product(不带会连 selftest 一起编)")
             expectEqual(code.contains("SWIFT_CONFIG=release\nSWIFT_OPT_ARGS=()\nif [ \"$PLAIN_INSTALL\" = 1 ]; then\nSWIFT_CONFIG=debug\nSWIFT_OPT_ARGS=(-Xswiftc -O)\nfi")
                         && compiles.allSatisfy { $0.contains("-c \"$SWIFT_CONFIG\"") }
-                        && code.contains("LYRIMUSE_MEDIA_CONTROL_PREFIX LYRIMUSE_RELEASE_BUILD; do"), true,
-                        "构建编法: 普通装机用调试配置加 -O,带参数或设了构建变量(含 LYRIMUSE_RELEASE_BUILD)的照旧 release(15 章决策 79)")
+                        && code.contains("LYRIMUSE_MEDIA_CONTROL_PREFIX LYRIMUSE_RELEASE_BUILD LYRIMUSE_LIVE_ACTIVITY LYRIMUSE_LIVE_ACTIVITY_DIR; do"), true,
+                        "构建编法: 普通装机用调试配置加 -O,带参数或设了构建变量(含 LYRIMUSE_RELEASE_BUILD、实时活动那两个)的照旧 release(15 章决策 79)")
             // 编译段先送另一台机器:只送普通装机的本机架构;函数里每一步失败都返回 1,回到本机那条路;它排在拍快照之后、重活闸之前,
             // 不占闸。五个程序的名字跟下面本机编的一样,少取一个就会把上一步留下的空文件装进包(15 章决策 194)。
             if let remote = code.range(of: "compile_remotely() {"),

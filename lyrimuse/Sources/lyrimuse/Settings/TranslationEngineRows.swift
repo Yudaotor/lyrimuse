@@ -34,11 +34,12 @@ extension TranslationEngineList.Reach {
     }
 }
 
-/// 设置 › 歌词 › 语言 › 译文:翻译来源列表。每行一把拖动把手、序号、名字、「本机 / 联网」、开关和上下箭头;能填密钥的几家多一颗
-/// 钥匙按钮,密钥在这一行正下方展开填。必须填密钥的没填时点开关不打开,展开密钥那几行并把光标放进输入框;Google 的密钥可选,开关照常。
+/// 设置 › 歌词 › 语言 › 译文:翻译来源列表。开着的按尝试顺序排在上面,每行一把拖动把手、序号、名字、「本机 / 联网」、开关和上下箭头;
+/// 没开的收在下面「未启用的来源」两列小格里,开关一拨就进上面、关掉就回来,存着的位置和密钥不动。能填密钥的几家多一颗
+/// 钥匙按钮,密钥在这一行(小格是它所在的那一排)正下方展开填。必须填密钥的没填时点开关不打开,展开密钥那几行并把光标放进输入框;Google 的密钥可选,开关照常。
 /// 大模型同样:地址、模型名(发往云端时还有密钥)没填好时点开关展开填写区,光标放进头一个没填好的框;标「本机」还是「联网」看地址。
-/// Apple 翻译开着时它下面挂「翻译语言包」,Bergamot 开着时它下面挂「Bergamot 翻译模型」,都平时收着,点那一行的下载按钮
-/// 展开(同钥匙);一个都没下载、这一家翻不了时按钮标橙;设置搜索点名哪一段就展开哪一段(见 10 章决策 104)。
+/// Apple 翻译下面挂「翻译语言包」,Bergamot 下面挂「Bergamot 翻译模型」,都平时收着,点下载按钮
+/// 展开(同钥匙);开着却一个都没下载、这一家翻不了时按钮标橙;设置搜索点名哪一段就展开哪一段(见 10 章决策 104)。
 ///
 /// 拖拽的几何跟歌词来源的顺序列表同一套(Core `ReorderDrag`):行中线和指针位移都在这个列表的命名坐标空间里量,开拖那一刻
 /// 一次性快照。一行连同上面的分隔线和下面挂着的几段是一个整体(`unit`),一起量、一起挪;各段高矮不一,让位挪被拖那一段的高度,
@@ -66,7 +67,8 @@ struct TranslationEngineRows: View {
     private var keyPanel: TranslationService? { model.preview?.service ?? model.expanded }
 
     var body: some View {
-        let engines = features.visibleTranslationEngines
+        let engines = features.enabledTranslationEngines
+        let disabled = features.disabledTranslationEngines
         VStack(spacing: 0) {
             SettingsRow(icon: "list.number", title: L10n.t("翻译来源"), subtitle: L10n.t("从上到下依次尝试")) {
                 EmptyView()
@@ -82,6 +84,10 @@ struct TranslationEngineRows: View {
                 rowFrames = frames
             }
             .onChange(of: engines.count) { _, _ in drag = nil }
+            if !disabled.isEmpty {
+                CardDivider()
+                disabledSection(disabled)
+            }
         }
         .onAppear { openForSearch() }
         .onChange(of: highlightedTitles) { _, _ in openForSearch() }
@@ -121,7 +127,83 @@ struct TranslationEngineRows: View {
         })
     }
 
-    /// 只给本机那两家下载入口,这一家关着时不显示。两段自己看展开没有,收着时是零高的,刷新照常跑。
+    /// 没开的那几家,两列小格。一排两格下面接着这两格展开的密钥区和下载那几段,不放到整片格子最底下:
+    /// 那样离点的那颗钥匙太远。
+    private func disabledSection(_ engines: [TranslationEngine]) -> some View {
+        let pairs = stride(from: 0, to: engines.count, by: 2).map { Array(engines[$0..<min($0 + 2, engines.count)]) }
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(L10n.t("未启用的来源"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+                .padding(.top, 8)
+                .padding(.bottom, 3)
+            ForEach(pairs, id: \.self) { pair in
+                HStack(spacing: 6) {
+                    ForEach(pair) { tile($0) }
+                    if pair.count == 1 { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                }
+                .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+                .padding(.vertical, 3)
+                ForEach(pair) { engine in
+                    if let service = engine.keyService, keyPanel == service {
+                        TranslationServiceKeyPanel(service: service)
+                    }
+                    attachment(engine)
+                }
+            }
+        }
+        .padding(.bottom, 7)
+    }
+
+    private func tile(_ engine: TranslationEngine) -> some View {
+        HStack(spacing: 6) {
+            Text(engine.displayName)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .help(engine.displayName)
+            SettingsTagBadge(text: engine.isLocal(llmEndpoint: config.translateLLMEndpoint) ? L10n.t("本机") : L10n.t("联网"))
+                .fixedSize()
+            Spacer(minLength: 0)
+            keyButton(engine)
+            attachmentToggle(engine, on: false)
+            engineSwitch(engine, on: false)
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 8)
+        .frame(maxWidth: .infinity, minHeight: 34)
+        .background {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)
+        }
+    }
+
+    @ViewBuilder
+    private func keyButton(_ engine: TranslationEngine) -> some View {
+        if let service = engine.keyService {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { model.toggleKeyPanel(service) }
+            } label: {
+                Image(systemName: "key")
+            }
+            .buttonStyle(.glassIcon(isOpen: keyPanel == service))
+            .help(service == .llm ? L10n.t("服务设置") : "API Key")
+            .accessibilityLabel(service == .llm ? "\(engine.displayName) \(L10n.t("服务设置"))" : "\(engine.displayName) API Key")
+        }
+    }
+
+    private func engineSwitch(_ engine: TranslationEngine, on: Bool) -> some View {
+        Toggle(engine.displayName, isOn: Binding(get: { on }, set: { setOn(engine, $0) }))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            // 没填密钥时点下去开关不翻,但系统控件自己已经画成打开:换一个新的才回到关。
+            .id(engine.needsSetup ? model.keyRequests : 0)
+    }
+
+    /// 只给本机那两家下载入口,关着时也能先下好。两段自己看展开没有,收着时是零高的,刷新照常跑。
     ///
     /// 系统翻译按语言分别下载语言包,下载弹窗只有 SwiftUI 的 `.translationTask` 建出来的 session 才有权拉起,
     /// 引擎那个无界面子进程刻意不碰,所以入口必须在设置里。闸是 macOS 15:`LanguageAvailability` 与 `.translationTask`
@@ -130,11 +212,11 @@ struct TranslationEngineRows: View {
     private func attachment(_ engine: TranslationEngine) -> some View {
         switch engine {
         case .apple:
-            if #available(macOS 15.0, *), features.isTranslationEngineOn(.apple) {
+            if #available(macOS 15.0, *) {
                 LanguagePackSection()
             }
         case .bergamot:
-            if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot) {
+            if BergamotModelStore.isAvailable {
                 BergamotModelSection()
             }
         default:
@@ -147,30 +229,27 @@ struct TranslationEngineRows: View {
     private func attachmentToggle(_ engine: TranslationEngine, on: Bool) -> some View {
         switch engine {
         case .apple:
-            if #available(macOS 15.0, *), on { LanguagePackToggle() }
+            if #available(macOS 15.0, *) { LanguagePackToggle(isEngineOn: on) }
         case .bergamot:
-            if BergamotModelStore.isAvailable, on { BergamotModelToggle() }
+            if BergamotModelStore.isAvailable { BergamotModelToggle(isEngineOn: on) }
         default:
             EmptyView()
         }
     }
 
-    /// 搜到「翻译语言包」「Bergamot 翻译模型」时展开那一段,里面那行标题再自己高亮、滚进视野。这一家关着时不展开,
-    /// 搜索门(`SettingsSearchCatalog.rowGates`)落到「翻译来源」。
+    /// 搜到「翻译语言包」「Bergamot 翻译模型」时展开那一段,里面那行标题再自己高亮、滚进视野。这一家关着、
+    /// 在「未启用的来源」里时一样展开。
     private func openForSearch() {
-        if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot),
-           highlightedTitles.contains(L10n.t("Bergamot 翻译模型")), !BergamotModelStore.shared.expanded {
+        if BergamotModelStore.isAvailable, highlightedTitles.contains(L10n.t("Bergamot 翻译模型")), !BergamotModelStore.shared.expanded {
             withAnimation(.settingsCardReveal) { BergamotModelStore.shared.expanded = true }
         }
-        if #available(macOS 15.0, *), features.isTranslationEngineOn(.apple),
-           highlightedTitles.contains(L10n.t("翻译语言包")), !LanguagePackStatusStore.shared.expanded {
+        if #available(macOS 15.0, *), highlightedTitles.contains(L10n.t("翻译语言包")), !LanguagePackStatusStore.shared.expanded {
             withAnimation(.settingsCardReveal) { LanguagePackStatusStore.shared.expanded = true }
         }
     }
 
     private func row(_ engine: TranslationEngine, index: Int, engines: [TranslationEngine]) -> some View {
-        let on = features.isTranslationEngineOn(engine)
-        return SettingsRawRow {
+        SettingsRawRow {
             HStack(spacing: 8) {
                 Image(systemName: "line.3.horizontal")
                     .font(.system(size: 11, weight: .semibold))
@@ -186,11 +265,11 @@ struct TranslationEngineRows: View {
                     .frame(width: 14, alignment: .trailing)
                 Text(engine.displayName)
                     .font(.system(size: 12.5))
-                    .foregroundStyle(on ? Color.primary : Color.secondary)
+                    .foregroundStyle(Color.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 SettingsTagBadge(text: engine.isLocal(llmEndpoint: config.translateLLMEndpoint) ? L10n.t("本机") : L10n.t("联网"))
-                if on, let service = engine.keyService, let failure = model.rejection(service) {
+                if let service = engine.keyService, let failure = model.rejection(service) {
                     let text = failure.text(for: service)
                     Text(verbatim: text)
                         .font(.system(size: 11))
@@ -200,23 +279,9 @@ struct TranslationEngineRows: View {
                         .help(text)
                 }
                 Spacer(minLength: 4)
-                if let service = engine.keyService {
-                    Button {
-                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { model.toggleKeyPanel(service) }
-                    } label: {
-                        Image(systemName: "key")
-                    }
-                    .buttonStyle(.glassIcon(isOpen: keyPanel == service))
-                    .help(service == .llm ? L10n.t("服务设置") : "API Key")
-                    .accessibilityLabel(service == .llm ? "\(engine.displayName) \(L10n.t("服务设置"))" : "\(engine.displayName) API Key")
-                }
-                attachmentToggle(engine, on: on)
-                Toggle(engine.displayName, isOn: Binding(get: { on }, set: { setOn(engine, $0) }))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-                    // 没填密钥时点下去开关不翻,但系统控件自己已经画成打开:换一个新的才回到关。
-                    .id(engine.needsSetup ? model.keyRequests : 0)
+                keyButton(engine)
+                attachmentToggle(engine, on: true)
+                engineSwitch(engine, on: true)
                 // 箭头是键盘 / 旁白的通路,把手是图片不是按钮。
                 Button { move(engine, to: index - 1) } label: { Image(systemName: "chevron.up") }
                     .buttonStyle(.glassIcon())
@@ -240,12 +305,12 @@ struct TranslationEngineRows: View {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { model.requestKey(service) }
             return
         }
-        features.setTranslationEngine(engine, on: on)
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { features.setTranslationEngine(engine, on: on) }
         Task { await features.save() }
     }
 
     private func move(_ engine: TranslationEngine, to index: Int) {
-        guard features.moveTranslationEngine(engine, toVisibleIndex: index) else { return }
+        guard features.moveTranslationEngine(engine, toEnabledIndex: index) else { return }
         Task { await features.save() }
     }
 
@@ -271,7 +336,7 @@ struct TranslationEngineRows: View {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) {
                     drag = nil
                     if engines.indices.contains(done.source) {
-                        changed = features.moveTranslationEngine(engines[done.source], toVisibleIndex: done.target)
+                        changed = features.moveTranslationEngine(engines[done.source], toEnabledIndex: done.target)
                     }
                 }
                 if changed { Task { await features.save() } }
@@ -303,22 +368,24 @@ private struct DownloadPanelToggle: View {
 }
 
 private struct BergamotModelToggle: View {
+    let isEngineOn: Bool
     @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var store = BergamotModelStore.shared
 
     var body: some View {
         let readiness = store.readiness(to: BergamotModelSection.target(features))
-        DownloadPanelToggle(title: L10n.t("Bergamot 翻译模型"), isOpen: store.expanded, needsDownload: readiness.ready == 0,
+        DownloadPanelToggle(title: L10n.t("Bergamot 翻译模型"), isOpen: store.expanded, needsDownload: isEngineOn && readiness.ready == 0,
                             summary: BergamotModelSection.countText(readiness)) { store.expanded.toggle() }
     }
 }
 
 @available(macOS 15.0, *)
 private struct LanguagePackToggle: View {
+    let isEngineOn: Bool
     @ObservedObject private var store = LanguagePackStatusStore.shared
 
     var body: some View {
-        DownloadPanelToggle(title: L10n.t("翻译语言包"), isOpen: store.expanded, needsDownload: store.needsDownload,
+        DownloadPanelToggle(title: L10n.t("翻译语言包"), isOpen: store.expanded, needsDownload: isEngineOn && store.needsDownload,
                             summary: store.summary) { store.expanded.toggle() }
     }
 }

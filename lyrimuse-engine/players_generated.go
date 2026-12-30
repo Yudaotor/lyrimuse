@@ -38,6 +38,7 @@ const (
 	playerVLC           = "vlc"
 	playerApplePodcasts = "apple_podcasts"
 	playerYtmRs         = "ytm_rs"
+	playerSpotube       = "spotube"
 	playerAuto          = "auto"
 )
 
@@ -73,6 +74,7 @@ const (
 	vlcBundleID           = "org.videolan.vlc"
 	applePodcastsBundleID = "com.apple.podcasts"
 	ytmRsBundleID         = "io.github.grapedjuice.ytm-rs"
+	spotubeBundleID       = "org.spotube.spotube"
 )
 
 // allPlayerIDs 是 "players" 字段的全部合法取值(含 auto),isValidPlayerValue 用。
@@ -107,6 +109,7 @@ var allPlayerIDs = []string{
 	playerVLC,
 	playerApplePodcasts,
 	playerYtmRs,
+	playerSpotube,
 	playerAuto,
 }
 
@@ -143,6 +146,7 @@ var playerBundleIDs = map[string]string{
 	playerVLC:           vlcBundleID,
 	playerApplePodcasts: applePodcastsBundleID,
 	playerYtmRs:         ytmRsBundleID,
+	playerSpotube:       spotubeBundleID,
 }
 
 // builtinPlayerBundleIDs 是内置播放器的 bundle id 集合 —— isKnownPlayerBundleID
@@ -178,6 +182,22 @@ var builtinPlayerBundleIDs = map[string]bool{
 	vlcBundleID:           true,
 	applePodcastsBundleID: true,
 	ytmRsBundleID:         true,
+	spotubeBundleID:       true,
+}
+
+// playerBundleAliases 是「同一个播放器其他版本的 bundle id → 本体的」。App 报上来的已经换成本体,这里只管旧设置、旧收听日志里留下的。
+var playerBundleAliases = map[string]string{
+	"com.tencent.QQMusic":            qqMusicBundleID,
+	"com.netease.cloudmusic":         neteaseMusicBundleID,
+	"com.kugou.kugou1002":            kugouMusicBundleID,
+	"com.kugou.kgyouth":              kugouMusicBundleID,
+	"com.digipine.pineplayer.origin": pinePlayerBundleID,
+	"com.digipine.pineplayer.pro":    pinePlayerBundleID,
+	"com.foobar2000.mobile":          foobar2000BundleID,
+	"com.audirvana.Audirvana":        audirvanaBundleID,
+	"com.audirvana.Audirvana-Origin": audirvanaBundleID,
+	"org.spotube.spotube.nightly":    spotubeBundleID,
+	"oss.krtirtho.spotube":           spotubeBundleID,
 }
 
 // playerProcessNames 是「播放器标识 → 可执行文件名」,companion-launch 的 pgrep -x 用。
@@ -213,18 +233,20 @@ var playerProcessNames = map[string]string{
 	playerVLC:           "VLC",
 	playerApplePodcasts: "Podcasts",
 	playerYtmRs:         "ytm-rs",
+	playerSpotube:       "spotube",
 }
 
 // playerOtherProcessNames 是同一个播放器其他版本的可执行文件名,跟随启动跟上表一起盯。
 var playerOtherProcessNames = map[string][]string{
 	playerNetease:   {"neteasemusic"},
 	playerKugou:     {"kugou", "kgyouth"},
-	playerAudirvana: {"Audirvana Origin"},
+	playerAudirvana: {"Audirvana Origin", "Audirvana"},
 	playerSeratoDJ:  {"Serato DJ Pro"},
+	playerSpotube:   {"Spotube"},
 }
 
 // knownPlayerProcessNames 是上面两张表的全部取值 —— 选了「自动识别」时盯全部。
-var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "kgyouth", "KuwoMusic", "波点音乐", "汽水音乐", "KKBOX", "streetvoice", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts", "ytm-rs"}
+var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "kgyouth", "KuwoMusic", "波点音乐", "汽水音乐", "KKBOX", "streetvoice", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Audirvana", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts", "ytm-rs", "spotube", "Spotube"}
 
 // playerScrobbleLabels 是「bundle id → ListenBrainz 的 media_player 标签」。
 var playerScrobbleLabels = map[string]string{
@@ -258,6 +280,7 @@ var playerScrobbleLabels = map[string]string{
 	vlcBundleID:           "VLC (macOS)",
 	applePodcastsBundleID: "Apple Podcasts (macOS)",
 	ytmRsBundleID:         "ytm-rs (macOS)",
+	spotubeBundleID:       "Spotube (macOS)",
 }
 
 // defaultScrobbleLabel:既不是内置播放器、也不在信任列表里时的兜底标签。
@@ -292,6 +315,7 @@ var playerNativeLyricSources = map[string]string{
 	playerAnyListen:     "anylisten",
 	playerVLC:           "localfile",
 	playerYtmRs:         "ytmrs",
+	playerSpotube:       "localfile",
 }
 
 // playerNeedsFullDiskAccess 是「播放器标识 → 引擎读它的客户端文件要不要

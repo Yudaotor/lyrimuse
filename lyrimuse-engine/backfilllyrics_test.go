@@ -58,8 +58,8 @@ func TestPeripheralBackfillAdoptionIsWired(t *testing.T) {
 	}
 	src := string(data)
 	for _, needle := range []string{
-		`resolveTrackEnrichment(ctx, artist, title, album, durationSecs, "", nil, lyricsDecisionPathPeripheral)`,
-		`resolveTrackEnrichment(ctx, artist, title, album, durationSecs, deviceCoverURL, early, lyricsDecisionPathFirstResolve)`,
+		`resolveTrackEnrichment(ctx, key, artist, title, album, durationSecs, "", nil, lyricsDecisionPathPeripheral)`,
+		`resolveTrackEnrichment(ctx, key, artist, title, album, durationSecs, deviceCoverURL, early, lyricsDecisionPathFirstResolve)`,
 		"lyricsAdopted := !enrichEditedSinceLocked(key, stamp) && adoptBackfilledLyrics(&e, fresh)",
 	} {
 		if !strings.Contains(src, needle) {

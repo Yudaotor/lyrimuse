@@ -161,7 +161,7 @@ struct NotchEditorStage: View {
     /// 开着「多行歌词」时歌词那一格按列表和歌词行上限里高的那个留(行数是选出来的、不是滑杆,跟着变没关系),「下一句」预览不留。
     private var cardAreaHeight: CGFloat {
         heldCardAreaHeight ?? chrome.contentTopInset + max(NotchLyricRowMetrics.rowHeight, chrome.expandedLyricListHeight)
-            + chrome.expandedExtraHeightMax
+            + chrome.expandedExtraHeightMax + chrome.island.topMargin
     }
 
     /// 编辑台画布区的高度 = 卡片那一格 + 调整条通道。
@@ -347,7 +347,7 @@ struct NotchEditorStage: View {
             .layoutPriority(1)
             Spacer(minLength: 8)
             // 作用范围是安全边界,必须写在界面上(见 EditorToolbarResetMenu);跟抽屉 `resetRow` 一字不差。
-            EditorToolbarResetMenu(scope: L10n.t("不含宽度和「灵动岛歌词」开关")) { NotchStyleDefaults.restoreDefaults() }
+            EditorToolbarResetMenu(form: .notch, scope: L10n.t("不含宽度和「灵动岛歌词」开关"))
         }
         .font(.system(size: 12))
         .padding(.horizontal, 2)
@@ -668,15 +668,18 @@ struct NotchEditorStage: View {
         }
         // 宽度用**测出来的实际值**,高度是常量。
         .frame(width: stageWidth, height: stageHeight)
-        // 缩放提示跟调整条同一条通道、同一个底距,靠舞台左端摆。两者横向不重叠:调整条胶囊总宽 286pt(10×2 内边距 + 图标 10
-        // + 8 + 滑杆 168 + 8 + 读数 72)居中摆,舞台最窄约 499pt 时左沿 106.5;提示胶囊最宽是英文「Preview 85%」约 90pt,
-        // 加左距 12 右沿约 102。提示文案加长之前先按这笔账重算。
-        .overlay(alignment: .bottomLeading) {
+        // 缩放提示跟调整条同一条通道、同一个底距,靠舞台右端摆,左端留给「未开启」。两者横向不重叠:调整条胶囊总宽 286pt(10×2 内边距 + 图标 10
+        // + 8 + 滑杆 168 + 8 + 读数 72)居中摆,舞台最窄约 499pt 时离舞台边 106.5;提示胶囊最宽是英文「Preview 85%」约 90pt,
+        // 加边距 12 占到约 102。提示文案加长之前先按这笔账重算。
+        .overlay(alignment: .bottomTrailing) {
             if scale < 1 {
                 scaleHint(scale)
-                    .padding(.leading, Self.widthBarBottomInset)
+                    .padding(.trailing, Self.widthBarBottomInset)
                     .padding(.bottom, Self.widthBarBottomInset)
             }
+        }
+        .overlay(alignment: .bottomLeading) {
+            PreviewOffBadge(isOn: settings.notchOverlayEnabled).padding(Self.widthBarBottomInset)
         }
         // 舞台的裁切形状是**顶直角、底圆角**(跟卡片同一个 NotchHangingShape),不是悬浮歌词
         // 编辑台那边的四角全圆。两个理由,第二个是硬的:
@@ -765,7 +768,8 @@ struct NotchEditorStage: View {
         }
         .font(.system(size: 11))
         .foregroundStyle(Color(nsColor: .labelColor).opacity(0.6))
-        .frame(width: stageWidth, height: chrome.contentTopInset)
+        // 悬空圆角岛的上下边距是从菜单栏高里匀出来的(`NotchIsland.topMargin`),菜单栏比孔高两份边距。
+        .frame(width: stageWidth, height: chrome.contentTopInset + 2 * chrome.island.topMargin)
         .background(.ultraThinMaterial)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -779,9 +783,19 @@ struct NotchEditorStage: View {
     ///
     /// 无真刘海的屏幕(外接显示器)`notchWidth == 0`,这里什么都不画 —— 那种屏上灵动岛就是
     /// 一块贴着菜单栏顶边的胶囊,没有刘海可言,画一个是撒谎。
+    ///
+    /// 岛屏画一颗胶囊形的摄像头孔。系统报的高度从屏幕顶边量起,孔只占下面那一段(`NotchIsland.hole`)。
     @ViewBuilder
     private var notchCutout: some View {
-        if chrome.notchWidth > 0 {
+        if chrome.island.isIsland {
+            let hole = NotchIsland.hole(cutoutHeight: chrome.contentTopInset)
+            Capsule()
+                .fill(Color.black)
+                .frame(width: chrome.notchWidth, height: hole.height)
+                .padding(.top, hole.top)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else if chrome.notchWidth > 0 {
             NotchHangingShape(bottomCornerRadius: 8)
                 .fill(Color.black)
                 .frame(width: chrome.notchWidth, height: chrome.contentTopInset)
@@ -858,13 +872,14 @@ struct NotchEditorStage: View {
             // 收得到 hover / 点击。
             .overlay(alignment: .topLeading) { hotspotLayer }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: chrome.isExpanded)
+            .padding(.top, chrome.island.topMargin)
             // 再顶对齐放进定高容器 —— 真窗口也是顶边贴死屏幕顶、只向下长。
             .frame(width: cardWidth, height: cardAreaHeight, alignment: .top)
             .contentShape(Rectangle())
             .onContinuousHover(coordinateSpace: .local) { phase in
                 switch phase {
                 case .active(let point):
-                    chrome.setExpandedFromPreview(point.y <= cardHeight || keepsExpandedForPopover)
+                    chrome.setExpandedFromPreview(point.y <= cardHeight + chrome.island.topMargin || keepsExpandedForPopover)
                 case .ended:
                     chrome.setExpandedFromPreview(keepsExpandedForPopover)
                 }
@@ -881,7 +896,7 @@ struct NotchEditorStage: View {
                 }
             }
             // 卡片那圈轮廓压在卡片上,理由见 windowEdgeOutline。
-            .overlay(alignment: .top) { windowEdgeOutline }
+            .overlay(alignment: .top) { windowEdgeOutline.padding(.top, chrome.island.topMargin) }
             // 两耳不等宽时稳态卡片偏到宽的那一侧,刘海(`notchCutout`)不动。轮廓、热区、拖柄跟着卡片一起挪。
             .modifier(NotchCardOffsetEffect(offset: chrome.cardOffset))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: chrome.cardOffset)
@@ -950,16 +965,14 @@ struct NotchEditorStage: View {
             expandedRects.append(CGRect(x: 0, y: y, width: width, height: height))
             y += height
         }
-        if chrome.showsLyricRow {
-            var lyricHeight = chrome.lyricRowHeight
+        // 展开着、广告状态写在头部时没有歌词那一格。
+        if chrome.showsLyricRow, !(chrome.isExpanded && chrome.adStatusInHeader) {
+            // 展开且换成多行歌词时,这一块框的是整段列表;它的对齐、副行、填色都归「歌词行」浮层管。
+            var lyricHeight = chrome.isExpanded ? chrome.expandedLyricCellHeight : chrome.lyricRowHeight
             // 展开时紧跟在歌词行下面的「下一句预览」并进同一个矩形(理由见类型注释)。
             // 它是 expandedContent 的第一个子视图,跟歌词行在布局上是连着的,所以能合成一块。
             if chrome.isExpanded, chrome.showsExpandedLyricPreview {
                 lyricHeight += NotchExpandedMetrics.lyricPreviewBlock
-            }
-            // 展开且换成多行歌词时,这一块框的是整段列表(同 `cardHeight(expanded:)` 里那一格);它的对齐、副行、填色都归「歌词行」浮层管。
-            if chrome.isExpanded, chrome.showsExpandedLyricList {
-                lyricHeight = chrome.expandedLyricListHeight
             }
             spots.append(CardHotspot(kind: .lyricRow,
                                      rects: [CGRect(x: 0, y: y, width: width, height: lyricHeight)],
@@ -1055,7 +1068,7 @@ struct NotchEditorStage: View {
         if let (spot, index) = anchoredHotspot {
             let local = spot.rects[index]
             rect = CGRect(x: stageWidth / 2 + (local.minX - cardWidth / 2 + chrome.cardOffset) * scale,
-                          y: local.minY * scale,
+                          y: (local.minY + chrome.island.topMargin) * scale,
                           width: local.width * scale, height: local.height * scale)
             arrowEdge = spot.arrowEdge
             target = spot.target
@@ -1201,13 +1214,15 @@ struct NotchEditorStage: View {
     /// 报「稳态–展开」两个。
     ///
     /// 报的是卡片真实宽度(`steadyCardWidth` / `expandedCardWidth`,已经过"两只耳朵放得下按钮"的下限和「展开 ≥ 稳态」),不是设定值:
-    /// 数字跟眼前这张卡逐像素对得上,历史上落盘过的、低于耳朵下限的旧值也显示得对。
+    /// 数字跟眼前这张卡逐像素对得上,历史上落盘过的、低于耳朵下限的旧值也显示得对。唯一对不上的是岛屏给系统灵动岛让位那道下限:
+    /// 它只管显示,读数和滑块停在用户调的宽。
     ///
     /// 走真实宽而不是 `settings.notch*Width`:后者在拖动期间不更新(落盘推迟到松手),读数会
     /// 冻住而卡片却在跟着变宽,看着像坏了。真实宽读的是 `baseWidth` / `expandedBaseWidth`,拖动中跟手。
     private var widthValueText: String {
-        let steady = Int(steadyCardWidth)
-        let expanded = Int(expandedCardWidth)
+        let steadyWidth = chrome.steadyWidth(base: CGFloat(drawnBaseWidth), yieldsToIsland: false)
+        let steady = Int(steadyWidth)
+        let expanded = Int(NotchWidthBounds.expandedWidth(steady: steadyWidth, expandedSetting: CGFloat(drawnExpandedBaseWidth)))
         if expanded == steady {
             return String(format: L10n.t("%@pt"), "\(steady)")
         }

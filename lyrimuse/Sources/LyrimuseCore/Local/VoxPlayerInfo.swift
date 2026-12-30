@@ -29,10 +29,10 @@ public enum VoxPlayerInfo {
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "vox")
 
     /// JXA 快照脚本:没在跑、停住时回 `null`,不会把它拉起来。位置放在最后读,读数时刻按调用返回那一刻记。
-    /// 字典里的 `trackUrl` 在 JXA 里叫 `trackurl`(写成 `trackUrl` 报 -1708);`player volume` 实际是 0~100。
+    /// `player volume` 实际是 0~100。
     public static let script = """
     (() => {
-        \(JXARunningApp.attach("V", player: .vox, notRunning: "JSON.stringify(null)"))
+        \(JXARunningApp.attachReader("V", player: .vox, words: JXARunningApp.voxWords, notRunning: "JSON.stringify(null)"))
         try {
             const state = V.playerState();
             if (state !== 0 && state !== 1) return JSON.stringify(null);

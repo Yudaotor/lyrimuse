@@ -103,3 +103,12 @@ test("统计页的脚本认得 notch_by_model,没有数据时不报错", async (
   const page = await (await worker.fetch(new Request("http://local/"), env)).text();
   assert.equal(page.includes("notch_by_model") && page.includes("机型(hw.model)"), true);
 });
+
+test("系统灵动岛那扇盖满整屏的窗收得下,统计里也列得出", async () => {
+  const id = randomUUID();
+  const island = { layer: 26, w: 1512, h: 982, y: 0, on: true, process: "MenuBarAgent" };
+  assert.equal((await beat(id, { hw_model: "Mac17,13", notch: { ...NOTCH, windows: [island] } })).status, 200);
+  assert.deepEqual(JSON.parse(row(id).notch).windows, [island]);
+  const model = (await stats()).notch_by_model.models.find((m) => m.model === "Mac17,13");
+  assert.deepEqual(model.windows.map((w) => [w.process, w.layer, w.w, w.h]), [["MenuBarAgent", 26, 1512, 982]]);
+});

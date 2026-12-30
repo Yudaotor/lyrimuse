@@ -45,6 +45,7 @@
       "swiftCase": "qqMusic",
       "goConst": "playerQQMusic",
       "bundleID": "com.tencent.QQMusicMac",
+      "aliasBundleIDs": ["com.tencent.QQMusic"],
       "goBundleConst": "qqMusicBundleID",
       "processName": "QQMusic",
       "displayName": {"l10n": "QQ 音乐"},
@@ -73,6 +74,7 @@
       "swiftCase": "netease",
       "goConst": "playerNetease",
       "bundleID": "com.netease.163music",
+      "aliasBundleIDs": ["com.netease.cloudmusic"],
       "goBundleConst": "neteaseMusicBundleID",
       "processName": "NeteaseMusic",
       "otherProcessNames": ["neteasemusic"],
@@ -102,6 +104,7 @@
       "swiftCase": "kugou",
       "goConst": "playerKugou",
       "bundleID": "com.kugou.mac.Music",
+      "aliasBundleIDs": ["com.kugou.kugou1002", "com.kugou.kgyouth"],
       "goBundleConst": "kugouMusicBundleID",
       "processName": "酷狗音乐",
       "otherProcessNames": ["kugou", "kgyouth"],
@@ -467,6 +470,7 @@
       "swiftCase": "pinePlayer",
       "goConst": "playerPinePlayer",
       "bundleID": "com.digipine.pineplayer",
+      "aliasBundleIDs": ["com.digipine.pineplayer.origin", "com.digipine.pineplayer.pro"],
       "goBundleConst": "pinePlayerBundleID",
       "processName": "Pine Player",
       "displayName": {"literal": "Pine Player"},
@@ -495,6 +499,7 @@
       "swiftCase": "foobar2000",
       "goConst": "playerFoobar2000",
       "bundleID": "com.foobar2000.mac",
+      "aliasBundleIDs": ["com.foobar2000.mobile"],
       "goBundleConst": "foobar2000BundleID",
       "processName": "foobar2000",
       "displayName": {
@@ -518,7 +523,7 @@
       "tint": {"rgb": [0.6, 0.6, 0.62]},
       "fallbackSymbol": "music.note",
       "bundledIcon": "Foobar2000Icon",
-      "note": "foobar2000 的 Mac 版,本地音乐播放器,不带沙盒,没有 AppleScript 字典、没有 URL scheme,走 media-control。系统会话字段齐全:歌名、歌手、专辑分开报,时长精确到毫秒,没写标签时歌名是不带扩展名的文件名、歌手和专辑不报;GBK / Big5 标签照 Latin-1 读成乱码。锚点只在开播、暂停、恢复、跳转、换歌时发,跟真实出声差 0.02~0.06 秒,归 precise。文件有封面时开播先报它自己的光盘占位图(KnownPlaceholderArtwork),约 0.5 秒后换上真封面,同时把开播锚点重报一遍(位置 0 或零点几秒、时刻换成那一刻),这一份晚了约半秒,第一份才准,所以 republishesZeroAnchor 为 true,不为 0 的那种另按 MediaControlClient.isFoobarArtworkRepublish 认。列表放完、停住时整个撤掉会话。App 侧按进程号找它开着的当前文件(PlayerOpenFile),没写标签时按不带扩展名的文件名拆歌手歌名;随机、循环读写菜单 Playback › Order 的勾(FoobarMenuControl),音量读写窗口里的滑块(FoobarVolume),焦点被别的 App 占着时按 Playback 菜单的 Pause / Next / Previous,都要辅助功能权限;播放列表由 App 代读给预解析(FoobarPlaylist)。nativeLyricSource 填 localfile:正在放的文件同目录同名的 .lrc 与内嵌歌词(localfilelyrics.go)。processName 10 字节。"
+      "note": "foobar2000 的 Mac 版,本地音乐播放器,不带沙盒,没有 AppleScript 字典、没有 URL scheme,走 media-control。系统会话字段齐全:歌名、歌手、专辑分开报,时长精确到毫秒,没写标签时歌名是不带扩展名的文件名、歌手和专辑不报;GBK / Big5 标签照 Latin-1 读成乱码。锚点只在开播、暂停、恢复、跳转、换歌时发,跟真实出声差 0.02~0.06 秒,归 precise。文件有封面时开播先报它自己的光盘占位图(KnownPlaceholderArtwork),约 0.5 秒后换上真封面,同时把开播锚点重报一遍(位置 0 或零点几秒、时刻换成那一刻),这一份晚了约半秒,第一份才准,所以 republishesZeroAnchor 为 true,不为 0 的那种另按 MediaControlClient.isFoobarArtworkRepublish 认。列表放完、停住时整个撤掉会话。App 侧按进程号找它开着的当前文件(PlayerOpenFile),没写标签时按不带扩展名的文件名拆歌手歌名;随机、循环读写菜单 Playback › Order 的勾(FoobarMenuControl),音量读写窗口里的滑块(FoobarVolume),焦点被别的 App 占着时按 Playback 菜单的 Pause / Next / Previous,都要辅助功能权限;播放列表由 App 代读给预解析(FoobarPlaylist)。nativeLyricSource 填 localfile:正在放的文件同目录同名的 .lrc 与内嵌歌词(localfilelyrics.go)。processName 10 字节。iPad 版(com.foobar2000.mobile,iPhone / iPad 应用,可执行文件同名)按它认:会话字段和锚点一样,菜单、滑块、播放列表文件不是它的,放的文件在它自己的容器里、不读(FoobarMobileNowPlaying)。"
     },
     {
       "id": "swinsian",
@@ -609,9 +614,10 @@
       "swiftCase": "audirvana",
       "goConst": "playerAudirvana",
       "bundleID": "com.audirvana.Audirvana-Studio",
+      "aliasBundleIDs": ["com.audirvana.Audirvana", "com.audirvana.Audirvana-Origin"],
       "goBundleConst": "audirvanaBundleID",
       "processName": "Audirvana Studio",
-      "otherProcessNames": ["Audirvana Origin"],
+      "otherProcessNames": ["Audirvana Origin", "Audirvana"],
       "displayName": {
         "literal": "Audirvana"
       },
@@ -633,7 +639,7 @@
       "tint": {"rgb": [0.47, 0.44, 0.9]},
       "fallbackSymbol": "waveform",
       "bundledIcon": "AudirvanaIcon",
-      "note": "Audirvana 的本地与流媒体播放器(官网分发,要登录 Audirvana 账号;订阅版 Studio 和买断版 Origin 脚本字典逐字相同,两个都认,读数都记在 Studio 这个 bundle id 名下,Origin 的进程名在 otherProcessNames),不往系统 Now Playing 报,曲目、状态、位置全靠 AppleScript 字典(Audirvana.sdef):歌名、歌手、专辑、整秒时长、当前地址、播放状态和带小数的位置,位置跟真实出声差 0.01~0.03 秒,开播、恢复、跳转、自动连播都量过。系统那边没人在放时直接问它(MediaControlClient.preferringPlayingAudirvana),播放控制也发它自己的脚本。把 event types reported 设成 TrackChanged 后它发分布式通知 com.audirvana.audirvana-plus.playerStatus(开播、恢复、暂停、换歌、放完停住),只当提前读一次的信号:换歌那一条报的状态可能是 Paused,播放中跳转、按上一首回到开头都不发。当前地址的斜杠也被百分号编码(file://%2FUsers%2F…)。随机、循环(三档:不循环 / 列表 / 单曲)和音量脚本里没有,读写它主窗口播放条上的控件(AudirvanaControls),要辅助功能权限;循环档只认控件描述,它的值不跟档位走。没写标签的文件歌名是去掉扩展名的文件名、歌手和专辑空。nativeLyricSource 填 localfile:当前文件同目录同名的 .lrc 与内嵌歌词。processName、Origin 的进程名都是 16 字节。"
+      "note": "Audirvana 的本地与流媒体播放器(官网分发,新版要登录 Audirvana 账号;订阅版 Studio、买断版 Origin、用授权码激活的旧版 3.5 脚本字典逐字相同,三个都认,读数都记在 Studio 这个 bundle id 名下,另两个的进程名在 otherProcessNames),不往系统 Now Playing 报,曲目、状态、位置全靠 AppleScript 字典(Audirvana.sdef):歌名、歌手、专辑、整秒时长、当前地址、播放状态和带小数的位置,位置跟真实出声差 0.01~0.03 秒,开播、恢复、跳转、自动连播都量过。系统那边没人在放时直接问它(MediaControlClient.preferringPlayingAudirvana),播放控制也发它自己的脚本。把 event types reported 设成 TrackChanged 后它发分布式通知 com.audirvana.audirvana-plus.playerStatus(开播、恢复、暂停、换歌、放完停住),只当提前读一次的信号:换歌那一条报的状态可能是 Paused,播放中跳转、按上一首回到开头都不发。当前地址的斜杠也被百分号编码(file://%2FUsers%2F…)。随机、循环(三档:不循环 / 列表 / 单曲)和音量脚本里没有,读写它主窗口播放条上的控件(AudirvanaControls),要辅助功能权限;循环档只认控件描述,它的值不跟档位走。没写标签的文件歌名是去掉扩展名的文件名、歌手和专辑空。nativeLyricSource 填 localfile:当前文件同目录同名的 .lrc 与内嵌歌词。processName、Origin 的进程名都是 16 字节,3.5 的进程名是 Audirvana。"
     },
     {
       "id": "cog",
@@ -878,7 +884,8 @@
       "goBundleConst": "ytmRsBundleID",
       "processName": "ytm-rs",
       "displayName": {
-        "literal": "ytm-rs"
+        "literal": "Aeri",
+        "swift": "YtmRsEdition.displayName"
       },
       "scrobbleLabel": "ytm-rs (macOS)",
       "nativeLyricSource": "ytmrs",
@@ -905,6 +912,44 @@
       "fallbackSymbol": "music.note",
       "bundledIcon": "YtmRsIcon",
       "note": "YouTube Music 的原生桌面客户端(Rust、egui 界面,GitHub 发行、ad-hoc 签名,没有 AppleScript 字典、没有沙盒),走 media-control。系统会话报歌名、歌手、时长、封面,歌曲版带专辑;锚点只在开播、暂停、恢复、跳转时发,播放中只在偏差过 1 秒时重发,归 cleanExtrapolated。换歌不撤会话,先报新歌名(在放、没有位置),约半秒后才发 0 秒锚点,紧接着常原样重发一次 0 秒锚点。它自带一个默认关着的本机遥控接口(WebSocket,127.0.0.1:26540,在它「设置 › 连接 › Stream Deck」里开),开着时 YtmRsRemote 当第二条腿:报在放 / 加载中、整秒位置(用来校准系统锚点)、随机 / 循环 / 喜欢 / 音量(都可写),视频封面地址里带 videoId;没有跳转和倍速命令。nativeLyricSource 填 ytmrs:不是歌词源,是用它放、认得出 videoId 时读它给下载过的歌存在本机的那份歌词(lyrics/<videoId>.json,见 ytmrslyrics.go),享受同源加权。"
+    },
+    {
+      "id": "spotube",
+      "swiftCase": "spotube",
+      "goConst": "playerSpotube",
+      "bundleID": "org.spotube.spotube",
+      "aliasBundleIDs": ["org.spotube.spotube.nightly", "oss.krtirtho.spotube"],
+      "goBundleConst": "spotubeBundleID",
+      "processName": "spotube",
+      "otherProcessNames": ["Spotube"],
+      "displayName": {
+        "literal": "Spotube"
+      },
+      "scrobbleLabel": "Spotube (macOS)",
+      "nativeLyricSource": "localfile",
+      "positionTier": "cleanExtrapolated",
+      "republishesZeroAnchor": false,
+      "playingFromRate": false,
+      "artistArrivesLate": false,
+      "artistlessNotMusic": false,
+      "subtitlesInArtist": false,
+      "dropsSessionBetweenTracks": false,
+      "dropsSessionWhilePlaying": false,
+      "ignoresSeekCommand": false,
+      "durationFromProgressBar": false,
+      "needsAutomationPermission": false,
+      "needsFullDiskAccess": false,
+      "needsAccessibilityPermission": false,
+      "tint": {
+        "rgb": [
+          0.2,
+          0.42,
+          1.0
+        ]
+      },
+      "fallbackSymbol": "music.note",
+      "bundledIcon": "SpotubeIcon",
+      "note": "Spotube 6(Kotlin Compose,开源、ad-hoc 签名、不带沙盒),桌面版经 VLC 放音:放本机文件,也按用户装的插件放在线曲目。没有脚本接口,只有系统会话:换歌先整份换歌名歌手专辑时长、约 0.5 秒后补一份带进度的锚点,之后整首不再重报;恢复、拖进度各发一份新锚点。播放队列读它存在本机的 spotube_audio_player_queue.preferences_pb(引擎 spotubequeue.go)。5.x(Flutter,oss.krtirtho.spotube)和每夜构建按别名认,5.x 换歌时歌名都跟着换,不套 6.x 的纠正,队列读它本机库里的 audio_player_state_table。"
     },
     {
       "id": "auto",
@@ -937,8 +982,8 @@
   ],
   "displayOrder": {
     "$comment": "图标网格(引导页 + 设置页)的摆放顺序。Apple Music 恒第一、auto 恒垫底;中间按语境排。",
-    "simplifiedChinese": ["apple_music", "qq_music", "netease_music", "kugou_music", "kuwo_music", "bodian_music", "soda_music", "lx_music", "kkbox", "streetvoice_cn", "spotify", "amazon_music", "kaset", "pear_desktop", "ytm_rs", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"],
-    "default": ["apple_music", "spotify", "amazon_music", "kaset", "pear_desktop", "ytm_rs", "kkbox", "streetvoice_cn", "qq_music", "netease_music", "kugou_music", "kuwo_music", "bodian_music", "soda_music", "lx_music", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"]
+    "simplifiedChinese": ["apple_music", "qq_music", "netease_music", "kugou_music", "kuwo_music", "bodian_music", "soda_music", "lx_music", "kkbox", "streetvoice_cn", "spotify", "amazon_music", "kaset", "pear_desktop", "ytm_rs", "spotube", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"],
+    "default": ["apple_music", "spotify", "amazon_music", "kaset", "pear_desktop", "ytm_rs", "spotube", "kkbox", "streetvoice_cn", "qq_music", "netease_music", "kugou_music", "kuwo_music", "bodian_music", "soda_music", "lx_music", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"]
   },
   "mediaProxyOwners": {
     "$comment": "媒体进程 bundle id → 宿主 App bundle id。MediaRemote 报「现在谁在放」时,Safari 报的是替它解码播放的 WebKit GPU 进程,信任列表、Last.fm 排除名单、网页播放器配对里存的却是宿主,查这些表之前先按这张表换回宿主。Chromium 系(Arc/Chrome/Edge)报浏览器自己的 bundle id,不用登记。只登记实测见过的;为什么用别名而不是把媒体进程写进信任列表,见 LyrimuseCore/Playback/TrustedPlayers.swift。",

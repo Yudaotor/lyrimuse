@@ -191,10 +191,9 @@ struct OverlayAllSettingsDrawer: View {
             SettingsRow(
                 icon: "arrow.uturn.backward",
                 title: L10n.t("恢复默认"),
-                subtitle: L10n.t("仅恢复主题、字体和颜色")
+                subtitle: L10n.t("仅恢复主题、字体、颜色和悬停时不透明度")
             ) {
-                Button(L10n.t("恢复")) { OverlayStyleDefaults.restoreTextAndColors() }
-                    .buttonBorderShape(.capsule)
+                StyleResetRowButton(form: .overlay)
             }
         }
     }

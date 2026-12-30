@@ -37,7 +37,7 @@ Los más habituales se pueden copiar desde **Enlaces profundos**, al final de Aj
 |---|---|---|
 | `/lyrics` | Letra | `/fetch` o `/sources` Fuente, `/translation` o `/language` Idioma, `/display` o `/timing` Sincronización, `/manage` o `/library` Biblioteca de letras |
 | `/player` | Reproductor | `/players` Reproductor, `/linkage` Abrir y salir, `/permissions` Permisos y servicios |
-| `/appearance` | Mostrar letra | `/overlay` Letra flotante, `/notch` Notch, `/menu-bar` Barra de menús, `/touch-bar` Touch Bar, `/lyrics-window` Ventana de letra |
+| `/appearance` | Mostrar letra | `/overlay` Letra flotante, `/notch` Notch, `/live-activity` Actividades en directo, `/menu-bar` Barra de menús, `/touch-bar` Touch Bar, `/lyrics-window` Ventana de letra |
 | `/shortcuts` | Atajos de teclado | — |
 | `/general` | General | — |
 | `/about` | Acerca de | — |

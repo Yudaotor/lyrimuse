@@ -63,7 +63,7 @@ public enum FoobarPlaylist {
         }
     }
 
-    /// 读列表与菜单里的档;认不出当前文件、哪份列表都不含它、一首都没有时为 nil。会读盘、阻塞跨进程查询,别在主线程调。
+    /// 读列表与菜单里的档;认不出当前文件(会话由 iPad 版报时一律认不出,那份列表不是它的)、哪份列表都不含它、一首都没有时为 nil。会读盘、阻塞跨进程查询,别在主线程调。
     public static func queueReply() -> PinePlaylist.QueueReply? {
         let current = PlayerProcess.pid(bundleID: FoobarMenuControl.bundleID).flatMap { pid in
             ProcessOpenFiles.paths(pid: pid).first {

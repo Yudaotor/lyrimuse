@@ -1,7 +1,7 @@
 /* 由 Localization/Localizable.xcstrings 生成(键表见 generate-strings.py 的 INFO_PLIST_KEYS)—— 不要手改这个文件。 */
 
 "NSAppleEventsUsageDescription" = "Lyrimuse 需要讀取播放器和瀏覽器中正在播放的歌曲，才能顯示同步歌詞。";
-"NSAudioCaptureUsageDescription" = "Lyrimuse 只讀取播放器的音量，讓動態島音浪跟隨音樂跳動，不儲存聲音";
+"NSAudioCaptureUsageDescription" = "Lyrimuse 讀取播放器的聲音，用於動態島音浪、歌詞和 Podcast 逐字稿對時，不儲存聲音";
 "NSLocalNetworkUsageDescription" = "用於連線至這台 Mac 上的 Serato DJ，讀取正在播放的歌曲和進度";
 "NSDesktopFolderUsageDescription" = "用於讀取你播放的本機歌曲及其旁邊的歌詞、封面檔案，把歌詞寫入歌曲檔案，並讀取你為自訂歌詞來源選擇的資料夾";
 "NSDocumentsFolderUsageDescription" = "用於讀取你播放的本機歌曲及其旁邊的歌詞、封面檔案，把歌詞寫入歌曲檔案，並讀取你為自訂歌詞來源選擇的資料夾";

@@ -290,6 +290,19 @@ public enum WebLyricsPort {
         return value
     }
 
+    /// 输入框里的端口为什么不能用。
+    public enum EntryProblem: Error, Equatable, Sendable {
+        /// 不是范围里的整数。
+        case invalid
+        /// 跟另一个服务的端口相同。
+        case duplicate
+    }
+
+    public static func check(_ text: String, otherPort: Int) -> Result<Int, EntryProblem> {
+        guard let port = parse(text) else { return .failure(.invalid) }
+        return port == otherPort ? .failure(.duplicate) : .success(port)
+    }
+
     /// 存着的值夹回范围,读坏了按默认。
     public static func clamped(_ value: Int, fallback: Int = standard) -> Int { range.contains(value) ? value : fallback }
 }

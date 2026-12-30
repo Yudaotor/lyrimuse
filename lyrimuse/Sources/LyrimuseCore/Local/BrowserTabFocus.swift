@@ -18,17 +18,18 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 /// 切回去之前先确认那扇窗口的当前标签页**还是**我们切过去的那个:用户在这一两秒里自己点了别的标签页,
 /// 就不替他切回旧的那个。
 ///
-/// 通道同 `BrowserTabProbeScript`:AppleScript 写进临时文件交给 osascript,JS 里不许出现双引号和反斜杠。
+/// 通道同 `BrowserTabProbeScript`:按进程号发 Apple Event,JS 里不许出现双引号和反斜杠。
 /// Firefox 系浏览器(`family` 为 nil)由 Lyrimuse 扩展的 `focusAdTab` / `restoreTab` 命令做,回同样的字符串;
 /// 那时 `windowID` 是扩展的窗口编号,`previousIndex` / `tabIndex` 是标签页编号而不是序号。
 public enum BrowserTabFocus {
     public enum Result: Equatable, Sendable {
         /// 那个标签页本来就是它那扇窗口的当前标签页,不用切。
         case alreadyCurrent
-        /// 切过去了。`windowID` 是那扇窗口的 AppleScript id,`previousIndex` 是切之前的当前标签页序号,
+        /// 切过去了。`windowID` 是那扇窗口的脚本 id,`previousIndex` 是切之前的当前标签页序号,
         /// `tabIndex` 是 YT Music 那一页的序号 —— 切回去时用。
         /// `windowID` 按字符串存:Arc 的窗口 id 是文本,Chrome / Safari 是整数。
-        case switched(windowID: String, previousIndex: Int, tabIndex: Int)
+        /// `pid` 是那扇窗口在这个浏览器的哪一份里,切回去时只问它(两份的窗口 id 会重);扩展那条路没有。
+        case switched(windowID: String, previousIndex: Int, tabIndex: Int, pid: pid_t? = nil)
         /// 标签页在用户正在看的那扇窗口里,不切。
         case frontWindow
         /// 没有哪个 YT Music 标签页处于广告态。
@@ -38,99 +39,48 @@ public enum BrowserTabFocus {
     /// 认"正在放广告的那一页":`#movie_player` 挂着 `ad-showing`。只读。
     public static let adTabJS = "(function(){var p=document.querySelector('#movie_player');return (p&&p.classList.contains('ad-showing'))?'AD':'NOAD';})()"
 
-    /// Arc 的 bundle id。它是 Chromium 系,但脚本字典跟 Chrome 不一样:没有 `active tab index`
-    /// (整段脚本编译不过,osacompile 报 -2741),选中标签页用 `select`,窗口 id 是文本。
+    /// Arc 的 bundle id。它是 Chromium 系,但脚本字典跟 Chrome 不一样(见 `AppleEventBrowser`)。
     public static let arcBundleID = "company.thebrowser.Browser"
 
-    public static func focusScript(bundleID: String, family: BrowserAutomationPermission.Family,
-                                   hostMarker: String, avoidFrontWindow: Bool, eventTimeoutSeconds: Int) -> String {
-        let executeTab: String
-        let currentIndex: String
-        let switchTab: String
-        switch family {
-        case .chromium where bundleID == arcBundleID:
-            executeTab = "execute (tab ti of window wi) javascript \"\(adTabJS)\""
-            // 按当前标签页的 id 找回它的序号。
-            currentIndex = "0\n"
-                + "                                set curID to id of active tab of window wi\n"
-                + "                                repeat with k from 1 to tabCount\n"
-                + "                                    if (id of tab k of window wi) is curID then set curIdx to k\n"
-                + "                                end repeat"
-            switchTab = "select tab ti of window wi"
-        case .chromium:
-            executeTab = "execute (tab ti of window wi) javascript \"\(adTabJS)\""
-            currentIndex = "active tab index of window wi"
-            switchTab = "set active tab index of window wi to ti"
-        case .safari:
-            executeTab = "do JavaScript \"\(adTabJS)\" in tab ti of window wi"
-            currentIndex = "index of current tab of window wi"
-            switchTab = "set current tab of window wi to tab ti of window wi"
-        }
-        return """
-        tell application id "\(bundleID)"
-            set winCount to count of windows
-            repeat with wi from 1 to winCount
-                set tabCount to 0
-                try
-                    set tabCount to count of tabs of window wi
-                end try
-                repeat with ti from 1 to tabCount
-                    try
-                        if (URL of tab ti of window wi) contains "\(hostMarker)" then
-                            with timeout of \(eventTimeoutSeconds) seconds
-                                set r to \(executeTab)
-                            end timeout
-                            if r is "AD" or r is (quote & "AD" & quote) then
-                                set curIdx to \(currentIndex)
-                                if curIdx is ti then return "ALREADY"
-                                if \(avoidFrontWindow ? "true" : "false") and wi is 1 then return "FRONTWINDOW"
-                                set wid to id of window wi
-                                \(switchTab)
-                                return "SWITCHED|" & wid & "|" & curIdx & "|" & ti
-                            end if
-                        end if
-                    end try
-                end repeat
-            end repeat
-            return "NOTFOUND"
-        end tell
-        """
+    /// 找到正在放广告的那一页,该切就切过去。
+    public static func focus(_ browser: any BrowserTabDriving, hostMarker: String, avoidFrontWindow: Bool,
+                             eventTimeoutSeconds: Int) throws -> Result {
+        try BrowserTabScan.first(browser, urlContains: hostMarker, activeFirst: false) { window, tab -> Result? in
+            guard case .index(let ti) = tab else { return nil }
+            let r = try browser.execute(adTabJS, in: tab, of: window, timeout: TimeInterval(eventTimeoutSeconds))
+            // Arc 交回的带着引号。
+            guard r == "AD" || r == "\"AD\"" else { return nil }
+            let current = try browser.activeTabIndex(of: window)
+            if current == ti { return .alreadyCurrent }
+            if avoidFrontWindow, window == .index(1) { return .frontWindow }
+            let id = try browser.windowID(of: window)
+            try browser.selectTab(ti, in: window)
+            return .switched(windowID: id, previousIndex: current, tabIndex: ti)
+        } ?? .notFound
     }
 
-    public static func restoreScript(bundleID: String, family: BrowserAutomationPermission.Family,
-                                     windowID: String, previousIndex: Int, tabIndex: Int) -> String {
-        let body: String
-        // Chrome / Safari 的窗口 id 是整数,写成数字;Arc 的是文本,写成字符串(转义引号 / 反斜杠)。
-        let windowRef: String
-        switch family {
-        case .chromium where bundleID == arcBundleID:
-            body = "if (id of tab \(tabIndex) of w) is (id of active tab of w) then select tab \(previousIndex) of w"
-            let escaped = windowID.replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "\"", with: "\\\"")
-            windowRef = "\"\(escaped)\""
-        case .chromium:
-            body = "if (active tab index of w) is \(tabIndex) then set active tab index of w to \(previousIndex)"
-            windowRef = Int(windowID).map(String.init) ?? "0"
-        case .safari:
-            body = "if (index of current tab of w) is \(tabIndex) then set current tab of w to tab \(previousIndex) of w"
-            windowRef = Int(windowID).map(String.init) ?? "0"
-        }
-        return """
-        tell application id "\(bundleID)"
-            try
-                set w to window id \(windowRef)
-                \(body)
-            end try
-            return "OK"
-        end tell
-        """
+    /// 逐份找,切过去的那一份的进程号记进结果。
+    public static func focus(_ copies: [(browser: any BrowserTabDriving, pid: pid_t)], hostMarker: String, avoidFrontWindow: Bool,
+                             eventTimeoutSeconds: Int) throws -> Result {
+        try BrowserCopies.first(copies) { copy -> Result? in
+            switch try focus(copy.browser, hostMarker: hostMarker, avoidFrontWindow: avoidFrontWindow, eventTimeoutSeconds: eventTimeoutSeconds) {
+            case .notFound: return nil
+            case let .switched(windowID, previousIndex, tabIndex, _):
+                return .switched(windowID: windowID, previousIndex: previousIndex, tabIndex: tabIndex, pid: copy.pid)
+            case let other: return other
+            }
+        } ?? .notFound
     }
 
-    /// 切换脚本的返回 → `Result`。纯函数,selftest 钉着。先脱 AppleScript 偶尔包上的一层双引号。
+    /// 那扇窗口的当前标签页还是 `tabIndex` 才切回 `previousIndex`。
+    public static func restore(_ browser: any BrowserTabDriving, windowID: String, previousIndex: Int, tabIndex: Int) throws {
+        guard try browser.activeTabIndex(of: .id(windowID)) == tabIndex else { return }
+        try browser.selectTab(previousIndex, in: .id(windowID))
+    }
+
+    /// 扩展命令的返回 → `Result`。纯函数,selftest 钉着。
     public static func parse(_ raw: String) -> Result? {
-        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if s.hasPrefix("\""), s.hasSuffix("\""), s.count >= 2 { s = String(s.dropFirst().dropLast()) }
-        let parts = s.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        let parts = raw.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "|", omittingEmptySubsequences: false).map(String.init)
         switch parts.first {
         case "ALREADY": return .alreadyCurrent
         case "FRONTWINDOW": return .frontWindow
@@ -142,8 +92,8 @@ public enum BrowserTabFocus {
         }
     }
 
-    /// 找到正在放广告的 YT Music 标签页,需要就切过去。同步阻塞(一次 AppleEvent 往返),调用方放后台。
-    /// nil = 脚本没跑成或返回看不懂。
+    /// 找到正在放广告的 YT Music 标签页,需要就切过去。同步阻塞,调用方放后台。
+    /// nil = 浏览器没在跑、没问成或扩展的返回看不懂。
     public static func focusAdTab(bundleID: String, family: BrowserAutomationPermission.Family?,
                                   avoidFrontWindow: Bool) -> Result? {
         guard let family else {
@@ -153,21 +103,21 @@ public enum BrowserTabFocus {
             logger.notice("focus (extension): \(out ?? "nil", privacy: .public) avoidFront=\(avoidFrontWindow, privacy: .public)")
             return out.flatMap(parse)
         }
-        let source = focusScript(bundleID: bundleID, family: family, hostMarker: YouTubeMusicAdProbe.hostMarker,
-                                 avoidFrontWindow: avoidFrontWindow,
-                                 eventTimeoutSeconds: YouTubeMusicAdProbe.eventTimeoutSeconds)
-        guard let out = runScript(source, label: "ytmusic-focus") else {
-            logger.notice("focus: script did not run")
+        let copies = AppleEventBrowser.copies(bundleID: bundleID, family: family, timeLimit: YouTubeMusicAdProbe.processTimeout)
+        guard !copies.isEmpty, let result = try? focus(copies.map { ($0, $0.pid) }, hostMarker: YouTubeMusicAdProbe.hostMarker,
+                                                       avoidFrontWindow: avoidFrontWindow,
+                                                       eventTimeoutSeconds: YouTubeMusicAdProbe.eventTimeoutSeconds)
+        else {
+            logger.notice("focus: could not ask the browser")
             return nil
         }
-        let result = parse(out)
-        logger.notice("focus: \(out.trimmingCharacters(in: .whitespacesAndNewlines), privacy: .public) avoidFront=\(avoidFrontWindow, privacy: .public)")
+        logger.notice("focus: \(String(describing: result), privacy: .public) avoidFront=\(avoidFrontWindow, privacy: .public)")
         return result
     }
 
     /// 切回去(那扇窗口的当前标签页还是 YT Music 那一页时才切)。
     public static func restore(bundleID: String, family: BrowserAutomationPermission.Family?,
-                               windowID: String, previousIndex: Int, tabIndex: Int) {
+                               windowID: String, previousIndex: Int, tabIndex: Int, pid: pid_t?) {
         guard let family else {
             let out = BrowserExtensionStore.shared.run(bundleID: bundleID, host: YouTubeMusicAdProbe.hostMarker, action: "restoreTab",
                                                        args: ["window": Int(windowID) ?? -1, "previous": previousIndex, "tab": tabIndex],
@@ -175,21 +125,11 @@ public enum BrowserTabFocus {
             logger.notice("focus (extension): restore window \(windowID, privacy: .public) -> \(out ?? "nil", privacy: .public)")
             return
         }
-        let source = restoreScript(bundleID: bundleID, family: family, windowID: windowID,
-                                   previousIndex: previousIndex, tabIndex: tabIndex)
-        let ok = runScript(source, label: "ytmusic-restore") != nil
+        var ok = false
+        let copies = AppleEventBrowser.copies(bundleID: bundleID, family: family, timeLimit: YouTubeMusicAdProbe.processTimeout)
+        if let browser = copies.first(where: { $0.pid == pid }) {
+            ok = (try? restore(browser, windowID: windowID, previousIndex: previousIndex, tabIndex: tabIndex)) != nil
+        }
         logger.notice("focus: restore window \(windowID, privacy: .public) tab \(previousIndex) ok=\(ok, privacy: .public)")
-    }
-
-    private static func runScript(_ source: String, label: String) -> String? {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("lyrimuse-\(label)-\(UUID().uuidString).applescript")
-        guard FileIO.write(source, to: url) else { return nil }
-        defer { try? FileManager.default.removeItem(at: url) }
-        guard let result = ProcessRunner.run("/usr/bin/osascript", [url.path],
-                                             timeout: YouTubeMusicAdProbe.processTimeout),
-              result.succeeded
-        else { return nil }
-        return result.stdoutText
     }
 }

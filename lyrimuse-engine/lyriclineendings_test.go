@@ -54,7 +54,8 @@ func TestMigrateLyricLineEndings(t *testing.T) {
 	enrichMu.Lock()
 	enrichPath = ""
 	enrichCache["a|t|b"] = enrichEntry{Lyrics: bt(old), LyricsTr: bt("[00:01.00]tr\r\n"), LyricsYRC: bt("\ufeff[0,1](0,1,0)x\r\n"),
-		PlainLyrics: bt("p\r\n"), LyricsRoma: bt("r\r"), LyricsBG: bt("bg\r\n"), ManualPickSHA: manualPickFingerprint(old), ManualLyrics: true}
+		PlainLyrics: bt("p\r\n"), LyricsRoma: bt("r\r"), LyricsBG: bt("bg\r\n"), ManualPickSHA: manualPickFingerprint(old), ManualLyrics: true,
+		LyricsConfirmedSHA: manualPickFingerprint(old)}
 	enrichCache["a|clean|b"] = enrichEntry{Lyrics: bt("[00:01.00]x\n")}
 	enrichCache["a|nul|b"] = enrichEntry{Lyrics: bt("[00:01.00]夜来香\n\x00\x00\n")}
 	enrichCache["a|stale-pick|b"] = enrichEntry{Lyrics: bt("[00:01.00]y\r\n"), ManualPickSHA: "deadbeef0000"}
@@ -68,8 +69,8 @@ func TestMigrateLyricLineEndings(t *testing.T) {
 		!e.PlainLyrics.EqualString("p\n") || !e.LyricsRoma.EqualString("r\n") || !e.LyricsBG.EqualString("bg\n") {
 		t.Fatalf("六个字段都该统一: %+v", e)
 	}
-	if e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) || !e.ManualLyrics {
-		t.Fatalf("手动选定留痕应当跟着新正文: %+v", e)
+	if e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) || !e.ManualLyrics || e.LyricsConfirmedSHA != e.ManualPickSHA {
+		t.Fatalf("手动选定留痕、认可应当跟着新正文: %+v", e)
 	}
 	if !enrichCache["a|nul|b"].Lyrics.EqualString("[00:01.00]夜来香\n\n") {
 		t.Fatalf("NUL 去掉: %q", enrichCache["a|nul|b"].Lyrics.String())

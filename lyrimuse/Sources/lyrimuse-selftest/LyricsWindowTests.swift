@@ -1020,7 +1020,7 @@ func runLyricsWindowTests() {
                               "if let rowSpec {\n fillRows(rowSpec, areas: [.init(tops: rowY, scroll: scrollY)]"), true,
                     "图层列表(契约): 滚动时在同一拍里补建,不留白;换歌途中照旧表自己的那份状态补")
         expectEqual(sourceHas(sourceBody("static func paragraph(", in: text), "guard draws else { return Paragraph(height: height, image: nil, frame: .zero) }")
-                        && sourceHas(row, "guard let silhouettes else { return ([], height) }"), true,
+                        && sourceHas(row, "guard let silhouettes else { return ([], height, lines) }"), true,
                     "图层列表(契约): 只量高度走的是画字那同一条排版,量出来的高跟画出来的一样")
         expectEqual(sourceBytes(list, contain: "guard rowsCurrent else { return }"), true,
                     "图层列表(契约): 新歌词那张还在后台画时,不拿新下标去动旧的那张")
@@ -1418,8 +1418,8 @@ func runLyricsWindowTests() {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let window = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/UI/LyricsWindowView.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(window, "current: slot.map { lyricLines[$0.index] },\n                currentIsUpcoming: slot?.upcoming ?? false,\n"
-                                + "                next: lyricsOnHold ? nil : miniReelNextLine(after: slot),"),
-                    true, "迷你当前那一格接线: reel 的当前那一格走 miniReelSlot、带上是不是还没开唱,下一行跟着它走")
+                                + "                next: (showsNext && !lyricsOnHold) ? miniReelNextLine(after: slot) : nil,"),
+                    true, "迷你当前那一格接线: reel 的当前那一格走 miniReelSlot、带上是不是还没开唱,下一行只在放得下(showsNext)时跟着它走")
         expectEqual(sourceHas(window, "return MiniLyricsSelection.slot(currentLineIndex: playback.currentLineIndex,\n"
                                 + "                                        scrollLineIndex: playback.scrollLineIndex,"),
                     true, "迷你当前那一格接线: 单行 / 双行都按 Core 的 slot 选,带上滚动锚")
@@ -1470,7 +1470,7 @@ func runLyricsWindowTests() {
         let window = source("lyrimuse/UI/LyricsWindowView.swift")
         let settingsView = source("lyrimuse/SettingsView.swift")
         let appSettings = source("lyrimuse/Settings/AppSettings.swift")
-        expectEqual(sourceHas(window, "Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$lyricsWindowMiniLyricsKaraoke.removeDuplicates())\n                .map { MiniLyricsSelection.lines($0, karaoke: $1) }"),
+        expectEqual(sourceHas(window, "Publishers.CombineLatest(lines.removeDuplicates(), s.$lyricsWindowMiniLyricsKaraoke.removeDuplicates())\n                .map { MiniLyricsSelection.lines($0, karaoke: $1) }"),
                     true, "迷你卡拉OK接线: 窗口模型按开关算迷你那份行")
         expectEqual(sourceBytes(window, contain: "private var lyricLines: [LyricsWindowLine] { showsMiniLayout ? playback.miniLines : playback.fullLines }"),
                     true, "迷你卡拉OK接线: 迷你取 miniLines、完整取 fullLines")
@@ -1710,7 +1710,7 @@ func runLyricsWindowTests() {
                     "背景人声: SwiftUI 版逐字的背景人声也跟「粗细」走")
         expectEqual(OverlayFontWeight.bold.lighter(by: OverlayFontWeight.lyricsWindowPlainLyricsSteps), .regular,
                     "纯文本歌词: 默认粗细推出来是一直以来的常规字重")
-        let plain = window.components(separatedBy: "private func plainLyricsFallback(").dropFirst().first?
+        let plain = window.components(separatedBy: "private func plainLyricsPage(").dropFirst().first?
             .components(separatedBy: "private var emptyState: some View").first ?? ""
         expectEqual(!plain.isEmpty && plain.contains("familyName: activeFontFamily")
                     && plain.contains("lyricFontWeight.lighter(by: OverlayFontWeight.lyricsWindowPlainLyricsSteps)")
@@ -1731,7 +1731,7 @@ func runLyricsWindowTests() {
         let layerList = source("lyrimuse/UI/LyricsLayerList.swift")
         let settingsView = source("lyrimuse/SettingsView.swift")
         let appSettings = source("lyrimuse/Settings/AppSettings.swift")
-        expectEqual(sourceHas(window, "Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$lyricsWindowLyricsKaraoke.removeDuplicates())\n                .map { MiniLyricsSelection.lines($0, karaoke: $1) }\n                .sink { [weak self] in self?.fullLines = $0 }"),
+        expectEqual(sourceHas(window, "Publishers.CombineLatest(lines.removeDuplicates(), s.$lyricsWindowLyricsKaraoke.removeDuplicates())\n                .map { MiniLyricsSelection.lines($0, karaoke: $1) }\n                .sink { [weak self] in self?.fullLines = $0 }"),
                     true, "完整卡拉OK接线: 窗口模型按完整尺寸那颗开关算 fullLines")
         expectEqual(sourceBytes(window, contain: "s.$lyricsWindowFontWeight.removeDuplicates().sink { [weak self] in self?.fullFontWeight = $0 }")
                     && sourceBytes(window, contain: "s.$lyricsWindowKaraokeFill.removeDuplicates().sink { [weak self] in self?.fullKaraokeFill = $0 }")
@@ -1967,7 +1967,8 @@ func runLyricsWindowTests() {
         let preview = sourceBody("private func preview(scale: CGFloat) -> some View {", in: stage)
         expectEqual(sourceHas(preview, "let shape = RoundedRectangle(cornerRadius: SystemWindowChrome.titledCornerRadius * scale, style: .continuous)")
                     && sourceHas(preview, ".clipShape(shape)")
-                    && sourceHas(preview, ".systemWindowChrome(.titled, shape: shape, scale: scale, opacity: windowOpacity)\n.allowsHitTesting(false)")
+                    && sourceHas(preview, ".systemWindowChrome(.titled, shape: shape, scale: scale, opacity: windowOpacity)")
+                    && sourceHas(preview, ".allowsHitTesting(false)")
                     && !preview.contains("strokeBorder("),
                     true, "歌词窗口预览: 系统窗口的圆角、投影和边线,圆角和投影随缩放比缩")
         expectEqual(sourceHas(sourceBody("private var stage: some View {", in: stage), ".padding(.bottom, Self.shadowRoom)")
@@ -2328,19 +2329,25 @@ func runLyricsWindowTests() {
         expectEqual(view.isEmpty, false, "浮层落点(契约): 读到源码")
         expectEqual(sourceHas(view, "FloatingPanelLayout(x: r.minX - 16, y: buttonBottom + 8, grows: .bottom) { outputDevicePanel"), true,
                     "浮层落点(契约): 输出面板经 FloatingPanelLayout 摆,出了窗口往回推")
-        expectEqual(view.components(separatedBy: "FloatingPanelLayout(x: moreAnchorRect.maxX, y: moreAnchorRect.minY - 8, grows: .top,").count - 1, 4,
+        let anchored = sourceBody("private func anchoredPanel<Panel: View>(", in: view)
+        expectEqual(sourceHas(anchored, "FloatingPanelDismissCatcher(dismiss) FloatingPanelLayout(x: x, y: y, grows: .top, topInset: topInset) {")
+                        ? view.components(separatedBy: "anchoredPanel(x: x, y: y, topInset: topInset, dismiss:").count - 1 : 0, 4,
                     "浮层落点(契约): 「⋯」菜单、简介、专辑简介、你的常听四块都经 FloatingPanelLayout 摆")
-        expectEqual(view.contains(".padding(.leading, moreAnchorRect.maxX)") || view.contains(".padding(.leading, max(8, r.minX - 16))"), false,
+        expectEqual(view.contains(".padding(.leading, anchor.maxX)") || view.contains(".padding(.leading, max(8, r.minX - 16))"), false,
                     "浮层落点(契约): 这几块面板不再按锚点直接 padding(那样不夹进窗口)")
         let layoutBody = sourceBody("private struct FloatingPanelLayout: Layout", in: view)
+        expectEqual([P.width(ideal: 300, needed: 300, container: 641), P.width(ideal: 300, needed: 425, container: 641), P.width(ideal: 300, needed: 900, container: 641)],
+                    [300, 425, 625], "浮层落点: 里面比理想宽放得宽时按实际的宽摆,再宽也不超过窗口")
+        expectEqual(layoutBody.contains("FloatingPanelPlacement.width(ideal: size.width, needed: needed, container: bounds.width)"), true,
+                    "浮层落点(契约): 摆之前按理想宽再量一次实际多宽")
         expectEqual(layoutBody.contains("FloatingPanelPlacement.frame(") && layoutBody.contains("FloatingPanelPlacement.maxLength("), true,
                     "浮层落点(契约): FloatingPanelLayout 收宽、夹位置都走 FloatingPanelPlacement")
-        expectEqual(view.components(separatedBy: "topInset: geo.safeAreaInsets.top) {").count - 1, 4,
+        expectEqual(view.contains("moreMenuPanels(anchor: rect, topInset: geo.safeAreaInsets.top)"), true,
                     "浮层落点(契约): 向上长的四块把顶部 safe area 算进窗口,不被压到「⋯」按钮上")
         // 点外面关:六块浮层都垫同一层捕手,它认激活窗口的那一下(App 不在前台时第一下点外面就关)。
         for state in ["showsMoreMenu = false", "showsInfoPanel = false", "editorialPanel = nil", "showsChartsPanel = false",
                       "showsTranslationMenu = false", "showsOutputMenu = false"] {
-            expectEqual(view.contains("FloatingPanelDismissCatcher { \(state) }"), true,
+            expectEqual(view.contains("FloatingPanelDismissCatcher { \(state) }") || view.contains("dismiss: { \(state) }) {"), true,
                         "浮层点外面关(契约): \(state) 那块垫 FloatingPanelDismissCatcher")
         }
         expectEqual(view.contains("Color.black.opacity(0.001)"), false,
@@ -2512,7 +2519,7 @@ func runLyricsWindowTests() {
         expectEqual(sourceBytes(morph, contain: "        destination.level = levelAfterMorph ?? wanted ?? destinationLevel\n        // 迷你面板不当 main")
                     && !sourceBytes(morph, contain: "if destination.isVisible {\n            destination.level"),
                     true, "形态切换: 落地时目标窗口被规则藏起也还层级,下次摆出来不在桌面以下")
-        expectEqual(sourceBytes(window, contain: "p.$currentLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 }")
+        expectEqual(sourceBytes(window, contain: "track(p.$currentLyricsOffsetMs) { _ in 0 }.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 }")
                     && sourceBytes(window, contain: "offsetMs: playback.lyricsOffsetMs)")
                     && !sourceBytes(window, contain: "offsetMs: PlaybackCoordinator.shared.currentLyricsOffsetMs"),
                     true, "歌词偏移: 订阅合起来那份偏移,只改全局 / 播放器那档时逐字时间基准也重算")

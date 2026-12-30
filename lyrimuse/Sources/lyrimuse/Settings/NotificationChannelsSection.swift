@@ -237,6 +237,8 @@ struct NotificationChannelsCard: View {
                 onSave: save,
                 onDelete: delete
             )
+            // 弹窗里的分段恒用强调色,不跟着底下设置窗口的激活状态。
+            .environment(\.settingsSegmentsFollowWindow, false)
         }
         .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.editNotifyChannelNotification)) { note in
             let id = note.object as? String ?? ""
@@ -991,6 +993,7 @@ struct NotificationLogCard: View {
                 }
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         }
     }
 

@@ -217,7 +217,7 @@ func TestKnownSongLanguageReachesTwoStageSourcesAtEachMoment(t *testing.T) {
 	})
 	t.Run("首次解析不读条目", func(t *testing.T) {
 		seed("First Song", withLyrics(songLanguageCantonese))
-		resolveTrackEnrichment(context.Background(), artist, "First Song", album, 180, "", nil, lyricsDecisionPathFirstResolve)
+		resolveTrackEnrichment(context.Background(), "", artist, "First Song", album, 180, "", nil, lyricsDecisionPathFirstResolve)
 		if languages, _ := asked(t); !slices.Equal(languages, []string{""}) {
 			t.Errorf("首次解析手上没有条目,不该带语种: %q", languages)
 		}

@@ -32,20 +32,19 @@ public enum SeratoPlayerInfo {
     public static var bundleID: String { PlaybackPlayer.seratoDJ.bundleIdentifier }
 
     public static func isRunning() -> Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+        MediaControlClient.runningPID(bundleID) != nil
     }
 
     /// 在跑的几个 Serato 的 pid(Lite、Pro 是同一个 bundle id,能同时开)。
     public static func runningPIDs() -> [Int32] {
-        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier)
+        PlayerProcess.pids(exactBundleID: bundleID)
     }
 
     /// 本机哪个 Serato 进程开着以 `port` 为本端端口的 TCP 连接:交回它的可执行文件名。对不上为 nil。
     /// 遥控协议是 Serato 连过来,Lyrimuse 这边看到的对端端口就是它那边的本端端口。会查进程的文件描述符,别在主线程调。
     public static func executable(owningTCPPort port: UInt16) -> String? {
-        for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
-        where localTCPPorts(pid: app.processIdentifier).contains(port) {
-            return app.executableURL?.lastPathComponent
+        for pid in runningPIDs() where localTCPPorts(pid: pid).contains(port) {
+            return ControlStripProcess.executablePath(of: pid).map { URL(fileURLWithPath: $0).lastPathComponent }
         }
         return nil
     }

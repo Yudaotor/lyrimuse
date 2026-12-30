@@ -76,6 +76,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                     Spacer(minLength: 0)
                 }
             }
+            .standsAlone()
         } else {
             let sum = ListeningMilestones.summarize(
                 dailyCounts: stats.dailyCounts, today: Date(),
@@ -270,6 +271,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                 ListeningHeatmapView(stats: stats, year: heatmapYearBinding)
             }
         }
+        .standsAlone()
     }
 
     /// 读的时候把 0 折成"最近一个有数据的年":刚换账号 / 年初时今年可能一格都没有。
@@ -298,11 +300,11 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
         switch detail {
         // 点开的那块换成整宽图表,下面排的是**另一块**的摘要。
         case .hours:
-            detailTile(.hours)
-            regionsSummaryTile
+            detailTile(.hours).standsAlone()
+            regionsSummaryTile.standsAlone()
         case .regions:
-            detailTile(.regions)
-            hoursSummaryTile
+            detailTile(.regions).standsAlone()
+            hoursSummaryTile.standsAlone()
         case nil:
             HStack(alignment: .top, spacing: Self.tileSpacing) {
                 hoursSummaryTile
@@ -635,6 +637,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                 }
             }
         }
+        .standsAlone()
     }
 
     private func onThisDayCover(_ entry: ListeningOnThisDay.TopTrack) -> some View {
@@ -658,7 +661,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                 HStack(spacing: 4) {
                     Text(t.artist).lineLimit(1)
                     Spacer(minLength: 2)
-                    Text(String(format: L10n.t("%@ 次"), "\(entry.count)")).monospacedDigit()
+                    Text(String(format: L10n.t("%@ 次"), entry.count.formatted())).monospacedDigit()
                 }
                 .font(.caption2).foregroundStyle(.secondary)
             }
@@ -674,14 +677,14 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
     private static func onThisDaySubtitle(_ o: ListeningOnThisDay) -> String {
         if o.isWeek {
             return o.yearsAgo == 1
-                ? String(format: L10n.plural("去年这一周收听 %@ 次，循环最多的是以下歌曲", count: o.total), "\(o.total)")
+                ? String(format: L10n.plural("去年这一周收听 %@ 次，循环最多的是以下歌曲", count: o.total), o.total.formatted())
                 : String(format: L10n.plural("%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲", count: o.total),
-                         "\(o.yearsAgo)", "\(o.total)")
+                         "\(o.yearsAgo)", o.total.formatted())
         }
         return o.yearsAgo == 1
-            ? String(format: L10n.plural("去年今日收听 %@ 次，以下为循环最多的歌曲", count: o.total), "\(o.total)")
+            ? String(format: L10n.plural("去年今日收听 %@ 次，以下为循环最多的歌曲", count: o.total), o.total.formatted())
             : String(format: L10n.plural("%1$@ 年前的今天收听 %2$@ 次，循环最多的是以下歌曲", count: o.total),
-                     "\(o.yearsAgo)", "\(o.total)")
+                     "\(o.yearsAgo)", o.total.formatted())
     }
 
     // MARK: - 小件
@@ -732,6 +735,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
 
 /// 「足迹」段的一块方块:玻璃底 + 发丝描边(`settingsCardBackground`),圆角比设置卡大一档。
 /// 在横排里配 `.fixedSize(horizontal: false, vertical: true)` 用:`maxHeight: .infinity` 让同一排的方块一样高。
+/// 单独占一行的必须挂 `standsAlone()`。
 private struct FootprintTile<Content: View>: View {
     var padded = true
     /// 整块可点的方块用可交互玻璃,悬停 / 按下有系统自己的反馈。
@@ -744,6 +748,12 @@ private struct FootprintTile<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .settingsCardBackground(cornerRadius: 18, interactive: interactive)
     }
+}
+
+private extension View {
+    /// 「足迹」里单独占一行的方块:按内容定高。不定的话这一列把几块当成能伸能缩的,封面这种高度跟着宽度走的内容被压矮,
+    /// 差出来的高度分给别的方块、底下空出一截。
+    func standsAlone() -> some View { fixedSize(horizontal: false, vertical: true) }
 }
 
 /// 垫在玻璃卡片后面的几团淡色光,设置页各段用玻璃卡的地方共用这一份。只为让玻璃看得出透光,不该读出颜色:

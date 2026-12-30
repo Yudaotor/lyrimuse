@@ -150,7 +150,7 @@ func engineBackgroundItemChecks() {
     expectEqual(sourceHas(sourceBody("private var engineRows: some View", in: settings),
                           "if engineBlockedByBackgroundItem { SystemSettingsNote(text: \(note)) { EngineServiceManager.openLoginItemsSettings() } } else if !shownEngineState.isRunning, !engineFolderFindings.isEmpty {"),
                 true, "后台项目: 设置播放器页先说这个原因、给打开系统设置的按钮,盖过文件夹和笼统的失败说明")
-    expectEqual(sourceHas(settings, ".onReceive(playerHealth.$engineState.compactMap { $0 }) { latest in if latest != engineState { engineState = latest } refreshEngineFolderFindings() refreshEngineBackgroundItem() }"),
+    expectEqual(sourceHas(settings, ".onReceive(playerHealth.$engineState.compactMap { $0 }) { latest in if latest != engineState { engineState = latest } if !engineStateLoaded { engineStateLoaded = true } refreshEngineFolderFindings() refreshEngineBackgroundItem() }"),
                 true, "后台项目: 设置页跟着引擎状态心跳重查")
     expectEqual(sourceHas(settings, "if showsPearAPI { refreshPearAPI() } // 用户在系统设置里打开「允许在后台」时引擎状态不变、下面那条 onReceive 不触发,只能跟着这一拍重查。 refreshEngineBackgroundItem() }"),
                 true, "后台项目: 设置页每拍重查(打开「允许在后台」时引擎状态不变,只靠状态变化重查会一直挂着)")

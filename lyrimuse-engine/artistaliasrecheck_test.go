@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -136,6 +137,142 @@ func TestRecheckArtistAliasesKeepsAllOnMassDrop(t *testing.T) {
 		if artistAliasCache[k] != v {
 			t.Errorf("%s 不该动: %q", k, artistAliasCache[k])
 		}
+	}
+}
+
+// recheckRestarts:接连重启着重核。每次启动问成 perRun 条就被打断(ctx 取消),直到有一次自己跑完;返回每位歌手一共被问了几次、
+// 最后那次的结果和重启了几次。answer 是搜索词 → MusicBrainz 首条的名字(空 = 搜不到)。
+func recheckRestarts(t *testing.T, perRun int, answer map[string]string) (asked map[string]int, changed int, complete bool, runs int) {
+	t.Helper()
+	saved := artistAliasRecheckPath
+	artistAliasRecheckPath = filepath.Join(t.TempDir(), "recheck.json")
+	t.Cleanup(func() { artistAliasRecheckPath = saved })
+	people := map[string][2]string{}
+	for q, name := range answer {
+		if name != "" {
+			people[q] = [2]string{name, q}
+		}
+	}
+	respond := fakeMBArtists(people, nil)
+	asked = map[string]int{}
+	for runs = 1; runs <= 20; runs++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		left := perRun
+		withFakeMBFetch(t, func(u string) ([]byte, error) {
+			if i := strings.Index(u, "?query="); i >= 0 {
+				if left == 0 {
+					cancel()
+					return nil, context.Canceled
+				}
+				left--
+				q, _ := url.QueryUnescape(strings.SplitN(u[i+len("?query="):], "&", 2)[0])
+				asked[q]++
+			}
+			return respond(u)
+		})
+		changed, complete = recheckArtistAliases(ctx, migrationScope{all: true})
+		interrupted := ctx.Err() != nil
+		cancel()
+		if !interrupted {
+			return asked, changed, complete, runs
+		}
+		if changed != 0 || complete {
+			t.Fatalf("没问完就打断的那次不该动缓存: changed=%d complete=%v", changed, complete)
+		}
+	}
+	t.Fatal("重启 20 次还没跑完:每次都从头问")
+	return
+}
+
+// 中途重启:问过的不再问,最后一次把前几次的结论一起落下去,进度文件收掉。
+func TestRecheckArtistAliasesResumesAcrossRestarts(t *testing.T) {
+	path := withArtistAliasCache(t, map[string]string{"A1": "甲", "A2": "乙", "A3": "丙", "A4": "丁", "A5": "戊", "Jay Chou": "周董"})
+	withEnrichCache(t, map[string]enrichEntry{enrichKey("Jay Chou", "晴天", "叶惠美"): {CanonicalArtist: "周董"}})
+	asked, changed, complete, runs := recheckRestarts(t, 2, map[string]string{"A1": "甲", "A2": "", "A3": "丙", "A4": "丁", "A5": "戊", "Jay Chou": "周杰伦"})
+	if changed != 2 || !complete || runs < 3 {
+		t.Fatalf("changed=%d complete=%v runs=%d", changed, complete, runs)
+	}
+	for q, n := range asked {
+		if n != 1 {
+			t.Errorf("%s 问了 %d 次", q, n)
+		}
+	}
+	var disk map[string]string
+	b, _ := os.ReadFile(path)
+	if err := json.Unmarshal(b, &disk); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := disk["A2"]; ok || disk["Jay Chou"] != "周杰伦" || disk["A1"] != "甲" {
+		t.Errorf("盘上那份: %v", disk)
+	}
+	if e := enrichCache[enrichKey("Jay Chou", "晴天", "叶惠美")]; e.CanonicalArtist != "周杰伦" {
+		t.Errorf("条目跟着改: %q", e.CanonicalArtist)
+	}
+	if _, err := os.Stat(artistAliasRecheckPath); !os.IsNotExist(err) {
+		t.Errorf("跑完收掉进度: %v", err)
+	}
+}
+
+// 作废的比例跨重启一起算:每次启动只问到两条,单看哪一次都不够多,合起来过半照样整批不改(查到的更正也不改),进度作废。
+func TestRecheckArtistAliasesMassDropAcrossRestarts(t *testing.T) {
+	old := map[string]string{"A1": "甲", "A2": "乙", "A3": "丙", "A4": "丁", "A5": "戊", "Jay Chou": "周董"}
+	withArtistAliasCache(t, old)
+	withEnrichCache(t, nil)
+	_, changed, complete, _ := recheckRestarts(t, 2, map[string]string{"Jay Chou": "周杰伦"})
+	if changed != 0 || complete {
+		t.Errorf("整批不改、不算完成: changed=%d complete=%v", changed, complete)
+	}
+	artistAliasMu.Lock()
+	defer artistAliasMu.Unlock()
+	for k, v := range old {
+		if artistAliasCache[k] != v {
+			t.Errorf("%s 不该动: %q", k, artistAliasCache[k])
+		}
+	}
+	if _, err := os.Stat(artistAliasRecheckPath); !os.IsNotExist(err) {
+		t.Errorf("整批不改时进度作废,下次重新问: %v", err)
+	}
+}
+
+// 有一位没问成:别的照改,下次启动只问没问成的那位;缓存里的值这期间变过的、判据版本变过的重新问。
+func TestRecheckArtistAliasesAsksOnlyWhatIsLeft(t *testing.T) {
+	saved := artistAliasRecheckPath
+	artistAliasRecheckPath = filepath.Join(t.TempDir(), "recheck.json")
+	t.Cleanup(func() { artistAliasRecheckPath = saved })
+	people := map[string][2]string{"A1": {"甲", "A1"}, "A2": {"乙新", "A2"}, "A3": {"丙", "A3"}}
+	withArtistAliasCache(t, map[string]string{"A1": "甲", "A2": "乙", "A3": "丙"})
+	withEnrichCache(t, nil)
+	run := func(down map[string]bool) (asked []string, changed int, complete bool) {
+		respond := fakeMBArtists(people, down)
+		withFakeMBFetch(t, func(u string) ([]byte, error) {
+			if i := strings.Index(u, "?query="); i >= 0 {
+				q, _ := url.QueryUnescape(strings.SplitN(u[i+len("?query="):], "&", 2)[0])
+				if !slices.Contains(asked, q) {
+					asked = append(asked, q)
+				}
+			}
+			return respond(u)
+		})
+		changed, complete = recheckArtistAliases(context.Background(), migrationScope{all: true})
+		return
+	}
+	if asked, changed, complete := run(map[string]bool{"A3": true}); len(asked) != 3 || changed != 1 || complete {
+		t.Fatalf("第一次: asked=%v changed=%d complete=%v", asked, changed, complete)
+	}
+	artistAliasMu.Lock()
+	artistAliasCache["A1"] = "甲乙"
+	artistAliasMu.Unlock()
+	if asked, changed, complete := run(nil); !slices.Equal(asked, []string{"A1", "A3"}) || changed != 1 || !complete {
+		t.Fatalf("第二次只问没问成的和值变过的: asked=%v changed=%d complete=%v", asked, changed, complete)
+	}
+
+	stale, _ := json.Marshal(artistAliasRecheckProgress{Judge: migrationArtistAliasJudgeVersion + 1,
+		Verdicts: map[string]artistAliasVerdict{"A1": {Old: "甲", New: ""}}})
+	if err := os.WriteFile(artistAliasRecheckPath, stale, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if asked, changed, _ := run(nil); len(asked) != 3 || changed != 0 {
+		t.Fatalf("判据版本不同的进度不用: asked=%v changed=%d", asked, changed)
 	}
 }
 

@@ -108,6 +108,8 @@ final class PlaybackCoordinator: ObservableObject {
     @Published private(set) var currentTrackHasNoLyrics: Bool = false
     // 词只来自字幕 / 文字稿,见 LocalPlaybackSource 同名属性的注释。
     @Published private(set) var currentTrackUsesTranscript: Bool = false
+    @Published private(set) var isAligningTranscript = false
+    @Published private(set) var episodeInsertedAds: SpotifyEpisodes.InsertedAds?
     /// 上面两项合成的「这首没有歌词」(`NoLyricsAutoHide.lacksLyrics`),「纯音乐/无歌词时隐藏」(灵动岛是收起歌词行)读它。
     @Published private(set) var currentTrackLacksLyrics: Bool = false
     // 没有时间戳的纯文本歌词兜底,见 LocalPlaybackSource 同名属性的注释。
@@ -124,6 +126,14 @@ final class PlaybackCoordinator: ObservableObject {
     /// 电台口白:当前这首歌已经放完、台里在说话。语义与 `isCurrentTrackAdBreak`
     /// 平行 —— 都是"这一刻在放的不是歌",三个展示面据此把歌词那一格换成「口白」。
     @Published private(set) var isRadioTalkBreak: Bool = false
+    /// 这一刻有没有歌词时间轴可调:广告、口白、纯音乐、暂无歌词(含仅有纯文本)没有,别的时候有
+    /// (`LyricsLineDisplay.offersTimelineControls`)。灵动岛时间行中间那组、两处菜单的「歌词偏移」订它。
+    var offersLyricsTimeline: AnyPublisher<Bool, Never> {
+        Publishers.CombineLatest4($isCurrentTrackAdBreak, $isRadioTalkBreak, $isCurrentTrackInstrumental, $currentTrackHasNoLyrics)
+            .map { LyricsLineDisplay.offersTimelineControls(isAdBreak: $0, isRadioTalk: $1, isInstrumental: $2, hasNoLyrics: $3) }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
     /// 口白期间顶上去的台名与台标。抓不到台卡时是 nil,界面退回原样(还显示上一首),
     /// 判据与实测见 `RadioStationCard`。
     @Published private(set) var radioStationName: String?
@@ -469,7 +479,7 @@ final class PlaybackCoordinator: ObservableObject {
     /// 为什么网页平台不能只激活 App:歌多半就是在那个浏览器里放的,点击时浏览器本来就常是
     /// 前台 App,再"激活"一次等于什么都没发生;要跳的"播放器页面"是那枚标签页。
     ///
-    /// 标签页脚本要起 osascript 子进程(秒级上限),丢后台任务跑,不在点击的那条主线程上等。
+    /// 找标签页要给浏览器发好几条事件(秒级上限),丢后台任务跑,不在点击的那条主线程上等。
     func openResolvedPlayer() {
         guard let id = LocalPlaybackSource.shared.lastResolvedBundleID else {
             logger.notice("openResolvedPlayer: no resolved player")
@@ -1394,6 +1404,8 @@ final class PlaybackCoordinator: ObservableObject {
             s.$isCurrentTrackInstrumental.assign(to: \.isCurrentTrackInstrumental, on: self),
             s.$currentTrackHasNoLyrics.assign(to: \.currentTrackHasNoLyrics, on: self),
             s.$currentTrackUsesTranscript.assign(to: \.currentTrackUsesTranscript, on: self),
+            s.$isAligningTranscript.assign(to: \.isAligningTranscript, on: self),
+            s.$episodeInsertedAds.assign(to: \.episodeInsertedAds, on: self),
             // 防抖 50ms:两项是先后分开写的,从纯音乐换到一首没搜到词的歌会先放出一个「两项都是 false」的中间态,
             // 不压一下开着「纯音乐/无歌词时隐藏」的窗口会闪出来一下、灵动岛的歌词行会弹出来一下(见 04 章决策 58)。
             s.$isCurrentTrackInstrumental.combineLatest(s.$currentTrackHasNoLyrics)
@@ -1687,7 +1699,7 @@ final class PlaybackCoordinator: ObservableObject {
     }
 
     /// 「歌词窗口」AM 式动画背景的图层烘焙:两张 240² 位图 + 动画起点 + 取色用的均色(做法见 `AMBackdrop`)。
-    nonisolated private static func bakeWindowBackgroundLayers(cgImage: CGImage, seed: UInt64) -> WindowBackgroundLayers? {
+    nonisolated static func bakeWindowBackgroundLayers(cgImage: CGImage, seed: UInt64) -> WindowBackgroundLayers? {
         guard let baked = AMBackdrop.bake(cgImage) else { return nil }
         let m = baked.meanColor
         var h: CGFloat = 0, sat: CGFloat = 0, v: CGFloat = 0

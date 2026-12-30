@@ -262,6 +262,7 @@ extension MenuBarPanelLayout.TileGroup {
         case .menuBar: return L10n.t("菜单栏歌词")
         case .lyricsWindow: return L10n.t("歌词窗口")
         case .touchBar: return L10n.t("触控栏歌词")
+        case .liveActivity: return LiveActivitySurface.title
         case .lyrics: return L10n.t("歌词")
         }
     }
@@ -294,6 +295,7 @@ extension MenuBarPanelLayout.Tile {
         case .menuBar: return LyricsSurface.menuBar.panelTitle
         case .lyricsWindow: return PanelQuickTarget.lyricsWindow.panelTitle
         case .touchBar: return PanelQuickTarget.touchBar.panelTitle
+        case .liveActivity: return LiveActivitySurface.title
         case .lyricsManager: return PanelQuickTarget.lyricsManager.panelTitle
         case .translation: return L10n.t("显示译文")
         case .romanization: return L10n.t("显示读音")
@@ -325,6 +327,7 @@ extension MenuBarPanelLayout.Tile {
         case .menuBar: return LyricsSurface.menuBar.symbolName
         case .lyricsWindow: return PanelQuickTarget.lyricsWindow.symbolName
         case .touchBar: return PanelQuickTarget.touchBar.symbolName
+        case .liveActivity: return LiveActivitySurface.symbolName
         case .lyricsManager: return PanelQuickTarget.lyricsManager.symbolName
         case .translation: return "translate"
         case .romanization: return "character.phonetic"

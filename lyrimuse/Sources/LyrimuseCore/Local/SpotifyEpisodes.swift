@@ -14,6 +14,58 @@ import LyrimuseCoreLyrics
 /// 网页版的单集也记在这里(`webBundleID` 是浏览器会话报的 bundle id),由 `SpotifyWebEpisodeProbe` 从页面认出来。它的会话歌名就是单集名、
 /// 歌手是发布者、专辑是节目名,时长和倍速会话都报,只换歌手和专辑两栏。见 02 章决策 383。
 public enum SpotifyEpisodes {
+    public enum TranscriptPlan: Equatable, Sendable {
+        /// 时间轴对得上,照原样显示。
+        case asIs
+        /// 插了广告,由听声音的那一头(`TranscriptAlignment`)决定显示什么。
+        case byEar(inserted: Double)
+        /// 插了广告、没开「跟随声音」,不显示。
+        case hidden
+    }
+
+    /// 屏上这一集插了广告,文字稿的时间对不上。
+    public struct InsertedAds: Equatable, Sendable {
+        /// 拿到过这一集的文字稿;为假时不知道有没有。
+        public var transcriptFound: Bool
+        /// 「跟随声音」开着。
+        public var follows: Bool
+        public init(transcriptFound: Bool, follows: Bool) {
+            self.transcriptFound = transcriptFound
+            self.follows = follows
+        }
+    }
+
+    /// 歌词窗口里没有文字稿可显示时,「暂无文字稿」要不要换个说法、下面给什么入口。见 02 章决策 426。
+    public enum MissingTranscriptAdvice: Equatable, Sendable {
+        /// 只有标题。
+        case none
+        /// 桌面版:单集页上可能要点「转录」才下载,给那一页的地址。
+        case openInSpotify(URL)
+        /// 插了广告、没开「跟随声音」:说原因,指到那个开关。
+        case followAudio(transcriptFound: Bool)
+        /// 插了广告,这台机器没有「跟随声音」:说原因,没有入口。
+        case cannotFollow
+        /// 插了广告、已经开着「跟随声音」:只说原因。
+        case adsInserted
+
+        /// 标题说插了广告,不说「暂无文字稿」。
+        public var saysAdsInserted: Bool {
+            switch self {
+            case .none, .openInSpotify: return false
+            case .followAudio, .cannotFollow, .adsInserted: return true
+            }
+        }
+
+        /// `ads` 为 nil 是没插广告或者不知道;`canFollow` 是这台机器有「跟随声音」;`page` 是桌面版单集页的地址。
+        public static func resolve(aligning: Bool, ads: InsertedAds?, canFollow: Bool, page: URL?) -> Self {
+            if aligning { return .none }
+            guard let ads else { return page.map(Self.openInSpotify) ?? .none }
+            if !ads.follows { return canFollow ? .followAudio(transcriptFound: ads.transcriptFound) : .cannotFollow }
+            // 开着「跟随声音」还没有文字稿的,点了「转录」就能接着对时。
+            return ads.transcriptFound ? .adsInserted : page.map(Self.openInSpotify) ?? .none
+        }
+    }
+
     public struct Episode: Equatable, Sendable {
         public let id: String
         public let title: String
@@ -21,13 +73,24 @@ public enum SpotifyEpisodes {
         /// 通知报过的最短时长(秒)。开播那条通知报的是单集原来的长度,插播广告只会把后来报的拉长;一条通知里单集 id 和时长是一起来的,
         /// 不会串到别的曲目上,所以留得住。
         var noticeDuration: Double?
+        /// 见过这一集从头开播的那条通知:原长已经有准数,不用再拿文字稿的末尾猜。
+        var sawStart = false
         /// 脚本最近一次报的时长(秒)。换曲那一下脚本、会话都可能带着上一条的时长,所以只留最近一次,下一次读数就盖掉,
         /// 别跟通知那份一样取见过的最短(见 02 章决策 386)。
         var scriptDuration: Double?
+        /// 桌面版:客户端本机元数据里这一集原来的长度(秒),随文字稿一起由引擎读来。
+        var cachedDuration: Double?
+        /// 桌面版:文字稿最后一个词或最后一段音乐到哪(秒)。
+        var transcriptEnd: Double?
+        /// 引擎给过这一集的文字稿。
+        var transcriptFound = false
         /// 网页版:页面里读到的单集原长。
         var webOriginalDuration: Double?
         /// 系统会话最近报的时长(秒),连插播广告一起算。
         public internal(set) var sessionDuration: Double?
+        /// 桌面版:这一集从什么时候开始放的、会话报的时长从什么时候起没再变(`sessionSettled`)。
+        var firstSeen: Date?
+        var sessionSince: Date?
         /// 系统会话在放时最近报的倍速。
         public internal(set) var rate: Double?
         /// 网页版:浏览器会话报的 bundle id;桌面版为 nil。
@@ -35,13 +98,48 @@ public enum SpotifyEpisodes {
         /// 网页版:会话歌手栏里的发布者名。
         public internal(set) var webPublisher: String?
 
-        /// 单集原来的长度(秒),不含插播广告。桌面版取通知、脚本、会话三处里最短的。
+        /// 单集原来的长度(秒),不含插播广告。桌面版取通知、脚本、会话、本机元数据里最短的;元数据里没有、别处都跟会话一样长,
+        /// 会话却比文字稿的末尾长出一大截(`unspokenTailSecs`)时,多半是放到一半才看到这一集、哪儿都没说过原长:拿文字稿的末尾顶上。
         public var originalDuration: Double? {
-            webBundleID != nil ? webOriginalDuration : [noticeDuration, scriptDuration, sessionDuration].compactMap { $0 }.min()
+            if webBundleID != nil { return webOriginalDuration }
+            guard let known = [noticeDuration, scriptDuration, sessionDuration, cachedDuration].compactMap({ $0 }).min() else { return nil }
+            if cachedDuration == nil, !sawStart, let transcriptEnd, let sessionDuration,
+               sessionDuration - known <= SpotifyEpisodes.insertedAudioSlackSecs,
+               sessionDuration - transcriptEnd > SpotifyEpisodes.unspokenTailSecs { return transcriptEnd }
+            return known
+        }
+
+        /// 有文字稿时怎么显示。`aligning` 是「跟随声音」开着。
+        public func transcriptPlan(aligning: Bool) -> TranscriptPlan {
+            if timelineMatchesTranscript { return .asIs }
+            if aligning, let insertedSecs { return .byEar(inserted: insertedSecs) }
+            return .hidden
         }
 
         /// 会话报的 bundle id。
         var bundleID: String { webBundleID ?? PlaybackPlayer.spotify.bundleIdentifier }
+
+        /// 在桌面版里打开单集页的地址。网页版的、不知道 id 的没有。
+        public var desktopLink: URL? { webBundleID == nil && !id.isEmpty ? URL(string: "spotify:episode:" + id) : nil }
+
+        /// 会话比原长多出多少秒;没插广告、比原长还短、哪边没报时为 nil。
+        public var insertedSecs: Double? {
+            guard let originalDuration, let sessionDuration, sessionDuration - originalDuration > SpotifyEpisodes.insertedAudioSlackSecs else { return nil }
+            return sessionDuration - originalDuration
+        }
+
+        /// 插了广告时的情况;没插、不知道原长时为 nil。
+        public func insertedAds(follows: Bool) -> InsertedAds? {
+            insertedSecs == nil ? nil : InsertedAds(transcriptFound: transcriptFound, follows: follows)
+        }
+
+        /// 桌面版会话报的时长稳下来没有。刚开播时会话先报单集原来的长度、不到一秒后才改成连广告一起算的,那一下别当成没插广告。
+        /// 一直没报的等 `sessionSilenceSecs`,之后按没有会话处理。
+        public func sessionSettled(now: Date = Date()) -> Bool {
+            if webBundleID != nil { return true }
+            if let sessionSince { return now.timeIntervalSince(sessionSince) >= SpotifyEpisodes.sessionSettleSecs }
+            return firstSeen.map { now.timeIntervalSince($0) >= SpotifyEpisodes.sessionSilenceSecs } ?? true
+        }
 
         /// 换成单集写法之后的曲目身份。
         public var trackKey: String { MediaControlSnapshot.trackKey(artist: show, title: title) }
@@ -59,10 +157,20 @@ public enum SpotifyEpisodes {
             guard let originalDuration, let sessionDuration else { return true }
             return sessionDuration - originalDuration <= SpotifyEpisodes.insertedAudioSlackSecs
         }
+
+        /// 网页版还缺文字稿时要不要去页面里拿:对得上、或者还不知道原来多长的要;插了广告的只在要跟随声音(`aligning`)时要。
+        func wantsWebTranscript(aligning: Bool) -> Bool {
+            webBundleID != nil && (timelineMatchesTranscript || originalDuration == nil || (aligning && insertedSecs != nil))
+        }
     }
 
-    /// 会话时长比原来长出这么多以内算没有插播广告(同一集两边报的时长本来就差零点几秒)。
-    public static let insertedAudioSlackSecs: Double = 1.5
+    /// 会话时长比原来长出这么多以内算没有插播广告(同一集两边报的时长本来就差零点几秒)。跟对时那边是同一个数:
+    /// 这里算插了广告、那边算没有插播,文字稿就两头都不显示。
+    public static let insertedAudioSlackSecs: Double = TranscriptOffsetMap.edgeSlack
+    /// 没插广告的单集,文字稿末尾之后最多还有这么久没话。量过的 17 集最长 10.9 秒,插了广告的 12 集最少多出 86 秒。
+    public static let unspokenTailSecs: Double = 20
+    static let sessionSettleSecs: Double = 1.5
+    static let sessionSilenceSecs: Double = 5
     /// Spotify 的广告一条最长一分钟上下,长过这么多的不会是广告。
     static let longerThanAnyAdSecs: Double = 120
     static let remembered = 8
@@ -87,17 +195,24 @@ public enum SpotifyEpisodes {
         return String(uri.dropFirst(prefix.count))
     }
 
-    /// 记下此刻放的这一集。`notice` 是说着这一集的那条通知报的时长,`script` 是脚本这一次报的;没有的一边传 nil。
+    /// 记下此刻放的这一集。`notice` 是说着这一集的那条通知报的时长,`noticeAtStart` 是它发在从头开播那一刻,`script` 是脚本
+    /// 这一次报的;没有的一边传 nil。
     /// 认不出 id 的(`noteUnidentified`)共用空 id 这一格:单集名也一样才沿用上次记的节目名、时长和倍速。
     @discardableResult
-    public static func note(id: String, title: String, show: String, notice: Double? = nil, script: Double? = nil) -> Episode {
+    public static func note(id: String, title: String, show: String, notice: Double? = nil, noticeAtStart: Bool = false, script: Double? = nil,
+                            now: Date = Date()) -> Episode {
         func usable(_ duration: Double?) -> Double? { duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } }
         return state.withLock { s in
             let old = s.recent.first { $0.id == id && $0.webBundleID == nil && (!id.isEmpty || $0.title == title) }
             let episode = Episode(id: id, title: title, show: show.isEmpty ? old?.show ?? "" : show,
                                   noticeDuration: [old?.noticeDuration, usable(notice)].compactMap { $0 }.min(),
+                                  sawStart: old?.sawStart == true || (noticeAtStart && usable(notice) != nil),
                                   scriptDuration: usable(script) ?? old?.scriptDuration,
-                                  sessionDuration: old?.sessionDuration, rate: old?.rate)
+                                  cachedDuration: old?.cachedDuration, transcriptEnd: old?.transcriptEnd,
+                                  transcriptFound: old?.transcriptFound ?? false,
+                                  sessionDuration: old?.sessionDuration,
+                                  firstSeen: s.currentID == id ? old?.firstSeen ?? now : now,
+                                  sessionSince: s.currentID == id ? old?.sessionSince : nil, rate: old?.rate)
             store(episode, in: &s)
             s.currentID = id
             return episode
@@ -111,6 +226,7 @@ public enum SpotifyEpisodes {
         state.withLock { s in
             let old = s.recent.first { $0.id == id && $0.webBundleID == bundleID }
             let episode = Episode(id: id, title: title, show: show.isEmpty ? publisher : show,
+                                  transcriptFound: old?.transcriptFound ?? false,
                                   webOriginalDuration: originalDuration ?? old?.webOriginalDuration,
                                   sessionDuration: sessionDuration ?? old?.sessionDuration,
                                   webBundleID: bundleID, webPublisher: publisher)
@@ -127,18 +243,41 @@ public enum SpotifyEpisodes {
         }
     }
 
+    /// 桌面版:引擎给的文字稿里带着的原长和文字稿末尾。记下后返回更新过的那一集;不认识这一集为 nil。
+    public static func noteTranscript(_ transcript: ApplePodcastTranscripts.Transcript, forEpisode id: String) -> Episode? {
+        state.withLock { s in
+            guard !id.isEmpty, transcript.episode == id,
+                  let i = s.recent.firstIndex(where: { $0.id == id && $0.webBundleID == nil }) else { return nil }
+            s.recent[i].cachedDuration = transcript.originalDuration ?? s.recent[i].cachedDuration
+            s.recent[i].transcriptEnd = transcript.end ?? s.recent[i].transcriptEnd
+            s.recent[i].transcriptFound = true
+            return s.recent[i]
+        }
+    }
+
+    /// 只记引擎给过这一集的文字稿了,桌面版、网页版都算。
+    static func noteTranscriptFound(_ episode: Episode) {
+        state.withLock { s in
+            guard let i = s.recent.firstIndex(where: { $0.id == episode.id && $0.webBundleID == episode.webBundleID }) else { return }
+            s.recent[i].transcriptFound = true
+        }
+    }
+
     /// 此刻放的不是单集了。
     public static func leave() { state.withLock { $0.currentID = nil } }
 
     /// 从系统会话那份里取这一集的时长和倍速。会话要没有歌手、歌名说的就是这一集才取:刚换到这一集时会话还是上一条的,
     /// 在 Spotify 里翻别的节目页时会话歌名是那一页的标题。倍速只在报着在放、不是 0 时取(开播头一两份报 0)。
     @discardableResult
-    public static func noteSession(_ session: MediaControlSnapshot, forEpisode id: String) -> Episode? {
+    public static func noteSession(_ session: MediaControlSnapshot, forEpisode id: String, now: Date = Date()) -> Episode? {
         state.withLock { s in
             guard var episode = s.recent.first(where: { $0.id == id && $0.webBundleID == nil }) else { return nil }
             guard session.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier, (session.artist ?? "").isEmpty,
                   names(session.title, episode: episode.title) else { return episode }
-            if let duration = session.trackDuration { episode.sessionDuration = duration }
+            if let duration = session.trackDuration {
+                if episode.sessionSince == nil || abs(duration - (episode.sessionDuration ?? 0)) > 0.5 { episode.sessionSince = now }
+                episode.sessionDuration = duration
+            }
             if session.playing == true, let rate = session.playbackRate, rate > 0 { episode.rate = rate }
             store(episode, in: &s)
             return episode

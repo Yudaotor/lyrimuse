@@ -34,24 +34,25 @@ import SwiftUI
 /// 一扇(不可见但已经装好全局鼠标监听器和三个观察者的)窗。灵动岛那边的 `NotchPreviewChrome`
 /// 是它的对应版本。
 ///
-/// 四个状态**恒为 false**,也就是"一扇静止的、没人把指针放上去的窗":
-/// - `isHoveringForControls` 恒 false → 播放控制排不显示。 藏住它靠的是
+/// 它演的是"一扇静止的、没人把指针放上去的窗",只有一处例外:
+/// - `isHoveringForControls` 平时是 false → 播放控制排不显示;拨「播放控制跟随主题」那一下变 true,
+///     露 3 秒再收(`revealControls`),不然那颗开关在预览里看不出变化。 藏住它靠的是
 ///     `overlayCapsuleBackground(visible:)`,别把这个参数当装饰删掉:`SettingsPage` 的
-///     `GlassEffectContainer` 会让 `.opacity(0)` 在玻璃渲染里失效,光靠这条恒 false 挡不住
+///     `GlassEffectContainer` 会让 `.opacity(0)` 在玻璃渲染里失效,光靠这条是 false 挡不住
 ///     胶囊被画出来。那排按钮的点击由控制器按上报矩形自己分发(窗口常年
 ///     `ignoresMouseEvents`,视图里压根没有 Button),搬进设置页只画得出来、点不动。
-/// - `isHoveringLyrics` 恒 false → 编辑台里不能有任何东西驱动它:真视图对它的反应是
-///     整卡淡到 15%(「指针划过时让开」),接进来会变成"想点它、它就躲"。
+/// - `isHoveringFadeZone` 恒 false → 编辑台里不能有任何东西驱动它:真视图对它的反应是
+///     整卡淡掉(「悬停时淡化」),接进来会变成"想点它、它就躲"。
 ///   - `isDragArmed` / `showDragHint` 恒 false → 长按拖动和那条一次性手势提示都只有真窗口
 ///     才有,编辑台里没有对应的手势可武装。
 @MainActor
 final class OverlayPreviewChrome: ObservableObject, OverlayChromeSource {
-    let isHoveringForControls = false
-    let isHoveringLyrics = false
-    /// 恒 false —— 控制排在编辑台里根本不显示(上一条恒 false),更不会有指针压上去;
+    @Published private(set) var isHoveringForControls = false
+    let isHoveringFadeZone = false
+    /// 恒 false —— 控制排在编辑台里露出来也只是给人看颜色,不认指针;
     /// 它只影响"要不要冻住控制排的横向落点",预览里没有可冻的东西。
     let isHoveringControlPill = false
-    /// 恒 nil —— 同上:控制排在编辑台里根本不显示,没有可悬停的按钮。 别为了"让预览更生动"
+    /// 恒 nil —— 同上:编辑台里的控制排不认指针,没有可悬停的按钮。 别为了"让预览更生动"
     /// 把 `.onHover` 接进来:那排按钮在这里只画得出来、点不动(见类型头注),高亮一颗点不动的
     /// 按钮是在骗人。
     let hoveredControl: OverlayControlID? = nil
@@ -67,14 +68,13 @@ final class OverlayPreviewChrome: ObservableObject, OverlayChromeSource {
     /// 编辑台画布没有真实屏幕坐标,判不了"是否顶到可见区顶边"——只跟着预设走,跟真窗口
     /// `LyricsOverlayWindowController.recomputeControlsBelowCard` 的「顶部居中」分支同一个条件。
     var controlsBelowCard: Bool { AppSettings.shared.overlayPlacementMode == .topCenter }
-    /// 编辑台画布没有真实悬停(`isHoveringForControls` 恒 false,上面那条注释),真窗口那套
+    /// 编辑台画布没有真实悬停(见 `isHoveringForControls`),真窗口那套
     /// "悬停中先攒着、悬停结束才生效"的滞后语义在这里无从谈起——直接跟原始设置值同步就够。
     var showHoverControls: Bool { AppSettings.shared.overlayShowHoverControls }
 
     /// 真窗口借这一下重读「喜欢」(要起 osascript 子进程)。预览里**故意空实现** —— 同
     /// `NotchPreviewChrome.setExpanded`,理由是同一条:预览不该产生任何副作用。
-    /// (实际上 `isHoveringForControls` 恒 false,这个回调根本不会被调到;空实现是把这条
-    /// 约束写进代码,而不是靠"反正调不到"。)
+    /// 拨「播放控制跟随主题」露出控制排时会调到它。
     func controlsDidBecomeVisible() {}
 
     /// 「排版」里三项间距拖动中的临时值,从 `OverlayRowSpacingDraft` 转发过来:拖动中只有编辑台预览跟着变,
@@ -82,10 +82,41 @@ final class OverlayPreviewChrome: ObservableObject, OverlayChromeSource {
     @Published private(set) var rowSpacingDraft: OverlayRowSpacing.Values?
     private var rowSpacingDraftSub: AnyCancellable?
 
+    /// 拨一下「播放控制跟随主题」后控制排露多久。
+    private static let controlsRevealDuration: Duration = .seconds(3)
+    private var controlsReveal = BriefReveal()
+    private var followsThemeSub: AnyCancellable?
+
     init() {
+        // 先去重再丢掉订阅时的当前值:「恢复默认」把本来就关着的开关再写一遍不算拨动。
+        followsThemeSub = AppSettings.shared.$overlayToolbarFollowsTheme
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] _ in self?.revealControls() }
         rowSpacingDraftSub = OverlayRowSpacingDraft.shared.$values
             .removeDuplicates()
             .sink { [weak self] in self?.rowSpacingDraft = $0 }
+    }
+
+    private func revealControls() {
+        let token = controlsReveal.begin()
+        applyControlsReveal()
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.controlsRevealDuration)
+            guard let self else { return }
+            self.controlsReveal.expire(token)
+            self.applyControlsReveal()
+        }
+    }
+
+    /// 离开这一页:立即收起,回来时预览仍是平时的样子。
+    func hideControls() {
+        controlsReveal.cancel()
+        applyControlsReveal()
+    }
+
+    private func applyControlsReveal() {
+        if isHoveringForControls != controlsReveal.isShown { isHoveringForControls = controlsReveal.isShown }
     }
 }
 
@@ -385,6 +416,7 @@ struct OverlayEditorStage: View {
         // 定高、卡片在舞台里长高变矮,外面这一层一动不动。这条不能破:编辑台挂在可滚动内容区
         // 里,它一变高,下面所有卡片都会跟着跳一下,而开关译文/罗马音这类操作恰恰会改卡高。
         .frame(height: Self.totalHeight)
+        .onDisappear { chrome.hideControls() }
     }
 
     // MARK: - 工具栏
@@ -440,9 +472,7 @@ struct OverlayEditorStage: View {
             .layoutPriority(1)
             Spacer(minLength: 8)
             // 作用范围那句跟抽屉里那份(`OverlayAllSettingsDrawer.resetRow` 头注)**两个入口必须一字不差**。
-            EditorToolbarResetMenu(scope: L10n.t("仅恢复主题、字体和颜色")) {
-                OverlayStyleDefaults.restoreTextAndColors()
-            }
+            EditorToolbarResetMenu(form: .overlay, scope: L10n.t("仅恢复主题、字体、颜色和悬停时不透明度"))
         }
         .font(.system(size: 12))
         .padding(.horizontal, 2)
@@ -615,7 +645,7 @@ struct OverlayEditorStage: View {
             switch self {
             case .theme: return 720
             case .type: return 600
-            // 「颜色」开关三列、颜色两列,一格要放下名字 + 「跟随封面」下拉 + 取色块(英文「Unsung Color」「Transparent」最长)。
+            // 「颜色」三组都是两列,一格要放下名字 + 「跟随封面」下拉 + 取色块(英文「Unsung Color」「Transparent」最长)。
             case .color: return 620
             case .layout: return 600
             case .content: return 600
@@ -686,19 +716,22 @@ struct OverlayEditorStage: View {
         // 宽度用**测出来的实际值**,不用 maxWidth: .infinity —— 后者遇到一个比它还宽的固定尺寸
         // 子视图(超宽的卡片)会被撑到子视图的尺寸,那样"裁切"就无从谈起了。高度是常量。
         .frame(width: stageWidth, height: Self.stageHeight)
-        // 「预览两端未画全」跟调整条**同一条通道、同一个底距**,靠舞台左端摆。必须挂在这一层(舞台尺寸)
+        // 「预览两端未画全」跟调整条**同一条通道、同一个底距**,靠舞台右端摆,左端留给「未开启」。必须挂在这一层(舞台尺寸)
         // 的 overlay 上,不能放进上面的 ZStack:卡片超宽时 ZStack 被撑得比舞台还宽、再居中放进舞台,
-        // 它的左沿落在舞台外面,贴着它摆的胶囊会被下面的圆角裁掉半截。
+        // 它的边落在舞台外面,贴着它摆的胶囊会被下面的圆角裁掉半截。
         // 两者横向不重叠:调整条那条胶囊总宽约 257pt(10×2 内边距 + 图标 10 + 8 + 滑杆 168
         // + 8 + 读数按「1400pt」留宽,各语言 39~43)居中摆,这颗提示胶囊最宽是英文「Preview clipped」约 105pt;舞台最窄
-        // 约 499pt —— 胶囊左沿 120.5、提示右沿约 117,只剩 3pt。提示文案加长、或要往这条通道里
+        // 约 499pt —— 胶囊离舞台边 120.5、提示占到约 117,只剩 3pt。提示文案加长、或要往这条通道里
         // 再塞第三样东西,先按这笔账重算一遍。
-        .overlay(alignment: .bottomLeading) {
+        .overlay(alignment: .bottomTrailing) {
             if Self.isOverflowing(cardWidth: cardWidth, stageWidth: stageWidth) {
                 overflowHint
-                    .padding(.leading, Self.widthBarBottomInset)
+                    .padding(.trailing, Self.widthBarBottomInset)
                     .padding(.bottom, Self.widthBarBottomInset)
             }
+        }
+        .overlay(alignment: .bottomLeading) {
+            PreviewOffBadge(isOn: settings.classicOverlayEnabled).padding(Self.widthBarBottomInset)
         }
         // 超出编辑台的部分在这里裁掉。裁在**舞台**的圆角上而不是给卡片自己套一层裁切:卡片没
         // 超宽时这一层什么也不做,超宽时切出来的边正好贴着编辑台的边框,像是"窗口伸出去了"。
@@ -902,7 +935,7 @@ struct OverlayEditorStage: View {
     /// 平时完全透明;指针悬上去(或从它点开的浮层开着时)描一圈白色虚线细框 + 极淡的白底,指针换手形,点一下打开
     /// 那块的浮层。线型跟 windowEdgeOutline 同一套(4-3 虚线、1pt、白色加一层黑投影):它压在用户真实的桌面壁纸上,
     /// 语义色在浅壁纸上读不出来。内缩 2pt 让上下两块的框不贴在一起,命中区仍是整块。
-    /// 不碰预览 chrome 的 isHoveringLyrics:那会让整卡淡到 15%,指针一移上去要点的东西就躲开了。
+    /// 不碰预览 chrome 的 isHoveringFadeZone:那会让整卡淡掉,指针一移上去要点的东西就躲开了。
     private func hotspotView(_ spot: CardHotspot) -> some View {
         let active = hoveredHotspot == spot.kind || (popover != nil && popoverAnchor == .hotspot(spot.kind))
         return RoundedRectangle(cornerRadius: 6)
@@ -1280,13 +1313,39 @@ struct OverlayEditorStage: View {
     }
 }
 
+/// 预览左下角的「未开启」:这种显示方式关着时预览照样能看、能调,靠它分清开没开。
+/// 只是下面那颗总开关的镜像,不接事件、不进无障碍树。
+struct PreviewOffBadge: View {
+    let isOn: Bool
+    /// 不带胶囊底、小一号:触控栏那块预览只有一窄条深色键盘面可放。
+    var plain = false
+
+    var body: some View {
+        if !isOn {
+            let text = Text(L10n.t("未开启"))
+                .font(.system(size: plain ? 10 : 11, weight: .medium))
+                .lineLimit(1)
+                .fixedSize()
+            Group {
+                if plain {
+                    text.foregroundStyle(.white.opacity(0.85))
+                } else {
+                    text.overlayStagePillChrome()
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 /// 舞台上那些**浮在真实桌面壁纸之上**的小件共用的外壳:宽度调整条那条胶囊(`widthBar`)和
 /// 「预览两端未画全」那颗提示胶囊(`overflowHint`)。
 ///
 /// 抽出来是因为两者**并排在窗下同一条通道里、同一个底距**:差一档不透明度或者圆角,看着就
 /// 像两个来路不同的东西。白字 + 黑底 0.7 + 白色 0.18 发丝描边 + 投影这一套跟壁纸内容无关,
 /// 深浅外观、亮暗壁纸下都读得清 —— 这正是它们不能用 `.secondary` 这类语义色的原因。
-private extension View {
+extension View {
     func overlayStagePillChrome() -> some View {
         foregroundStyle(.white)
             .padding(.horizontal, 10)

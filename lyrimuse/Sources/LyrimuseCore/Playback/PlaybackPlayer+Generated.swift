@@ -42,7 +42,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case vox = "vox"
     /// DigiPine 出的本地音乐播放器(Mac App Store 版,带沙盒),没有 AppleScript 字典,走 media-control。系统会话里歌手和专辑拼成一栏「歌手∙专辑」(U+2219,两边不空格)、专辑那栏空着;只有歌名时歌手一栏填的也是歌名,没写标签时歌名是带扩展名的文件名、歌手是一个空格。App 侧按进程号在它开着的音频文件里找标签对得上的那个,换回歌手、专辑和精确时长,找不到再拆这一栏(PinePlayerInfo)。位置锚点只到整秒(下取整),开播连发两份 0 秒锚点、后一份才是真起播点;位置换成 PinePlayhead 那块表:跳转、恢复之后按界面进度条跳秒的时刻补回小数(要辅助功能权限),读不到时按暂停前的位置接上或补半秒,所以归 precise。nativeLyricSource 填 localfile:正在放的文件同目录同名的 .lrc 与内嵌歌词(localfilelyrics.go)。processName 11 字节。
     case pinePlayer = "pine_player"
-    /// foobar2000 的 Mac 版,本地音乐播放器,不带沙盒,没有 AppleScript 字典、没有 URL scheme,走 media-control。系统会话字段齐全:歌名、歌手、专辑分开报,时长精确到毫秒,没写标签时歌名是不带扩展名的文件名、歌手和专辑不报;GBK / Big5 标签照 Latin-1 读成乱码。锚点只在开播、暂停、恢复、跳转、换歌时发,跟真实出声差 0.02~0.06 秒,归 precise。文件有封面时开播先报它自己的光盘占位图(KnownPlaceholderArtwork),约 0.5 秒后换上真封面,同时把开播锚点重报一遍(位置 0 或零点几秒、时刻换成那一刻),这一份晚了约半秒,第一份才准,所以 republishesZeroAnchor 为 true,不为 0 的那种另按 MediaControlClient.isFoobarArtworkRepublish 认。列表放完、停住时整个撤掉会话。App 侧按进程号找它开着的当前文件(PlayerOpenFile),没写标签时按不带扩展名的文件名拆歌手歌名;随机、循环读写菜单 Playback › Order 的勾(FoobarMenuControl),音量读写窗口里的滑块(FoobarVolume),焦点被别的 App 占着时按 Playback 菜单的 Pause / Next / Previous,都要辅助功能权限;播放列表由 App 代读给预解析(FoobarPlaylist)。nativeLyricSource 填 localfile:正在放的文件同目录同名的 .lrc 与内嵌歌词(localfilelyrics.go)。processName 10 字节。
+    /// foobar2000 的 Mac 版,本地音乐播放器,不带沙盒,没有 AppleScript 字典、没有 URL scheme,走 media-control。系统会话字段齐全:歌名、歌手、专辑分开报,时长精确到毫秒,没写标签时歌名是不带扩展名的文件名、歌手和专辑不报;GBK / Big5 标签照 Latin-1 读成乱码。锚点只在开播、暂停、恢复、跳转、换歌时发,跟真实出声差 0.02~0.06 秒,归 precise。文件有封面时开播先报它自己的光盘占位图(KnownPlaceholderArtwork),约 0.5 秒后换上真封面,同时把开播锚点重报一遍(位置 0 或零点几秒、时刻换成那一刻),这一份晚了约半秒,第一份才准,所以 republishesZeroAnchor 为 true,不为 0 的那种另按 MediaControlClient.isFoobarArtworkRepublish 认。列表放完、停住时整个撤掉会话。App 侧按进程号找它开着的当前文件(PlayerOpenFile),没写标签时按不带扩展名的文件名拆歌手歌名;随机、循环读写菜单 Playback › Order 的勾(FoobarMenuControl),音量读写窗口里的滑块(FoobarVolume),焦点被别的 App 占着时按 Playback 菜单的 Pause / Next / Previous,都要辅助功能权限;播放列表由 App 代读给预解析(FoobarPlaylist)。nativeLyricSource 填 localfile:正在放的文件同目录同名的 .lrc 与内嵌歌词(localfilelyrics.go)。processName 10 字节。iPad 版(com.foobar2000.mobile,iPhone / iPad 应用,可执行文件同名)按它认:会话字段和锚点一样,菜单、滑块、播放列表文件不是它的,放的文件在它自己的容器里、不读(FoobarMobileNowPlaying)。
     case foobar2000 = "foobar2000"
     /// Swinsian 的本地音乐播放器(官网 / Homebrew 分发,不带沙盒),有 AppleScript 字典。系统会话报歌名、歌手、专辑、带小数的时长和微秒级锚点;开播、暂停、恢复、换到元数据不同的一首、系统远程指令跳转都重发,锚点准。不重发的三种:播放中经脚本(可能也包括界面进度条)跳转、元数据完全相同的下一首、单曲循环第二次起的绕回,系统那份会一直往下推。它另发三条分布式通知 com.swinsian.Swinsian-Track-Playing / -Track-Paused / -Track-Stopped,userInfo 带精确的 currentTime、文件路径和封面缓存路径,开播、恢复、暂停、换曲、每次循环绕回都发,跳转不发。脚本的 player position 是下取整的整秒。没写标签的文件歌名报成文件名去扩展名、歌手和专辑空。processName 8 字节。
     case swinsian = "swinsian"
@@ -50,7 +50,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case plexamp = "plexamp"
     /// 开源的多音源播放器,本地文件与插件音源共用系统媒体会话。曲目信息、封面、状态和进度走 media-control,播放、暂停、上下首和跳转响应系统命令;位置沿用 cleanExtrapolated,开始出声那一刻报的锚点按它的混音缓冲和设备延迟往后挪(MyGoSessionAnchor)。失焦时通过自身主菜单的播放/暂停、下一首、上一首控制(PlaybackMenuControl),需要辅助功能权限,不接失焦跳转。菜单标题不报告随机或循环状态,不提供这两项扩展控制;本机曲目的喜欢读写它的本地库(MyGoFavoriteControl,按「控制」菜单的喜欢/取消喜欢切换),插件音源的曲目不显示喜欢;系统会话不报当前音源和歌曲 id。放本机文件时 App 按进程号找它开着的当前文件(PlayerOpenFile,插件音源在缓存目录里的不算),没写标签时按不带扩展名的文件名拆歌手歌名;nativeLyricSource 填 localfile:正在放的文件同目录同名的 .lrc 与内嵌歌词(它自己显示的也是这一份)。插件流的系统会话不报时长,按它界面进度条的最大值补(durationFromProgressBar,换歌后进度条会停在上一首、界面会整个停住,这两种不认)。
     case mygoMusic = "mygo_music"
-    /// Audirvana 的本地与流媒体播放器(官网分发,要登录 Audirvana 账号;订阅版 Studio 和买断版 Origin 脚本字典逐字相同,两个都认,读数都记在 Studio 这个 bundle id 名下,Origin 的进程名在 otherProcessNames),不往系统 Now Playing 报,曲目、状态、位置全靠 AppleScript 字典(Audirvana.sdef):歌名、歌手、专辑、整秒时长、当前地址、播放状态和带小数的位置,位置跟真实出声差 0.01~0.03 秒,开播、恢复、跳转、自动连播都量过。系统那边没人在放时直接问它(MediaControlClient.preferringPlayingAudirvana),播放控制也发它自己的脚本。把 event types reported 设成 TrackChanged 后它发分布式通知 com.audirvana.audirvana-plus.playerStatus(开播、恢复、暂停、换歌、放完停住),只当提前读一次的信号:换歌那一条报的状态可能是 Paused,播放中跳转、按上一首回到开头都不发。当前地址的斜杠也被百分号编码(file://%2FUsers%2F…)。随机、循环(三档:不循环 / 列表 / 单曲)和音量脚本里没有,读写它主窗口播放条上的控件(AudirvanaControls),要辅助功能权限;循环档只认控件描述,它的值不跟档位走。没写标签的文件歌名是去掉扩展名的文件名、歌手和专辑空。nativeLyricSource 填 localfile:当前文件同目录同名的 .lrc 与内嵌歌词。processName、Origin 的进程名都是 16 字节。
+    /// Audirvana 的本地与流媒体播放器(官网分发,新版要登录 Audirvana 账号;订阅版 Studio、买断版 Origin、用授权码激活的旧版 3.5 脚本字典逐字相同,三个都认,读数都记在 Studio 这个 bundle id 名下,另两个的进程名在 otherProcessNames),不往系统 Now Playing 报,曲目、状态、位置全靠 AppleScript 字典(Audirvana.sdef):歌名、歌手、专辑、整秒时长、当前地址、播放状态和带小数的位置,位置跟真实出声差 0.01~0.03 秒,开播、恢复、跳转、自动连播都量过。系统那边没人在放时直接问它(MediaControlClient.preferringPlayingAudirvana),播放控制也发它自己的脚本。把 event types reported 设成 TrackChanged 后它发分布式通知 com.audirvana.audirvana-plus.playerStatus(开播、恢复、暂停、换歌、放完停住),只当提前读一次的信号:换歌那一条报的状态可能是 Paused,播放中跳转、按上一首回到开头都不发。当前地址的斜杠也被百分号编码(file://%2FUsers%2F…)。随机、循环(三档:不循环 / 列表 / 单曲)和音量脚本里没有,读写它主窗口播放条上的控件(AudirvanaControls),要辅助功能权限;循环档只认控件描述,它的值不跟档位走。没写标签的文件歌名是去掉扩展名的文件名、歌手和专辑空。nativeLyricSource 填 localfile:当前文件同目录同名的 .lrc 与内嵌歌词。processName、Origin 的进程名都是 16 字节,3.5 的进程名是 Audirvana。
     case audirvana = "audirvana"
     /// Cog(losnoco/Cog,开源、带沙盒的本地文件播放器,官网与 GitHub 分发)。往系统 Now Playing 报歌名、歌手、专辑、封面、时长和进度,不报速率(暂停着也是 1,在不在放只认 playing);没写标签的文件歌名是带扩展名的文件名。自动连播、跳转的锚点准(差 0.03~0.1 秒);恢复那份的进度是暂停那一刻 0.2 秒定时器的旧值,比实际接着放的位置少约 0.33 秒;点播(上一首、下一首、停止后再播)的锚点比出声晚 0~0.5 秒;冷启动连发两份 0 秒锚点,第一份早、第二份晚。位置换成按它主窗口进度条对时的那块表(CogPlayhead,进度条的值就是它听到的位置,每 0.2 秒刷新一次)。播放中每放够 10 秒重发一次锚点。按停止会撤掉系统会话。脚本字典只有曲目字段和播放控制,没有位置、状态、音量,不用它;当前文件按它开着的那个认(PlayerOpenFile),nativeLyricSource 填 localfile;播放列表、插队列表和随机顺序在容器里的 CoreData 库,引擎只读它做预解析,要完全磁盘访问。
     case cog = "cog"
@@ -68,6 +68,8 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case applePodcasts = "apple_podcasts"
     /// YouTube Music 的原生桌面客户端(Rust、egui 界面,GitHub 发行、ad-hoc 签名,没有 AppleScript 字典、没有沙盒),走 media-control。系统会话报歌名、歌手、时长、封面,歌曲版带专辑;锚点只在开播、暂停、恢复、跳转时发,播放中只在偏差过 1 秒时重发,归 cleanExtrapolated。换歌不撤会话,先报新歌名(在放、没有位置),约半秒后才发 0 秒锚点,紧接着常原样重发一次 0 秒锚点。它自带一个默认关着的本机遥控接口(WebSocket,127.0.0.1:26540,在它「设置 › 连接 › Stream Deck」里开),开着时 YtmRsRemote 当第二条腿:报在放 / 加载中、整秒位置(用来校准系统锚点)、随机 / 循环 / 喜欢 / 音量(都可写),视频封面地址里带 videoId;没有跳转和倍速命令。nativeLyricSource 填 ytmrs:不是歌词源,是用它放、认得出 videoId 时读它给下载过的歌存在本机的那份歌词(lyrics/<videoId>.json,见 ytmrslyrics.go),享受同源加权。
     case ytmRs = "ytm_rs"
+    /// Spotube 6(Kotlin Compose,开源、ad-hoc 签名、不带沙盒),桌面版经 VLC 放音:放本机文件,也按用户装的插件放在线曲目。没有脚本接口,只有系统会话:换歌先整份换歌名歌手专辑时长、约 0.5 秒后补一份带进度的锚点,之后整首不再重报;恢复、拖进度各发一份新锚点。播放队列读它存在本机的 spotube_audio_player_queue.preferences_pb(引擎 spotubequeue.go)。5.x(Flutter,oss.krtirtho.spotube)和每夜构建按别名认,5.x 换歌时歌名都跟着换,不套 6.x 的纠正,队列读它本机库里的 audio_player_state_table。
+    case spotube = "spotube"
     /// 不是一个具体 App——把「谁在报 Now Playing」交给系统仲裁。bundleID 空字符串是刻意的,调用方据此 no-op 掉需要具体 App 的联动。
     case auto = "auto"
 
@@ -107,6 +109,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .vlc: return "org.videolan.vlc"
         case .applePodcasts: return "com.apple.podcasts"
         case .ytmRs: return "io.github.grapedjuice.ytm-rs"
+        case .spotube: return "org.spotube.spotube"
         case .auto: return ""
         }
     }
@@ -140,6 +143,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .anyListen: return "anylisten"
         case .vlc: return "localfile"
         case .ytmRs: return "ytmrs"
+        case .spotube: return "localfile"
         default: return nil
         }
     }
@@ -179,6 +183,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .vlc: return "precise"
         case .applePodcasts: return "precise"
         case .ytmRs: return "cleanExtrapolated"
+        case .spotube: return "cleanExtrapolated"
         default: return nil
         }
     }

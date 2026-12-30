@@ -5,7 +5,7 @@ import LyrimuseCoreBase
 /// 歌词判决记录的**候选明细旁路文件**(引擎侧 `decisionstore.go`,两边逐字节同一套约定)。
 ///
 /// 主缓存 `lyrimuse-enrich-cache.json` 里的两槽判决(`lyrics_decision` / `lyrics_decision_applied`)只留
-/// 顶层字段(路径 / 时间 / 打分版本 / 胜者 …);最占地方的 `candidates` + `queries_tried` 单独存在
+/// 顶层字段(路径 / 时间 / 打分版本 / 胜者 …);最占地方的 `candidates` + `queries_tried`(和没给候选的源名单 `sources_empty` / `sources_unanswered`)单独存在
 /// `lyrimuse-decisions/<sha256(key) 前 32 位十六进制>.json`:
 ///
 ///     {"key": "...", "latest": {指纹 + candidates + queries_tried}, "applied": {...}}
@@ -51,8 +51,9 @@ public enum DecisionSidecar {
         if let applied = record["applied"] as? [String: Any] { slots.append(applied) }
         guard let match = slots.first(where: { sameFingerprint($0, decision) }) else { return decision }
         var out = decision
-        if let c = match["candidates"] { out["candidates"] = c }
-        if let q = match["queries_tried"] { out["queries_tried"] = q }
+        for field in ["candidates", "queries_tried", "sources_empty", "sources_unanswered"] {
+            if let v = match[field] { out[field] = v }
+        }
         // 补回来了就不再是「明细在外面」:弹窗只在这个标记还在(= 补不回来)时显示「候选明细缺失」。
         out.removeValue(forKey: "details_external")
         return out

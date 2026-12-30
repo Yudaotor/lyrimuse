@@ -217,31 +217,13 @@ struct SoftwareUpdatePage: View {
     private func notesCard(_ item: SoftwareUpdateItem) -> some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: String(format: L10n.t("%@ 更新内容"), item.version)) {
-                changelogLink(version: item.version)
+                ChangelogLink(version: item.version)
             }
             if let notes = item.notesHTML, !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 ReleaseNotesView(source: notes, plainText: item.notesArePlainText, maxHeight: Self.notesMaxHeight)
                     .padding(.bottom, 12)
             }
         }
-    }
-
-    private func changelogLink(version: String) -> some View {
-        Button {
-            let url = Self.changelogURL(version: version)
-            SoftwareUpdateNotesDebug.lastChangelogURL = url.absoluteString
-            logger.notice("opening changelog \(url.absoluteString, privacy: .public)")
-            ExternalOpener.open(url)
-        } label: {
-            HStack(spacing: 3) {
-                Text(L10n.t("更新日志"))
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 10, weight: .semibold))
-            }
-        }
-        .buttonStyle(.link)
-        .font(.system(size: 12))
-        .fixedSize()
     }
 
     /// 没有新版本时的一行:去当前这一版的发布页,装完新版后回头看改了什么。
@@ -429,6 +411,30 @@ private struct ReleaseNotesScrollProbe: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// 「更新日志 ↗」:去落地页 changelog/ 的这一版(14 章决策 328)。软件更新页的说明卡和「本次更新」窗口底部共用,文案和地址只在这里定。
+struct ChangelogLink: View {
+    let version: String
+    var size: CGFloat = 12
+
+    var body: some View {
+        Button {
+            let url = SoftwareUpdatePage.changelogURL(version: version)
+            SoftwareUpdateNotesDebug.lastChangelogURL = url.absoluteString
+            logger.notice("opening changelog \(url.absoluteString, privacy: .public)")
+            ExternalOpener.open(url)
+        } label: {
+            HStack(spacing: 3) {
+                Text(L10n.t("更新日志"))
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: size - 2, weight: .semibold))
+            }
+        }
+        .buttonStyle(.link)
+        .font(.system(size: size))
+        .fixedSize()
     }
 }
 

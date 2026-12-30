@@ -285,6 +285,20 @@ final class AppSettings: ObservableObject {
         return AppSettings()
     }()
 
+    /// `debug/checkpoint` 连存没存过一起记下的键:各条调试深链会写的悬浮歌词设置(配色主题那一组整组都在)和各处开关。
+    static let debugCheckpointKeys = [
+        Keys.classicOverlayEnabled, Keys.overlayFadeOnHover, Keys.overlayHoverOpacity, Keys.overlayToolbarFollowsTheme,
+        Keys.foregroundColorHex, Keys.karaokeUnsungColorHex, Keys.overlayTranslationColorHex, Keys.backgroundColorHex,
+        Keys.overlayBackgroundGlass, Keys.overlayGlassIntensity, Keys.textStrokeEnabled, Keys.textStrokeColorHex,
+        Keys.followsCoverArt, Keys.karaokeUnsungFollowsCoverArt, Keys.overlayRainbow,
+        Keys.overlayWidth, Keys.overlayLineChangeAnimation, Keys.overlayNextLineScale, Keys.overlayLineOverflow,
+        Keys.overlayNextLineArrangement, Keys.showNextLinePreview, Keys.overlayRomanizationSpacing,
+        Keys.overlayTranslationSpacing, Keys.overlayNextLineSpacing, Keys.overlayTextOpacity, Keys.textStrokeWidth,
+        Keys.overlayPlacementMode, Keys.lockPosition, Keys.overlayShowTranslation, Keys.overlayShowRomanization,
+        Keys.overlayLyricsKaraoke, Keys.notchOverlayEnabled, Keys.showLyricsInMenuBar, Keys.showTranslation, Keys.showRomanization,
+        Keys.japaneseReadingStyle, Keys.perWordReadingPosition,
+    ]
+
     private enum Keys {
         /// 已废弃:全局「卡拉OK效果」拆成三个展示面各自的开关,只在 init() 里读一次做迁移
         /// (已登记进 ConfigPortability.obsoleteDefaultsKeys,init 末尾清掉)。
@@ -299,6 +313,9 @@ final class AppSettings: ObservableObject {
         static let hasShownMenuBarPositionHint = "np:hasShownMenuBarPositionHint"
         static let showRomanization = "np:showRomanization"
         static let splitLongLyricLines = "np:splitLongLyricLines"
+        /// 「文字稿跟随声音」。这台机器的偏好、不随配置搬家(授权和语言包都是每台机器各自的)。
+        static let podcastTranscriptFollowsAudio = "np:podcastTranscriptFollowsAudio"
+        static let lyricsAutoAlign = "np:lyricsAutoAlign"
         static let mergeShortLyricLines = "np:mergeShortLyricLines"
         static let romanizationScripts = "np:romanizationScripts"
         static let showTranslation = "np:showTranslation"
@@ -313,6 +330,7 @@ final class AppSettings: ObservableObject {
         static let quitWithPlayers = "np:quitWithPlayers"
         static let engineServiceEnabled = "np:collectorServiceEnabled"
         static let showInDock = "np:showInDock"
+        static let showsDockProgress = "np:showsDockProgress"
         // 换歌时弹一条系统通知(NowPlayingNotifier)。
         static let nowPlayingNotifications = "np:nowPlayingNotifications"
         // 「统计来源」:共用展示面读 Last.fm 还是 ListenBrainz(ListeningStatsHub)。
@@ -360,6 +378,7 @@ final class AppSettings: ObservableObject {
         static let overlayNextLineScale = "np:overlayNextLineScale"
         static let showLyricsInMenuBar = "np:showLyricsInMenuBar"
         static let showLyricsInTouchBar = "np:showLyricsInTouchBar"
+        static let showLiveActivity = "np:showLiveActivity"
         static let touchBarLyricsKaraoke = "np:touchBarLyricsKaraoke"
         /// 旧的「跟随封面」开关,只在 `touchBarLyricsColorMode` 没存过时读一次来落档。
         static let touchBarLyricsFollowsCover = "np:touchBarLyricsFollowsCover"
@@ -438,6 +457,8 @@ final class AppSettings: ObservableObject {
         static let overlayGlassIntensity = "np:overlayGlassIntensity"
         // 悬浮歌词文字的不透明度(0.2~1),见 `OverlayTextOpacity`。
         static let overlayTextOpacity = "np:overlayTextOpacity"
+        // 悬浮歌词的播放控制(控制胶囊)跟随主题。
+        static let overlayToolbarFollowsTheme = "np:overlayToolbarFollowsTheme"
         // "跟随封面"——桌面悬浮歌词的前景色改用当前曲目封面算出的动态高亮色,见
         // PlaybackCoordinator.displayForegroundColor。跟 foregroundColorHex 是独立的
         // 两个字段:开着这个模式时 foregroundColorHex 仍然保留、当"没有封面数据时的
@@ -474,6 +495,8 @@ final class AppSettings: ObservableObject {
         static let notchShowsProgressLine = "np:notchShowsProgressLine"
         static let notchProgressLineStyle = "np:notchProgressLineStyle"
         static let overlayFadeOnHover = "np:overlayFadeOnHover"
+        // 「悬停时淡化」淡到多少(0~0.7),见 `OverlayHoverFade`。
+        static let overlayHoverOpacity = "np:overlayHoverOpacity"
         static let overlayDragNeedsLongPress = "np:overlayDragNeedsLongPress"
         // 悬浮歌词跟不跟着当前窗口换屏,见 overlayFollowsActiveScreen。
         static let overlayFollowsActiveScreen = "np:overlayFollowsActiveScreen"
@@ -856,7 +879,10 @@ final class AppSettings: ObservableObject {
     static let defaultTouchBarCollapseWhenNoLyrics = false
     static let defaultTouchBarCollapseWhileTyping = false
 
-    private let defaults: UserDefaults
+    /// 存取偏好都经它。别把 `defaults` 改成能赋值的存储属性:`init` 里几百处存取跟着变慢,优化编译单这一个函数就要十几分钟
+    /// (15 章决策 208)。
+    private let defaultsSlot: DefaultsSlot
+    private var defaults: UserDefaults { defaultsSlot.current }
 
     /// 悬浮歌词 / 灵动岛的「卡拉OK效果」:这一面要不要按逐字时间轴填色。关掉就把
     /// 有逐字数据的行压成整行高亮(`SyncedLyricLine.lineLevel`),没有逐字数据的歌本来就是整行。
@@ -977,6 +1003,14 @@ final class AppSettings: ObservableObject {
     @Published var showRomanization: Bool {
         didSet { defaults.set(showRomanization, forKey: Keys.showRomanization) }
     }
+    /// 插了广告的 Spotify 单集听着声音对文字稿的时间(`PodcastTranscriptAligner`)。默认 `false`。
+    @Published var podcastTranscriptFollowsAudio: Bool {
+        didSet { defaults.set(podcastTranscriptFollowsAudio, forKey: Keys.podcastTranscriptFollowsAudio) }
+    }
+    /// 歌词和歌曲的时长对不上、在放 MV 或电台时,自动听声音校准歌词(`SongLyricsAligner`)。默认 `false`。
+    @Published var lyricsAutoAlign: Bool {
+        didSet { defaults.set(lyricsAutoAlign, forKey: Keys.lyricsAutoAlign) }
+    }
     /// 悬浮歌词 / 灵动岛 / 菜单栏按各自的宽度拆开放不下的长句(LocalPlaybackSource.splitsLongLyricLines)。
     /// 歌词窗口不受影响。
     @Published var splitLongLyricLines: Bool {
@@ -1072,6 +1106,10 @@ final class AppSettings: ObservableObject {
             NSApp.setActivationPolicy(showInDock ? .regular : .accessory)
             if showInDock { FestivalDockIconController.shared.dockTileAppeared() }
         }
+    }
+    /// 放歌时在 Dock 图标底边画播放进度(`DockProgressController`),「在 Dock 中显示」关着时不起作用。默认关。
+    @Published var showsDockProgress: Bool {
+        didSet { defaults.set(showsDockProgress, forKey: Keys.showsDockProgress) }
     }
     /// 换歌时弹一条系统通知(`NowPlayingNotifier`,投递时现读)。通知授权由设置页打开开关时请求。
     @Published var nowPlayingNotifications: Bool {
@@ -1262,6 +1300,10 @@ final class AppSettings: ObservableObject {
     // showLyricsInMenuBar 同一个道理:开了要多占功能栏一格。
     @Published var showLyricsInTouchBar: Bool {
         didSet { defaults.set(showLyricsInTouchBar, forKey: Keys.showLyricsInTouchBar) }
+    }
+    // 实时活动:交给系统显示在菜单栏或系统灵动岛里的那一枚(LiveActivityController)。默认关。
+    @Published var showLiveActivity: Bool {
+        didSet { defaults.set(showLiveActivity, forKey: Keys.showLiveActivity) }
     }
     // 触控栏歌词那一段的外观与布局:卡拉OK效果、歌词颜色(连同自选色)、暗部亮度、字号、显示封面 / 播放控制(连同各自的位置)、对齐方式、
     // 副行、展开时隐藏功能栏(TouchBarLyricsController 订阅,改了当场生效)。字号存原值,越界由用的地方夹回 `TouchBarLyricsStyle.fontSizeRange`。
@@ -1691,6 +1733,11 @@ final class AppSettings: ObservableObject {
     // 只负责持久化,"生效"在 controller 那边(它直读这个开关)。默认 false。
     @Published var overlayFadeOnHover: Bool {
         didSet { defaults.set(overlayFadeOnHover, forKey: Keys.overlayFadeOnHover) }
+    }
+    /// 「悬停时淡化」淡到多少(「悬停时不透明度」),0 = 完全看不见。没存过是 0.15(`OverlayHoverFade.defaultValue`)。
+    /// 不进 `ColorTheme`:换主题不动它。见 04 章决策 140。
+    @Published var overlayHoverOpacity: Double {
+        didSet { defaults.set(overlayHoverOpacity, forKey: Keys.overlayHoverOpacity) }
     }
     /// 拖动悬浮歌词前要不要先长按 0.35 秒。
     ///
@@ -2750,6 +2797,11 @@ final class AppSettings: ObservableObject {
     @Published var overlayTextOpacity: Double {
         didSet { defaults.set(overlayTextOpacity, forKey: Keys.overlayTextOpacity) }
     }
+    /// 悬浮歌词的播放控制(控制排、解锁键、「位置已固定」提示)用歌词的背景色和文字颜色(`OverlayToolbarPalette`),
+    /// 默认关。不进 `ColorTheme`:换主题不会把它关掉。见 04 章决策 138。
+    @Published var overlayToolbarFollowsTheme: Bool {
+        didSet { defaults.set(overlayToolbarFollowsTheme, forKey: Keys.overlayToolbarFollowsTheme) }
+    }
     /// 「自定义」档那颗调色盘没被改过时的起点。取白色 = 这扇窗一直以来的正文色,从它开始调
     /// 比从一个随机颜色开始更接近用户心里的"现在这样,我微调一下"。
     static let defaultLyricsWindowTextColorHex = "#FFFFFFFF"
@@ -2947,7 +2999,11 @@ final class AppSettings: ObservableObject {
     /// `defaults` 只有两处传别的:遥测造「全默认的那一份」(`telemetryDefaultSettingSnapshot`),编辑台悬停预设造预览副本
     /// (`previewCopy`)。传别的时只读写它,不碰 `UserDefaults.standard`。
     init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
+        defaultsSlot = DefaultsSlot(defaults)
+        // 播放器别名换成本体的,排在读 Discord 排除名单之前;歌词偏移那份 `LyricsOffsetStore` 在这之后才读。
+        if defaults === UserDefaults.standard {
+            PlayerAliasMigration.migrateDefaults(defaults, dataDir: LyrimusePaths.configDir)
+        }
         // 一次性迁移:全局「卡拉OK效果」拆成三个展示面各自的开关。老用户如果把全局那颗
         // **关了**,三个面当时实际都是整行高亮 —— 拆完必须三边都还是关,兜底写 true 的话他的歌词会在
         // 某次升级后悄悄变回逐字填色、而他什么都没改过。旧键 init 末尾由 pruneObsoleteDefaults 清掉,
@@ -2971,6 +3027,8 @@ final class AppSettings: ObservableObject {
         hasSeenChineseLyrics = defaults.bool(forKey: Keys.hasSeenChineseLyrics)
         hasShownMenuBarPositionHint = defaults.bool(forKey: Keys.hasShownMenuBarPositionHint)
         showRomanization = (defaults.object(forKey: Keys.showRomanization) as? Bool) ?? true
+        podcastTranscriptFollowsAudio = (defaults.object(forKey: Keys.podcastTranscriptFollowsAudio) as? Bool) ?? false
+        lyricsAutoAlign = (defaults.object(forKey: Keys.lyricsAutoAlign) as? Bool) ?? false
         splitLongLyricLines = (defaults.object(forKey: Keys.splitLongLyricLines) as? Bool) ?? false
         mergeShortLyricLines = (defaults.object(forKey: Keys.mergeShortLyricLines) as? Bool) ?? false
         // 没存过时按界面语言取默认值,以 `RomanizationScripts.defaultScripts(chineseUI:)` 为准,
@@ -3045,6 +3103,7 @@ final class AppSettings: ObservableObject {
             .compactMap(PlaybackPlayer.init(rawValue:)))
         engineServiceEnabled = (defaults.object(forKey: Keys.engineServiceEnabled) as? Bool) ?? false
         showInDock = (defaults.object(forKey: Keys.showInDock) as? Bool) ?? true
+        showsDockProgress = (defaults.object(forKey: Keys.showsDockProgress) as? Bool) ?? false
         nowPlayingNotifications = (defaults.object(forKey: Keys.nowPlayingNotifications) as? Bool)
             ?? Self.defaultNowPlayingNotifications
         webLyricsEnabled = (defaults.object(forKey: Keys.webLyricsEnabled) as? Bool) ?? false
@@ -3122,6 +3181,7 @@ final class AppSettings: ObservableObject {
             ?? OverlayRowFontScale.Item.nextLine.defaultValue
         showLyricsInMenuBar = (defaults.object(forKey: Keys.showLyricsInMenuBar) as? Bool) ?? false
         showLyricsInTouchBar = (defaults.object(forKey: Keys.showLyricsInTouchBar) as? Bool) ?? false
+        showLiveActivity = (defaults.object(forKey: Keys.showLiveActivity) as? Bool) ?? false
         touchBarLyricsKaraoke = (defaults.object(forKey: Keys.touchBarLyricsKaraoke) as? Bool) ?? Self.defaultTouchBarLyricsKaraoke
         touchBarLyricsColorMode = TouchBarLyricsColorMode.resolved(
             stored: defaults.string(forKey: Keys.touchBarLyricsColorMode),
@@ -3228,10 +3288,12 @@ final class AppSettings: ObservableObject {
         overlayGlassIntensity = defaults.string(forKey: Keys.overlayGlassIntensity)
             .flatMap(OverlayGlassIntensity.init(rawValue:)) ?? .default
         overlayTextOpacity = OverlayTextOpacity.clamped(defaults.object(forKey: Keys.overlayTextOpacity) as? Double)
+        overlayToolbarFollowsTheme = (defaults.object(forKey: Keys.overlayToolbarFollowsTheme) as? Bool) ?? false
         textStrokeColorHex = defaults.string(forKey: Keys.textStrokeColorHex) ?? ColorTheme.defaultTheme.textStrokeColorHex
         textStrokeWidth = defaults.string(forKey: Keys.textStrokeWidth).flatMap(OverlayTextStrokeWidth.init(rawValue:)) ?? .default
         lockPosition = (defaults.object(forKey: Keys.lockPosition) as? Bool) ?? false
         overlayFadeOnHover = (defaults.object(forKey: Keys.overlayFadeOnHover) as? Bool) ?? false
+        overlayHoverOpacity = OverlayHoverFade.clamped(defaults.object(forKey: Keys.overlayHoverOpacity) as? Double)
         overlayDragNeedsLongPress =
             (defaults.object(forKey: Keys.overlayDragNeedsLongPress) as? Bool) ?? false
         overlayShowHoverControls =
@@ -3661,6 +3723,11 @@ final class AppSettings: ObservableObject {
     /// 预览读它(`NotchPresetHoverPreview`,05 章决策 192)。
     func previewCopy() -> AppSettings? {
         InMemoryUserDefaults.copying(defaults).map { AppSettings(defaults: $0) }
+    }
+
+    /// `body` 里对这份设置的改动只改内存、不落盘(`NotchLookTryout`)。`body` 只能同步改属性。
+    func withoutSaving(_ body: () -> Void) {
+        defaultsSlot.withoutSaving(body)
     }
 
     /// 内置主题换过一轮(04 章决策 34),旧的六套不再出现在列表里。升级后第一次启动时,如果当前配色

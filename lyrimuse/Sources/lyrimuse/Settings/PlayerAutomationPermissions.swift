@@ -32,10 +32,8 @@ final class PlayerAutomationPermissions: ObservableObject {
 
     /// 每家各自的授权状态。没查过的当 `.notDetermined`(跟系统那边"还没问过"同义)。
     @Published private(set) var statuses: [PlaybackPlayer: MusicAutomationPermissionStatus] = [:]
-    /// 正在等这一家的系统弹窗。
-    @Published private(set) var requesting: Set<PlaybackPlayer> = []
-    /// 这一家的请求等超时了(`requestWithTimeout` 返回 nil)—— 不是"已拒绝",只是这次不等了。
-    @Published private(set) var timedOut: Set<PlaybackPlayer> = []
+    /// 正在等哪几家的系统弹窗、哪几家等超时了(`requestWithTimeout` 返回 nil)—— 超时不是"已拒绝",只是这次不等了。
+    @Published private var notes = AutomationRequestNotes()
     /// 上次查询时目标没在运行、结果又是 `.notDetermined`、也没有它上次运行时查到的结论:这时系统给不出真实状态,
     /// 不能显示成「未授权」(见 `MusicAutomationPermission.check(bundleID:askIfNeeded:)`)。
     @Published private(set) var notRunning: Set<PlaybackPlayer> = []
@@ -49,8 +47,15 @@ final class PlayerAutomationPermissions: ObservableObject {
         statuses[player] ?? .notDetermined
     }
 
-    func isRequesting(_ player: PlaybackPlayer) -> Bool { requesting.contains(player) }
-    func hasTimedOut(_ player: PlaybackPlayer) -> Bool { timedOut.contains(player) }
+    /// 「权限与服务」里归到哪一组。这次启动还没查过的先按上次运行时记下的结论。
+    func boardGroup(_ player: PlaybackPlayer) -> PermissionBoard.Group {
+        let grant = (statuses[player] ?? AutomationLastStatusMemory.last(player))?.grant
+        return PermissionBoard.automationGroup(
+            grant: grant, notRunning: notRunning.contains(player), awaitingUser: showsWaitingNote(player))
+    }
+
+    func isRequesting(_ player: PlaybackPlayer) -> Bool { notes.requesting.contains(player) }
+    func hasTimedOut(_ player: PlaybackPlayer) -> Bool { notes.timedOut.contains(player) }
     /// 两个界面据此决定要不要在这一行下面摆 `PlayerAutomationWaitingNote`。
     func showsWaitingNote(_ player: PlaybackPlayer) -> Bool { isRequesting(player) || hasTimedOut(player) }
 
@@ -68,10 +73,8 @@ final class PlayerAutomationPermissions: ObservableObject {
     ///
     /// 查询走 `MusicAutomationPermission.status`(专用线程 + 超时),结果回主 actor 再写;
     /// 超时(nil)就保留上一次的结论不动。目标没在运行时系统查不出来,用它上次运行时查到的结论
-    /// (`AutomationLastStatusMemory`)。
-    /// `clearRequestUI` 给"切去系统设置手动开完又切回来"那条路用:状态已经不是
-    /// `.notDetermined` 了就把转圈/超时提示一起清掉,不然文字变了、下面还卡着。
-    func refresh(_ players: [PlaybackPlayer], clearRequestUI: Bool = false) {
+    /// (`AutomationLastStatusMemory`)。查到结论时转圈 / 超时提示一起收掉(`apply`)。
+    func refresh(_ players: [PlaybackPlayer]) {
         let table = PlayerProcess.ProcessTable()
         for player in players {
             let bundleID = PlayerBundleAliases.automationBundleID(for: player)
@@ -83,10 +86,6 @@ final class PlayerAutomationPermissions: ObservableObject {
                 // 查询前后都在运行,查到的才算数:中途退出或刚启动时系统可能解析不到进程。
                 let running = runningBefore && MusicAutomationPermission.isRunning(bundleID: bundleID)
                 self.apply(player, latest: latest, running: running)
-                if clearRequestUI, latest != .notDetermined {
-                    self.requesting.remove(player)
-                    self.timedOut.remove(player)
-                }
             }
         }
     }
@@ -116,28 +115,32 @@ final class PlayerAutomationPermissions: ObservableObject {
     ///
     /// 超时(返回 nil)时停掉转圈、按钮还给用户,同时留着超时提示(「打开系统设置」)。
     /// 那次系统调用可能还挂着;再点一次会合并到同一次调用上等结果,不会并发发起第二次。
+    /// 超时之后接着等它(`lateAnswer`):用户迟些才点对话框时,设置页没有轮询也能当场收掉提示、换成结论。
     func request(_ player: PlaybackPlayer, launchIfNeeded: Bool = true) {
         let bundleID = PlayerBundleAliases.automationBundleID(for: player)
-        guard !bundleID.isEmpty, !requesting.contains(player) else { return }
+        guard !bundleID.isEmpty, !isRequesting(player) else { return }
         // 显示的是记下的结论时照样问:它可能已经过时;真授权着的话系统不弹窗,直接返回结论。
         guard status(player) == .notDetermined || fromMemory.contains(player) else { return }
-        requesting.insert(player)
-        timedOut.remove(player)
+        notes.began(player)
         Task { [weak self] in
             let result = await MusicAutomationPermission.requestWithTimeout(
                 bundleID: bundleID, launchIfNeeded: launchIfNeeded)
             guard let self else { return }
-            self.requesting.remove(player)
             if let result {
+                self.notes.answered(player)
                 self.apply(player, latest: result, running: MusicAutomationPermission.isRunning(bundleID: bundleID))
-                self.timedOut.remove(player)
+                return
+            }
+            self.notes.gaveUp(player)
+            if let late = await MusicAutomationPermission.lateAnswer(bundleID: bundleID) {
+                self.apply(player, latest: late, running: MusicAutomationPermission.isRunning(bundleID: bundleID))
             } else {
-                self.timedOut.insert(player)
+                self.refresh([player])
             }
         }
     }
 
-    /// 查到一个结果之后:显示什么、记什么。目标没在运行时查到的 `.notDetermined` 不是结论,有记下的结论就显示它,
+    /// 查到一个结果之后:显示什么、记什么,有结论就收掉转圈 / 超时提示。目标没在运行时查到的 `.notDetermined` 不是结论,有记下的结论就显示它,
     /// 没有才标「未在运行」。
     private func apply(_ player: PlaybackPlayer, latest: MusicAutomationPermissionStatus, running: Bool) {
         let unknown = latest == .notDetermined && !running
@@ -145,6 +148,9 @@ final class PlayerAutomationPermissions: ObservableObject {
         let shown = remembered ?? latest
         if statuses[player] != shown { statuses[player] = shown }
         if remembered != nil { fromMemory.insert(player) } else { fromMemory.remove(player) }
+        var updated = notes
+        updated.observed(player, latest.grant)
+        if updated != notes { notes = updated }
         if latest == .authorized { AutomationGrantMemory.record(player) }
         AutomationLastStatusMemory.record(player, latest, targetRunning: running)
         setNotRunning(player, unknown && remembered == nil)

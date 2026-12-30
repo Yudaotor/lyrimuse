@@ -72,15 +72,20 @@ enum WebLyricsPages {
                  touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
         #safe { position: fixed; visibility: hidden; pointer-events: none;
                 padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-        #msg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center;
-               color: rgba(255,255,255,.55); font: 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+        #notice { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center;
+                  padding: 24px; box-sizing: border-box; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none;
+                  visibility: hidden; transition: opacity .25s ease, visibility .25s; }
+        #notice.on { opacity: 1; visibility: visible; }
+        #msg { max-width: 100%; box-sizing: border-box; padding: 11px 20px; border-radius: 22px; text-align: center; color: #fff;
+               background: rgba(20,20,22,.9); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+               font: 500 15px/22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
         </style>
         </head>
         <body>
         <canvas id="frame" width="0" height="0"></canvas>
         <div id="safe"></div>
         <canvas id="gl" width="0" height="0" style="display: none; pointer-events: none"></canvas>
-        <div id="msg"></div>
+        <div id="notice"><div id="msg" role="status"></div></div>
         <script>
         (() => {
           const T = \(strings);
@@ -210,9 +215,37 @@ enum WebLyricsPages {
             }
             if (!glPaint(src, w, h)) ctx.drawImage(src, 0, 0);
           }
-          const msg = document.getElementById('msg');
           const MIN_DELAY = 40, MAX_DELAY = 500, MAX_VIDEO_DELAY = 2000, BUFFER_BYTES = 8e7, PEAK_HOLD = 20000, PEAK_DECAY = 0.01;
-          let ws = null, retry = 1000, retryTimer = 0, resizeTimer = 0;
+          let ws = null, resizeTimer = 0;
+          // 断线提示:画面压暗、正中一颗深色胶囊。断开满 NOTICE_DELAY 还没有新画面才出来,头一秒里先密着重连三次,
+          // 局域网抖一下、App 重建监听这种一秒内就好的画面不闪;出来之后等新连接的画面到了才收。见 19 章决策 53
+          const NOTICE_DELAY = 1500, RETRY_DELAYS = [250, 250, 500, 1000, 1500, 2000, 3000, 5000, 10000];
+          const notice = document.getElementById('notice'), msg = document.getElementById('msg');
+          let retries = 0, retryTimer = 0, noticeTimer = 0;
+          function showNotice(text) {
+            msg.textContent = text;
+            notice.classList.add('on');
+          }
+          function linkLost() {
+            if (!noticeTimer && !notice.classList.contains('on')) {
+              noticeTimer = setTimeout(() => { noticeTimer = 0; showNotice(T.reconnecting); }, NOTICE_DELAY);
+            }
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(connect, RETRY_DELAYS[Math.min(retries, RETRY_DELAYS.length - 1)]);
+            retries++;
+          }
+          // 断开时排着的旧帧还会放一阵,那不算连回来了
+          function frameShown() {
+            if (!ws || ws.readyState !== 1) return;
+            retries = 0;
+            if (noticeTimer) {
+              clearTimeout(noticeTimer);
+              noticeTimer = 0;
+            }
+            // 每放一帧都走这里:没亮着就别碰 class
+            if (notice.classList.contains('on')) notice.classList.remove('on');
+          }
+          // ---- 断线提示到此
           let queue = [], decoding = 0, offset = Infinity, lastShown = -Infinity, lastFrame = 0;
           // 别的设备上开的(不是本机回环)余量从 START_DELAY 起步,头一次停顿就接得住;App 按余量提前画,歌词不跟着拖后
           const START_DELAY = 300;
@@ -239,7 +272,7 @@ enum WebLyricsPages {
             const cap = useVideo ? MAX_VIDEO_DELAY : Math.min(gap * bufferCap(), MAX_DELAY);
             return Math.max(MIN_DELAY, Math.min(jitter + 16 + (useVideo ? (viaMse ? MSE_MARGIN : decodeCost) : 0), cap));
           }
-          msg.textContent = T.connecting;
+          showNotice(T.connecting);
           function decode(blob) {
             if (window.createImageBitmap) return createImageBitmap(blob);
             return new Promise((resolve, reject) => {
@@ -594,7 +627,7 @@ enum WebLyricsPages {
             if (mse.baseMs !== null && cutOut(mse.baseMs + v.currentTime * 1000)) return;
             mse.drawn = v.currentTime;
             paint(v, v.videoWidth, v.videoHeight);
-            msg.style.display = 'none';
+            frameShown();
             if (mse.baseMs !== null) noteLag(performance.now() - offset - mse.baseMs - v.currentTime * 1000);
           }
           function steerMse(now) {
@@ -653,7 +686,7 @@ enum WebLyricsPages {
             statsShown++;
             noteLag(now - item.t - offset);
             release(item);
-            msg.style.display = 'none';
+            frameShown();
           }
           function frame() { lastFrame = performance.now(); present(); requestAnimationFrame(frame); }
           requestAnimationFrame(frame);
@@ -665,6 +698,7 @@ enum WebLyricsPages {
           }
           document.addEventListener('visibilitychange', sendVisibility);
           function connect() {
+            clearTimeout(retryTimer);
             const url = new URL('/ws', location.href);
             url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
             if (key) url.searchParams.set('k', key);
@@ -689,7 +723,7 @@ enum WebLyricsPages {
             const socket = new WebSocket(url);
             ws = socket;
             socket.binaryType = 'arraybuffer';
-            socket.onopen = () => { retry = 1000; sendVisibility(); if (statsOn) sendStatsToggle(); };
+            socket.onopen = () => { sendVisibility(); if (statsOn) sendStatsToggle(); };
             socket.onmessage = (e) => {
               if (typeof e.data === 'string') {
                 try {
@@ -705,12 +739,7 @@ enum WebLyricsPages {
               receive(e.data);
             };
             socket.onclose = () => {
-              if (ws !== socket) return;
-              msg.style.display = 'flex';
-              msg.textContent = T.reconnecting;
-              clearTimeout(retryTimer);
-              retryTimer = setTimeout(connect, retry);
-              retry = Math.min(retry * 2, 10000);
+              if (ws === socket) linkLost();
             };
           }
           let pointerId = null, lastMove = 0, links = [], downLink = null, downX = 0, downY = 0;
@@ -1015,8 +1044,9 @@ enum WebLyricsPages {
             if (!pos) return 0;
             return pos.pos + (pos.state === 'playing' ? (performance.now() - at) * (pos.rate || 1) : 0);
           }
-          // 悬浮歌词的 1pt 在这里是多少 px。
-          function unit() { return innerWidth / 1200; }
+          // 悬浮歌词的 1pt 在这里是多少 px。竖着的画布按宽度算出来太小(1080×1920 上主句不到 30px),放大到跟横版差不多。见 19 章决策 53
+          const PORTRAIT_SCALE = 1.6;
+          function unit() { return innerWidth / 1200 * (innerHeight > innerWidth ? PORTRAIT_SCALE : 1); }
           function erfc(x) {
             const z = Math.abs(x), t = 1 / (1 + 0.3275911 * z);
             const y = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z);

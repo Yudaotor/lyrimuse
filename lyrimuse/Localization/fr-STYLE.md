@@ -6,7 +6,7 @@ Lyrimuse's UI strings live in `lyrimuse/Localization/Localizable.xcstrings`. The
 
 - Address the user as **vous**, like Apple's French macOS. Never tu.
 - Follow the wording Apple uses in French macOS and Apple Music (Réglages Système, Musique, Finder, morceau, illustration). When Apple has a term, use it.
-- Labels, buttons, menu items, section titles: short noun phrases or an infinitive, sentence case (only the first word and proper names capitalized): « Rechercher les paroles », « Exporter le diagnostic ».
+- Labels, buttons, menu items, section titles: short noun phrases or an infinitive, sentence case (only the first word and proper names capitalized): « Chercher les paroles », « Exporter le diagnostic ».
 - Descriptions, help text, status and error messages: plain present tense: « Lyrimuse affiche… », « Activez cette option pour… ».
 - No trailing period at the end of any string, even long ones. A period between two sentences is fine.
 - **Keep it as short as the English.** French runs 20–30 % longer than English and many strings sit in narrow toolbars, segmented controls, tiles and the menu bar. Prefer the shorter word (« Paroles », « Réglages », « Fond » rather than « Arrière-plan »), drop articles in labels where natural (« Masquer les paroles » is fine, but « Taille » beats « Taille de la police » on a toolbar button whose title is already « Police »), and never add words the English doesn't have.
@@ -94,6 +94,7 @@ Chinese music services use the names in the English string (NetEase Cloud Music,
 | 导入 / 导出 | Import / Export | Importer / Exporter |
 | 候选 | Candidates | Résultats |
 | 搜索 | Search | Rechercher |
+| 搜索歌词 | Search Lyrics | Chercher les paroles (not « Rechercher »: the longer word pushes the volume button out of the mini window’s control bar) |
 | 重新匹配 | Rematch | Réassocier |
 | 副行 | Second Line | Seconde ligne |
 | 正在采用… | Applying… | Application… |

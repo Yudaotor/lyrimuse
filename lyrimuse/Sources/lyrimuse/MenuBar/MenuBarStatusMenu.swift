@@ -132,6 +132,11 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
                                  on: settings.showLyricsInTouchBar,
                                  action: #selector(toggleTouchBarLyrics)))
         }
+        if LiveActivityController.shared.isOffered {
+            quick.addItem(toggle(L10n.t("显示实时活动"), symbol: LiveActivitySurface.symbolName,
+                                 on: settings.showLiveActivity,
+                                 action: #selector(toggleLiveActivity)))
+        }
         // 只有经典悬浮窗有"锁定位置"这个概念(灵动岛的位置是算出来的、贴死屏幕顶部)。
         // 这一项是全文件唯一允许碰 .shared 的构建路径,前提就是这个 if(见文件头)。
         if settings.classicOverlayEnabled {
@@ -144,10 +149,10 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
         }
         quick.addItem(.separator())
         // 译文 / 读音跟同名快捷键一个口径:悬浮歌词、歌词窗口两份一起切,有一处开着就打勾。
-        quick.addItem(toggle(L10n.t("显示译文"), symbol: "character.book.closed",
+        quick.addItem(toggle(L10n.t("显示译文"), symbol: PanelQuickTarget.translation.symbolName,
                              on: settings.overlayShowTranslation || settings.showTranslation,
                              action: #selector(toggleTranslation), shortcut: .toggleTranslationHotkey))
-        quick.addItem(toggle(L10n.t("显示读音"), symbol: "textformat.abc",
+        quick.addItem(toggle(L10n.t("显示读音"), symbol: PanelQuickTarget.romanization.symbolName,
                              on: settings.overlayShowRomanization || settings.showRomanization,
                              action: #selector(toggleRomanization), shortcut: .toggleRomanizationHotkey))
         quick.addItem(.separator())
@@ -257,6 +262,10 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func toggleTouchBarLyrics() {
         AppSettings.shared.showLyricsInTouchBar.toggle()
+    }
+
+    @objc private func toggleLiveActivity() {
+        AppSettings.shared.showLiveActivity.toggle()
     }
 
     @objc private func toggleLockPosition() {

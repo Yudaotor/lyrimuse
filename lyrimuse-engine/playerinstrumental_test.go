@@ -245,7 +245,7 @@ func TestMergeKeepsPlayerInstrumentalMarker(t *testing.T) {
 // 解析决策存档要带上「这条标记是播放器给的」,面板才说得清其余候选为什么都没采用。
 func TestDecisionKeepsPlayerInstrumentalMarker(t *testing.T) {
 	scored := []scoredLyricCandidateResult{{Source: "kugou", Score: 300}, {Source: "netease", Score: -1, Instrumental: true, PlayerInstrumental: true}}
-	d := buildLyricsDecision(lyricsDecisionPathFirstResolve, "歌手", "歌名", "", 25, scored, nil, false)
+	d := buildLyricsDecision(lyricsDecisionPathFirstResolve, "", "歌手", "歌名", "", 25, scored, nil, false)
 	found := false
 	for _, c := range d.Candidates {
 		if c.Source == "netease" {

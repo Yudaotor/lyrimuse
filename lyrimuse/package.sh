@@ -13,6 +13,9 @@
 # 用法:
 #   LYRIMUSE_VERSION=1.2.1 ./package.sh
 #
+# 发版时 x86_64 那一半由另一台机器先编好,release.yml 设 LYRIMUSE_SLICES_DIR 交给 build.sh;没有或对不上时 build.sh 照旧
+# 在这里编(scripts/slices.sh)。
+#
 # 三个包来自同一批切片:build.sh 装配出两种架构都有的那份(就是兼容包),scripts/thin-app.sh 从它切出另外两份再重签。
 # 所以崩溃符号两份就够三个包用,也不用为每个包各编一遍。
 #
@@ -104,6 +107,31 @@ REQUIRED_CONTENTS=(
   "Frameworks/Sparkle.framework"
 )
 
+# 实时活动的附加件(LiveActivity/build.sh)。本机没有 27.3 的 SDK 时包里没有它们,只提醒;release.yml 设 LYRIMUSE_LIVE_ACTIVITY=require,
+# 缺了就拒绝打包。Intel 包不放,多出来也算错。
+LIVE_ACTIVITY_CONTENTS=(
+  "PlugIns/LyricsActivity.appex/Contents/MacOS/LyricsActivity"
+  "Frameworks/LyrimuseLiveActivity.bundle/Contents/MacOS/LyrimuseLiveActivity"
+)
+# live_activity_problems <app> <期望架构>:一行一个打印不对的地方。
+live_activity_problems() {
+  local app="$1" want="$2" rel present=0
+  for rel in "${LIVE_ACTIVITY_CONTENTS[@]}"; do
+    if [ -x "$app/Contents/$rel" ]; then present=$((present + 1)); fi
+  done
+  case " $want " in
+    *" arm64 "*)
+      if [ "$present" = "${#LIVE_ACTIVITY_CONTENTS[@]}" ]; then return 0; fi
+      if [ "$present" = 0 ] && [ "${LYRIMUSE_LIVE_ACTIVITY:-}" != require ]; then
+        echo "    ⚠ 包里没有实时活动附加件" >&2
+        return 0
+      fi
+      echo "实时活动附加件不齐(${present}/${#LIVE_ACTIVITY_CONTENTS[@]})" ;;
+    *)
+      if [ "$present" != 0 ]; then echo "Intel 包里不该有实时活动附加件"; fi ;;
+  esac
+}
+
 # missing_contents <app>:一行一个打印缺的必备组件,齐全时什么都不打印。
 missing_contents() {
   local app="$1" rel
@@ -158,6 +186,8 @@ fi
 ./build.sh "${build_args[@]}" > "$STAGE/build.log" 2>&1 || {
   echo "!! build.sh 失败,日志尾部:" >&2; tail -20 "$STAGE/build.log" >&2; exit 1
 }
+# 切片是拿来的还是现编的、各段编了多久;完整日志随暂存目录删掉。
+/usr/bin/grep -E '^    (切片|用时|  [<>]) ' "$STAGE/build.log" || true
 
 echo "==> checking variants"
 VERSION=""
@@ -178,7 +208,7 @@ for v in "${VARIANTS[@]}"; do
 
   # 发布闸门:必备组件一件不少(清单见 REQUIRED_EXECUTABLES / REQUIRED_CONTENTS)。排在架构闸前面:缺了整件,
   # 架构闸不会响。
-  missing="$(missing_contents "$app")"
+  missing="$(missing_contents "$app"; live_activity_problems "$app" "$want")"
   if [ -n "$missing" ]; then
     echo "!! $label 包里缺必备组件,拒绝打包:" >&2
     sed 's/^/     /' <<< "$missing" >&2

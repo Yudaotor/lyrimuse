@@ -89,7 +89,7 @@ public enum DiscordPresence {
     /// 发什么内容都改不了,所以按播放器分开建,名字和图标用那个播放器的。
     public enum Application: String, CaseIterable, Sendable {
         case lyrimuse, appleMusic, youtubeMusic, spotify, qqMusic, netease, kugou, soda, kkbox, amazonMusic, reamp, lxMusic, vox,
-            pinePlayer, foobar2000, pearDesktop, swinsian, plexamp, mygoMusic, audirvana, kuwo, cog, seratoDJ, iina, anyListen, vlc, ytmRs, streetVoice, bodian
+            pinePlayer, foobar2000, pearDesktop, swinsian, plexamp, mygoMusic, audirvana, kuwo, cog, seratoDJ, iina, anyListen, vlc, ytmRs, streetVoice, bodian, spotube, aeri
 
         /// 在开发者后台注册的名字:activity 没覆盖应用名时 Discord 显示它。
         public var registeredName: String {
@@ -123,6 +123,8 @@ public enum DiscordPresence {
             case .ytmRs: return "ytm-rs"
             case .streetVoice: return "街声"
             case .bodian: return "波点音乐"
+            case .spotube: return "Spotube"
+            case .aeri: return "Aeri"
             }
         }
     }
@@ -158,9 +160,12 @@ public enum DiscordPresence {
         .ytmRs: "1580803972791533640",
         .streetVoice: "1583359584959991941",
         .bodian: "1585198596482015264",
+        .spotube: "1585892832353325076",
+        .aeri: "1586242646102245528",
     ]
 
-    /// 这个播放器归哪个应用。网页平台优先(浏览器的 bundle id 不对应任何平台);Kaset 归 YouTube Music。
+    /// 这个播放器归哪个应用。网页平台优先(浏览器的 bundle id 不对应任何平台);Kaset 归 YouTube Music;Aeri 和它的旧版 ytm-rs
+    /// 是同一个 bundle id,按装着的版本(`YtmRsEdition`)分到两个应用。
     public static func application(forBundleID bundleID: String?, webPlatformID: String?) -> Application {
         switch webPlatformID {
         case "youtubeMusic"?: return .youtubeMusic
@@ -193,9 +198,10 @@ public enum DiscordPresence {
         case .iina?: return .iina
         case .anyListen?: return .anyListen
         case .vlc?: return .vlc
-        case .ytmRs?: return .ytmRs
+        case .ytmRs?: return YtmRsEdition.displayName == YtmRsEdition.formerName ? .ytmRs : .aeri
         case .streetVoiceCN?: return .streetVoice
         case .bodian?: return .bodian
+        case .spotube?: return .spotube
         default: return .lyrimuse
         }
     }
@@ -298,6 +304,8 @@ public enum DiscordPresence {
         .ytmRs: "107180005c55ed16fbeaa11c6ab6fe88",
         .streetVoice: "2813eb5226dba3a8fb9daeaeba1d422d",
         .bodian: "365e235ab59fbf0fe58f7210201e5358",
+        .spotube: "a0b8754e4da2816b8e608bbe4a8c6d6b",
+        .aeri: "dc7b8057ac80a5eaab5780d0ec6db773",
     ]
 
     /// 这个应用的 APP 图标在 Discord 图床上的地址。

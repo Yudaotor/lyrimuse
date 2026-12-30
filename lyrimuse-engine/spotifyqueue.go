@@ -880,11 +880,12 @@ func spotifyGIDToID(gid []byte) string {
 // ---- 元数据 ----
 
 // Spotify 元数据缓存的 key:`!xmeta#cache#` + 类型 + `#` + 长度前缀的曲目 uri + `#`。类型这两段字节是
-// 实测抄下来的(IdentityTrait = 01 d2,spotify.metadata.Track = 01 2a);取到的值还会再按 type_url 核对
+// 实测抄下来的(IdentityTrait = 01 d2,spotify.metadata.Track = 01 2a,spotify.metadata.Episode = 01 2c);取到的值还会再按 type_url 核对
 // 一次,抄错了只会查不到,不会把别的类型当成它。
 var (
 	spotifyIdentityKind = []byte{0x01, 0xd2}
 	spotifyTrackKind    = []byte{0x01, 0x2a}
+	spotifyEpisodeKind  = []byte{0x01, 0x2c}
 )
 
 func spotifyXmetaKey(kind []byte, id string) []byte {
@@ -1057,7 +1058,12 @@ func spotifyParseTrackNames(v []byte) (spotifyTrackMeta, bool) {
 // spotifyParseDuration 取 spotify.metadata.Track 的时长(第 7 个字段,sint32 zigzag,毫秒)。拿不到是 0,
 // 交给解析路径自己去问。
 func spotifyParseDuration(v []byte) float64 {
-	val := spotifyFindAny(v, "spotify.metadata.Track", 0)
+	return float64(spotifyMetadataDurationMs(v, "spotify.metadata.Track")) / 1000
+}
+
+// spotifyMetadataDurationMs 取一条元数据的时长(毫秒),messageType 是曲目还是单集;拿不到是 0。
+func spotifyMetadataDurationMs(v []byte, messageType string) int {
+	val := spotifyFindAny(v, messageType, 0)
 	if val == nil {
 		return 0
 	}
@@ -1067,9 +1073,8 @@ func spotifyParseDuration(v []byte) float64 {
 	}
 	for _, f := range fields {
 		if f.num == 7 && f.wire == 0 {
-			ms := int64(f.v>>1) ^ -int64(f.v&1)
-			if ms > 0 {
-				return float64(ms) / 1000
+			if ms := int64(f.v>>1) ^ -int64(f.v&1); ms > 0 {
+				return int(ms)
 			}
 		}
 	}

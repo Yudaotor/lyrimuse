@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -643,6 +644,8 @@ type lyricSourceRound struct {
 	enabled []string
 	// pluginMajors:enabled 里的插件来源在开搜那一刻的主版本号(pluginmajorreask.go)。
 	pluginMajors map[string]int
+	// misses:这一轮哪些源被总截止掐掉、哪些请求没问成(deadlinemiss.go),跟 ctx 上挂的是同一份。
+	misses *lyricDeadlineMisses
 	// lookup:这一轮在本进程里的序号(lyricLookupFrom 用它认「同一轮搜索」)。
 	lookup uint64
 }
@@ -657,7 +660,8 @@ func withLyricSourceRound(ctx context.Context) (context.Context, *lyricSourceRou
 			enabled = append(enabled, s)
 		}
 	}
-	r := &lyricSourceRound{skipped: map[string]bool{}, skipReason: map[string]string{}, reached: map[string]bool{}, asked: map[string]bool{},
+	ctx = withLyricDeadlineMisses(ctx)
+	r := &lyricSourceRound{misses: lyricDeadlineMissesFrom(ctx), skipped: map[string]bool{}, skipReason: map[string]string{}, reached: map[string]bool{}, asked: map[string]bool{},
 		parent: lyricSourceRoundFrom(ctx), enabled: enabled, pluginMajors: pluginMajorsOf(enabled), lookup: lyricLookupSeq.Add(1)}
 	return context.WithValue(ctx, lyricSourceRoundKey{}, r), r
 }
@@ -789,6 +793,43 @@ func (r *lyricSourceRound) reachedAny() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return len(r.reached) > 0
+}
+
+// reachedRecord:reachedAny 的结论,给判决记录(lyricsDecision.SourcesReached)用;没有 round 时是 nil(不知道)。
+func (r *lyricSourceRound) reachedRecord() *bool {
+	if r == nil {
+		return nil
+	}
+	reached := r.reachedAny()
+	return &reached
+}
+
+// replies:这一轮问了、没给候选(responded 之外)的联网源,按问没问成分成两份,给判决记录用。
+//   - unanswered:被总截止掐掉、有请求到最后也没问成,或者源自己报了跟检索词无关的失败(QueryIndependentFailer:被拒、换不到票)。
+//     搜索答了、取词那一步断了的也在这里:它没说「没有」。
+//   - empty:其余的。结论来自进程内缓存、这一轮没发请求的也算答了。
+//
+// 被跳过过的源只有在别的查询词上问成过(reached)才算 empty,否则留在跳过名单里;配置上用不了的(Apple Music 没连账号)两份都不进。
+// nil 接收者返回两个 nil。
+func (r *lyricSourceRound) replies(responded []string) (empty, unanswered []string) {
+	if r == nil {
+		return nil, nil
+	}
+	skipped := r.skippedSources()
+	for _, s := range r.askedSources() {
+		if slices.Contains(responded, s) || !lyricSourceStatsEligible(s) {
+			continue
+		}
+		f, _ := lyricProviders().provider(s).(QueryIndependentFailer)
+		failed := r.misses.unanswered(s) || (f != nil && f.QueryIndependentFailure() != "")
+		switch wasSkipped := slices.Contains(skipped, s); {
+		case !failed && (!wasSkipped || r.reachedSource(s)):
+			empty = append(empty, s)
+		case !wasSkipped:
+			unanswered = append(unanswered, s)
+		}
+	}
+	return empty, unanswered
 }
 
 // reachedSource:这一轮 source 拿到过正常应答(口径同 reached)。

@@ -88,11 +88,13 @@ enum LyricsRematchRunner {
             return String(format: template, sourceDisplayName(source), "\(score)")
         case let .unchanged(source, score):
             return String(format: L10n.t("已重新匹配：仍为「%1$@」（%2$@ 分），未找到更好的结果"), sourceDisplayName(source), "\(score)")
-        case let .notDecidable(previous):
+        case let .notDecidable(previous, noReply):
             if previous.isEmpty {
-                return L10n.t("本轮有歌词源未应答，为避免误降级未作更换，可稍后重试")
+                return noReply ? L10n.t("本轮有歌词源未应答，为避免误降级未作更换，可稍后重试")
+                    : L10n.t("本轮有歌词源未返回候选，为避免误降级未作更换")
             }
-            return String(format: L10n.t("本轮「%@」未应答，为避免误降级未作更换，可稍后重试"), sourceDisplayName(previous))
+            return String(format: noReply ? L10n.t("本轮「%@」未应答，为避免误降级未作更换，可稍后重试")
+                : L10n.t("本轮「%@」未返回候选，为避免误降级未作更换"), sourceDisplayName(previous))
         case let .keptWordTiming(previous):
             return String(format: L10n.t("本轮未找到逐字歌词，保留现有的「%@」（逐字），以免丢失逐字时间轴"),
                           sourceDisplayName(previous))

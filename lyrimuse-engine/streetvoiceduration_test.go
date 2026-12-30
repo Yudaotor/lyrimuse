@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-// 街声每首都报时长 0:会话曲长从已采纳歌词判决补(streetVoiceSessionDurationSecs),只认街声、只填空缺。
+// 街声每首都报时长 0、Spotube 5.x 有的入口也报 0:会话曲长从已采纳歌词判决补(missingSessionDurationSecs),只认这两家、只填空缺。
 
 func streetVoiceSong(pos float64, playing bool) snapshot {
 	return snapshot{Title: "那些年", Artist: "胡夏", Bundle: streetVoiceCNBundleID, Playing: playing, Rate: 1, Position: pos}
@@ -27,28 +27,37 @@ func withStreetVoiceDecision(t *testing.T, s snapshot, secs float64) {
 func TestStreetVoiceSessionDurationSecs(t *testing.T) {
 	sv := streetVoiceSong(0, true)
 	withStreetVoiceDecision(t, sv, 228.5)
-	if got := streetVoiceSessionDurationSecs(true, 0, sv); got != 228.5 {
+	if got := missingSessionDurationSecs(true, 0, sv); got != 228.5 {
 		t.Fatalf("街声、会话没有曲长:取歌词判决的歌曲时长,得到 %v", got)
 	}
-	if got := streetVoiceSessionDurationSecs(false, 0, sv); got != 0 {
+	if got := missingSessionDurationSecs(false, 0, sv); got != 0 {
 		t.Fatalf("换歌那一拍不补,得到 %v", got)
 	}
-	if got := streetVoiceSessionDurationSecs(true, 200, sv); got != 0 {
+	if got := missingSessionDurationSecs(true, 200, sv); got != 0 {
 		t.Fatalf("会话已有曲长不覆盖,得到 %v", got)
 	}
 	reported := sv
 	reported.Duration = 199
-	if got := streetVoiceSessionDurationSecs(true, 0, reported); got != 0 {
+	if got := missingSessionDurationSecs(true, 0, reported); got != 0 {
 		t.Fatalf("播放器自己报了时长不补,得到 %v", got)
 	}
 	other := sv
 	other.Bundle = "com.apple.Music"
-	if got := streetVoiceSessionDurationSecs(true, 0, other); got != 0 {
+	if got := missingSessionDurationSecs(true, 0, other); got != 0 {
 		t.Fatalf("别家播放器不补,得到 %v", got)
+	}
+	spotube := sv
+	spotube.Bundle = spotubeBundleID
+	if got := missingSessionDurationSecs(true, 0, spotube); got != 228.5 {
+		t.Fatalf("Spotube 5.x 从专辑页点播不报时长:同样取歌词判决的,得到 %v", got)
+	}
+	spotube.Duration = 199
+	if got := missingSessionDurationSecs(true, 0, spotube); got != 0 {
+		t.Fatalf("Spotube 报了时长不补,得到 %v", got)
 	}
 	noDecision := sv
 	noDecision.Title = "还没解析的歌"
-	if got := streetVoiceSessionDurationSecs(true, 0, noDecision); got != 0 {
+	if got := missingSessionDurationSecs(true, 0, noDecision); got != 0 {
 		t.Fatalf("判决没出来是 0,得到 %v", got)
 	}
 }

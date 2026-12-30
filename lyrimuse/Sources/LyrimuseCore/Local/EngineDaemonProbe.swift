@@ -93,3 +93,36 @@ public struct EngineLivenessTracker: Equatable, Sendable {
         return notRunning
     }
 }
+
+/// 设置页里「歌词引擎没在跑」要不要当问题报:App 自己重启它的时候它本来就会不在一会儿(launchd 节流时约 10 秒)。设置页的读数
+/// 比真实状态晚一拍,重启收工那一刻手上可能还是途中读到的「没在跑」。所以从请求重启起一直放过,到收工之后第一次读到它在跑
+/// 为止,最多再等 `settleSeconds`。见 14 章决策 390。
+public struct EngineRestartGrace: Equatable, Sendable {
+    public static let settleSeconds: TimeInterval = EngineLivenessTracker.graceSeconds
+
+    private var restarting = false
+    private var endedAt: TimeInterval?
+
+    public init() {}
+
+    /// 有重启在排队或在执行 / 收工了。`now` 用单调时钟(`ProcessInfo.systemUptime`)。
+    public mutating func restartChanged(active: Bool, now: TimeInterval) {
+        if active {
+            endedAt = nil
+        } else if restarting {
+            endedAt = now
+        }
+        restarting = active
+    }
+
+    /// 读到一次引擎状态,`askedAt` 是开始读的时刻(收工之前就开始读的不算数)。返回这一次「没在跑」要不要放过。
+    public mutating func excuses(running: Bool, askedAt: TimeInterval) -> Bool {
+        if restarting { return !running }
+        guard let endedAt else { return false }
+        if askedAt >= endedAt, running || askedAt - endedAt >= Self.settleSeconds {
+            self.endedAt = nil
+            return false
+        }
+        return !running
+    }
+}

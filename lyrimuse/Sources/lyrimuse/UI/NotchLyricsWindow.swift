@@ -127,8 +127,17 @@ final class NotchLyricsWindow: ScreenClampedPanel {
         quickMarkerRects(.wave).first.map { convertToScreen($0) }
     }
 
+    /// 左键按下 / 松手、触摸事件都先报给控制器认手指(`NotchLyricsWindowController.noteTouch`),只听不拦。
+    var onTouchCandidate: ((NSEvent) -> Void)?
+
     override func sendEvent(_ event: NSEvent) {
         if event.type == .scrollWheel { onScrollWheel?(event) }
+        switch event.type {
+        case .leftMouseDown, .leftMouseUp, .directTouch, .gesture:
+            onTouchCandidate?(event)
+        default:
+            break
+        }
         switch event.type {
         case .leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown:
             if onPointerButton?(event) == true { return }

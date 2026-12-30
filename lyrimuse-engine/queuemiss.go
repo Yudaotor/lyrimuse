@@ -46,6 +46,7 @@ var queueMissWatched = map[string]bool{
 	myGoMusicBundleID:    true,
 	cogBundleID:          true,
 	iinaBundleID:         true,
+	spotubeBundleID:      true,
 }
 
 // queueMissUnwatched:放整张专辑也可能读不到、或者根本没有队列可读的内置播放器,值是原因。浏览器不是内置播放器,也不看

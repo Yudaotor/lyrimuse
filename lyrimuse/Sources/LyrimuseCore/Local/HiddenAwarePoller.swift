@@ -6,11 +6,27 @@ import Foundation
 /// 只给界面看的数据停表(`WhileHidden.paused`);结果会变成系统通知的放慢(`.every`),锁着屏照样发得出。补的那一拍按
 /// `catchUpDelay` 错开:几处轮询同时恢复时不挤在解锁那一下。补拍之前又看不见了就不补,等下一次。跟着某一扇窗口走的轮询用
 /// `WindowBoundTicker`,不用这个。见 14 章决策 337。
+///
+/// 给了 `Idle` 的,看得见时也分两档:`isIdle` 为真按 `Idle.interval` 走,每走完一拍、`Idle.changes` 发一次都重看一眼。换档只改
+/// 下一拍的时刻、不补拍,而且不会晚于原来排好的那一拍,来回换档不会把它一直往后推。见 14 章决策 389。
 @MainActor
 public final class HiddenAwarePoller {
     public enum WhileHidden: Equatable, Sendable {
         case paused
         case every(TimeInterval)
+    }
+
+    /// 看得见、但没什么可看的时候(没在放歌)放慢成几秒一拍。`changes` 在主线程上发,发的时候 `isIdle` 已是新值。
+    public struct Idle {
+        public let interval: TimeInterval
+        public let isIdle: @MainActor () -> Bool
+        public let changes: AnyPublisher<Void, Never>
+
+        public init(interval: TimeInterval, isIdle: @escaping @MainActor () -> Bool, changes: AnyPublisher<Void, Never>) {
+            self.interval = interval
+            self.isIdle = isIdle
+            self.changes = changes
+        }
     }
 
     public let name: String
@@ -30,14 +46,16 @@ public final class HiddenAwarePoller {
     private let isHidden: @MainActor () -> Bool
     private let action: @MainActor () -> Void
     private let changes: AnyPublisher<Void, Never>
+    private let idle: Idle?
     private var subscription: AnyCancellable?
+    private var idleSubscription: AnyCancellable?
     private var hidden = false
     private var timer: Timer?
     private var catchUpTimer: Timer?
 
     /// `isHidden`:此刻算不算看不见;`changes`:那一项可能变了时在主线程上发,发的时候 `isHidden` 已是新值。
     public init(name: String, interval: TimeInterval, tolerance: TimeInterval, whileHidden: WhileHidden, catchUpDelay: TimeInterval,
-                isHidden: @escaping @MainActor () -> Bool, changes: AnyPublisher<Void, Never>, action: @escaping @MainActor () -> Void) {
+                idle: Idle? = nil, isHidden: @escaping @MainActor () -> Bool, changes: AnyPublisher<Void, Never>, action: @escaping @MainActor () -> Void) {
         self.name = name
         self.interval = interval
         self.tolerance = tolerance
@@ -45,6 +63,7 @@ public final class HiddenAwarePoller {
         self.catchUpDelay = catchUpDelay
         self.isHidden = isHidden
         self.changes = changes
+        self.idle = idle
         self.action = action
         Self.registry[name] = WeakPoller(poller: self)
     }
@@ -62,6 +81,9 @@ public final class HiddenAwarePoller {
         subscription = changes.sink { [weak self] in
             MainActor.assumeIsolated { self?.update() }
         }
+        idleSubscription = idle?.changes.sink { [weak self] in
+            MainActor.assumeIsolated { self?.updateIdle(next: self?.timer?.fireDate) }
+        }
         schedule()
     }
 
@@ -69,6 +91,7 @@ public final class HiddenAwarePoller {
     public func stop() {
         started = false
         subscription = nil
+        idleSubscription = nil
         timer?.invalidate()
         timer = nil
         catchUpTimer?.invalidate()
@@ -95,16 +118,30 @@ public final class HiddenAwarePoller {
         catchUpTimer = catchUp
     }
 
-    private func schedule() {
+    /// 看得见时此刻该几秒一拍。
+    private var visibleInterval: TimeInterval {
+        guard let idle, idle.isIdle() else { return interval }
+        return idle.interval
+    }
+
+    /// 看得见时按 `Idle` 换档。`next`:原来排好的下一拍,新的下一拍不晚于它。
+    private func updateIdle(next: Date?) {
+        guard started, !hidden, idle != nil, visibleInterval != timer?.timeInterval else { return }
+        schedule(noLaterThan: next)
+    }
+
+    private func schedule(noLaterThan next: Date? = nil) {
         timer?.invalidate()
         timer = nil
         let wanted: TimeInterval
         switch (hidden, whileHidden) {
-        case (false, _): wanted = interval
+        case (false, _): wanted = visibleInterval
         case (true, .every(let slow)): wanted = slow
         case (true, .paused): return
         }
-        let timer = Timer(timeInterval: wanted, repeats: true) { [weak self] _ in
+        let first = Date().addingTimeInterval(wanted)
+        // 原来那一拍已经到点、还没轮到走的,照原时刻排,当场就走
+        let timer = Timer(fire: next.map { min($0, first) } ?? first, interval: wanted, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.fire() }
         }
         timer.tolerance = hidden ? wanted / 5 : tolerance
@@ -115,6 +152,7 @@ public final class HiddenAwarePoller {
     private func fire() {
         fired += 1
         action()
+        updateIdle(next: nil)
     }
 
     private struct WeakPoller {

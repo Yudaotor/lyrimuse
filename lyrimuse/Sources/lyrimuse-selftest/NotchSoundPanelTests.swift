@@ -150,7 +150,7 @@ func runNotchSoundPanelTests() {
         expectEqual(sourceHas(handler, "if NotchSoundPanel.pointerDown(open: soundPanelOpen, onWave: panel.waveContains(point),\ninWindow: NSRect(origin: .zero, size: panel.frame.size).contains(point)) == .close {\nsetSoundPanel(open: false, reason: .blankClick)"), true,
                     "收回: 点卡片别处收回")
         expectEqual(sourceHas(sourceBody("private func syncSoundPanelLeave()", in: controller),
-                              "NotchSoundPanel.shouldCountDownLeave(open: soundPanelOpen, cardHovered: cardHovered, panelHovered: soundPanelHovered)")
+                              "NotchSoundPanel.shouldCountDownLeave(open: soundPanelOpen, cardHovered: cardInUse, panelHovered: soundPanelHovered)")
                     && sourceHas(controller, "syncQuickEditLeave()\nsyncSoundPanelLeave()")
                     && sourceHas(controller, "self.setSoundPanel(open: false, reason: .pointerLeft)"), true,
                     "收回: 指针离开卡片和面板后倒数,卡片悬停一变就重判")
@@ -182,7 +182,7 @@ func runNotchSoundPanelTests() {
                      sourceHas(sourceBody("func follow(cardBottom: CGFloat, owner: NSWindow?)", in: editorial),
                                "topEdge = CGFloat(next)\npanel.setFrameOrigin(NSPoint(x: panel.frame.minX, y: topEdge - panel.frame.height))")],
                     [true, true, true], "跟随: 三块面板按新下沿改上沿再重摆,横向不动")
-        let replace = sourceBody("private func replacePanelForActiveSpace(from oldPanel: NotchLyricsWindow)", in: controller)
+        let replace = sourceBody("private func replacePanel(from oldPanel: NotchLyricsWindow", in: controller)
         expectEqual(["NotchEditorialPanel.shared.close(ifOwner: oldPanel)",
                      "NotchSoundPanelWindow.shared.close(ifOwner: oldPanel, reason: .spaceChanged)",
                      "NotchQuickAddPanel.shared.close(ifOwner: oldPanel)"].filter { !sourceHas(replace, $0) }, [],

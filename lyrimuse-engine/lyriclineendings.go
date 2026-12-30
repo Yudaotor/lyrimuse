@@ -111,6 +111,7 @@ func migrateLyricLineEndings() {
 			e.LyricsBG.EqualString(bg) {
 			continue
 		}
+		e.rebindLyricsConfirmation(lyrics)
 		if e.ManualPickSHA != "" && e.ManualPickSHA == manualPickFingerprint(e.Lyrics.String()) {
 			e.ManualPickSHA = manualPickFingerprint(lyrics)
 		}

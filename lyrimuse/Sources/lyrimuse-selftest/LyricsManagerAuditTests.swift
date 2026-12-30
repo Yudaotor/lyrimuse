@@ -43,6 +43,13 @@ func checkLyricsManagerAudit() {
     let externalEditor = source("lyrimuse/LyricsManager/LyricsExternalEditor.swift")
     let searchCLI = source("../../lyrimuse-engine/searchcli.go")
 
+    do {
+        // S2：搜索还在进行、某个源只是没返回候选，画「搜索中…」转圈、不打叉；搜完或已报失败原因才算定论（09 章决策 558）。
+        expectEqual(sourceHas(sheet, "let stillSearching = !responded && reason == nil && isSearching")
+                    && sourceBytes(sheet, contain: "stillSearching ? L10n.t(\"搜索中…\")"),
+                    true, "搜索逐源(契约): 搜索中未返回的源写「搜索中…」不打叉")
+    }
+
     // 详情编辑
     do {
         let save = sourceBody("private func saveEdits(key: String, summary: EnrichCacheStore.Summary) async -> Bool", in: manager)
@@ -61,7 +68,7 @@ func checkLyricsManagerAudit() {
         expectEqual(parts.contains("onUserScroll: { if isNowPlaying, follow { follow = false } },"), true,
                     "歌词管理: 只有滚动正在播放那首的预览才关跟随播放")
         expectEqual(sourceHas(manager, ".onReceive(LocalPlaybackSource.shared.$romanizationScripts.removeDuplicates().dropFirst()) { scripts in")
-                    && sourceHas(manager, "lyrics: loadedLyrics, tr: loadedTr, roma: loadedRoma,\n scripts: scripts)"), true,
+                    && sourceHas(manager, "lyrics: loadedLyrics, yrc: loadedYRC, tr: loadedTr, roma: loadedRoma,\n scripts: scripts)"), true,
                     "歌词管理: 设置里改读音的文字种类,预览按推送来的新值重算")
         let applied = sourceBody(".onReceive(AppActions.shared.lyricsSearchApplied) { key in", in: manager)
         expectEqual(applied.contains("guard editingKey == key, !isEditorDirty else { return }"), true,

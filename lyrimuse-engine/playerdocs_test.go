@@ -65,17 +65,18 @@ func TestDocsListEveryPlayer(t *testing.T) {
 	enWords := []string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
 		"eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
 		"twenty-one", "twenty-two", "twenty-three", "twenty-four", "twenty-five", "twenty-six", "twenty-seven", "twenty-eight",
-		"twenty-nine", "thirty"}
+		"twenty-nine", "thirty", "thirty-one", "thirty-two", "thirty-three", "thirty-four", "thirty-five"}
 	zhDigits := []string{"零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十",
 		"十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
-		"二十一", "二十二", "二十三", "二十四", "二十五", "二十六", "二十七", "二十八", "二十九", "三十"}
+		"二十一", "二十二", "二十三", "二十四", "二十五", "二十六", "二十七", "二十八", "二十九", "三十",
+		"三十一", "三十二", "三十三", "三十四", "三十五"}
 	if n >= len(enWords) || n >= len(zhDigits) {
 		t.Fatalf("播放器数量是 %d,没有对应的中英数字——请在两张表里补上再跑这个测试", n)
 	}
 	esWords := []string{"cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez",
 		"once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte",
 		"veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho",
-		"veintinueve", "treinta"}
+		"veintinueve", "treinta", "treinta y uno", "treinta y dos", "treinta y tres", "treinta y cuatro", "treinta y cinco"}
 	if n >= len(esWords) {
 		t.Fatalf("播放器数量是 %d,西语数字表不够——请补上再跑这个测试", n)
 	}
@@ -146,7 +147,7 @@ func TestDocsListEveryPlayer(t *testing.T) {
 		}
 	}
 
-	// 日文、韩文、西语、法语、德语、意大利语、巴西葡语、越南语、俄语、乌克兰语、泰语、土耳其语、印地语 README 只核两个数量(播放器总数、不用「自动化」权限的个数);向导那一句的名单以英文、中文 README 为准。
+	// 日文、韩文、西语、法语、德语、意大利语、巴西葡语、越南语、俄语、乌克兰语、泰语、土耳其语、印地语、印尼语 README 只核两个数量(播放器总数、不用「自动化」权限的个数);向导那一句的名单以英文、中文 README 为准。
 	// 日文的「残りの10のプレーヤー」是后一个数,总数的正则不收前面紧挨「の」的数字;越南语「10 trình phát còn lại」同理,总数的正则不收后面跟着 còn 的。Go 正则的 \b 只认 ASCII,西里尔字母后面不写 \b;俄语、乌克兰语只认词干,21、31 这类数后面跟单数(「21 плеер」)。
 	for _, r := range []struct {
 		path          string
@@ -165,6 +166,7 @@ func TestDocsListEveryPlayer(t *testing.T) {
 		{"../README.th.md", regexp.MustCompile(`เครื่องเล่น (\d+) ตัว`), regexp.MustCompile(`เครื่องเล่นอีก (\d+) ตัว`)},
 		{"../README.tr.md", regexp.MustCompile(`(?i)\btoplam (\d+) çalar`), regexp.MustCompile(`(?i)\bkalan (\d+) çalar`)},
 		{"../README.hi.md", regexp.MustCompile(`कुल (\d+) प्लेयर`), regexp.MustCompile(`शेष (\d+) प्लेयर`)},
+		{"../README.id.md", regexp.MustCompile(`\b(\d+) pemutar\b`), regexp.MustCompile(`\b(\d+) sisanya\b`)},
 	} {
 		text := readText(t, r.path)
 		for _, check := range []struct {
@@ -215,11 +217,13 @@ func TestDocsListEveryPlayer(t *testing.T) {
 	// 上面按正则扫数量只认得出中英文写法,别的语言标题写旧数、说明少列一个都不报。
 	itWords := []string{"zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci",
 		"undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove", "venti",
-		"ventuno", "ventidue", "ventitré", "ventiquattro", "venticinque", "ventisei", "ventisette", "ventotto", "ventinove", "trenta"}
+		"ventuno", "ventidue", "ventitré", "ventiquattro", "venticinque", "ventisei", "ventisette", "ventotto", "ventinove", "trenta",
+		"trentuno", "trentadue", "trentatré", "trentaquattro", "trentacinque"}
 	ptWords := []string{"zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez",
 		"onze", "doze", "treze", "catorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove", "vinte",
 		"vinte e um", "vinte e dois", "vinte e três", "vinte e quatro", "vinte e cinco", "vinte e seis", "vinte e sete",
-		"vinte e oito", "vinte e nove", "trinta"}
+		"vinte e oito", "vinte e nove", "trinta",
+		"trinta e um", "trinta e dois", "trinta e três", "trinta e quatro", "trinta e cinco"}
 	if n >= len(itWords) || n >= len(ptWords) {
 		t.Fatalf("播放器数量是 %d,意大利语 / 葡语数字表不够——请补上再跑这个测试", n)
 	}

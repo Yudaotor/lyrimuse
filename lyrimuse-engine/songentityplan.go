@@ -381,7 +381,7 @@ func (b *songEntityBuild) runShareEvaluation(ctx context.Context, w *bufio.Write
 	keptTotal := 0
 	var kept []string
 	for _, k := range [][2]string{{songKeepNative, "在放播放器自家的词"}, {songKeepUndecidable, "这一轮比不了"},
-		{songKeepUnscored, "没搜到而冠军不比它存的分高"}, {songKeepWords, "有逐字"}, {songKeepShown, "屏上看不出差别"}, {songKeepTimed, "有时间轴"}} {
+		{songKeepUnscored, "没搜到而冠军不比它存的分高"}, {songKeepWords, "有逐字"}, {songKeepShown, "换过去没有好处"}, {songKeepTimed, "有时间轴"}} {
 		keptTotal += t.kept[k[0]]
 		kept = append(kept, fmt.Sprintf("%s %d", k[1], t.kept[k[0]]))
 	}

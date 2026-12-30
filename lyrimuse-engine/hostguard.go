@@ -23,7 +23,8 @@ import (
 //
 //  0. 接口熔断:同一个端点(键同下)连续 endpointTripAfter 次回 5xx,或调用方从响应体认出拒绝
 //     (reportEndpointRejected),就停用 endpointCooldownSchedule 一档;到期放请求试探,再失败升
-//     一档,拿到一次 5xx 以外的响应全部清零。所有主机都管,一轮歌词搜索之内也管。
+//     一档,拿到一次 5xx 以外的响应全部清零。所有主机都管,一轮歌词搜索之内也管。503 / 429 带着不超过
+//     endpointShortRetryMax 的 Retry-After 时两头都不算(briefOverloadAnswer):对方只让等一下,接口没坏,也没证明好了。
 //     sourcebreaker.go 按**源**计数,同源另一个端点成功一次就清零,一个端点单独挂掉(其余端点
 //     正常)时它永远跳不了闸,这一道补的就是这个。只数 5xx 和响应体拒绝,不数传输层失败:
 //     连不上是网络或整个源的事,归 sourcebreaker 和 roundLooksNetworkDown。被这一道拦下时**不**
@@ -202,6 +203,22 @@ type endpointHealth struct {
 }
 
 const endpointTripAfter = 5
+
+// endpointShortRetryMax:503 / 429 的 Retry-After 不超过这么久,是对方一时忙不过来、让等一下再来。接口熔断不数它
+// (停一档是 1~30 分钟),MusicBrainz 按它等完重问(mbGetBody)。见 15 章决策 205。
+const endpointShortRetryMax = 3 * time.Second
+
+// briefOverloadAnswer:这次应答是不是「等一下再来」,是的话要等多久。没给 Retry-After、写成日期或更长的都不是。
+func briefOverloadAnswer(status int, retryAfter string) (time.Duration, bool) {
+	if status != http.StatusServiceUnavailable && status != http.StatusTooManyRequests {
+		return 0, false
+	}
+	d, ok := retryAfterSeconds(retryAfter)
+	if !ok || d > endpointShortRetryMax {
+		return 0, false
+	}
+	return d, true
+}
 
 // endpointCooldownSchedule:第 N 次跳闸停用多久,超出表长按最后一档。
 var endpointCooldownSchedule = []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, 30 * time.Minute}
@@ -552,7 +569,9 @@ func (g *hostGuard) observe(req *http.Request, status int, retryAfter string) {
 		return
 	}
 	scope := outboundStateScope(req.Context())
-	if status >= 500 {
+	if _, brief := briefOverloadAnswer(status, retryAfter); brief {
+		// 接口熔断两头都不算。
+	} else if status >= 500 {
 		g.noteEndpointFailure(scope + guardEndpointKey(req.URL))
 	} else {
 		g.noteEndpointHealthy(scope + guardEndpointKey(req.URL))
@@ -702,7 +721,12 @@ func (g *hostGuard) noteEndpointBad(key string, rejected bool) {
 	h.until = now.Add(endpointCooldownSchedule[idx])
 	trips, d := h.trips, endpointCooldownSchedule[idx]
 	g.mu.Unlock()
-	warnf("outbound guard: endpoint %s tripped (trip %d, %d consecutive failures), holding for %s", key, trips, consecutive, d)
+	// 只有第一次跳闸要人看;到期试探又失败的续跳落 Info,一直坏着的接口不会每隔几分钟刷一条 Warn。恢复之后重新从第一次数。
+	report := warnf
+	if trips > 1 {
+		report = infoFailf
+	}
+	report("outbound guard: endpoint %s tripped (trip %d, %d consecutive failures), holding for %s", key, trips, consecutive, d)
 }
 
 // noteEndpointHealthy:这个端点回了非 5xx(rejected=false)或调用方确认响应体正常(true)。

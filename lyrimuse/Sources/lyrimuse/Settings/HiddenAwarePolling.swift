@@ -38,15 +38,32 @@ extension HiddenAwarePoller {
             }
         }
 
+        /// 没在放歌时放慢到几秒一拍;不分档的为 nil。这两处只读主轮询记下的那份观察(`MediaControlClient.lastUngatedNowPlaying`),
+        /// 没在放歌时主轮询自己 10 秒才更新一次它,走得更勤读到的也是同一份。见 14 章决策 389。
+        var idleInterval: TimeInterval? {
+            switch self {
+            case .unknownPlayer, .browserExtension: 10
+            case .lastfmMirror, .listenBrainzSubmit, .lastfmFeed, .statsCache, .lyricsSweep, .automationAlert: nil
+            }
+        }
+
         /// 只给收听统计用:屏幕看不见时另看有没有别的地方在显示它们(`StatsAudience`)。
         var statsOnly: Bool { self == .lastfmFeed || self == .statsCache }
     }
 
-    /// 表里那几处常驻轮询。
-    convenience init(_ site: Site, tolerance: TimeInterval = 2, action: @escaping @MainActor () -> Void) {
+    /// 表里那几处常驻轮询。`busy`:没在放歌也别放慢(手上有一笔要连着看几拍才算数的)。名单外的播放器在放时 App 自己算没在放歌,
+    /// 不给这一项的话提示要多等两倍。
+    convenience init(_ site: Site, tolerance: TimeInterval = 2, busy: @escaping @MainActor () -> Bool = { false },
+                     action: @escaping @MainActor () -> Void) {
         let statsOnly = site.statsOnly
+        let idle = site.idleInterval.map { interval in
+            Idle(interval: interval, isIdle: { !LocalPlaybackSource.shared.isPlayingNow && !busy() },
+                 // `@Published` 在赋值前发,推到下一拍再读。
+                 changes: LocalPlaybackSource.shared.$isPlayingNow.removeDuplicates().dropFirst().map { _ in () }
+                     .receive(on: DispatchQueue.main).eraseToAnyPublisher())
+        }
         self.init(name: site.rawValue, interval: site.interval, tolerance: tolerance, whileHidden: site.whileHidden, catchUpDelay: site.catchUpDelay,
-                  isHidden: { statsOnly ? StatsAudience.isAway : ScreenVisibility.shared.isHidden },
+                  idle: idle, isHidden: { statsOnly ? StatsAudience.isAway : ScreenVisibility.shared.isHidden },
                   changes: statsOnly ? StatsAudience.changes : ScreenVisibility.shared.changes.eraseToAnyPublisher(),
                   action: action)
     }
@@ -64,19 +81,23 @@ enum StatsAudience {
     }
 }
 
-/// 播放位置此刻有没有界面在用:屏幕看不见时还有锁屏上的灵动岛、看得见的网页副屏、连着的 OBS 页面。没有就停掉 Cog、IINA 的滑块复查
-/// (`PlayheadSliderAudience`),又有了当场补一次。
+/// 播放位置此刻有没有界面在用:屏幕看不见时还有锁屏上的灵动岛、看得见的网页副屏、连着的 OBS 页面。没有就停掉几家播放器的
+/// 播放头复查(`PlayheadSliderAudience`),又有了当场补一次。
 @MainActor
 enum PositionAudience {
     private static var sub: AnyCancellable?
 
     static var isAway: Bool { StatsAudience.isAway && WebLyricsServer.obs.viewerCount == 0 }
 
-    static func start() {
-        guard sub == nil else { return }
+    static var changes: AnyPublisher<Void, Never> {
         // `viewerCount` 在赋值前发,推到下一拍再读。
         let obs = WebLyricsServer.obs.$viewerCount.map { $0 > 0 }.removeDuplicates().map { _ in () }.receive(on: DispatchQueue.main)
-        sub = StatsAudience.changes.merge(with: obs).sink { _ in MainActor.assumeIsolated { update() } }
+        return StatsAudience.changes.merge(with: obs).eraseToAnyPublisher()
+    }
+
+    static func start() {
+        guard sub == nil else { return }
+        sub = changes.sink { _ in MainActor.assumeIsolated { update() } }
         update()
     }
 

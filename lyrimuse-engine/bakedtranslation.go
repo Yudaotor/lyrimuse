@@ -568,6 +568,7 @@ func migrateKuwoSharedStampTranslation() {
 		if n == 0 {
 			continue
 		}
+		e.rebindLyricsConfirmation(clean)
 		if e.ManualPickSHA != "" && e.ManualPickSHA == manualPickFingerprint(e.Lyrics.String()) {
 			e.ManualPickSHA = manualPickFingerprint(clean)
 		}

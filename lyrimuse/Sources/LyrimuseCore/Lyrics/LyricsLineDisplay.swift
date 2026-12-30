@@ -61,4 +61,29 @@ public enum LyricsLineDisplay: Equatable, Sendable {
         if isPlaying, !hasLyricsContent { return .searching }
         return hasCurrentLine ? .plain : .idle
     }
+
+    /// 这一档后面接不接「搜索歌词…」。跟歌词窗口空状态那颗(`LyricsWindowEmptyState.offersSearch`)同一条规则:
+    /// 只有确定没找到、或断网查不了时给;词只来自文字稿的那一类(播客)搜到了也不显示,不给。
+    public func offersSearch(usesTranscript: Bool) -> Bool {
+        switch self {
+        case .noLyrics, .networkDown: return !usesTranscript
+        default: return false
+        }
+    }
+
+    /// 这一档有没有歌词时间轴可调。广告、口白、纯音乐、暂无歌词没有词,调了看不到效果;正在搜索时算有,换歌那一下不闪。
+    public var offersTimelineControls: Bool {
+        switch self {
+        case .adBreak, .radioTalk, .instrumental, .noLyrics: return false
+        default: return true
+        }
+    }
+
+    /// 同一条规则,只拿决定它的那四项算:灵动岛时间行中间那组、悬浮歌词 ⚙ 菜单和菜单栏右键菜单的「歌词偏移」用。这四种状态下没有句子,
+    /// 别的状态都算有,所以不用把整条判定链的入参凑齐。
+    public static func offersTimelineControls(isAdBreak: Bool, isRadioTalk: Bool, isInstrumental: Bool, hasNoLyrics: Bool) -> Bool {
+        resolve(hasWordTiming: false, hasCurrentLine: false, isAdBreak: isAdBreak, isRadioTalk: isRadioTalk,
+                isInstrumental: isInstrumental, hasNoLyrics: hasNoLyrics, engineNotRunning: false, networkDown: false,
+                hasLyricsContent: false, isPlaying: true).offersTimelineControls
+    }
 }

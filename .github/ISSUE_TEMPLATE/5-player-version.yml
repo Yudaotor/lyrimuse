@@ -1,0 +1,37 @@
+name: "Player version · 播放器新版本有问题"
+description: "A player's major version is newer than Lyrimuse has tested · 播放器大版本比 Lyrimuse 测过的新"
+title: "Player version: "
+labels: ["player"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Settings › Player shows a small mark when a player's major version is newer than the one Lyrimuse has verified. Most things keep working; tell us what broke.
+        设置 › 播放器 会在播放器大版本比已验证的新时标出来。多数功能可照常使用，这里告诉我们哪里出了问题。
+  - type: input
+    id: player
+    attributes:
+      label: "Player and version · 播放器和版本"
+      placeholder: "e.g. reAMP 2.1.0"
+    validations:
+      required: true
+  - type: input
+    id: tested
+    attributes:
+      label: "Tested up to · 已测试到"
+      placeholder: "e.g. 1.7.0"
+  - type: textarea
+    id: what
+    attributes:
+      label: "What's wrong · 哪里不对"
+      placeholder: "e.g. lyrics don't follow, progress is off / 例如：歌词不跟随、进度对不上"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Lyrimuse version · Lyrimuse 版本"
+  - type: input
+    id: macos
+    attributes:
+      label: "macOS version · 系统版本"

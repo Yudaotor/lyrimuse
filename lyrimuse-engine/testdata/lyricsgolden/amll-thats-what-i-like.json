@@ -288,7 +288,9 @@
             "kind": "consensus",
             "points": 250
           }
-        ]
+        ],
+        "has_translation": true,
+        "translation_lang": "zh"
       }
     ],
     "winner_fingerprint": "81120f00461356da"

@@ -178,6 +178,18 @@ final class LineLayoutBudgets {
             mergeRule: .whenFits))
     }
 
+    /// 实时活动胶囊里的字:宽度和字体是定死的(扩展 `Widget.swift` 的 `CompactText`),开着才按它断句。
+    static func setLiveActivity(on: Bool) {
+        LocalPlaybackSource.shared.setLineLayoutBudget(
+            on ? LiveActivityText.budget(key: LineBreakSurface.liveActivity, measure: liveActivityWidth) : nil, for: .liveActivity)
+    }
+
+    static func liveActivityWidth(_ text: String) -> CGFloat {
+        OverlayNaturalWidth.width(text, font: liveActivityFont)
+    }
+
+    private static let liveActivityFont = NSFont.systemFont(ofSize: 12, weight: .semibold)
+
     private static func report(_ surface: LineBreakSurface, _ budget: LineLayoutBudget) {
         guard budget.main.maxWidth > 0 else { return }
         LocalPlaybackSource.shared.setLineLayoutBudget(budget, for: surface)

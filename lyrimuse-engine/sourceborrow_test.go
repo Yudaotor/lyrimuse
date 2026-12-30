@@ -612,7 +612,7 @@ func TestFirstResolveWithSourcesOffBorrowsNothingAndRecordsIt(t *testing.T) {
 		enrichMu.Unlock()
 	})
 
-	e := resolveTrackEnrichment(context.Background(), rescoreTestArtist, "Borrow Round Song", "Borrow Round Album", 200, "", nil, lyricsDecisionPathFirstResolve)
+	e := resolveTrackEnrichment(context.Background(), "", rescoreTestArtist, "Borrow Round Song", "Borrow Round Album", 200, "", nil, lyricsDecisionPathFirstResolve)
 
 	mu.Lock()
 	for addr := range dialed {

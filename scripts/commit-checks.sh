@@ -71,6 +71,11 @@ if [ -f scripts/gen-feature-list.py ]; then
   /usr/bin/python3 scripts/gen-feature-list.py --check
 fi
 
+if [ -f scripts/gen-player-versions.py ]; then
+  step "播放器实测版本登记与生成物一致"
+  /usr/bin/python3 scripts/gen-player-versions.py --check
+fi
+
 step "Localizable.xcstrings 能解析"
 /usr/bin/python3 -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' \
   lyrimuse/Localization/Localizable.xcstrings
@@ -113,6 +118,24 @@ step "R2 镜像脚本自测"
 if [ -f .github/scripts/test_check_appcast.py ]; then
   step "appcast 自检脚本自测"
   /usr/bin/python3 -B .github/scripts/test_check_appcast.py
+fi
+
+# 校验的树早于这个脚本时跳过。
+if [ -f .github/scripts/test_push_to_itch.py ]; then
+  step "itch.io 推送脚本自测"
+  /usr/bin/python3 -B .github/scripts/test_push_to_itch.py
+fi
+
+# 校验的树早于这个脚本时跳过。
+if [ -f .github/scripts/test_wait_for_slice.py ]; then
+  step "等 x86_64 切片的脚本自测、发版与缓存两份工作流的约定"
+  /usr/bin/python3 -B .github/scripts/test_wait_for_slice.py
+fi
+
+# 校验的树早于这个脚本时跳过。
+if [ -f .github/scripts/test_prebuilt.py ]; then
+  step "选用预编安装包的自测、发版流水线各作业跑不跑"
+  /usr/bin/python3 -B .github/scripts/test_prebuilt.py
 fi
 
 if [ -f lyrimuse/scripts/runner-gpu_test.sh ]; then
@@ -205,6 +228,13 @@ if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
     && /usr/bin/grep -qxE 'lyrimuse/scripts/macho-files(\.py|_test\.sh)' "$PRIVATE_COMMIT_CHANGED"; then
   step "Mach-O 清单自测"
   bash lyrimuse/scripts/macho-files_test.sh
+fi
+
+# 改到单架构切片的交接(build.sh --slices)时跑一遍自测:几秒、只用临时目录(15 章决策 212)。
+if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
+    && /usr/bin/grep -qxE 'lyrimuse/(build|scripts/slices(_test)?)\.sh' "$PRIVATE_COMMIT_CHANGED"; then
+  step "单架构切片交接的自测"
+  bash lyrimuse/scripts/slices_test.sh
 fi
 
 step "等全机重活闸"

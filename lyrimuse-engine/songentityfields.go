@@ -45,6 +45,8 @@ var songEntityFieldClasses = map[string]songFieldClass{
 	"lyrics_kana_user": songFieldLyricsChoice, "lyrics_roma_user": songFieldLyricsChoice,
 
 	"manual_lyrics": songFieldUserJudgment, "manual_pick_sha": songFieldUserJudgment,
+	// 认可只记在用户点的那条写法上,不跟着同步;同步换了正文就跟指纹对不上、自动作废。
+	"lyrics_confirmed_sha": songFieldUserJudgment,
 	"lyrics_source_choice": songFieldUserJudgment, "instrumental": songFieldUserJudgment,
 	"lyrics_entity_origin": songFieldUserJudgment,
 	"instrumental_cleared": songFieldUserJudgment, "instrumental_lrclib_only": songFieldUserJudgment,

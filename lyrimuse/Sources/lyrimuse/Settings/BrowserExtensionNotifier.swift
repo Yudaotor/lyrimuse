@@ -26,8 +26,11 @@ final class BrowserExtensionNotifier {
     private var pendingBundleID: String?
     private var pendingSince: Date?
 
-    /// 5 秒一拍,屏幕看不见时放慢。只读主轮询记下的那份观察(`MediaControlClient.lastUngatedNowPlaying`),不起子进程。
-    private lazy var poller = HiddenAwarePoller(.browserExtension) { [weak self] in self?.tick() }
+    /// 5 秒一拍,没在放歌、屏幕看不见时放慢;看到一个够格的、还没稳够 `installHintStableSeconds` 时不放慢。只读主轮询记下的
+    /// 那份观察(`MediaControlClient.lastUngatedNowPlaying`),不起子进程。
+    private lazy var poller = HiddenAwarePoller(.browserExtension, busy: { [weak self] in self?.pendingBundleID != nil }) { [weak self] in
+        self?.tick()
+    }
 
     func start() { poller.start() }
 

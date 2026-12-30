@@ -76,6 +76,15 @@ struct OnboardingView: View {
     /// 跟 `step` / `furthestStep` 同一档**不持久化**:引导本身是一次性流程,存下来只会多一个
     /// 跟"这次走到哪"对不上的字段。
     @State private var confettiBurst = 0
+    /// 这一次走到收尾页已经撒过了;翻页清掉。
+    @State private var celebrated = false
+    /// 走到收尾页后重新查过歌词引擎在不在跑了;翻页清掉。没查过之前手上的 `engineRunning` 可能是上一页留下的,不据此撒花。
+    @State private var engineCheckedOnDone = false
+    /// 在引导里点过「打开系统设置」去开完全磁盘访问。这项权限没有「请求过」的状态可查,只能自己记;
+    /// 翻页不清,回到这一页还看得到步骤。
+    @State private var openedFullDiskSettings = false
+    /// 收尾页「请播放一首歌曲」下面给哪几家打开按钮。装没装要问系统,走到那一页、改了播放器时算一次,不在每次重画时问。
+    @State private var launchers: [PlaybackPlayer] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 第一页的开场在放:放的那一刻起算;nil = 没在放(放完、跳过、减弱动态效果)。见 14 章决策 109。
     @State private var introStart: Date?
@@ -336,7 +345,7 @@ struct OnboardingView: View {
         // 给了权限、或者从别处把服务装上了,清单必须反映此刻的事实而不是进门时的快照。
         // 只在这两步做,不是每步都做:`EngineServiceManager.isRunning` 要起一次
         // `launchctl print` 子进程,没必要在每次翻页都付这个钱。
-        .onChange(of: step) { _, _ in
+        .onChange(of: currentStep) { _, _ in
             guard currentStep == .done || currentStep == .background else { return }
             automation.refresh(automationTargets)
             accessibility.refresh()
@@ -345,6 +354,10 @@ struct OnboardingView: View {
                 await refreshEngineRunning()
                 // 查状态的这一会儿又翻走了:别在别的页面上起安装。
                 guard currentStep == arrivedAt else { return }
+                if arrivedAt == .done {
+                    engineCheckedOnDone = true
+                    celebrateIfReady()
+                }
                 // 走到这一步就开始装,页面照样显示安装过程和结果(不在 App 启动时静默装)。
                 if OnboardingFlow.autoStartsBackgroundService(
                     at: currentStep, engineRunning: engineRunning,
@@ -353,19 +366,21 @@ struct OnboardingView: View {
                 }
             }
         }
-        // 走到最后一页就撒一阵花。判据挂 `currentStep` 而不是 `step`:最后一页的
-        // **下标**会因为设置窗口同时改播放器集合而变(见 `currentStep` 头注),而"到了 .done
-        // 这一步"才是要庆祝的那件事。`onChange` 只在值真变了时触发,所以停在这一页不会反复
-        // 重放;退回去再翻回来会再撒一阵(那是用户主动重新走到终点)。
+        // 翻页时的收拾。判据挂 `currentStep` 而不是 `step`:最后一页的**下标**会因为设置窗口同时改播放器集合而变
+        // (见 `currentStep` 头注)。撒花由 `celebrateIfReady` 决定:必需项都好了才撒,退回去再翻回来会再撒一阵。
         .onChange(of: currentStep) { _, new in
             TelemetryFirstDay.shared.noteStep(new)
             reportFirstDayPermissions()
             // 开场还在放就翻走了(回车键按的是「开始」):直接收掉。
             if new != .welcome, introStart != nil { skipIntro() }
             askedForPermissionOnThisPage = false
-            if new == .done { confettiBurst += 1 }
+            celebrated = false
+            engineCheckedOnDone = false
+            if new == .done { refreshLaunchers() }
             if new == .done || new == .background { fullDiskAccess.refresh() }
         }
+        .onChange(of: allRequiredReady) { _, _ in celebrateIfReady() }
+        .onChange(of: features.players) { _, _ in if currentStep == .done { refreshLaunchers() } }
         // 「完全磁盘访问」的状态文件由引擎写,不会推通知过来;只在用得到它的两步轮询
         // (按 mtime 读,很便宜)。拍子跟着窗口走,别换回视图里内联的计时器(见 `WindowBoundTicker`)。
         .background(WindowBoundTickerAnchor(ticker: pollTicker))
@@ -418,10 +433,8 @@ struct OnboardingView: View {
         // 用户点"请求权限"之后可能会切到系统设置面板手动处理(尤其是等超时了、
         // 走"打开系统设置"这条备选路径的时候),切回来时重新读一次最新状态——不然
         // 界面会一直卡在切出去之前的旧状态,像是"我明明点了允许,这里怎么还没变"。
-        // `clearRequestUI` 顺带把"正在等待"那套收掉:已经确定不再是 notDetermined 时还
-        // 留着转圈/超时提示,就是状态文字说已授权、下面却还在等,两处互相矛盾。
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            automation.refresh(automationTargets, clearRequestUI: true)
+            automation.refresh(automationTargets)
             accessibility.refresh()
             Task { await refreshEngineRunning() }
         }
@@ -626,20 +639,30 @@ struct OnboardingView: View {
         .containerRelativeFrame(.vertical) { height, _ in max(height - 44, 0) }
     }
 
-    /// 标题问句 + 一句交代 Lyrimuse 跟着谁显示歌词;下面是装在一张淡玻璃卡里的 `PlayerPicker`
+    /// 每一步开头的标题和一句说明。两行的间距只在这里定,各步不另设。
+    private func stepHeading(_ title: String, _ subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.title2.bold())
+                .onboardingReveal(0)
+            Text(subtitle)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .onboardingReveal(1)
+        }
+    }
+
+    /// 标题 + 一句说明(自动识别开着时说不用逐个勾,关着时交代 Lyrimuse 跟着谁显示歌词);下面是装在一张淡玻璃卡里的 `PlayerPicker`
     /// (设置页那边包的是 `SettingsCard`,两处卡里的内容是同一个组件)。这一页不放设置页底下那行
     /// 「自动识别」说明:卡片上指向就能读到同一句提示。
     private var playerChoiceStep: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(L10n.t("选择播放器"))
-                .font(.title2.bold())
-                .onboardingReveal(0)
             // 这句不逐个列播放器名:网格里的卡片就是完整清单,文案里再列一遍每加一家就得回来改。
-            Text(L10n.t("Lyrimuse 将显示正在播放的 App 的歌词，之后可随时在设置中更改"))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 6)
-                .onboardingReveal(1)
+            // 点名了底栏的「下一步」,改按钮文案要连这句一起改。
+            stepHeading(L10n.t("选择播放器"),
+                        features.players.contains(.auto)
+                            ? L10n.t("已开启自动识别，无需逐个勾选，可直接点按「下一步」")
+                            : L10n.t("Lyrimuse 将显示正在播放的 App 的歌词，之后可随时在设置中更改"))
             // 图标网格(「自动识别」是其中一张卡)跟设置页「播放器」卡是同一个组件(PlayerPicker),两处必须长得一样。
             // 网格只摆装了的播放器,没装的收进「更多播放器」,摆放规则见 PlayerPickerLayout。
             //
@@ -712,12 +735,8 @@ struct OnboardingView: View {
         let paired = candidates.filter { BrowserPairing.isPaired($0, platformID: platformID) }
         let viaExtension = paired.filter { BrowserExtensionBridge.isExtensionBrowser($0) }
         return VStack(alignment: .leading, spacing: 16) {
-            Text(L10n.t("YouTube Music 使用哪个浏览器？"))
-                .font(.title2.bold())
-                .onboardingReveal(0)
-            Text(L10n.t("YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），之后可在设置的「播放器 › 网页版」中更改"))
-                .foregroundStyle(.secondary)
-                .onboardingReveal(1)
+            stepHeading(L10n.t("YouTube Music 使用哪个浏览器？"),
+                        L10n.t("YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），之后可在设置的「播放器 › 网页版」中更改"))
             if candidates.isEmpty {
                 // 默认候选一个都没有。实践中几乎进不来这个分支(macOS 上 Safari 恒存在,
                 // 而 `candidateBrowsers` 只过滤"装没装"),留着是因为它比一个空网格诚实。
@@ -751,14 +770,22 @@ struct OnboardingView: View {
                     ForEach(viaExtension, id: \.self) { extensionRow(bundleID: $0) }
                 }
             }
-            if paired.contains(where: { !BrowserExtensionBridge.isExtensionBrowser($0) }) {
+            if paired.contains(where: { !BrowserExtensionBridge.isExtensionBrowser($0) && !BrowserAutomationPermission.blocksPageReading(bundleID: $0) }) {
                 Text(L10n.t("出现系统授权请求时，请选择「允许」"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            // 读不到网页的浏览器不弹授权,给一句说明(同设置「网页版」的气泡)。
+            ForEach(paired.compactMap { BrowserPairing.pageReadingNote(
+                forBundleID: $0, name: FeatureSettingsStore.appDisplayName(forBundleID: $0) ?? $0) }, id: \.self) {
+                Text($0)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             // 「从应用程序中选择…」。在此之前引导页只铺得出
             // `knownBrowserBundleIDs` 里装了的那几个(Chrome / Edge / Brave / Arc / Safari),而
-            // Vivaldi / Opera / Chromium 各分支都驱得动 ——
+            // Vivaldi / Chromium 各分支都驱得动、Opera 也收得下 ——
             // 这批用户在引导里**完全走不通**,只能靠正文那句"随时可以在设置里再改"兜底。
             // 设置页早就有这条路,引导页缺它没有道理。
             //
@@ -829,9 +856,10 @@ struct OnboardingView: View {
     }
 
     /// 「让它跑起来」这一页:一张卡片里的一组状态行 —— 歌词引擎(必装,走到这一页自动开始装),
-    /// 以及按需出现的每家播放器自动化权限、完全磁盘访问、辅助功能。每行只写名称和状态,需要处理时才出现
-    /// 按钮;两项权限各有什么用收在卡片下面。卡片最后一行是开机启动:它是偏好不是要核对的状态,跟后台运行放在
-    /// 一起(见 14 章决策 109)。
+    /// 以及按需出现的每家播放器自动化权限、完全磁盘访问、辅助功能。权限行的小字:没开过写用处,开好了写「已授权」,
+    /// 被拒绝写状态加用处;操作步骤等点过按钮或被拒绝才写(`OnboardingFlow.permissionLook` / `showsPermissionSteps`)。
+    /// 图标和小字是引导自己的一套,不用设置页共用的 `iconName` / `iconColor`:那边没开过的画橙色问号,几行排在一起像出了错(14 章决策 384)。
+    /// 卡片最后一行是开机启动:它是偏好不是要核对的状态,跟后台运行放在一起(见 14 章决策 109)。
     ///
     /// 歌词引擎和开机启动**不是同一件事**:引擎是独立的 launchd job(KeepAlive,装上
     /// 之后本来就开机自启),开机启动开关管的是 Lyrimuse 这个 App 自己(`LoginItemManager`)。
@@ -843,12 +871,8 @@ struct OnboardingView: View {
         let fdaTargets = fullDiskAccessTargets
         let axTargets = accessibilityTargets
         return VStack(alignment: .leading, spacing: 14) {
-            Text(L10n.t("启用歌词引擎与权限"))
-                .font(.title2.bold())
-                .onboardingReveal(0)
-            Text(L10n.t("请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能"))
-                .foregroundStyle(.secondary)
-                .onboardingReveal(1)
+            stepHeading(L10n.t("启用歌词引擎与权限"),
+                        L10n.t("请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能"))
             VStack(alignment: .leading, spacing: 0) {
                 setupRow(icon: engineIcon, tint: engineTint, title: L10n.t("歌词引擎"),
                          subtitle: L10n.t("识别歌曲，查找歌词和封面；仅在本机运行，查找歌词时仅发送歌名、歌手等曲目信息")) {
@@ -871,29 +895,7 @@ struct OnboardingView: View {
                 }
                 ForEach(automationTargets, id: \.self) { player in
                     setupDivider
-                    setupRow(icon: automation.iconName(player), tint: automation.iconColor(player),
-                             title: String(format: L10n.t("%@ 自动化权限"), player.displayName),
-                             subtitle: automation.caption(player)) {
-                        if automation.isRequesting(player) {
-                            ProgressView().controlSize(.small)
-                        } else if automation.status(player) != .authorized {
-                            Button(automation.actionTitle(player)) {
-                                askedForPermissionOnThisPage = true
-                                TelemetryFirstDay.shared.notePermissionAsked(.automation)
-                                automation.handleAction(player)
-                            }
-                                .controlSize(.small)
-                        }
-                    }
-                    if automation.showsWaitingNote(player) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            PlayerAutomationWaitingNote(timedOut: automation.hasTimedOut(player))
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.leading, Self.setupRowIndent)
-                        .padding(.bottom, 8)
-                    }
+                    automationRow(player)
                 }
                 if !fdaTargets.isEmpty {
                     setupDivider
@@ -913,12 +915,6 @@ struct OnboardingView: View {
             }
             .onboardingCard()
             .onboardingReveal(2)
-            if let note = permissionBenefitNote(fdaTargets, axTargets) {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 
@@ -950,26 +946,58 @@ struct OnboardingView: View {
         }
     }
 
-    /// 完全磁盘访问那一行。没授权时行尾「打开系统设置」,下面一句怎么生效 +「重启歌词引擎」
-    /// (授权对已经在跑的歌词引擎不生效);授权后只剩状态。动作本体在 `FullDiskAccessPermission`。
+    /// 自动化权限那一行,一家一行。请求中、等超时了,下面写怎么处理系统对话框;被拒绝时直接写去哪里开。
+    @ViewBuilder
+    private func automationRow(_ player: PlaybackPlayer) -> some View {
+        let look = OnboardingFlow.permissionLook(granted: automation.status(player) == .authorized,
+                                                 refused: automation.status(player) == .denied)
+        let row = PermissionRowText(look, caption: automation.caption(player), purpose: automationPurpose(player))
+        setupRow(icon: row.icon, tint: row.tint, iconLabel: row.caption, title: String(format: L10n.t("%@ 自动化权限"), player.displayName),
+                 warning: row.warning, subtitle: row.subtitle) {
+            if automation.isRequesting(player) {
+                ProgressView().controlSize(.small)
+            } else if look != .granted {
+                Button(automation.actionTitle(player)) {
+                    askedForPermissionOnThisPage = true
+                    TelemetryFirstDay.shared.notePermissionAsked(.automation)
+                    automation.handleAction(player)
+                }
+                .controlSize(.small)
+            }
+        }
+        if automation.showsWaitingNote(player) {
+            rowSteps { PlayerAutomationWaitingNote(timedOut: automation.hasTimedOut(player)) }
+        } else if OnboardingFlow.showsPermissionSteps(look, asked: false) {
+            rowSteps { Text(L10n.formatNames(L10n.t("请在系统设置的「自动化」中允许 Lyrimuse 控制%@"), player.displayName)) }
+        }
+    }
+
+    /// 完全磁盘访问那一行。行尾「打开系统设置」;点过之后,或授权失效、重启后仍读不到时,下面写怎么生效 +「重启歌词引擎」
+    /// (授权对已经在跑的歌词引擎不生效)。引擎报的「读不到」分不出没开过和被拒绝,授权过又失效、重启后仍读不到才算被拒。
+    /// 动作本体在 `FullDiskAccessPermission`。
     @ViewBuilder
     private func fullDiskAccessRow(_ targets: [PlaybackPlayer]) -> some View {
-        let granted = fullDiskAccess.grant(targets) == .granted
-        setupRow(icon: fullDiskAccess.iconName(targets), tint: fullDiskAccess.iconColor(targets),
-                 title: L10n.t("完全磁盘访问权限"), subtitle: fullDiskAccess.caption(targets)) {
+        let grant = fullDiskAccess.grant(targets)
+        let look = OnboardingFlow.permissionLook(
+            granted: grant == .granted,
+            refused: (grant == .denied && fullDiskAccess.everGranted) || fullDiskAccess.restartPhase == .stillDenied)
+        let row = PermissionRowText(look, caption: fullDiskAccess.caption(targets), purpose: fullDiskAccessPurpose(targets))
+        setupRow(icon: row.icon, tint: row.tint, iconLabel: row.caption, title: L10n.t("完全磁盘访问权限"),
+                 warning: row.warning, subtitle: row.subtitle) {
             if fullDiskAccess.restartPhase == .waiting {
                 ProgressView().controlSize(.small)
-            } else if !granted {
+            } else if look != .granted {
                 Button(L10n.t("打开系统设置")) {
                     askedForPermissionOnThisPage = true
+                    openedFullDiskSettings = true
                     TelemetryFirstDay.shared.notePermissionAsked(.fullDisk)
                     fullDiskAccess.openSystemSettings()
                 }
                 .controlSize(.small)
             }
         }
-        if !granted {
-            VStack(alignment: .leading, spacing: 4) {
+        if OnboardingFlow.showsPermissionSteps(look, asked: openedFullDiskSettings || fullDiskAccess.restartPhase == .waiting) {
+            rowSteps {
                 switch fullDiskAccess.restartPhase {
                 case .waiting:
                     Text(L10n.t("正在重启歌词引擎并重新检查授权…"))
@@ -986,24 +1014,23 @@ struct OnboardingView: View {
                         Task { await fullDiskAccess.restartEngine(for: targets) }
                     }
                     .buttonStyle(.link)
+                    .foregroundStyle(Color(nsColor: .linkColor))
                 }
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.leading, Self.setupRowIndent)
-            .padding(.bottom, 10)
         }
     }
 
-    /// 辅助功能那一行。没授权时行尾「请求权限」(弹过一次之后是「打开系统设置」),下面一句怎么补救;
-    /// 授权后只剩状态。动作本体在 `AccessibilityPermission`。
+    /// 辅助功能那一行。没授权时行尾「请求权限」(弹过一次之后是「打开系统设置」);点过之后,或授权失效时,下面写怎么补救。
+    /// 动作本体在 `AccessibilityPermission`。
     @ViewBuilder
     private func accessibilityRow(_ targets: [PlaybackPlayer]) -> some View {
         let missing = accessibility.missing(targets)
-        setupRow(icon: accessibility.iconName(targets), tint: accessibility.iconColor(targets),
-                 title: L10n.t("辅助功能权限"), subtitle: accessibility.caption(targets)) {
-            if !missing.isEmpty {
+        let look = OnboardingFlow.permissionLook(granted: missing.isEmpty,
+                                                 refused: accessibility.everGranted && !accessibility.trusted)
+        let row = PermissionRowText(look, caption: accessibility.caption(targets), purpose: accessibilityPurpose(missing))
+        setupRow(icon: row.icon, tint: row.tint, iconLabel: row.caption, title: L10n.t("辅助功能权限"),
+                 warning: row.warning, subtitle: row.subtitle) {
+            if look != .granted {
                 Button(accessibility.actionTitle) {
                     askedForPermissionOnThisPage = true
                     TelemetryFirstDay.shared.notePermissionAsked(.accessibility)
@@ -1012,122 +1039,91 @@ struct OnboardingView: View {
                 .controlSize(.small)
             }
         }
-        if !missing.isEmpty, accessibility.prompted || accessibility.everGranted {
-            Text(accessibility.steps(.players(missing)))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, Self.setupRowIndent)
-                .padding(.bottom, 10)
+        if OnboardingFlow.showsPermissionSteps(look, asked: accessibility.prompted) {
+            rowSteps { Text(accessibility.steps(.players(missing))) }
         }
     }
 
-    /// 卡片下面那几句:只讲这一轮出现了、**还没开**的权限各有什么用 —— 开好的那几行不再解释,全开了整段不出现。
-    /// 全讲的话,播放器多选、权限行一多,这段会被底栏盖住半句。完全磁盘访问那句按引擎实际读的
-    /// 路径写(只读这几家在 ~/Library/Containers 下的歌词缓存与播放队列,localcachefs.go 头注);
-    /// 别写「不上传」:开了网页中继时当前歌词会推到用户自己的服务器。
-    private func permissionBenefitNote(_ fdaTargets: [PlaybackPlayer], _ axTargets: [PlaybackPlayer]) -> String? {
-        var lines: [String] = []
-        let pendingAutomation = automationTargets.filter { automation.status($0) != .authorized }
-        let refineTargets = pendingAutomation.filter { $0.automationUse == .refinesProgress }
-        if !refineTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放"),
-                                automation.playerNames(refineTargets)))
+    /// 自动化权限的用处,按 `automationUse` 说。播放器名在行标题里,这里不重复。
+    private func automationPurpose(_ player: PlaybackPlayer) -> String {
+        switch player.automationUse {
+        case .readsTrack: return L10n.t("准确识别正在播放的歌曲，可在歌词上直接控制播放")
+        case .controlsPlayback: return L10n.t("在歌词上直接控制播放和音量")
+        case .refinesProgress, nil: return L10n.t("让播放进度更准，可在歌词上直接控制播放")
         }
-        let trackTargets = pendingAutomation.filter { $0.automationUse == .readsTrack }
-        if !trackTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("自动化权限可让 Lyrimuse 准确识别%@正在播放的歌曲，并可在歌词上直接控制播放"),
-                                automation.playerNames(trackTargets)))
-        }
-        let controlTargets = pendingAutomation.filter { $0.automationUse == .controlsPlayback }
-        if !controlTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("自动化权限可在歌词上直接控制%@的播放和音量"), automation.playerNames(controlTargets)))
-        }
-        if !fdaTargets.isEmpty, fullDiskAccess.grant(fdaTargets) != .granted {
-            let lyrics = fdaTargets.filter { $0.fullDiskAccessUse == .readsLyricsAndQueue }
-            if !lyrics.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列"),
-                                    fullDiskAccess.playerNames(lyrics)))
-            }
-            let library = fdaTargets.filter { $0.fullDiskAccessUse == .readsLyricsQueueFavoritesAndCovers }
-            if !library.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可让%@直接使用本机已有的歌词和封面、显示喜欢按钮，仅读取其歌词缓存、播放队列、喜欢列表和封面"),
-                                    fullDiskAccess.playerNames(library)))
-            }
-            let queue = fdaTargets.filter { $0.fullDiskAccessUse == .readsQueue }
-            if !queue.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列"),
-                                    fullDiskAccess.playerNames(queue)))
-            }
-            let transcripts = fdaTargets.filter { $0.fullDiskAccessUse == .readsTranscripts }
-            if !transcripts.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存"),
-                                    fullDiskAccess.playerNames(transcripts)))
-            }
-            let songCache = fdaTargets.filter { $0.fullDiskAccessUse == .readsSongCache }
-            if !songCache.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可读取%@的歌曲时长、歌词和歌曲页，仅读取其歌曲缓存"),
-                                    fullDiskAccess.playerNames(songCache)))
-            }
-        }
-        let pendingAccessibility = accessibility.missing(axTargets)
-        let progressTargets = pendingAccessibility.filter { $0.accessibilityUse == .calibratesProgress }
-        if !progressTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可提高%@播放进度的准确性，并显示随机、循环按钮"),
-                                accessibility.playerNames(progressTargets)))
-        }
-        let playModeTargets = pendingAccessibility.filter { $0.accessibilityUse == .switchesPlayMode }
-        if !playModeTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首"),
-                                accessibility.playerNames(playModeTargets)))
-        }
-        let playbackTargets = pendingAccessibility.filter { $0.accessibilityUse == .controlsPlayback }
-        if !playbackTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可显示%@的喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"),
-                                accessibility.playerNames(playbackTargets)))
-        }
-        let transportTargets = pendingAccessibility.filter { $0.accessibilityUse == .controlsTransport }
-        if !transportTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可在系统媒体焦点被其他 App 占用时控制%@暂停、恢复和切换上一首或下一首"),
-                                accessibility.playerNames(transportTargets)))
-        }
-        let modeOnlyTargets = pendingAccessibility.filter { $0.accessibilityUse == .pressesPlayMode }
-        if !modeOnlyTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可显示%@的随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"),
-                                accessibility.playerNames(modeOnlyTargets)))
-        }
-        let refinesTargets = pendingAccessibility.filter { $0.accessibilityUse == .refinesProgress }
-        if !refinesTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可让%@拖动进度后的歌词更准、显示循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首"),
-                                accessibility.playerNames(refinesTargets)))
-        }
-        let calibratedTargets = pendingAccessibility.filter { $0.accessibilityUse == .calibratesAndPressesPlayMode }
-        if !calibratedTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可让%@开播后的歌词更准，显示随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"),
-                                accessibility.playerNames(calibratedTargets)))
-        }
-        let startTargets = pendingAccessibility.filter { $0.accessibilityUse == .calibratesAndPressesRepeat }
-        if !startTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可让%@开播后的歌词更准，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放"), accessibility.playerNames(startTargets)))
-        }
-        let windowControlTargets = pendingAccessibility.filter { $0.accessibilityUse == .adjustsModeAndVolume }
-        if !windowControlTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可显示%@的随机、循环按钮和音量调节"),
-                                accessibility.playerNames(windowControlTargets)))
-        }
-        let modeKeyTargets = pendingAccessibility.filter { [.switchesModeAndTransport, .pressesPlayBar].contains($0.accessibilityUse) }
-        if !modeKeyTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"),
-                                accessibility.playerNames(modeKeyTargets)))
-        }
-        return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
-    /// 卡片里的一行:左侧内容(固定宽度,几行的标题对齐在同一条竖线上)+ 名称(+ 一行小字)+ 尾部控件。
+    /// 完全磁盘访问的用处,一种一句、点名是哪几家。读哪些文件等细节在设置页这一行的「?」里。
+    private func fullDiskAccessPurpose(_ players: [PlaybackPlayer]) -> String {
+        OnboardingFlow.fullDiskAccessPurposes(players).map { group in
+            let template = switch group.purpose {
+            case .lyrics: L10n.t("直接使用%@在本机已有的歌词")
+            case .queue: L10n.t("预先解析%@即将播放的歌曲")
+            case .transcripts: L10n.t("逐词显示%@的单集文字稿")
+            case .songCache: L10n.t("读取%@的歌曲时长和歌词")
+            }
+            return L10n.formatNames(template, fullDiskAccess.playerNames(group.players))
+        }.joined(separator: "\n")
+    }
+
+    /// 辅助功能的用处,同上。
+    private func accessibilityPurpose(_ players: [PlaybackPlayer]) -> String {
+        OnboardingFlow.accessibilityPurposes(players).map { group in
+            let template = switch group.purpose {
+            case .favorites: L10n.t("显示%@的喜欢等按钮，可随时控制播放")
+            case .playMode: L10n.t("显示%@的循环等按钮，可随时控制播放")
+            case .progress: L10n.t("让%@的播放进度更准，并显示随机、循环按钮")
+            case .modeAndVolume: L10n.t("显示%@的随机、循环按钮和音量调节")
+            case .transport: L10n.t("随时控制%@的播放")
+            }
+            return L10n.formatNames(template, accessibility.playerNames(group.players))
+        }.joined(separator: "\n")
+    }
+
+    /// 权限行的图标和小字:没开过是灰色虚线圈加用处,开好了是绿勾加「已授权」,被拒绝是红叉加红字状态再加用处。
+    /// 没开过时状态不写在界面上,旁白从图标读到。
+    private struct PermissionRowText {
+        let icon: String
+        let tint: Color
+        let caption: String
+        let warning: String?
+        let subtitle: String
+
+        init(_ look: OnboardingFlow.PermissionLook, caption: String, purpose: String) {
+            switch look {
+            case .granted: (icon, tint) = ("checkmark.circle.fill", .green)
+            case .notAsked: (icon, tint) = ("circle.dashed", .secondary)
+            case .refused: (icon, tint) = ("xmark.circle.fill", .red)
+            }
+            self.caption = caption
+            warning = look == .refused ? caption : nil
+            subtitle = look == .granted ? caption : purpose
+        }
+    }
+
+    /// 权限行下面那段操作步骤。整段是次要色,里面的链接按钮要自己写回链接色,不写就跟着变灰、看不出能点。
+    private func rowSteps<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 4, content: content)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, Self.setupRowIndent)
+            .padding(.bottom, 8)
+    }
+
+    /// 小字前面带上红色的状态。写在同一行里:几项权限一起被拒绝时,各占一行会把这一页撑到要滚。
+    private static func subtitleText(_ subtitle: String, warning: String?) -> AttributedString {
+        guard let warning else { return AttributedString(subtitle) }
+        var status = AttributedString(warning)
+        status.foregroundColor = .red
+        return status + AttributedString(" · " + subtitle)
+    }
+
+    /// 卡片里的一行:左侧内容(固定宽度,几行的标题对齐在同一条竖线上)+ 名称(+ 小字,前面可带红色状态)+ 尾部控件。
     private static let setupRowIndent: CGFloat = 30
 
     private func cardRow<Leading: View, Trailing: View>(
-        leadingWidth: CGFloat = 20, verticalPadding: CGFloat = 9, title: String, subtitle: String?,
+        leadingWidth: CGFloat = 20, verticalPadding: CGFloat = 9, title: String, warning: String? = nil, subtitle: String?,
         @ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         HStack(alignment: .center, spacing: 10) {
@@ -1139,7 +1135,7 @@ struct OnboardingView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
-                    Text(subtitle)
+                    Text(Self.subtitleText(subtitle, warning: warning))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1153,17 +1149,19 @@ struct OnboardingView: View {
 
     /// 左侧是一个 SF Symbol 的卡片行。状态变了(未授权 → 已授权、安装中 → 运行中)图标用系统的符号替换动画换过去、
     /// 轻轻跳一下;右边的控件淡入淡出换过去(14 章决策 109)。
-    private func setupRow<Trailing: View>(icon: String, tint: Color, title: String, subtitle: String?,
-                                          verticalPadding: CGFloat = 9,
+    /// `iconLabel` 是图标的旁白说法,状态只画在图标上时要给。
+    private func setupRow<Trailing: View>(icon: String, tint: Color, iconLabel: String? = nil, title: String,
+                                          warning: String? = nil, subtitle: String?, verticalPadding: CGFloat = 9,
                                           @ViewBuilder trailing: () -> Trailing) -> some View {
-        cardRow(verticalPadding: verticalPadding, title: title, subtitle: subtitle) {
-            Image(systemName: icon)
+        cardRow(verticalPadding: verticalPadding, title: title, warning: warning, subtitle: subtitle) {
+            let image = Image(systemName: icon)
                 .font(.system(size: 15))
                 .foregroundStyle(tint)
                 .environment(\.locale, Locale(identifier: "en"))
                 .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.bounce, value: icon)
                 .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: icon)
+            if let iconLabel { image.accessibilityLabel(iconLabel) } else { image }
         } trailing: {
             // 说明文字能折行,按钮不能:不固定宽度时两边平分剩余空间,长语言的按钮文字会被截断
             trailing()
@@ -1260,12 +1258,7 @@ struct OnboardingView: View {
     private var displayModeStep: some View {
         // 段间距比别的步骤紧(10 不是 16):这一步装着两张卡,有触控栏时还多一行显示方式。
         VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.t("选择歌词显示方式"))
-                .font(.title2.bold())
-                .onboardingReveal(0)
-            Text(L10n.t("可同时开启多项"))
-                .foregroundStyle(.secondary)
-                .onboardingReveal(1)
+            stepHeading(L10n.t("选择歌词显示方式"), L10n.t("可同时开启多项"))
 
             // 显示方式一张引导卡片、译文与读音一张,同第 1、4 步的卡片行(14 章决策 91)。
             VStack(alignment: .leading, spacing: 0) {
@@ -1405,12 +1398,7 @@ struct OnboardingView: View {
         let current = NotchStylePreset.current(settings)
         let previous = UnsavedNotchPresetSnapshot.onboardingCard(settings)
         return VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.t("选择灵动岛样式"))
-                .font(.title2.bold())
-                .onboardingReveal(0)
-            Text(L10n.t("之后可随时在设置中更改"))
-                .foregroundStyle(.secondary)
-                .onboardingReveal(1)
+            stepHeading(L10n.t("选择灵动岛样式"), L10n.t("之后可随时在设置中更改"))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 2), spacing: 14) {
                 ForEach(NotchStylePreset.builtInPresets) { preset in
                     OnboardingNotchPresetCard(preset: preset, title: preset.name,
@@ -1469,6 +1457,22 @@ struct OnboardingView: View {
             accessibilityGranted: axTargets.isEmpty ? nil : accessibility.missing(axTargets).isEmpty))
     }
 
+    private var allRequiredReady: Bool { OnboardingFlow.requiredReady(readinessItems) }
+
+    private func celebrateIfReady() {
+        guard OnboardingFlow.celebrates(at: currentStep, requiredReady: allRequiredReady,
+                                        engineChecked: engineCheckedOnDone, alreadyCelebrated: celebrated) else { return }
+        celebrated = true
+        confettiBurst += 1
+    }
+
+    /// 装没装的判据跟 `IdlePlaybackActions.openPlayerApp` 取 App 的那一句一致,给出来的按钮点了一定打得开。
+    private func refreshLaunchers() {
+        launchers = OnboardingFlow.launchers(players: features.players, displayOrder: PlaybackPlayer.displayOrder) {
+            PlayerBundleAliases.applicationURL(forBundleID: $0.bundleIdentifier, launching: true) != nil
+        }
+    }
+
     private func readinessTitle(_ kind: OnboardingFlow.ReadinessKind) -> String {
         switch kind {
         case .engine: return L10n.t("歌词引擎")
@@ -1485,14 +1489,15 @@ struct OnboardingView: View {
     ///
     /// 「要处理的」那张是 automation 从「下一步」那道锁里移出去之后**唯一如实报告缺什么**的地方
     /// (见 `nextIsLocked`):误点「不允许」还能一路走完,这一页不能无条件说「一切就绪」。
-    /// 全绿时整张不出现。必需项在前(「去处理」),推荐项在后(「去开启」,写明开了能多得到什么)。
+    /// 全绿时整张不出现。必需项在前、逐条列(「前往处理」);没开的推荐权限合成最后一行,只说还有几项(「前往开启」):
+    /// 逐项的用处上一页刚写过,再列一遍会把下面的菜单栏图标挤出可见区(14 章决策 385)。
     ///
     /// 这是个**没有 Dock 图标的菜单栏 App**:点完「开始使用」窗口一关,屏幕上什么都不会发生,
     /// 所以图标在哪、长什么样,这一页必须自己讲(首启那个 ⌘+拖拽气泡等引导走完才弹)。
     private var doneStep: some View {
         let items = readinessItems
         let allOK = OnboardingFlow.requiredReady(items)
-        let pending = items.filter { !$0.ok && !$0.isOptional } + items.filter { !$0.ok && $0.isOptional }
+        let pending = OnboardingFlow.pending(items)
         return VStack(alignment: .leading, spacing: 14) {
             doneHeader(allOK: allOK)
                 .onboardingReveal(0)
@@ -1500,9 +1505,13 @@ struct OnboardingView: View {
                 .onboardingReveal(1)
             if !pending.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(pending.enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(pending.required.enumerated()), id: \.element.id) { index, item in
                         if index > 0 { setupDivider }
-                        pendingRow(item)
+                        requiredRow(item)
+                    }
+                    if let first = pending.optional.first {
+                        if !pending.required.isEmpty { setupDivider }
+                        optionalRow(pending.optional, target: first.target)
                     }
                 }
                 .onboardingCard()
@@ -1608,7 +1617,7 @@ struct OnboardingView: View {
     }
 
     /// 实时状态横幅(「放一首歌试试」):判定在 `OnboardingFlow.liveCheck`,这里只管排版。
-    /// 歌词已跟上是绿底,找不到 / 断网是橙底,其余中性。
+    /// 歌词已跟上是绿底,找不到 / 断网是橙底,其余中性。还没在放时多一排打开播放器的按钮,只打开、不替人播放。
     private var liveBanner: some View {
         let state = OnboardingFlow.liveCheck(liveInput)
         let song = liveInput.title
@@ -1636,9 +1645,6 @@ struct OnboardingView: View {
                     case .notPlaying:
                         Button(L10n.t("已在播放但未显示歌词？请检查所选的播放器")) { jump(to: .playerChoice) }
                             .buttonStyle(.link)
-                    case .noLyrics:
-                        Button(L10n.t("前往歌词管理手动查找")) { AppActions.shared.openLyricsManager?() }
-                            .buttonStyle(.link)
                     case .adBreak:
                         Text(L10n.t("歌曲开始播放后将显示歌词"))
                             .foregroundStyle(.secondary)
@@ -1650,14 +1656,50 @@ struct OnboardingView: View {
                     }
                 }
                 .font(.system(size: 11))
+                // 歌词引擎没在跑时放了歌也不会有歌词,先让人去处理引擎。
+                if state == .notPlaying, engineRunning, !launchers.isEmpty {
+                    launcherButtons
+                        .padding(.top, 6)
+                }
             }
             Spacer(minLength: 0)
+            // 同菜单栏面板「暂无歌词」后面那颗:开搜索小窗,已经填好这首歌。
+            if state == .noLyrics {
+                Button(L10n.t("搜索歌词…")) { AppActions.shared.openLyricsQuickSearch?() }
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
+                    .fixedSize()
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .onboardingCardBackground(cornerRadius: 12, tint: tint,
                                   fallbackFill: (tint ?? Color.primary).opacity(tint == nil ? 0.035 : 0.08),
                                   fallbackStroke: (tint ?? Color.primary).opacity(tint == nil ? 0.08 : 0.2))
+    }
+
+    /// 名字长的语言一行放不下两颗时上下排。
+    private var launcherButtons: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { ForEach(launchers, id: \.self, content: launcherButton) }
+            VStack(alignment: .leading, spacing: 6) { ForEach(launchers, id: \.self, content: launcherButton) }
+        }
+    }
+
+    private func launcherButton(_ player: PlaybackPlayer) -> some View {
+        Button {
+            IdlePlaybackActions.openPlayerApp(player)
+        } label: {
+            HStack(spacing: 5) {
+                PlayerIconView(player: player, size: 16)
+                    .accessibilityHidden(true)
+                Text(String(format: L10n.t("打开 %@"), player.displayName))
+                    .lineLimit(1)
+            }
+        }
+        .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
+        .fixedSize()
     }
 
     private func liveHeadline(_ state: OnboardingFlow.LiveCheck) -> String {
@@ -1819,94 +1861,36 @@ struct OnboardingView: View {
                                   fallbackStroke: Color.primary.opacity(0.07))
     }
 
-    /// 「要处理的」卡片里的一行:必需项橙色感叹号 +「去处理」;推荐项灰色 + 写明开了能多得到什么 +「去开启」。
-    private func pendingRow(_ item: OnboardingFlow.ReadinessItem) -> some View {
-        cardRow(title: readinessTitle(item.kind),
-                subtitle: item.isOptional ? recommendedBenefit(item.kind) : nil) {
-            if item.isOptional {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 15))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            } else {
-                // 图标是这一行唯一表达"没好"的东西,旁白必须读得出来。
-                Image(systemName: "exclamationmark.circle.fill")
-                    .font(.system(size: 15))
-                    .foregroundStyle(.orange)
-                    .accessibilityLabel(L10n.t("未完成"))
-            }
+    /// 「要处理的」卡片里没好的一个必需项:橙色感叹号 +「前往处理」。
+    private func requiredRow(_ item: OnboardingFlow.ReadinessItem) -> some View {
+        cardRow(title: readinessTitle(item.kind), subtitle: nil) {
+            // 图标是这一行唯一表达"没好"的东西,旁白必须读得出来。
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.system(size: 15))
+                .foregroundStyle(.orange)
+                .accessibilityLabel(L10n.t("未完成"))
         } trailing: {
-            Button(item.isOptional ? L10n.t("前往开启") : L10n.t("前往处理")) { jump(to: item.target) }
+            Button(L10n.t("前往处理")) { jump(to: item.target) }
                 .buttonStyle(.link)
         }
     }
 
-    /// 辅助功能、自动化两项按用途说(`accessibilityUse` / `automationUse`),跟上一页那几句对得上。
-    private func recommendedBenefit(_ kind: OnboardingFlow.ReadinessKind) -> String {
-        switch kind {
-        case .fullDiskAccess:
-            return L10n.t("请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲")
-        case .accessibility:
-            let targets = accessibility.missing(accessibilityTargets)
-            let progress = targets.filter { $0.accessibilityUse == .calibratesProgress }
-            let playMode = targets.filter { $0.accessibilityUse == .switchesPlayMode }
-            let playback = targets.filter { $0.accessibilityUse == .controlsPlayback }
-            let transport = targets.filter { $0.accessibilityUse == .controlsTransport }
-            let modeOnly = targets.filter { $0.accessibilityUse == .pressesPlayMode }
-            let refines = targets.filter { $0.accessibilityUse == .refinesProgress }
-            let windowControls = targets.filter { $0.accessibilityUse == .adjustsModeAndVolume }
-            let modeKey = targets.filter { [.switchesModeAndTransport, .pressesPlayBar].contains($0.accessibilityUse) }
-            let calibrated = targets.filter { $0.accessibilityUse == .calibratesAndPressesPlayMode }
-            let startOnly = targets.filter { $0.accessibilityUse == .calibratesAndPressesRepeat }
-            var lines: [String] = []
-            if !progress.isEmpty && !playMode.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制"),
-                                    accessibility.playerNames(progress), accessibility.playerNames(playMode)))
-            } else if !progress.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以提高%@自动连播时播放进度的准确性，并显示随机、循环按钮"),
-                                    accessibility.playerNames(progress)))
-            } else if !playMode.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制播放"),
-                                    accessibility.playerNames(playMode)))
-            }
-            if !playback.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(playback)))
-            }
-            if !transport.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(transport)))
-            }
-            if !modeOnly.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(modeOnly)))
-            }
-            if !refines.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放"),
-                                    accessibility.playerNames(refines)))
-            }
-            if !windowControls.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环按钮和音量调节"),
-                                    accessibility.playerNames(windowControls)))
-            }
-            if !modeKey.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(modeKey)))
-            }
-            if !calibrated.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(calibrated)))
-            }
-            if !startOnly.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放"), accessibility.playerNames(startOnly)))
-            }
-            return lines.joined(separator: "\n")
-        case .automation(let player) where player.automationUse == .readsTrack:
-            return L10n.t("请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放")
-        case .automation(let player) where player.automationUse == .controlsPlayback:
-            return L10n.t("请开启此权限，以便在歌词上直接控制播放和音量")
-        default:
-            return L10n.t("请开启此权限，以提高播放进度的准确性，并可在歌词上直接控制播放")
+    /// 没开的推荐权限合成的一行:还有几项 + 影响什么 +「前往开启」(回到「启用歌词引擎与权限」那一步,逐项的用处在那里)。
+    private func optionalRow(_ items: [OnboardingFlow.ReadinessItem], target: Step) -> some View {
+        let detail = switch OnboardingFlow.optionalImpact(items) {
+        case .playback: L10n.t("不影响歌词显示，开启后进度更准、控制更全")
+        case .extras: L10n.t("不影响歌词显示，开启后功能更完整")
+        case .lyrics(let players):
+            L10n.formatNames(L10n.t("未开启时，%@可能无法正常显示歌词"), automation.playerNames(players))
+        }
+        return cardRow(title: String(format: L10n.plural("%d 项权限未开启", count: items.count), items.count), subtitle: detail) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 15))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        } trailing: {
+            Button(L10n.t("前往开启")) { jump(to: target) }
+                .buttonStyle(.link)
         }
     }
 
@@ -2136,10 +2120,12 @@ private struct DisplayModeThumbnail: View {
     /// 往复交给 Core Animation(`LayerLoop`),窗口看不见时停;减弱动态效果时停在染满的样子。
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let width: CGFloat = 56
-    private static let height: CGFloat = 36
-    private static let menuBarHeight: CGFloat = 6
-    private static let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
+    static let width: CGFloat = 96
+    private static let height: CGFloat = 60
+    private static let menuBarHeight: CGFloat = 10
+    private static let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+    /// 刘海、触控栏是实物的黑,不跟着外观变:用 `Color.primary` 的话深色下会变成白块。
+    private static let hardware = Color.black
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -2175,59 +2161,58 @@ private struct DisplayModeThumbnail: View {
         switch kind {
         case .classic:
             // 桌面偏下方的两行歌词,第一行用强调色表示"当前演唱的歌词"。
-            VStack(spacing: 4) {
-                singingLine(width: 32, height: 4)
-                Capsule().fill(Color.primary.opacity(0.3)).frame(width: 22, height: 3)
+            VStack(spacing: 6) {
+                singingLine(width: 54, height: 7)
+                Capsule().fill(Color.primary.opacity(0.3)).frame(width: 37, height: 5)
             }
             .frame(width: Self.width, height: Self.height, alignment: .center)
-            .offset(y: 5)
+            .offset(y: 8)
         case .notch:
             // 顶部正中垂下来的刘海(比菜单栏条更深、略高一点,读起来才像一块"挖掉的角"),
             // 歌词紧贴在它右边。
-            HStack(spacing: 3) {
-                UnevenRoundedRectangle(bottomLeadingRadius: 2, bottomTrailingRadius: 2, style: .continuous)
-                    .fill(Color.primary.opacity(0.85))
-                    .frame(width: 18, height: Self.menuBarHeight + 2)
+            HStack(spacing: 5) {
+                UnevenRoundedRectangle(bottomLeadingRadius: 4, bottomTrailingRadius: 4, style: .continuous)
+                    .fill(Self.hardware)
+                    .frame(width: 31, height: Self.menuBarHeight + 4)
                 LayerLoop(motion: .stretch(from: 0.55), animating: !reduceMotion) {
                     Capsule().fill(Color.accentColor)
                 }
-                .frame(width: 15, height: 4)
-                .padding(.top, 1)
+                .frame(width: 25, height: 6)
             }
             .frame(width: Self.width, alignment: .center)
         case .menuBar:
             // 桌面上什么都没有,只有菜单栏右端的一行字 —— 位置(靠右)是它跟灵动岛(居中)
-            // 唯一的区别,所以刻意压到最右、和右边框只留 3pt。
+            // 唯一的区别,所以刻意压到最右、和右边框只留 5pt。
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                LayerLoop(motion: .slide(from: -5), animating: !reduceMotion) {
+                LayerLoop(motion: .slide(from: -8), animating: !reduceMotion) {
                     Capsule().fill(Color.accentColor)
                 }
-                .frame(width: 20, height: 3)
-                .padding(.trailing, 3)
+                .frame(width: 34, height: 5)
+                .padding(.trailing, 5)
             }
             .frame(width: Self.width, height: Self.menuBarHeight, alignment: .trailing)
         case .touchBar:
             // 键盘上沿那一条深色的触控栏,歌词是条里一行强调色的字;下面三排小格是按键。
-            VStack(spacing: 3) {
+            VStack(spacing: 5) {
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(Color.primary.opacity(0.85))
-                    singingLine(width: 22, height: 3)
-                        .padding(.leading, 8)
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                        .fill(Self.hardware)
+                    singingLine(width: 38, height: 5)
+                        .padding(.leading, 13)
                 }
-                .frame(width: Self.width - 8, height: Self.menuBarHeight)
+                .frame(width: Self.width - 14, height: Self.menuBarHeight)
                 ForEach(0..<3, id: \.self) { _ in
-                    HStack(spacing: 2) {
+                    HStack(spacing: 3) {
                         ForEach(0..<8, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: 1, style: .continuous)
+                            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                                 .fill(Color.primary.opacity(0.2))
-                                .frame(width: 4.5, height: 4)
+                                .frame(width: 7.5, height: 7)
                         }
                     }
                 }
             }
-            .padding(.top, 4)
+            .padding(.top, 7)
             .frame(width: Self.width, height: Self.height, alignment: .top)
         }
     }

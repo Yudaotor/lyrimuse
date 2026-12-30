@@ -96,6 +96,14 @@ enum LyricsManagerBaseline {
             """)
     }
 
+    /// 选了歌手后数他有哪些专辑(整库过一遍),只在缓存未命中时记。
+    static func logArtistAlbums(count: Int, elapsedMS: Double) {
+        logger.notice("""
+            baseline: artist albums out=\(count, privacy: .public) \
+            took=\(elapsedMS, format: .fixed(precision: 1), privacy: .public)ms
+            """)
+    }
+
     /// 交互那条轴之二:点一条看详情。**这正是翻车的那一下** —— 当时惰性化
     /// 之后首次点候选要等异步加载,编辑框先清空再填,像"点了没反应"。基线必须把它量下来。
     static func logDetail(key: String, totalChars: Int, elapsedMS: Double) {

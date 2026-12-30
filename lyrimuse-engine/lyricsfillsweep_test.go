@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"reflect"
+	"sort"
 	"testing"
 	"time"
 )
@@ -26,7 +28,7 @@ func TestLyricsFillSweepCandidates(t *testing.T) {
 	enrichInflight = map[string]bool{"g|inflight|": true}
 
 	got := lyricsFillSweepCandidates(lyricsFillRequest{})
-	want := []string{"a|old empty|", "f|plain only|", "h|old empty second|"}
+	want := []string{"h|old empty second|", "a|old empty|", "f|plain only|"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("auto: got %v, want %v", got, want)
 	}
@@ -58,6 +60,36 @@ func TestLyricsFillSweepDailyCap(t *testing.T) {
 	}
 	if got := len(lyricsFillSweepCandidates(lyricsFillRequest{manual: true, all: true})); got != lyricsFillSweepDailyCap+7 {
 		t.Errorf("manual sweep must not cap, got %d", got)
+	}
+}
+
+// 到期的比每轮上限多时,补过次数少的、上次搜得早的先搜;字典序只在两样都一样时用。手动那一轮照旧按字典序。
+func TestLyricsFillSweepOrdersByAttemptsThenAge(t *testing.T) {
+	now := time.Now().Unix()
+	day := int64(24 * 3600)
+	savedCache, savedInflight := enrichCache, enrichInflight
+	t.Cleanup(func() { enrichCache, enrichInflight = savedCache, savedInflight })
+	enrichInflight = map[string]bool{}
+	enrichCache = map[string]enrichEntry{
+		"a|tried thrice|":   {TS: now - 90*day, LyricsFillCount: 3, LyricsFillTS: now - 60*day},
+		"b|tried recently|": {TS: now - 90*day, LyricsFillCount: 1, LyricsFillTS: now - 20*day},
+		"c|re-resolved|":    {TS: now - 10*day, LyricsFillCount: 1, LyricsFillTS: now - 80*day},
+		"x|never|":          {TS: now - 5*day},
+		"y|never older|":    {TS: now - 6*day},
+		"z|never|":          {TS: now - 5*day},
+	}
+	want := []string{"y|never older|", "x|never|", "z|never|", "b|tried recently|", "c|re-resolved|", "a|tried thrice|"}
+	if got := lyricsFillSweepCandidates(lyricsFillRequest{}); !reflect.DeepEqual(got, want) {
+		t.Errorf("auto: got %v, want %v", got, want)
+	}
+	for i := range lyricsFillSweepDailyCap {
+		enrichCache[fmt.Sprintf("0%02d|often|", i)] = enrichEntry{TS: now - 90*day, LyricsFillCount: 2, LyricsFillTS: now - 60*day}
+	}
+	if got := lyricsFillSweepCandidates(lyricsFillRequest{}); len(got) != lyricsFillSweepDailyCap || !reflect.DeepEqual(got[:5], want[:5]) {
+		t.Errorf("先排再截: %v", got)
+	}
+	if got := lyricsFillSweepCandidates(lyricsFillRequest{manual: true, all: true}); !sort.StringsAreSorted(got) {
+		t.Errorf("手动按字典序: %v", got)
 	}
 }
 

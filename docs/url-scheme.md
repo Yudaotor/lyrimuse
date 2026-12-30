@@ -37,7 +37,7 @@ The common ones can be copied from **Deep Links** at the bottom of Settings › 
 |---|---|---|
 | `/lyrics` | Lyrics | `/fetch` or `/sources` Source, `/translation` or `/language` Language, `/display` or `/timing` Timing, `/manage` or `/library` Lyrics Library |
 | `/player` | Player | `/players` Player, `/linkage` Launch & Quit, `/permissions` Permissions & Services |
-| `/appearance` | Lyrics Display | `/overlay` Floating Lyrics, `/notch` Notch, `/menu-bar` Menu Bar, `/touch-bar` Touch Bar, `/lyrics-window` Lyrics Window |
+| `/appearance` | Lyrics Display | `/overlay` Floating Lyrics, `/notch` Notch, `/live-activity` Live Activities, `/menu-bar` Menu Bar, `/touch-bar` Touch Bar, `/lyrics-window` Lyrics Window |
 | `/shortcuts` | Keyboard Shortcuts | — |
 | `/general` | General | — |
 | `/about` | About | — |

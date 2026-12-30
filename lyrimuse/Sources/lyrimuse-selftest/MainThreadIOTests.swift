@@ -179,17 +179,17 @@ func runMainThreadIOTests() {
         let wholeDecode = "FileIO.decodeJSON([String: EnrichCacheEntry].self"
         let start = sourceBody("private static func startColdDecode() -> ColdDecode? {", in: reader)
         let work = start.components(separatedBy: "BoundedWaitBackgroundWork<ColdDecoded>(work: {").dropFirst().first ?? ""
-        let prepare = sourceBody("public static func prepareCoverLookupsInBackground(", in: reader)
-        let detached = prepare.components(separatedBy: "Task.detached(priority: .userInitiated) {").dropFirst().first ?? ""
-        expectEqual(sourceCount(reader, wholeDecode) == 2 && sourceCount(work, wholeDecode) == 1 && sourceCount(detached, wholeDecode) == 1,
-                    true, "冷启动解码(契约): 整份解码只有两处,都在后台那一段里(冷启动解码、封面预备)")
+        expectEqual(sourceCount(reader, wholeDecode) == 1 && sourceCount(work, wholeDecode) == 1, true,
+                    "冷启动解码(契约): 整份解码只有一处,在后台那一段里(封面预备跟着它,不另解一份)")
+        expectEqual(sourceHas(sourceBody("private static func finishColdDecode(", in: reader), "defer { buildMissingIndexes() }"), true,
+                    "冷启动解码(契约): 解码结果先交,索引随后在后台建")
         expectEqual(sourceHas(sourceBody("public static func refreshIfNeeded()", in: reader),
                               "if cachedEntries == nil && !releasedUnderMemoryPressure {\ndecodeColdStart()")
                     && sourceHas(sourceBody("private static func decodeColdStart()", in: reader),
                                  "run.work.result(firstWait: coldDecodeFirstWait)"),
                     true, "冷启动解码(契约): 每拍轮询的冷启动那一支走后台解码,主线程只等头一回")
-        expectEqual(EnrichCacheReader.coldDecodeFirstWait < MainThreadWatchdog.sampleAfter, true,
-                    "冷启动解码: 主线程头一回等的时长不够看门狗起采,等满也不算卡顿")
+        expectEqual(EnrichCacheReader.coldDecodeFirstWait + MainActor.assumeIsolated { EnrichCacheReader.lookupIndexFirstWait } < MainThreadWatchdog.sampleAfter,
+                    true, "冷启动解码: 主线程等解码、等宽松索引的上限加起来不够看门狗起采,都等满也不算卡顿")
         expectEqual(sourceHas(sourceBody("public static func computeLocalAliasTables() async -> LocalAliasTables? {", in: reader),
                               "await aliasRecompute.value(ready: { cachedAliasTables }, generation: { aliasTablesGeneration }, compute: deriveAliasTables)"),
                     true, "别名表(契约): 同一时刻只算一份")
@@ -856,7 +856,7 @@ func runMainThreadIOTests() {
                     "设置侧栏健康(契约): 每拍的自动化查询(挑版本、判在跑)不在主线程上跑")
         let missingBody = sourceBody("nonisolated static func automationMissing(", in: app("Settings/PlayerHealthMonitor.swift"))
         let browser = sourceBody("private func refreshBrowserLiveStatus()", in: app("SettingsView.swift"))
-        let permissionRefresh = sourceBody("func refresh(_ players: [PlaybackPlayer], clearRequestUI: Bool = false)",
+        let permissionRefresh = sourceBody("func refresh(_ players: [PlaybackPlayer])",
                                            in: app("Settings/PlayerAutomationPermissions.swift"))
         let discordWaiting = sourceBody("nonisolated private static func desktopWaiting()", in: discordController)
         func sharesTable(_ body: String, loop: String, _ use: String) -> Bool {
@@ -880,25 +880,25 @@ func runMainThreadIOTests() {
 
     do {
         print("\n== 嵌套事件循环:模态框不起在主队列块和主 actor 的 Task 里 ==")
-        /// 就地转一段嵌套 run loop(同 `runModal` 的模态循环),返回这期间主队列上另投的块有没有跑到。
-        func nestedLoopDrainsMainQueue() -> Bool {
+        /// 就地转一段嵌套 run loop(同 `runModal` 的模态循环),返回这期间主队列上另投的块有没有跑到。跑到就返回,跑不到才等满。
+        func nestedLoopDrainsMainQueue(within seconds: TimeInterval) -> Bool {
             var ran = false
             DispatchQueue.main.async { ran = true }
-            let end = Date().addingTimeInterval(0.1)
+            let end = Date().addingTimeInterval(seconds)
             while !ran, Date() < end { _ = RunLoop.main.run(mode: .default, before: end) }
             return ran
         }
         let box = NestedLoopBox()
         DispatchQueue.main.async {
-            box.direct = nestedLoopDrainsMainQueue()
-            NestedLoopLaunch.nextTurn { box.viaNextTurn = nestedLoopDrainsMainQueue() }
+            box.direct = nestedLoopDrainsMainQueue(within: 0.1)
+            NestedLoopLaunch.nextTurn { box.viaNextTurn = nestedLoopDrainsMainQueue(within: 5) }
         }
         spin(until: { box.viaNextTurn != nil })
         expectEqual(box.direct, false, "嵌套循环(对照): 直接起在主队列块里,开着期间主队列停摆")
         expectEqual(box.viaNextTurn, true, "嵌套循环: 主队列块里交给 NestedLoopLaunch.nextTurn,起的时候主队列照常执行")
         Task { @MainActor in
             box.result = await NestedLoopLaunch.run { () -> Int in
-                box.viaRun = nestedLoopDrainsMainQueue()
+                box.viaRun = nestedLoopDrainsMainQueue(within: 5)
                 return 7
             }
         }

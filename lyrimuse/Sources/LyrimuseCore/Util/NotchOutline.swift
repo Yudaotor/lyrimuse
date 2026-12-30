@@ -59,8 +59,10 @@ public enum NotchOutline {
 
     /// 高为 `cardHeight` 的那一态,固定圆角的滑杆能拖的范围:上限取 `customRadiusRange` 与这张卡片画得出的最大圆角
     /// (向下取整)中的小者,滑杆上不留拖了不变的那一段。
-    public static func customRadiusRange(cardHeight: CGFloat, notchHeight: CGFloat) -> ClosedRange<Double> {
-        let limit = Double(cornerRadiusLimit(height: cardHeight, notchHeight: notchHeight)).rounded(.down)
+    public static func customRadiusRange(cardHeight: CGFloat, notchHeight: CGFloat,
+                                         floating: Bool = false) -> ClosedRange<Double> {
+        let limit = Double(floating ? cardHeight / 2 : cornerRadiusLimit(height: cardHeight, notchHeight: notchHeight))
+            .rounded(.down)
         let upper = max(customRadiusRange.lowerBound + 1, min(customRadiusRange.upperBound, limit))
         return customRadiusRange.lowerBound...upper
     }
@@ -79,12 +81,14 @@ public enum NotchOutline {
     /// `collapsedHeight` / `expandedHeight` 是没展开 / 展开两种形态的卡片高度。
     public static func cornerProfile(collapsedSetting: Double, expandedSetting: Double,
                                      collapsedHeight: CGFloat, expandedHeight: CGFloat,
-                                     notchHeight: CGFloat, isExpanded: Bool) -> NotchCornerProfile? {
+                                     notchHeight: CGFloat, isExpanded: Bool,
+                                     floating: Bool = false) -> NotchCornerProfile? {
         let collapsed = NotchCornerRule(setting: collapsedSetting)
         let expanded = NotchCornerRule(setting: expandedSetting)
         guard collapsed != .proportional || expanded != .proportional else { return nil }
         return NotchCornerProfile(collapsed: collapsed, expanded: expanded, collapsedHeight: collapsedHeight,
-                                  expandedHeight: expandedHeight, notchHeight: notchHeight, isExpanded: isExpanded)
+                                  expandedHeight: expandedHeight, notchHeight: notchHeight, isExpanded: isExpanded,
+                                  floating: floating)
     }
 }
 
@@ -109,10 +113,13 @@ public enum NotchCornerRule: Equatable, Sendable {
         }
     }
 
-    public func radius(height: CGFloat, notchHeight: CGFloat) -> CGFloat {
+    /// `floating` = 悬空圆角岛(`NotchIslandPlacement.floats`):默认按 `NotchIsland.cornerRadius`,「跟随刘海」是孔高的一半。
+    public func radius(height: CGFloat, notchHeight: CGFloat, floating: Bool = false) -> CGFloat {
         switch self {
-        case .proportional: return NotchOutline.proportionalRadius(height: height)
-        case .notch: return NotchOutline.notchCornerRadius(notchHeight: notchHeight)
+        case .proportional:
+            return floating ? NotchIsland.cornerRadius(height: height, cutoutHeight: notchHeight)
+                : NotchOutline.proportionalRadius(height: height)
+        case .notch: return floating ? notchHeight / 2 : NotchOutline.notchCornerRadius(notchHeight: notchHeight)
         case .fixed(let r): return r
         }
     }
@@ -131,21 +138,24 @@ public struct NotchCornerProfile: Equatable, Sendable {
     public var notchHeight: CGFloat
     /// 两态一样高时(展开区什么都不显示)高度分不出形态,按这个挑规则。
     public var isExpanded: Bool
+    /// 悬空圆角岛:两条规则按那一套算,四个角同用。
+    public var floating: Bool
 
     public init(collapsed: NotchCornerRule, expanded: NotchCornerRule, collapsedHeight: CGFloat,
-                expandedHeight: CGFloat, notchHeight: CGFloat, isExpanded: Bool) {
+                expandedHeight: CGFloat, notchHeight: CGFloat, isExpanded: Bool, floating: Bool = false) {
         self.collapsed = collapsed
         self.expanded = expanded
         self.collapsedHeight = collapsedHeight
         self.expandedHeight = expandedHeight
         self.notchHeight = notchHeight
         self.isExpanded = isExpanded
+        self.floating = floating
     }
 
     /// 高为 `height` 的卡片用多大的圆角(还没夹,那一步在形状里,见 `NotchOutline.clampedCornerRadius`)。
     public func radius(height: CGFloat) -> CGFloat {
-        let low = collapsed.radius(height: height, notchHeight: notchHeight)
-        let high = expanded.radius(height: height, notchHeight: notchHeight)
+        let low = collapsed.radius(height: height, notchHeight: notchHeight, floating: floating)
+        let high = expanded.radius(height: height, notchHeight: notchHeight, floating: floating)
         guard expandedHeight > collapsedHeight else { return isExpanded ? high : low }
         let t = min(max((height - collapsedHeight) / (expandedHeight - collapsedHeight), 0), 1)
         return low + (high - low) * t

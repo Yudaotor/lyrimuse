@@ -37,7 +37,7 @@ Các liên kết thông dụng có thể sao chép từ mục **Deep link** ở 
 |---|---|---|
 | `/lyrics` | Lời bài hát | `/fetch` hoặc `/sources` Nguồn, `/translation` hoặc `/language` Ngôn ngữ, `/display` hoặc `/timing` Mốc thời gian, `/manage` hoặc `/library` Thư viện lời |
 | `/player` | Trình phát | `/players` Trình phát, `/linkage` Mở & thoát, `/permissions` Quyền & dịch vụ |
-| `/appearance` | Hiển thị lời | `/overlay` Lời nổi, `/notch` Notch, `/menu-bar` Thanh menu, `/touch-bar` Touch Bar, `/lyrics-window` Cửa sổ lời |
+| `/appearance` | Hiển thị lời | `/overlay` Lời nổi, `/notch` Notch, `/live-activity` Hoạt động trực tiếp, `/menu-bar` Thanh menu, `/touch-bar` Touch Bar, `/lyrics-window` Cửa sổ lời |
 | `/shortcuts` | Phím tắt | — |
 | `/general` | Cài đặt chung | — |
 | `/about` | Giới thiệu | — |

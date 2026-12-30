@@ -94,6 +94,29 @@ test("设置页布局次数按整数收、超出上限和不是整数的记空,�
   assert.ok(s.hangs.hotspots.some((h) => h.settings_layouts.some(([k]) => k === "1000+")));
 });
 
+test("主线程运行状态按名单收,优先级、看门狗晚醒按整数和范围收,不合格和旧版 App 不带的记空;统计分档", async () => {
+  const id = randomUUID();
+  assert.equal((await beat(id, 4, [
+    hang({ main_thread_state: "waiting", main_thread_priority: 31, watchdog_late_ms: 120 }),
+    hang({ main_thread_state: "running", main_thread_priority: 127, watchdog_late_ms: 3600000 }),
+    hang({ main_thread_state: "/Users/me", main_thread_priority: 128, watchdog_late_ms: -1 }),
+    hang({}),
+  ])).status, 200);
+  const rows = db.prepare(`SELECT main_thread_state, main_thread_priority, watchdog_late_ms FROM hang_events WHERE install_id = ? ORDER BY seq`).all(id);
+  assert.deepEqual(rows.map((r) => [r.main_thread_state, r.main_thread_priority, r.watchdog_late_ms]),
+                   [["waiting", 31, 120], ["running", 127, 3600000], [null, null, null], [null, null, null]]);
+  const s = await stats();
+  const { main_thread_state: state, main_thread_priority: priority, watchdog_late: late } = s.hangs.context;
+  assert.equal(Object.fromEntries(state).waiting, 1);
+  assert.equal(Object.fromEntries(state).running, 1);
+  assert.equal(Object.fromEntries(priority)["31-47"], 1);
+  assert.equal(Object.fromEntries(priority)["48+"], 1);
+  assert.equal(Object.fromEntries(late)["<1s"], 1);
+  assert.equal(Object.fromEntries(late)["5s+"], 1);
+  for (const list of [state, priority, late]) assert.equal(list.reduce((n, [, v]) => n + v, 0), s.hangs.detailed);
+  assert.ok(s.hangs.hotspots.some((h) => h.main_thread_state.some(([k]) => k === "waiting")));
+});
+
 test("卡在哪的表次数相同按最近一次排,截掉的类数随表返回", async () => {
   for (let i = 0; i < 55; i++) {
     assert.equal((await beat(randomUUID(), 1, [hang({ stack: [{ image: "lyrimuse", offset: 900000 + i }] })])).status, 200);

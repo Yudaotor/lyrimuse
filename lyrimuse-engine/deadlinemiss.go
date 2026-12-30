@@ -35,6 +35,22 @@ func withLyricDeadlineMisses(ctx context.Context) context.Context {
 	return context.WithValue(ctx, lyricDeadlineMissKey{}, &lyricDeadlineMisses{sources: map[string]bool{}, failed: map[string]map[string]bool{}})
 }
 
+// lyricDeadlineMissesFrom:ctx 上挂着的那一份,没挂是 nil。
+func lyricDeadlineMissesFrom(ctx context.Context) *lyricDeadlineMisses {
+	m, _ := ctx.Value(lyricDeadlineMissKey{}).(*lyricDeadlineMisses)
+	return m
+}
+
+// unanswered:source 被总截止掐掉过,或者有请求到现在还没问成。nil 接收者返回 false。
+func (m *lyricDeadlineMisses) unanswered(source string) bool {
+	if m == nil {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.sources[source] || len(m.failed[source]) > 0
+}
+
 // noteLyricDeadlineMiss:这一轮截止时 source 还没交结果。ctx 上没挂(单测直接调 fetch 的)就不记。
 func noteLyricDeadlineMiss(ctx context.Context, source string) {
 	m, ok := ctx.Value(lyricDeadlineMissKey{}).(*lyricDeadlineMisses)

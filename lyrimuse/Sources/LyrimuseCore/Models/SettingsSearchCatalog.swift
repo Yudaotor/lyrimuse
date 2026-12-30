@@ -128,7 +128,7 @@ public enum SettingsSearchCatalog {
     /// 「歌词窗口」那一段只在迷你预览下才有的行(按标题):完整尺寸那一套外观行不传字号、长句处理、歌词布局这些绑定,
     /// 「行为」「顶部信息」两组也只在迷你装配。设置页加了这类行要来这里登记。
     public static let lyricsWindowMiniOnlyTitles: Set<String> = [
-        "字号", "歌词布局", "长句处理", "悬停显示播放控制", "悬停时淡化", "淡化时点按穿透", "截屏时隐藏", "暂停时隐藏",
+        "字号", "歌词布局", "长句处理", "悬停时显示播放控制", "悬停时淡化", "淡化时点按穿透", "截屏时隐藏", "暂停时隐藏",
         "纯音乐/无歌词时隐藏", "广告时隐藏", "全屏时隐藏", "歌名", "歌手", "专辑", "封面", "时间", "宽度", "高度", "进度条",
     ]
     /// 只在完整预览下才有的行:「封面」那一组(含「动态封面」下面的「来源」)、「布局」里的对齐方式、控件大小、歌名大小和三格间距、
@@ -143,12 +143,20 @@ public enum SettingsSearchCatalog {
     /// 「歌词显示」页「触控栏」那一段的分段取值(`AppearanceSettingsTab.Section.touchBar`)。跟歌词窗口一样
     /// 不是一个 `LyricsSurface`(见 `touchBar(_:sub:kw:)`),单独定义一份。
     public static let touchBarSectionValue = "touchBar"
+
+    /// 「歌词显示」页「实时活动」那一段的分段取值(`AppearanceSettingsTab.Section.liveActivity`),同样不是一个 `LyricsSurface`。
+    public static let liveActivitySectionValue = "liveActivity"
+    /// 「在 Dock 中显示」关着时没有这一行。
+    public static let dockProgressTitleKey = "在图标上显示播放进度"
     /// 那一段总开关的标题。没有触控栏的 Mac 上设置搜索只留这一条(落到「这台 Mac 没有触控栏」那张说明卡)。
     public static let touchBarToggleTitleKey = "触控栏歌词"
     /// 「快捷键」页「展开/收起触控栏歌词」那一行的标题。那一行只在有触控栏时出现,没有触控栏时设置搜索不收这一条。
     public static let touchBarHotkeyTitleKey = LyrimuseAction.toggleTouchBarLyricsHotkey.titleKey
     /// 灵动岛「左耳」音浪那一行的「跟随音乐跳动」按钮。系统录不了音频(macOS 14.2 以下)时没有这颗按钮,设置搜索不收这一条。
     public static let notchFollowsAudioTitleKey = "跟随音乐跳动"
+    /// 「跟随声音」那张卡的两行。本机识别从 macOS 26 起才有,更早的系统上没有这张卡,搜索结果里也不列。
+    public static let transcriptFollowTitleKey = "播客文字稿"
+    public static let songAlignTitleKey = "歌曲歌词"
     /// 「翻译来源」卡里小牛翻译那一行的关键词。非中文界面收起那一行时(`TranslationEngineList.listed`)设置搜索不认这个词,
     /// 搜到了也看不到那一行(10 章决策 113、14 章决策 344)。
     public static let niuTransKeyword = "小牛翻译"
@@ -213,6 +221,15 @@ public enum SettingsSearchCatalog {
         // Last.fm 页头的「Scrobble 到 Last.fm」和待补交只在连着账号时出现,没连时那里是欢迎卡。
         gates.append(RowGate(["Last.fm"], "Scrobble 到 Last.fm", "lastfm.linked", "账号信息"))
         gates.append(RowGate(["Last.fm"], "待补交的收听", "lastfm.linked", "账号信息"))
+        // 网页歌词、OBS 的局域网链接那几行(`WebLyricsSettingsRows.showsRemoteAccess`):服务没开、没起来时落到服务自己那一行,
+        // 开着但没允许局域网访问时落到「允许局域网访问」。备用链接另要这台 Mac 有 `.local` 名字和 IP 两个地址,只有一个时落到「访问链接」。
+        for (path, name, service) in [(window, "web", "网页歌词"), (overlay, "obs", "OBS 输出")] {
+            for title in ["访问链接", "备用链接（IP 地址）", "重置访问密钥"] {
+                gates.append(RowGate(path, title, name + ".running", service))
+                gates.append(RowGate(path, title, name + ".lan", "允许局域网访问"))
+            }
+            gates.append(RowGate(path, "备用链接（IP 地址）", name + ".ipLink", "访问链接"))
+        }
         // 抽屉「内容」组里的「统计来源」只在两个账号都连着时出现,否则落到同组的「读音」。
         gates.append(RowGate(window, "统计来源", "listening.bothConnected", "读音"))
         gates += [
@@ -229,6 +246,7 @@ public enum SettingsSearchCatalog {
             RowGate(overlay, "描边颜色", "overlay.stroke", "文字描边"),
             RowGate(overlay, "描边粗细", "overlay.stroke", "文字描边"),
             RowGate(overlay, "玻璃浓淡", "overlay.glass", "毛玻璃背景"),
+            RowGate(overlay, "悬停时不透明度", "overlay.fadeOnHover", "悬停时淡化"),
             RowGate(touchBar, "封面位置", "touchBar.artwork", "显示封面"),
             RowGate(touchBar, "播放控制位置", "touchBar.controls", "显示播放控制"),
             RowGate(touchBar, "无译文时", "touchBar.secondaryTranslation", "副行"),
@@ -241,16 +259,8 @@ public enum SettingsSearchCatalog {
             RowGate(window, "淡化时点按穿透", "lyricsWindow.miniFade", "悬停时淡化"),
             RowGate(window, "长句处理", "lyricsWindow.miniLayoutNotList", "歌词布局"),
             RowGate(window, "允许远程控制", "web.lan", "允许局域网访问"),
-            RowGate(window, "访问链接", "web.lan", "允许局域网访问"),
-            RowGate(window, "备用链接（IP 地址）", "web.lan", "允许局域网访问"),
-            RowGate(window, "重置访问密钥", "web.lan", "允许局域网访问"),
-            RowGate(overlay, "访问链接", "obs.lan", "允许局域网访问"),
-            RowGate(overlay, "备用链接（IP 地址）", "obs.lan", "允许局域网访问"),
-            RowGate(overlay, "重置访问密钥", "obs.lan", "允许局域网访问"),
             RowGate(["歌词", "语言"], "翻译语言包", "translation.machine", "无译文时自动翻译"),
-            RowGate(["歌词", "语言"], "翻译语言包", "translation.apple", "翻译来源"),
             RowGate(["歌词", "语言"], "Bergamot 翻译模型", "translation.machine", "无译文时自动翻译"),
-            RowGate(["歌词", "语言"], "Bergamot 翻译模型", "translation.bergamot", "翻译来源"),
             RowGate(["歌词", "语言"], "翻译来源", "translation.machine", "无译文时自动翻译"),
             RowGate(lastfm, "歌名", "lastfm.matchCustom", "匹配模式"),
             RowGate(lastfm, "歌手", "lastfm.matchCustom", "匹配模式"),
@@ -450,6 +460,10 @@ public enum SettingsSearchCatalog {
                kw: ["全局", "歌词偏移", "提前", "延后", "校准", "同步", "延迟",
                     "歌词太快", "歌词太慢", "歌词快了", "歌词慢了", "歌词不同步", "歌词对不上",
                     "out of sync", "too early", "too late"]),
+        lyrics("display", transcriptFollowTitleKey, sub: "Spotify 单集插入广告时，听声音校准文字稿",
+               kw: ["跟随声音", "文字稿", "播客", "单集", "Spotify", "广告", "对时", "校准", "转录", "podcast", "transcript"]),
+        lyrics("display", songAlignTitleKey, sub: "歌词与歌曲时长不符，或播放 MV、电台时，听声音校准歌词",
+               kw: ["跟随声音", "听声音对齐", "自动对齐", "校准", "对时", "MV", "电台", "版本", "歌词不同步", "歌词对不上", "歌词不准", "align", "sync", "listen"]),
         // ---- 歌词 › 歌词库 ----
         lyrics("manage", "歌词库", kw: ["歌词管理", "统计", "缓存"]),
         lyrics("manage", "自动匹配缺失歌词", sub: "仅搜索无歌词或仅有纯文本歌词的歌曲", kw: ["重新扫描", "重搜", "补空", "没有歌词", "暂无", "缺失"]),
@@ -461,7 +475,7 @@ public enum SettingsSearchCatalog {
         lyrics("manage", "导入歌词文件夹", sub: "将文件夹中的歌词文件对应到歌词库中的歌曲，导入前可预览",
                kw: ["导入", "批量导入", "import", "lrc", "TTML", "QRC", "KRC", "本地歌词", "歌词文件"]),
         lyrics("manage", "文件夹导入方式", kw: ["导入", "批量导入", "替换", "锁定", "手动调整", "只补", "覆盖", "固定"]),
-        lyrics("manage", "监视文件夹", sub: "文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变",
+        lyrics("manage", "监视文件夹", sub: "自动导入新增或修改的歌词文件，已有歌词的不变",
                kw: ["导入", "自动导入", "监视", "监听", "同步", "watch"]),
         lyrics("manage", "导入库", sub: "查看和删除导入的歌词", kw: ["导入", "导入的歌词", "删除导入"]),
 
@@ -476,7 +490,7 @@ public enum SettingsSearchCatalog {
                group: ["网页版"]),
         player("players", "其他 App", alt: ["已信任的播放器"], kw: ["信任列表", "其它播放器"]),
         player("players", "添加 App…", alt: ["添加播放器…"], sub: "从「应用程序」中选择，无需等待其开始播放",
-               kw: ["信任列表", "手动添加", "第三方播放器", "应用程序"]),
+               kw: ["信任列表", "添加为播放器", "手动添加", "第三方播放器", "应用程序"]),
         player("players", "新播放器提醒", sub: "系统通知已关闭", kw: ["通知", "未知播放器"]),
         // 一条通用条目,不按播放器各登记一条:那张卡的行标题是播放器名(运行期从
         // `playersNeedingAutomation` 来),登记成字面量就等于在第三个地方再抄一份播放器清单。
@@ -486,7 +500,7 @@ public enum SettingsSearchCatalog {
         player("permissions", "辅助功能权限", kw: ["权限", "辅助功能", "隐私", "播放进度", "Amazon Music"]),
         player("permissions", "洛雪音乐开放 API", kw: ["洛雪", "LX Music", "开放 API", "Open API", "音量", "播放进度"]),
         player("permissions", "Pear Desktop 接口", kw: ["Pear", "YouTube Music", "API", "MV", "播客", "播放队列"]),
-        player("permissions", "ytm-rs 接口", kw: ["ytm-rs", "YouTube Music", "Stream Deck", "随机", "循环", "喜欢", "音量", "播放进度"]),
+        player("permissions", "Aeri 接口", alt: ["ytm-rs 接口"], kw: ["Aeri", "ytm-rs", "YouTube Music", "Stream Deck", "随机", "循环", "喜欢", "音量", "播放进度"]),
         player("permissions", "歌词引擎", kw: ["lyrimuse-engine", "collector", "launchd", "服务", "运行状态", "后台采集服务", "后台服务", "采集"]),
         player("linkage", "播放器联动", kw: ["启动", "退出", "联动"]),
         player("linkage", "启动时打开播放器", kw: ["联动", "启动播放器", "打开 Lyrimuse 时启动"]),
@@ -527,6 +541,7 @@ public enum SettingsSearchCatalog {
         surface(.overlay, "背景颜色", kw: ["背景", "透明"], group: "颜色"),
         surface(.overlay, "毛玻璃背景", kw: ["模糊", "玻璃", "blur"], group: "颜色"),
         surface(.overlay, "玻璃浓淡", kw: ["模糊", "玻璃", "毛玻璃", "浓淡", "blur", "强度", "薄", "厚", "材质"], group: "颜色"),
+        surface(.overlay, "播放控制跟随主题", kw: ["工具栏", "控制条", "按钮", "配色", "歌词主题", "悬停", "toolbar", "controls", "theme"], group: "颜色"),
         surface(.overlay, "读音", kw: ["罗马音", "罗马字", "注音", "拼音", "粤拼", "发音", "显示读音"], group: "内容"),
         surface(.overlay, "译文", kw: ["翻译", "显示译文"], group: "内容"),
         surface(.overlay, "下一句", kw: ["双行显示", "双行歌词", "两行", "副行"], group: "内容"),
@@ -541,6 +556,7 @@ public enum SettingsSearchCatalog {
         surface(.overlay, "锁定位置", kw: ["锁定", "拖动"], group: "行为"),
         surface(.overlay, "长按拖动", kw: ["拖动", "长按"], group: "行为"),
         surface(.overlay, "悬停时淡化", kw: ["鼠标", "指针", "淡出", "让开"], group: "行为"),
+        surface(.overlay, "悬停时不透明度", kw: ["鼠标", "指针", "淡化", "淡出", "透明", "透明度", "让开", "opacity"], group: "行为"),
         surface(.overlay, "悬停时显示播放控制", kw: ["鼠标", "指针", "悬停", "控制", "控制条", "按钮", "菜单", "工具栏"], group: "行为"),
         surface(.overlay, "截屏时隐藏", kw: ["截图", "录屏", "会议", "共享屏幕", "防截屏"], group: "行为"),
         surface(.overlay, "暂停时隐藏", kw: ["自动隐藏", "暂停", "没在播放"], group: "行为"),
@@ -551,7 +567,7 @@ public enum SettingsSearchCatalog {
         // 「位置」自成一组(工具栏第二行第三颗 / 抽屉「位置」组),标题就是组名,不带 group。
         surface(.overlay, "位置", kw: ["自由", "顶部居中", "底部居中", "Dock", "预设", "对齐"]),
         surface(.overlay, "显示在", kw: ["屏幕", "所在屏幕", "多屏", "外接屏", "显示器", "跟随", "跟随当前窗口", "固定"], group: "位置"),
-        surface(.overlay, "恢复默认", sub: "仅恢复主题、字体和颜色", kw: ["重置"]),
+        surface(.overlay, "恢复默认", sub: "仅恢复主题、字体、颜色和悬停时不透明度", kw: ["重置"]),
 
         // ---- 歌词显示 › 灵动岛 ----
         surface(.notch, "灵动岛歌词", kw: ["开关", "刘海", "总开关"], inDrawer: false),
@@ -638,6 +654,14 @@ public enum SettingsSearchCatalog {
         surface(.menuBar, "恢复默认", sub: "不含宽度和「菜单栏歌词」开关", kw: ["重置"]),
 
 
+        // ---- 歌词显示 › 实时活动 ----
+        SettingsSearchEntry(destination: .tab("appearance"),
+                            sectionKey: LyricsSurface.appearanceSectionStorageKey,
+                            sectionValue: liveActivitySectionValue,
+                            titleKey: "实时活动", subtitleKey: "歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中",
+                            keywords: ["灵动岛", "菜单栏", "Live Activity", "Live Activities", "Dynamic Island", "系统", "开关"],
+                            pathKeys: ["歌词显示", "实时活动"]),
+
         // ---- 歌词显示 › 触控栏 ----
         touchBar(touchBarToggleTitleKey, kw: ["Touch Bar", "触控栏", "功能栏", "Control Strip", "开关"]),
         touchBar("副行", kw: ["下一句", "译文", "读音", "罗马音", "两行", "双行"], group: "内容"),
@@ -704,7 +728,7 @@ public enum SettingsSearchCatalog {
                      kw: ["单行", "双行", "多行", "一行", "两行", "当前句", "下一句", "列表", "行数", "简洁", "迷你", "布局"],
                      group: "布局"),
         // 迷你窗右上角那颗开关的兜底入口。
-        lyricsWindow("悬停显示播放控制", kw: ["播放控制", "控制条", "播控", "悬停", "鼠标", "迷你"], group: "行为"),
+        lyricsWindow("悬停时显示播放控制", kw: ["播放控制", "控制条", "播控", "悬停", "鼠标", "迷你"], group: "行为"),
         // 跟悬浮歌词、灵动岛那两条「悬停时淡化」同名、不同段,各自跳到自己那一段。
         lyricsWindow("悬停时淡化", kw: ["透明", "半透明", "淡出", "让开", "悬停", "鼠标", "指针", "迷你"], group: "行为"),
         lyricsWindow("淡化时点按穿透", sub: "淡化时点按将穿透到下层窗口；按住 ⌥ 可恢复不透明并进行操作",
@@ -787,12 +811,13 @@ public enum SettingsSearchCatalog {
     ] + shortcutEntries + [
 
         // ---- 通用 ----
-        general("菜单栏图标", kw: ["图标", "状态栏", "12 款", "图标样式", "风格"], group: "菜单栏与 Dock"),
-        general("App 图标", kw: ["图标", "彩色", "程序坞图标", "Dock 图标", "软件图标"], group: "菜单栏与 Dock"),
-        general("专辑封面", kw: ["封面", "图标", "用封面当图标", "图标换成专辑封面"], group: "菜单栏与 Dock"),
-        general("图标大小", kw: ["图标", "大小", "尺寸", "放大", "缩小"], group: "菜单栏与 Dock"),
-        general("图标动画", kw: ["动画", "图标", "律动"], group: "菜单栏与 Dock"),
-        general("在 Dock 中显示", kw: ["Dock", "程序坞", "图标"], group: "菜单栏与 Dock"),
+        general("菜单栏图标", kw: ["图标", "状态栏", "12 款", "图标样式", "风格"], group: "菜单栏图标"),
+        general("App 图标", kw: ["图标", "彩色", "程序坞图标", "Dock 图标", "软件图标"], group: "菜单栏图标"),
+        general("专辑封面", kw: ["封面", "图标", "用封面当图标", "图标换成专辑封面"], group: "菜单栏图标"),
+        general("图标大小", kw: ["图标", "大小", "尺寸", "放大", "缩小"], group: "菜单栏图标"),
+        general("图标动画", kw: ["动画", "图标", "律动"], group: "菜单栏图标"),
+        general("在 Dock 中显示", kw: ["Dock", "程序坞", "图标"], group: "Dock"),
+        general(dockProgressTitleKey, kw: ["Dock", "程序坞", "图标", "进度条", "播放进度"], group: "Dock"),
         general("外观", sub: "设置、歌词窗口、歌词管理与菜单栏面板的配色",
                 kw: ["深色", "浅色", "自动", "深色模式", "浅色模式", "暗色", "夜间", "主题", "dark", "light"], group: "外观与语言"),
         general("语言", kw: ["简体中文", "繁體中文", "English", "跟随系统", "界面语言"], group: "外观与语言"),
@@ -1003,5 +1028,35 @@ public enum SettingsSearchMatcher {
             rank(query: query, title: title(item), secondary: secondary(item)).map { ($0, index, item) }
         }
         return scored.sorted { a, b in a.0 != b.0 ? a.0 < b.0 : a.1 < b.1 }.map { $0.2 }
+    }
+
+    /// 侧栏结果列表的排法:同一页的排在一起,页与页按各自最靠前的那一条排,一样靠前时页名(`path`
+    /// 的第一段)对得上的先排,搜「Last.fm」时 Last.fm 页不落在「从 Last.fm 同步」那一页后面;页内按等级,同级保持目录顺序。
+    /// 等级比 `rank` 细一档:标题没命中时,所在的页、分段、组名对得上的排在只有关键词、副标题、别的语言译文沾边的前面。
+    public static func rankedByPage<T, Page: Hashable>(_ items: [T], query: String, title: (T) -> String, path: (T) -> [String],
+                                                       secondary: (T) -> [String], page: (T) -> Page) -> [T] {
+        var pages: [Page: Int] = [:]
+        var groups: [[(level: Int, index: Int, item: T)]] = []
+        for (index, item) in items.enumerated() {
+            guard var level = rank(query: query, title: title(item), secondary: secondary(item)) else { continue }
+            if level == 2, rank(query: query, title: title(item), secondary: path(item)) == nil { level = 3 }
+            let key = page(item)
+            if pages[key] == nil {
+                pages[key] = groups.count
+                groups.append([])
+            }
+            groups[pages[key]!].append((level, index, item))
+        }
+        func before(_ a: (level: Int, index: Int, item: T), _ b: (level: Int, index: Int, item: T)) -> Bool {
+            a.level != b.level ? a.level < b.level : a.index < b.index
+        }
+        let ordered = groups.map { group -> (best: (level: Int, index: Int, item: T), named: Bool, items: [T]) in
+            let sorted = group.sorted(by: before)
+            return (sorted[0], rank(query: query, title: path(sorted[0].item).first ?? "", secondary: []) != nil, sorted.map(\.item))
+        }
+        return ordered.sorted { a, b in
+            if a.best.level != b.best.level { return a.best.level < b.best.level }
+            return a.named != b.named ? a.named : a.best.index < b.best.index
+        }.flatMap(\.items)
     }
 }

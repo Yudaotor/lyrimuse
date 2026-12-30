@@ -48,7 +48,7 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 //
 // ---- 生命周期:异步 kick + 读缓存,绝不阻塞 ----
 //
-// 跟 `YouTubeMusicAdProbe` 完全一样:`kickIfNeeded` 后台起一次 osascript,结果按**曲目身份**
+// 跟 `YouTubeMusicAdProbe` 完全一样:`kickIfNeeded` 后台探一次,结果按**曲目身份**
 // 进缓存;`cachedVerdict` 只读缓存。代价是新曲目的第一轮拿不到判定 —— 那一轮按 fail-closed
 // 丢掉(也就是维持改动前的行为),下一轮就好。
 //
@@ -87,7 +87,7 @@ public final class SpotifyWebAdProbe: @unchecked Sendable {
     /// 这个门槛不是"省一点性能"的优化,是**避免跟 YT Music 那条探针互相踩**:artist 非空、
     /// album 为空那一档是 YT Music 探针的领地(`trustedPlaybackRejected` 里那一段),两条探针
     /// 都对同一个浏览器发 AppleEvent 会让配对了两个平台的浏览器(这台机器上 Safari / Arc)
-    /// 每一轮多背一次 osascript 往返。
+    /// 每一轮多背一次往返。
     ///
     /// 如果哪天 Spotify 改成"广告也报歌手名",这一档就不会命中、广告会退回被丢掉的老样子
     /// (不会误判,只是没修好)。下面 selftest 钉着当前这个形状,真变了会有断言先红。
@@ -97,8 +97,7 @@ public final class SpotifyWebAdProbe: @unchecked Sendable {
         return !t.isEmpty && a.isEmpty
     }
 
-    /// JS 源码里**不许出现双引号**(理由见 `BrowserTabProbeScript` 头注),也别用反斜杠 ——
-    /// 它整段要嵌进 AppleScript 的双引号字符串,而反斜杠是 AppleScript 那边的转义字符。
+    /// JS 源码里**不许出现双引号**和反斜杠(理由见 `BrowserTabProbeScript` 头注)。
     ///
     /// 返回 `a|b|c|d`(各为 0/1),顺序即下面 `parse` 的顺序。判定不在 JS 里做 —— 放在
     /// `parse(_:)` 里才跑得了单测。
@@ -122,10 +121,10 @@ public final class SpotifyWebAdProbe: @unchecked Sendable {
     /// 当前执行环境看不看得见页面的 React 组件树(正在播放那块的 `__reactFiber…` 键),给 `BrowserTabProbeScript.inPageWorld`
     /// 当 `pageVisible`:Safari 为真,Chromium 系的隔离环境为假;那块不在页面上也为真(注入了也读不到)。
     public static let pageWorldVisibleJS = "(function(w){ return !w || Object.keys(w).some(function(k){ return k.indexOf('__reactFiber') === 0; }); })(document.querySelector('\(nowPlayingWidgetSelector)'))"
-    /// AppleScript `with timeout of N seconds` 的 N。跟 YT Music 那条同值 —— 同一台机器、
+    /// 单条事件的超时。跟 YT Music 那条同值 —— 同一台机器、
     /// 同一批浏览器,没有理由给两个不同的耐心。
     public static let eventTimeoutSeconds = 4
-    /// 整个 osascript 子进程的硬超时,兜最后一层。
+    /// 一次探测整件事的时限。
     static let processTimeout: TimeInterval = 6
     /// 判定的**可读**有效期。广告在 media-control 里是**独立的 now-playing 条目**(自己的
     /// title/artist),换成广告身份缓存 key 自然失效,所以这个值只兜"同一条广告播很久"。
@@ -202,15 +201,15 @@ public final class SpotifyWebAdProbe: @unchecked Sendable {
     ///
     /// 准入判据跟 `YouTubeMusicAdProbe.kickIfNeeded` / `BrowserPositionProbe.kickIfNeeded`
     /// 一致,含那步**媒体代理别名解析**(Safari 播网页音频时 MediaRemote 报的是
-    /// `com.apple.WebKit.GPU`,要换回宿主 `com.apple.Safari` 才 tell 得动)—— 而 Spotify
+    /// `com.apple.WebKit.GPU`,要换回宿主 `com.apple.Safari` 才发得过去)—— 而 Spotify
     /// 网页版最常见的宿主恰恰就是 Safari,漏了这一步这个探针会**一次都不发起**、且不报错。
     /// Firefox 系浏览器(`family` 为 nil)由 Lyrimuse 扩展的 `spotifyAd` 命令读,回同样的四段。
     public func kickIfNeeded(bundleIdentifier: String?, key: String) {
         guard let hostBundleID = BrowserPositionProbe.probeTargetBundleID(forReported: bundleIdentifier),
-              BrowserAutomationPermission.family(forBundleID: hostBundleID) != nil
+              BrowserAutomationPermission.pageReadingFamily(forBundleID: hostBundleID) != nil
                 || BrowserExtensionBridge.isExtensionBrowser(hostBundleID)
         else { return }
-        let family = BrowserAutomationPermission.family(forBundleID: hostBundleID)
+        let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: hostBundleID)
         lock.lock()
         if inFlightKey == key {
             lock.unlock()
@@ -223,7 +222,7 @@ public final class SpotifyWebAdProbe: @unchecked Sendable {
             lock.unlock()
             return
         }
-        // 上几次没读到(超时 / 授权被拒 / 标签页不在):退避一段再探,别每拍起一个注定失败的 osascript。
+        // 上几次没读到(超时 / 授权被拒 / 标签页不在):退避一段再探,别每拍都去试一次注定失败的。
         if failureBackoff.suppresses(key: key, now: Date()) {
             lock.unlock()
             return
@@ -268,17 +267,9 @@ public final class SpotifyWebAdProbe: @unchecked Sendable {
         }
         guard let out = BrowserTabProbeScript.run(
             bundleID: bundleID, family: family, hostMarker: hostMarker, js: probeJS,
-            eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout,
-            label: "spotify-ad")
+            eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout)
         else { return nil }
         return parse(out)
-    }
-
-    /// 拼出那段 AppleScript。公开只为把契约钉进 selftest,运行入口是
-    /// `kickIfNeeded` / `cachedVerdict` 两个。
-    public static func buildAppleScript(bundleID: String, family: BrowserAutomationPermission.Family) -> String {
-        BrowserTabProbeScript.build(bundleID: bundleID, family: family, hostMarker: hostMarker,
-                                    js: probeJS, eventTimeoutSeconds: eventTimeoutSeconds)
     }
 
     /// 曲目身份。跟 `YouTubeMusicAdProbe.trackKey` 同一个构造方式(`artist \0 title`)——

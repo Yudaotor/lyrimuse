@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · 日本語 · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuseは、オープンソース（GPL-3.0）のmacOS用の単語ごとの歌詞Appです。macOS 14以降に対応し、Apple SiliconとIntelのどちらでも動作します。Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Bodian Music、Soda Music、KKBOX、StreetVoice、Amazon Music、LX Music、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、そしてブラウザで再生するYouTube MusicとSpotify Web版の歌詞を単語ごとに同期して、デスクトップのフローティング歌詞、ノッチ、メニューバー、Touch Bar、歌詞ウインドウに表示します。翻訳とローマ字表記（ピンイン、粤拼、台羅、日本語のローマ字、韓国語のローマ字）にも対応し、再生履歴をLast.fmとListenBrainzにScrobbleしたり、再生中の曲をDiscordに表示したりできます。インターフェイスは簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語、ヒンディー語に対応しています。
+Lyrimuseは、オープンソース（GPL-3.0）のmacOS用の単語ごとの歌詞Appです。macOS 14以降に対応し、Apple SiliconとIntelのどちらでも動作します。Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Bodian Music、Soda Music、KKBOX、StreetVoice、Amazon Music、LX Music、Kaset、Pear Desktop、Aeri、Spotube、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、そしてブラウザで再生するYouTube MusicとSpotify Web版の歌詞を単語ごとに同期して、デスクトップのフローティング歌詞、ノッチ、メニューバー、Touch Bar、歌詞ウインドウに表示します。翻訳とローマ字表記（ピンイン、粤拼、台羅、日本語のローマ字、韓国語のローマ字）にも対応し、再生履歴をLast.fmとListenBrainzにScrobbleしたり、再生中の曲をDiscordに表示したりできます。インターフェイスは簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語、ヒンディー語に対応しています。
 
 Lyrimuse のすべての機能について、何ができるか、設定のどこにあるか、インストール直後にオンかオフかをまとめています。最後に設定ウインドウの全項目を載せています。この一覧はコードと一緒に管理し、機能が増減するたびに更新します。
 
@@ -35,7 +35,10 @@ Lyrimuse のすべての機能について、何ができるか、設定のど�
 | [手動で選んだ歌詞をロック](#feature-lock-hand-picked) | 設定 › 歌詞 › ソース › 手動で選んだ歌詞をロック |
 | [翻訳がない場合は自動で翻訳](#feature-machine-translation) | 設定 › 歌詞 › 言語 › 翻訳がない場合に自動で翻訳 |
 | [長い行を分割、短い行を結合](#feature-split-join-lines) | 設定 › 歌詞 › タイミングと改行 › 長い行を分割 |
+| [Spotifyのエピソードに広告があるとき、文字起こしを音声に合わせる](#feature-transcript-follows-audio) | 設定 › 歌詞 › タイミングと改行 › ポッドキャストの文字起こし |
+| [音声を聞いて歌詞を合わせる](#feature-lyrics-align-by-listening) | 設定 › 歌詞 › タイミングと改行 › 曲の歌詞 |
 | [ノッチの歌詞](#feature-notch-lyrics) | 設定 › 歌詞の表示 › ノッチ › ノッチの歌詞 |
+| [ライブアクティビティ](#feature-live-activities) | 設定 › 歌詞の表示 › ライブアクティビティ › ライブアクティビティ |
 | [メニューバーの歌詞](#feature-menu-bar-lyrics) | 設定 › 歌詞の表示 › メニューバー › メニューバーの歌詞 |
 | [Touch Barの歌詞](#feature-touch-bar-lyrics) | 設定 › 歌詞の表示 › Touch Bar › Touch Barの歌詞 |
 | [入力中はTouch Barを譲る](#feature-touch-bar-collapse-while-typing) | 設定 › 歌詞の表示 › Touch Bar › 動作 › 入力中は折りたたむ |
@@ -64,6 +67,7 @@ Lyrimuse のすべての機能について、何ができるか、設定のど�
 | [Discordに再生中の曲を表示](#feature-discord) | 設定 › Discord › Discordに表示 |
 | [共有できる「再生中」Webページ](#feature-now-playing-page) | 設定 › ラボ › Webプッシュ › 接続情報 |
 | [デイリー、ウィークリー、マンスリー、年間のリスニングまとめ](#feature-digests) | 設定 › プッシュ通知 › 送信先 |
+| [Dockアイコンに再生の進行状況を表示](#feature-dock-progress) | 設定 › 一般 › Dock › アイコンに再生の進行状況を表示 |
 | [サイレント起動](#feature-silent-launch) | 設定 › 一般 › 起動と通知 › サイレント起動 |
 | [曲の切り替え時に通知](#feature-song-notifications) | 設定 › 一般 › 起動と通知 › 曲の切り替え時に通知 |
 | [ベータ版のアップデート](#feature-beta-updates) | 設定 › ソフトウェアアップデート › アップデート設定 › ベータ版のアップデート |
@@ -139,7 +143,7 @@ NetEase Cloud Music、QQ Music、Kugou、Kuwo、Migu、LRCLIB、LyricFind、Deez
 
 ### プレーヤーがこのMacに保存した歌詞をそのまま使用
 
-Apple Music、Spotify、Kugou Music、Kuwo Music、Bodian Music、KKBOX、Amazon Music、LX Music、Any ListenがこのMacに保存した歌詞はそのまま使用でき、プレーヤーに表示されるものと同じバージョンをより速く表示できます（Apple MusicとSpotifyは、プレーヤーで歌詞を表示したことのある曲のみ）。QQ Musicでは、QQクライアントのローカルキャッシュにある単語単位の歌詞を読み取ります。NetEase Cloud Musicでは、ローカルのライブラリから再生中の曲を識別するため、検索せずに同じバージョンの歌詞を取得できます。reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA、VLCで再生するときや、Apple Musicでライブラリ内のローカルファイルを、LX Musicでローカルリストの曲を、Any Listenでローカルファイルを再生するときは、ファイルに埋め込まれた歌詞または同じ名前の.lrcファイルを使用します。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicでは、システム設定でLyrimuseに「フルディスクアクセス」を許可する必要があります。許可しなくてもオンラインで歌詞を検索できます。
+Apple Music、Spotify、Kugou Music、Kuwo Music、Bodian Music、KKBOX、Amazon Music、LX Music、Any ListenがこのMacに保存した歌詞はそのまま使用でき、プレーヤーに表示されるものと同じバージョンをより速く表示できます（Apple MusicとSpotifyは、プレーヤーで歌詞を表示したことのある曲のみ）。QQ Musicでは、QQクライアントのローカルキャッシュにある単語単位の歌詞を読み取ります。NetEase Cloud Musicでは、ローカルのライブラリから再生中の曲を識別するため、検索せずに同じバージョンの歌詞を取得できます。reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA、VLCで再生するときや、Apple Musicでライブラリ内のローカルファイルを、LX Musicでローカルリストの曲を、Any ListenとSpotubeでローカルファイルを再生するときは、ファイルに埋め込まれた歌詞または同じ名前の.lrcファイルを使用します。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicでは、システム設定でLyrimuseに「フルディスクアクセス」を許可する必要があります。許可しなくてもオンラインで歌詞を検索できます。
 
 - 初期設定でオフ
 - 設定の場所：プレーヤー › 権限とサービス › フルディスクアクセス
@@ -298,6 +302,24 @@ Apple Music、Spotify、Kugou Music、Kuwo Music、Bodian Music、KKBOX、Amazon
 - 設定の場所：キーボードショートカット › 歌詞を遅らせる
 - 設定の場所：キーボードショートカット › 歌詞のオフセットをリセット
 
+<a id="feature-transcript-follows-audio"></a>
+
+### Spotifyのエピソードに広告があるとき、文字起こしを音声に合わせる
+
+Spotifyは一部のポッドキャストのエピソードに広告を挿入するため、文字起こしのタイミングがずれます。オンにすると、Lyrimuseがプレーヤーの音声を数秒聞き、このMac上で認識して文字起こしの該当箇所を見つけます。広告の間は文字起こしを隠します。音声も認識結果も保存やアップロードはしません。macOS 26以降が必要で、言語によっては先にシステムの言語パックをダウンロードする必要があります。
+
+- 初期設定でオフ
+- 設定の場所：歌詞 › タイミングと改行 › ポッドキャストの文字起こし
+
+<a id="feature-lyrics-align-by-listening"></a>
+
+### 音声を聞いて歌詞を合わせる
+
+歌詞が早い、または遅いときは、歌詞ウインドウの「⋯」メニューで「音声で合わせる」を選びます。Lyrimuseが数秒から1分ほど音声を聞いてずれを求め、歌詞を合わせます。取り消すこともでき、聞き取れないときは何も変えません。設定をオンにすると、歌詞と曲の長さが合わないときや、MV、ラジオの再生中に自動で行います。手動で調整した曲はそのままです。認識はこのMac上でのみ行い、音声も認識結果も保存やアップロードはしません。標準中国語、広東語、英語、日本語に対応しています。macOS 26以降が必要で、言語によっては先にシステムの言語パックをダウンロードする必要があります。
+
+- 初期設定でオフ
+- 設定の場所：歌詞 › タイミングと改行 › 曲の歌詞
+
 <a id="section-display"></a>
 
 ## 歌詞の表示場所と外観
@@ -332,6 +354,15 @@ Apple Music、Spotify、Kugou Music、Kuwo Music、Bodian Music、KKBOX、Amazon
 - 設定の場所：キーボードショートカット › ノッチの歌詞を表示/非表示
 - 設定の場所：キーボードショートカット › ノッチを一時的に展開
 - 設定の場所：歌詞の表示 › ノッチ › 展開時 › クイックアクション
+
+<a id="feature-live-activities"></a>
+
+### ライブアクティビティ
+
+アートワークと現在の歌詞をmacOSのライブアクティビティとして表示します。Dynamic Islandを搭載したMacBook ProではDynamic Islandに、そのほかのMacではメニューバーのカプセルに表示され、歌に合わせて文字が明るくなります。クリックするとカードが開き、曲名、アーティスト、現在の歌詞、再生の進行状況を確認できます。一時停止して30秒経つと自動的に消えます。macOS 27.3以降と、Apple Silicon搭載のMacが必要です。
+
+- 初期設定でオフ
+- 設定の場所：歌詞の表示 › ライブアクティビティ › ライブアクティビティ
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -498,10 +529,11 @@ Spotifyで曲にループ動画（Canvas）がある場合、フルサイズの�
 
 ### ポインタを重ねたときに薄くする
 
-フローティング歌詞にポインタを重ねると半透明になり、下の内容を隠しません。ミニ歌詞ウインドウには個別のスイッチがあり、薄くなっている間はクリックを下のウインドウに透過させることもできます。⌥キーを押したままにするとミニウインドウを操作できます。
+フローティング歌詞にポインタを重ねると半透明になり、下の内容を隠しません。背景があるときは、背景のどこに重ねても薄くなります。「ポインタを重ねたときの不透明度」で薄さを調整でき、完全に見えなくすることもできます。ミニ歌詞ウインドウには個別のスイッチがあり、薄くなっている間はクリックを下のウインドウに透過させることもできます。⌥キーを押したままにするとミニウインドウを操作できます。
 
 - 初期設定でオフ
 - 設定の場所：歌詞の表示 › フローティング歌詞 › 動作 › ポインタを重ねたときに薄くする
+- 設定の場所：歌詞の表示 › フローティング歌詞 › 動作 › ポインタを重ねたときの不透明度
 - 設定の場所：歌詞の表示 › 歌詞ウインドウ › 動作 › ポインタを重ねたときに薄くする
 - 設定の場所：歌詞の表示 › 歌詞ウインドウ › 動作 › フェード時にクリックを透過
 
@@ -520,11 +552,12 @@ Spotifyで曲にループ動画（Canvas）がある場合、フルサイズの�
 
 ### ポインタを重ねたときに再生コントロールを表示
 
-フローティング歌詞にポインタを重ねると、クイックボタンが1列に表示されます。メニューバーの歌詞でも、ポインタを重ねたときに再生コントロールを表示できます。
+フローティング歌詞にポインタを重ねると、クイックボタンが1列に表示されます。メニューバーの歌詞でも、ポインタを重ねたときに再生コントロールを表示できます。フローティング歌詞の再生コントロールは、テーマの色に合わせることもできます。
 
 - 初期設定でオン
 - 設定の場所：歌詞の表示 › フローティング歌詞 › 動作 › ポインタを合わせたときに再生コントロールを表示
-- 設定の場所：歌詞の表示 › 歌詞ウインドウ › 動作 › ポインタを置いたときにコントロールを表示
+- 設定の場所：歌詞の表示 › フローティング歌詞 › カラー › 再生コントロールをテーマに合わせる
+- 設定の場所：歌詞の表示 › 歌詞ウインドウ › 動作 › ポインタを合わせたときに再生コントロールを表示
 - 設定の場所：歌詞の表示 › メニューバー › 動作 › ポインタを合わせたときに再生コントロールを表示
 
 <a id="feature-hide-in-screenshots"></a>
@@ -684,9 +717,9 @@ Spotifyで曲にループ動画（Canvas）がある場合、フルサイズの�
 
 <a id="feature-players"></a>
 
-### 30のプレーヤーに対応、複数選択または自動検出
+### 31のプレーヤーに対応、複数選択または自動検出
 
-Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Bodian Music、Soda Music、LX Music、Any Listen、KKBOX、StreetVoice、Amazon Music、Winamp風のreAMP、ロスレスやハイレゾ音質に特化したローカルプレーヤーVOX、無料で幅広いフォーマットに対応するローカルプレーヤーPine Player、Windowsから移植された定番のローカルプレーヤーfoobar2000、ゲーム音楽やトラッカー形式まで再生できるオープンソースのローカルプレーヤーCog、大規模ライブラリ向けのローカルプレーヤーSwinsian、自前のサーバーにあるライブラリを再生するPlexの音楽プレーヤーPlexamp、ローカルファイルを再生し、ほかの音源はプラグインで追加できるオープンソースのMyGo Music、オーディオファイル向けのハイレゾプレーヤーAudirvana、プロのDJがよく使うDJソフトSerato DJ、mpvベースのオープンソースのメディアプレーヤーIINA、VideoLANが開発するオープンソースのメディアプレーヤーVLC、YouTube MusicクライアントのKaset、オープンソースのYouTube MusicデスクトップアプリPear Desktop、Rust製のネイティブなYouTube Musicクライアントytm-rs、オーディオブックを聴くためのWeRead、macOSに内蔵のApple Podcasts（エピソードは曲として扱いませんが、Podcastsが文字起こしを保存しているエピソードは単語ごとに表示します）。複数を同時に選択することも、自動検出のままmacOSの「再生中」に表示されるプレーヤーに追従させることもできます。Apple Musicのラジオにも対応し、DJが話している間はステーション名とロゴを表示します。Spotifyのポッドキャストは、エピソード名、番組名、カバーアートを表示し、Spotifyに同期された文字起こしがあるエピソードは単語ごとに表示します。
+Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Bodian Music、Soda Music、LX Music、Any Listen、KKBOX、StreetVoice、Amazon Music、Winamp風のreAMP、ロスレスやハイレゾ音質に特化したローカルプレーヤーVOX、無料で幅広いフォーマットに対応するローカルプレーヤーPine Player、Windowsから移植された定番のローカルプレーヤーfoobar2000、ゲーム音楽やトラッカー形式まで再生できるオープンソースのローカルプレーヤーCog、大規模ライブラリ向けのローカルプレーヤーSwinsian、自前のサーバーにあるライブラリを再生するPlexの音楽プレーヤーPlexamp、ローカルファイルを再生し、ほかの音源はプラグインで追加できるオープンソースのMyGo Music、オーディオファイル向けのハイレゾプレーヤーAudirvana、プロのDJがよく使うDJソフトSerato DJ、mpvベースのオープンソースのメディアプレーヤーIINA、VideoLANが開発するオープンソースのメディアプレーヤーVLC、YouTube MusicクライアントのKaset、オープンソースのYouTube MusicデスクトップアプリPear Desktop、Rust製のネイティブなYouTube MusicクライアントAeri（旧称ytm-rs）、曲のカタログをプラグインで追加するオープンソースの音楽クライアントSpotube、オーディオブックを聴くためのWeRead、macOSに内蔵のApple Podcasts（エピソードは曲として扱いませんが、Podcastsが文字起こしを保存しているエピソードは単語ごとに表示します）。複数を同時に選択することも、自動検出のままmacOSの「再生中」に表示されるプレーヤーに追従させることもできます。Apple Musicのラジオにも対応し、DJが話している間はステーション名とロゴを表示します。Spotifyのポッドキャストは、エピソード名、番組名、カバーアートを表示し、Spotifyに同期された文字起こしがあるエピソードは単語ごとに表示します。
 
 - 設定の場所：プレーヤー › 音楽App
 - 設定の場所：プレーヤー › 音楽App › 検出するバージョンを選択
@@ -714,7 +747,7 @@ Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Bodian M
 
 ### ほかのプレーヤーを追加
 
-一覧にないプレーヤーは「アプリケーション」から選択して信頼リストに追加できます。未知のプレーヤーが再生しているのを検出したときにも、追加するかどうかを確認します。
+一覧にないプレーヤーは「アプリケーション」から選択して追加できます。未知のプレーヤーが再生しているのを検出したときにも、追加するかどうかを確認します。
 
 - 設定の場所：プレーヤー › その他のApp
 - 設定の場所：プレーヤー › Appを追加…
@@ -724,19 +757,19 @@ Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Bodian M
 
 ### 必要なときだけ権限を要求
 
-Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を読み取るために「オートメーション」の権限が必要です。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicは、ローカルの歌詞と再生キューを使うために「フルディスクアクセス」が必要で、Soda Music、VOX、Cogは再生キューを読み取るためにこの権限が必要です。Kuwo Musicのお気に入りとローカルのアートワークにもこの権限を使います。Apple Podcastsはエピソードの文字起こしを単語ごとに表示するためにこの権限が必要です。StreetVoiceは曲の長さ、歌詞、曲ページの読み取りにこの権限を使います。Amazon Music、Pine Player、Cog、IINAの再生位置の補正、Pine Playerのプレイリスト、QQ Music、Kuwo Music、Bodian Music、NetEase Cloud Music、Kugou Music、Soda Music、Amazon Music、reAMP、Pine Player、foobar2000、Cog、IINA、Any Listenのシャッフル、リピート、お気に入りボタン、foobar2000とCogの音量、およびほかのAppが「再生中」を占有しているときのQQ Music、Kuwo Music、Bodian Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生ボタンには、「アクセシビリティ」の権限が必要です。ブラウザのWebプレーヤーには、ブラウザに対する「オートメーション」の権限と、ブラウザで「AppleイベントからのJavaScriptを許可」をオンにすることが必要です。Firefoxベースのブラウザではどちらも不要で、Lyrimuse拡張機能をインストールするだけで使えます。Serato DJは初回に「ローカルネットワーク」へのアクセスを許可する必要があります。Pear DesktopでAPIサーバを有効にして「許可」をクリックすると、ミュージックビデオやポッドキャストを判別し、この先の数曲の歌詞を前もって用意できます。ytm-rsの設定の「連携」でStream Deckをオンにすると、シャッフル、リピート、お気に入り、音量を読み書きでき、再生位置もより正確になります。そのほかのプレーヤーには権限は不要です。設定には各項目の現在の許可状態が表示されます。VLCの「オートメーション」権限は、音量と、ほかのアプリが「再生中」を占めているときの再生ボタンにだけ使います。VLCのシャッフルとリピートのボタン、プレイリストを読んで次の歌詞を先に用意する機能は、Lyrimuseにすでに「アクセシビリティ」の権限があるときだけ使えます。
+Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を読み取るために「オートメーション」の権限が必要です。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicは、ローカルの歌詞と再生キューを使うために「フルディスクアクセス」が必要で、Soda Music、VOX、Cogは再生キューを読み取るためにこの権限が必要です。Kuwo Musicのお気に入りとローカルのアートワークにもこの権限を使います。Apple Podcastsはエピソードの文字起こしを単語ごとに表示するためにこの権限が必要です。StreetVoiceは曲の長さ、歌詞、曲ページの読み取りにこの権限を使います。Amazon Music、Pine Player、Cog、IINAの再生位置の補正、Pine Playerのプレイリスト、QQ Music、Kuwo Music、Bodian Music、NetEase Cloud Music、Kugou Music、Soda Music、Amazon Music、reAMP、Pine Player、foobar2000、Cog、IINA、Any Listenのシャッフル、リピート、お気に入りボタン、foobar2000とCogの音量、およびほかのAppが「再生中」を占有しているときのQQ Music、Kuwo Music、Bodian Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生ボタンには、「アクセシビリティ」の権限が必要です。ブラウザのWebプレーヤーには、ブラウザに対する「オートメーション」の権限と、ブラウザで「AppleイベントからのJavaScriptを許可」をオンにすることが必要です。Firefoxベースのブラウザではどちらも不要で、Lyrimuse拡張機能をインストールするだけで使えます。Serato DJは初回に「ローカルネットワーク」へのアクセスを許可する必要があります。Pear DesktopでAPIサーバを有効にして「許可」をクリックすると、ミュージックビデオやポッドキャストを判別し、この先の数曲の歌詞を前もって用意できます。Aeriの設定の「連携」でStream Deckをオンにすると、シャッフル、リピート、お気に入り、音量を読み書きでき、再生位置もより正確になります。そのほかのプレーヤーには権限は不要です。設定には各項目の現在の許可状態が表示されます。VLCの「オートメーション」権限は、音量と、ほかのアプリが「再生中」を占めているときの再生ボタンにだけ使います。VLCのシャッフルとリピートのボタン、プレイリストを読んで次の歌詞を先に用意する機能は、Lyrimuseにすでに「アクセシビリティ」の権限があるときだけ使えます。
 
 - 設定の場所：プレーヤー › 権限とサービス › オートメーション権限
 - 設定の場所：プレーヤー › 権限とサービス › フルディスクアクセス
 - 設定の場所：プレーヤー › 権限とサービス › アクセシビリティ
 - 設定の場所：プレーヤー › 権限とサービス › Pear Desktop API
-- 設定の場所：プレーヤー › 権限とサービス › ytm-rs API
+- 設定の場所：プレーヤー › 権限とサービス › Aeri API
 
 <a id="feature-controls"></a>
 
 ### 再生コントロールとシーク
 
-歌詞ウインドウや展開したノッチで、再生、一時停止、曲の切り替えができ、進行状況バーをドラッグしてシークできます。シャッフル、リピート、お気に入り、音量はプレーヤーの対応状況によります。Apple Music、Spotify、Kaset、QQ Music、Kuwo Music、Bodian Music、Amazon Music、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、Pear Desktop、ytm-rs、IINA、Any Listen、VLC、ブラウザのYouTube Musicはその一部またはすべてに対応し、NetEase Cloud Music、Kugou Music、Soda Music、LX Music、MyGo Musicはお気に入りに対応します。LX Musicは、その設定でOpen APIをオンにすると音量も調整できます。再生、一時停止、曲の切り替え、お気に入りには、グローバルなキーボードショートカットも割り当てられます。ブラウザの動画などのAppがシステムの「再生中」を占有している間は、QQ Music、Kuwo Music、Bodian Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生、一時停止、曲の切り替えは各Appのメニューや再生バーを通じて操作するため、シークはできません。VLCはその代わりにVLC自身のAppleScriptで操作します。
+歌詞ウインドウや展開したノッチで、再生、一時停止、曲の切り替えができ、進行状況バーをドラッグしてシークできます。シャッフル、リピート、お気に入り、音量はプレーヤーの対応状況によります。Apple Music、Spotify、Kaset、QQ Music、Kuwo Music、Bodian Music、Amazon Music、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、Pear Desktop、Aeri、IINA、Any Listen、VLC、ブラウザのYouTube Musicはその一部またはすべてに対応し、NetEase Cloud Music、Kugou Music、Soda Music、LX Music、MyGo Musicはお気に入りに対応します。LX Musicは、その設定でOpen APIをオンにすると音量も調整できます。再生、一時停止、曲の切り替え、お気に入りには、グローバルなキーボードショートカットも割り当てられます。ブラウザの動画などのAppがシステムの「再生中」を占有している間は、QQ Music、Kuwo Music、Bodian Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生、一時停止、曲の切り替えは各Appのメニューや再生バーを通じて操作するため、シークはできません。VLCはその代わりにVLC自身のAppleScriptで操作します。
 
 - 設定の場所：歌詞の表示 › ノッチ › 展開時 › 再生コントロールを表示
 - 設定の場所：キーボードショートカット › 再生/一時停止
@@ -954,11 +987,11 @@ lyrimuse://リンクで、設定の任意のページ、歌詞ウインドウ、
 12種類のアイコンがあり、再生中は音楽に合わせて動き、一時停止中は静止します。カラーのAppアイコンや再生中のアルバムのアートワークに切り替えることもでき、サイズも調整できます。よく使う操作はすべてそのメニューにあります。
 
 - 初期設定でオン
-- 設定の場所：一般 › メニューバーとDock › メニューバーアイコン
-- 設定の場所：一般 › メニューバーとDock › Appアイコン
-- 設定の場所：一般 › メニューバーとDock › アルバムアートワーク
-- 設定の場所：一般 › メニューバーとDock › アイコンのサイズ
-- 設定の場所：一般 › メニューバーとDock › アイコンのアニメーション
+- 設定の場所：一般 › メニューバーアイコン › メニューバーアイコン
+- 設定の場所：一般 › メニューバーアイコン › Appアイコン
+- 設定の場所：一般 › メニューバーアイコン › アルバムアートワーク
+- 設定の場所：一般 › メニューバーアイコン › アイコンのサイズ
+- 設定の場所：一般 › メニューバーアイコン › アイコンのアニメーション
 
 <a id="feature-dock-icon"></a>
 
@@ -967,7 +1000,16 @@ lyrimuse://リンクで、設定の任意のページ、歌詞ウインドウ、
 オフにするとメニューバーのアイコンだけが残ります。
 
 - 初期設定でオン
-- 設定の場所：一般 › メニューバーとDock › Dockに表示
+- 設定の場所：一般 › Dock › Dockに表示
+
+<a id="feature-dock-progress"></a>
+
+### Dockアイコンに再生の進行状況を表示
+
+再生中、Dockアイコンの下部に細い進行状況バーを表示します。
+
+- 初期設定でオフ
+- 設定の場所：一般 › Dock › アイコンに再生の進行状況を表示
 
 <a id="feature-launch-at-login"></a>
 
@@ -1053,7 +1095,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 
 ## すべての設定項目
 
-設定ウインドウの全項目を場所ごとに並べています。全部で 402 項目です。設定ウインドウのサイドバー上部の検索欄に名前を入力すると、その項目へ直接移動できます。
+設定ウインドウの全項目を場所ごとに並べています。全部で 408 項目です。設定ウインドウのサイドバー上部の検索欄に名前を入力すると、その項目へ直接移動できます。
 
 ### 歌詞 › ソース
 
@@ -1083,6 +1125,8 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 - **長い行を分割**：1行に収まらない場合は、複数に分割して順に表示します
 - **短い行を結合**：隣り合う短い行が1行に収まる場合は結合して表示します
 - **タイミングのオフセット**：正の値で歌詞が早く、負の値で遅く表示されます
+- **ポッドキャストの文字起こし**：Spotifyのエピソードに広告が挿入されているとき、音声を聞いて文字起こしのタイミングを合わせます
+- **曲の歌詞**：歌詞と曲の長さが合わないとき、またはMVやラジオの再生中に、音声を聞いて歌詞のタイミングを合わせます
 
 ### 歌詞 › 歌詞ライブラリ
 
@@ -1094,7 +1138,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 - **単語ごとの歌詞のフォーマット**
 - **歌詞フォルダを読み込む**：フォルダ内の歌詞ファイルをライブラリの曲に対応させます。読み込む前にプレビューできます
 - **フォルダの読み込み方法**
-- **監視フォルダ**：フォルダに追加・変更された歌詞ファイルは自動で読み込まれます。歌詞のない曲にはすぐに追加し、歌詞のある曲は変更しません
+- **監視フォルダ**：追加・変更された歌詞ファイルを自動で読み込み、歌詞のある曲は変更しません
 - **読み込みライブラリ**：読み込んだ歌詞の表示と削除
 
 ### プレーヤー
@@ -1120,7 +1164,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 - **アクセシビリティ**
 - **LX Music Open API**：LyrimuseはこのAPIを通じてLX Musicの再生位置を読み取り、音量を調整します
 - **Pear Desktop API**：LyrimuseはこのAPIを通じてPear Desktopの再生中の曲のID、種類、再生キューを読み取ります
-- **ytm-rs API**：LyrimuseはこのAPIを通じてytm-rsの再生状態を読み取り、シャッフル、リピート、お気に入り、音量を操作します
+- **Aeri API**
 - **歌詞エンジン**：再生状態を読み取り、歌詞とアートワークを取得します
 
 ### プレーヤー › 起動と終了
@@ -1137,7 +1181,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 - **テーマ**
 - **幅**
 - **位置**
-- **デフォルトに戻す**：テーマ、フォント、カラーのみをリセットします
+- **デフォルトに戻す**：テーマ、フォント、カラー、ポインタを重ねたときの不透明度のみをリセットします
 
 ### 歌詞の表示 › フローティング歌詞 › OBS
 
@@ -1176,6 +1220,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 - **背景色**
 - **すりガラスの背景**
 - **ガラスの濃さ**
+- **再生コントロールをテーマに合わせる**：バーとアイコンに歌詞の背景色とテキストの色を使用します
 
 ### 歌詞の表示 › フローティング歌詞 › 内容
 
@@ -1198,6 +1243,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 - **位置をロック**
 - **長押ししてドラッグ**
 - **ポインタを重ねたときに薄くする**
+- **ポインタを重ねたときの不透明度**
 - **ポインタを合わせたときに再生コントロールを表示**
 - **スクリーンショットで非表示**
 - **一時停止中は非表示**
@@ -1331,6 +1377,10 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 
 - **下部バー**
 
+### 歌詞の表示 › ライブアクティビティ
+
+- **ライブアクティビティ**：歌詞をDynamic Islandに表示します。Dynamic IslandのないMacではメニューバーに表示します
+
 ### 歌詞の表示 › Touch Bar
 
 - **Touch Barの歌詞**
@@ -1426,7 +1476,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 
 ### 歌詞の表示 › 歌詞ウインドウ › 動作
 
-- **ポインタを置いたときにコントロールを表示**（ミニサイズのみ）
+- **ポインタを合わせたときに再生コントロールを表示**（ミニサイズのみ）
 - **ポインタを重ねたときに薄くする**（ミニサイズのみ）
 - **フェード時にクリックを透過**（ミニサイズのみ）：フェード中はクリックが下のウインドウに透過します。⌥キーを押したままにすると不透明に戻り、操作できます
 - **スクリーンショットで非表示**（ミニサイズのみ）
@@ -1503,14 +1553,18 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 - **この行を聞き直す**
 - **現在の歌詞をコピー**
 
-### 一般 › メニューバーとDock
+### 一般 › メニューバーアイコン
 
 - **メニューバーアイコン**
 - **Appアイコン**
 - **アルバムアートワーク**
 - **アイコンのサイズ**
 - **アイコンのアニメーション**
+
+### 一般 › Dock
+
 - **Dockに表示**
+- **アイコンに再生の進行状況を表示**
 
 ### 一般 › 外観と言語
 
@@ -1607,7 +1661,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 - **曲名**
 - **アーティスト**
 - **送信のタイミング**
-- **30秒未満の曲を送信**：オンにすると半分再生した時点で送信します
+- **30秒未満の曲を送信**
 - **送信するプレーヤー**
 - **Last.fmから同期**
 - **自動同期**
@@ -1641,7 +1695,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 - **曲名**
 - **アーティスト**
 - **Scrobbleのタイミング**
-- **30秒未満の曲をScrobble**：オンにすると半分再生した時点で記録します。Last.fmの公式ルールでは記録されません
+- **30秒未満の曲をScrobble**
 - **Scrobbleするプレーヤー**
 - **ListenBrainzから同期**
 - **自動同期**

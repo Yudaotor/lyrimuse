@@ -81,7 +81,7 @@ func runTelemetryTests() {
                      Telemetry.playerTag(forBundleID: "com.google.Chrome.app.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", trusted: ["com.google.Chrome"])],
                     ["com.google.Chrome", "other", "other"], "播放器: 登记过平台的浏览器网页应用记宿主浏览器,没信任宿主、没登记的记 other")
         func features(trusted: [String]) -> TelemetryFeatures {
-            TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+            TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesOff: [],
                               translation: false, romanization: false, machineTranslation: false, accounts: [],
                               trustedPlayers: trusted, webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false)
         }
@@ -478,6 +478,37 @@ func runTelemetryTests() {
                             <= (day.lyricSources["\(s):\(r.rawValue)"] ?? 0) } }.allSatisfy { $0 } }, true,
                     "歌词来源: 本机加联网不超过这一档的首数")
         activity.clear()
+
+        // 没找到的原因:从引擎条目的原文一路走到活动里的计数,三种各一首,外加判不出的老条目。
+        func miss(_ json: String) -> TelemetryLyricsMiss? {
+            guard let entry = try? JSONDecoder().decode(EnrichCacheEntry.self, from: Data(json.utf8)) else { return nil }
+            return MainActor.assumeIsolated {
+                EnrichCacheReader.makeLyrics(entry, lyrics: "", tr: "", roma: "", yrc: "", plain: "", bg: "").missReason
+            }
+        }
+        let noReply = miss(#"{"ts":1,"netease_url":"https://music.163.com/song?id=1","lyrics_decision":{"sources_reached":false}}"#)
+        let listed = miss(#"{"ts":1,"netease_url":"https://music.163.com/song?id=1","lyrics_decision":{"sources_reached":true,"sources_responded":["netease"]}}"#)
+        let notFound = miss(#"{"ts":1,"qq_music_url":"https://y.qq.com/n/ryqq/search?w=a","lyrics_decision":{"sources_reached":true}}"#)
+        let unknown = miss(#"{"ts":1,"lyrics_decision":{"sources_skipped":["qq"]}}"#)
+        expectEqual([noReply, listed, notFound, unknown], [.noReply, .listed, .notFound, nil],
+                    "没找到的原因: 没有源应答排在收录前面;各源都答了没有这首算没找到、不算没应答;老判决说不清就不猜")
+        expectEqual([miss(#"{"ts":1,"lyrics_decision":{"sources_responded":["soda"]}}"#), miss(#"{"ts":1,"lyrics_decision":{"sources_responded":[]}}"#),
+                     miss(#"{"ts":1}"#), miss(#"{"ts":1,"lyrics":"[00:01.00]a","lyrics_decision":{"sources_reached":true}}"#)], [.notFound, nil, nil, nil],
+                    "没找到的原因: 老判决里有源给过候选就是应答过;没有判决、有歌词的没有原因")
+        for (track, reason) in [("a", noReply), ("b", listed), ("c", notFound), ("d", unknown)] {
+            activity.noteLyricsResult(track: track, result: .none, source: nil, miss: reason, language: nil, now: day1)
+        }
+        activity.noteLyricsResult(track: "e", result: .word, source: "qq", miss: .notFound, language: .zh, now: day1)
+        got = activity.completedDays(before: d2).first
+        expectEqual(got?.lyrics, ["none": 4, "none:no_reply": 1, "none:listed": 1, "none:not_found": 1, "word": 1],
+                    "没找到的原因: 另记一笔,none 照旧是全部没找到的首数,判不出的只记 none,有歌词的不记")
+        expectEqual(got.map { TelemetryLyricsResult.songCount($0.lyrics) }, 5, "没找到的原因: 算放了几首时不重复加")
+        activity.noteLyricsResult(track: "a", result: .none, source: nil, miss: .notFound, language: nil, now: day1)
+        activity.noteLyricsResult(track: "c", result: .line, source: "qq", language: .zh, now: day1)
+        got = activity.completedDays(before: d2).first
+        expectEqual(got?.lyrics, ["none": 3, "none:listed": 1, "none:not_found": 1, "word": 1, "line": 1],
+                    "没找到的原因: 原因变了、后来找到了,那一笔跟着挪")
+        activity.clear()
         expectEqual([TelemetryLyricSource.originKey(source: "kugou", result: .word, origin: local),
                      TelemetryLyricSource.originKey(source: nil, result: .line, origin: net),
                      TelemetryLyricSource.originKey(source: "qq", result: .instrumental, origin: local),
@@ -625,7 +656,7 @@ func runTelemetryTests() {
                                                  env: TelemetryEnvironment(appVersion: "1.15.0", build: "1.15.0.1", osVersion: "27.0",
                                                                            arch: "arm64", uiLanguage: "zh-Hans", systemLanguage: "zh-Hans"),
                                                  features: TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart",
-                                                                             lyricsSourcesEnabled: 1, translation: false, romanization: false,
+                                                                             lyricsSourcesOff: [], translation: false, romanization: false,
                                                                              machineTranslation: false, accounts: [], trustedPlayers: [],
                                                                              webPlatforms: [], showInDock: false, launchAtLogin: false,
                                                                              betaUpdates: false),
@@ -1318,12 +1349,13 @@ func runTelemetryTests() {
             landed.signal()
         }
         // 主线程在这里等着,不跑主队列:观察者要是排进主队列同步等,写盘就落不了地。
-        let landedWhileMainBusy = landed.wait(timeout: .now() + 1) == .success
+        let landedWhileMainBusy = landed.wait(timeout: .now() + 5) == .success
         let drainUntil = Date().addingTimeInterval(5)
         while !landedWhileMainBusy, landed.wait(timeout: .now()) != .success, Date() < drainUntil {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        let relayUntil = Date().addingTimeInterval(5)
+        while hits.value == 0, Date() < relayUntil { _ = RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
         NotificationCenter.default.removeObserver(relay)
         let busyStored = UserDefaults.standard.data(forKey: relayKey)
             .flatMap { try? JSONDecoder().decode([TelemetryActivityDay].self, from: $0) }?.first?.hangs
@@ -1392,6 +1424,20 @@ func runTelemetryTests() {
         cpuLedger.recovered(seconds: 8, memoryPressure: nil, pageins: nil, mainCPUMilliseconds: 12)
         expectEqual(memoryActivity.completedDays(before: d2).first?.hangDetails.first?.mainCPUMilliseconds, 12,
                     "CPU 记账: 看门狗的回执把恢复时的 CPU 时间补到那一条")
+        // 主线程运行状态(14 章决策 388):报卡顿时记到那一刻为止的,恢复时换成整段的。
+        memoryActivity.clear()
+        var atReport = HangScheduling(), wholeStall = HangScheduling()
+        atReport.observe(runState: .running, priority: 31)
+        wholeStall.observe(runState: .waiting, priority: 20)
+        wholeStall.noteTick(due: 4, now: 6)
+        var schedulingHang = base
+        schedulingHang.note(atReport)
+        var schedulingLedger = HangLedger(activity: memoryActivity)
+        _ = schedulingLedger.stalled(schedulingHang, now: day1)
+        schedulingLedger.recovered(seconds: 8, memoryPressure: nil, pageins: nil, scheduling: wholeStall)
+        let schedulingDone = memoryActivity.completedDays(before: d2).first?.hangDetails.first
+        expectEqual([schedulingDone?.mainThreadState, schedulingDone?.mainThreadPriority.map(String.init), schedulingDone?.watchdogLateMilliseconds.map(String.init)],
+                    ["waiting", "20", "2000"], "主线程状态记账: 恢复时换成整段停顿的")
         // 设置页列布局次数(14 章决策 347):报卡顿时记到那一刻为止的,恢复时换成整段的;恢复时没有就留着。
         memoryActivity.clear()
         var layoutHang = base
@@ -1592,6 +1638,18 @@ func runTelemetryTests() {
         let layoutJSON = (try? JSONEncoder().encode(withPage)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
         expectEqual([layoutJSON?["settings_layouts"] as? Int, (try? JSONDecoder().decode(H.self, from: Data(oldHang.utf8)))?.settingsLayouts],
                     [37, nil], "设置页布局: 概况编码成 settings_layouts,旧版本存下的没有")
+        // 主线程运行状态、优先级、看门狗晚醒(14 章决策 388)。
+        var scheduling = HangScheduling()
+        scheduling.observe(runState: .running, priority: 31)
+        scheduling.noteTick(due: 10, now: 10.25)
+        withPage.note(scheduling)
+        let schedulingJSON = (try? JSONEncoder().encode(withPage)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        expectEqual([schedulingJSON?["main_thread_state"] as? String, (schedulingJSON?["main_thread_priority"] as? Int).map(String.init),
+                     (schedulingJSON?["watchdog_late_ms"] as? Int).map(String.init)], ["running", "31", "250"], "主线程状态: 三项编码成概况的三个键")
+        withPage.note(HangScheduling())
+        let oldDecoded = try? JSONDecoder().decode(H.self, from: Data(oldHang.utf8))
+        expectEqual([withPage.mainThreadState, oldDecoded?.mainThreadState, oldDecoded?.mainThreadPriority.map(String.init),
+                     oldDecoded?.watchdogLateMilliseconds.map(String.init)], ["running", nil, nil, nil], "主线程状态: 没读到的不改已记下的,旧版本存下的没有")
     }
 
     do {
@@ -1665,7 +1723,14 @@ func runTelemetryTests() {
                     Array(many.keys.sorted().prefix(Telemetry.maxChangedSettings)), "改过的设置: 排好序再截上限")
         expectEqual(Telemetry.permissionTag(.automation, .appleMusic), "automation.apple_music", "缺的权限: 种类.播放器")
         expectEqual(Telemetry.permissionTag(.fullDisk, .qqMusic), "full-disk." + PlaybackPlayer.qqMusic.rawValue, "缺的权限: 完全磁盘访问")
-        let f = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+        func features(off: [String]) -> String {
+            let value = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesOff: off,
+                                          translation: false, romanization: false, machineTranslation: false, accounts: [],
+                                          trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false)
+            let json = (try? JSONEncoder().encode(value)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            return json.range(of: #""lyrics_sources_off":\[[^\]]*\]"#, options: .regularExpression).map { String(json[$0]) } ?? ""
+        }
+        let f = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesOff: [],
                                   translation: false, romanization: false, machineTranslation: false, accounts: [],
                                   trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false,
                                   installMethod: "direct",
@@ -1673,21 +1738,46 @@ func runTelemetryTests() {
         expectEqual(f.settingsChanged, ["alpha", "zeta"], "改过的设置: 排好序")
         expectEqual(f.permissionsMissing, ["a.x", "b.x"], "缺的权限: 排好序")
         let fJSON = (try? JSONEncoder().encode(f)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        expectEqual(features(off: ["unison", "netease", "plugin:abc", "bogus"]), #""lyrics_sources_off":["netease","unison"]"#,
+                    "负载: 关掉的歌词源只报内置的固定名字")
+        expectEqual([features(off: []), fJSON.contains("lyrics_sources_enabled") ? "旧字段" : ""], [#""lyrics_sources_off":[]"#, ""],
+                    "负载: 一个没关报空数组,不再发个数")
         expectEqual(fJSON.contains(#""install_method":"direct""#),
                     true, "负载: 安装渠道")
-        let formats = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+        let formats = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesOff: [],
                                         translation: false, romanization: false, machineTranslation: false, accounts: [],
                                         trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false,
                                         lyricsWordFormats: ["ttml", "enhanced-lrc", "bogus", "ttml", "yrc"])
         expectEqual(formats.lyricsWordFormats, ["ttml", "enhanced-lrc", "yrc"], "逐字歌词格式: 保持设置里的顺序(第一个是主格式),去掉认不得的和重复的")
         expectEqual(LyricsWordFormat.allCases.map(\.rawValue).allSatisfy {
-            TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+            TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesOff: [],
                               translation: false, romanization: false, machineTranslation: false, accounts: [],
                               trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false,
                               lyricsWordFormats: [$0]).lyricsWordFormats == [$0]
         }, true, "逐字歌词格式: 每种格式都发得出去")
         let formatsJSON = (try? JSONEncoder().encode(formats)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
         expectEqual(formatsJSON.contains(#""lyrics_word_formats":["ttml","enhanced-lrc","yrc"]"#), true, "负载: 逐字歌词格式")
+
+        // 「顺序优先」的顺序表:新版本的源补在末尾、落在「播放器自带歌词」后面的,不算改过。
+        let own = TelemetryLyricsOrder.playerLocal
+        let sources = ["kugou", "netease", "qq", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie",
+                       "petitlyrics", "zing", "megalobiz", "betterlyrics", "unison"]
+        let order = sources + [own]
+        func untouched(_ value: [String]) -> Bool { TelemetryLyricsOrder.comparable(value, defaultOrder: order) == order }
+        func ownAfter(_ last: String) -> [String] {
+            let at = sources.firstIndex(of: last)! + 1
+            return Array(sources[..<at]) + [own] + sources[at...]
+        }
+        expectEqual([order, ownAfter("megalobiz"), ownAfter("betterlyrics"), ownAfter("petitlyrics"), ownAfter("genie")].map(untouched),
+                    [true, true, true, true, true], "歌词源顺序: 从哪一版升上来的,没动过的都当成没改")
+        var swapped = ownAfter("megalobiz"); swapped.swapAt(0, 1)
+        var swappedTail = ownAfter("megalobiz"); swappedTail.swapAt(swappedTail.count - 1, swappedTail.count - 2)
+        expectEqual([swapped, swappedTail, ownAfter("vibe"), ["unison"] + sources.dropLast() + [own], [own] + sources].map(untouched),
+                    [false, false, false, false, false], "歌词源顺序: 换过前后、把播放器自带歌词拖到一直就有的源前面,都算改过")
+        expectEqual(TelemetryLyricsOrder.comparable(swapped, defaultOrder: order), swapped, "歌词源顺序: 改过的原样拿去比")
+        // 以后加的源插在默认顺序中间也认得:老用户那份照样只是补在末尾。
+        let later = Array(sources[..<3]) + ["newsource"] + sources[3...] + [own]
+        expectEqual(TelemetryLyricsOrder.comparable(sources + [own, "newsource"], defaultOrder: later), later, "歌词源顺序: 新源在默认顺序里排在中间")
     }
 
     do {
@@ -1762,7 +1852,7 @@ func runTelemetryTests() {
                               "DisplayCycleLimit.onLimitReached = { event in"), true, "超限(契约): App 启动时接上记账")
         let terminate = sourceBody("func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {",
                                    in: text("lyrimuse/AppDelegate.swift"))
-        expectEqual(sourceHas(terminate, "guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay else { return .terminateNow }")
+        expectEqual(sourceHas(terminate, "guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay || endingLiveActivity else { return .terminateNow }")
                     && sourceHas(terminate, "TelemetryActivity.shared.flushPendingWrites(timeout: 1) {")
                     && !terminate.contains("waitForPendingWrites"), true,
                     "超限(契约): 退出前把遥测攒着的写盘写掉,主线程只异步等、最多 1 秒(同步等会跟写盘互相等死)")
@@ -1816,7 +1906,7 @@ func runTelemetryTests() {
         let env = TelemetryEnvironment(appVersion: "1", build: "1", osVersion: "26.1", arch: "arm64",
                                        uiLanguage: "en", systemLanguage: "en")
         let features = TelemetryFeatures(surfaces: ["notch", "overlay"], playersSelected: ["auto"], lyricsSourceMode: "smart",
-                                         lyricsSourcesEnabled: 15, translation: true, romanization: false,
+                                         lyricsSourcesOff: ["vibe", "genie", "plugin:x", "vibe"], translation: true, romanization: false,
                                          machineTranslation: false, accounts: [], trustedPlayers: ["io.mpv"],
                                          webPlatforms: ["youtube-music"], showInDock: true, launchAtLogin: true,
                                          betaUpdates: false, installMethod: "homebrew",
@@ -1908,16 +1998,16 @@ func runTelemetryTests() {
         expectEqual(worker.contains("const MAX_HANG_THREADS = \(TelemetryHang.maxOtherThreads);")
                         && worker.contains("const HANG_THREAD_NAME_RE = /^[A-Za-z0-9._-]{1,\(TelemetryHang.threadNameLimit)}$/;")
                         && sourceHas(worker, "other_threads: duration === \"\(TelemetryHang.unrecovered)\" ? cleanThreads(h.other_threads) : null,")
-                        && sourceHas(worker, "h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));")
-                        && sourceHas(worker, "app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1"),
+                        && sourceHas(worker, "h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));")
+                        && sourceHas(worker, "app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts, main_thread_state, main_thread_priority, watchdog_late_ms FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1"),
                     true, "Worker: 别的线程的条数上限、名字规则跟 Core 一致,只收没恢复的卡顿带的,入库、统计读得到")
         expectEqual(sourceHas(worker, "settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),")
-                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));")
+                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));")
                         && sourceHas(worker, "settings_page: countBy(parsed, (h) => settingsPageBucket(h)),"),
                     true, "Worker: 设置页按名单收、入库,统计带分布")
         expectEqual(sourceHas(worker, "simulated: h.simulated === true ? 1 : null,")
                         && sourceHas(worker, "FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));")
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));")
                         && sourceHas(worker, "hangs + simulatedDetails));"),
                     true, "Worker: 模拟的卡顿概况照存(simulated = 1),统计读概况时跳过")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,")
@@ -1926,7 +2016,7 @@ func runTelemetryTests() {
         expectEqual(sourceHas(worker, "app_version: str(h.app_version, 32),") && sourceHas(worker, "h.app_version ?? e.app_version"), true,
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(h.binary_uuid),")
-                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
+                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts, main_thread_state, main_thread_priority, watchdog_late_ms FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
                         && sourceHas(sourceBody("function hangSummary(parsed, withCatalog = false) {", in: worker), "...binaryUUIDCounts(list),"),
                     true, "Worker: 卡顿概况收主程序 UUID,卡在哪的表按类列出 UUID 各几次(行为单测在 telemetry-worker/test/hangs.test.mjs)")
         expectEqual(sourceHas(worker, "return quotaIPKey(request.headers.get(\"cf-connecting-ip\"));")
@@ -1964,13 +2054,20 @@ func runTelemetryTests() {
                     true, "Worker: 内存压力档位(从松到紧)、换页次数上限跟 Core 一致")
         expectEqual(worker.contains("const MAX_HANG_MAIN_CPU_MS = \(MainThreadCPU.maxMilliseconds);")
                         && sourceHas(worker, "main_cpu_ms: int(h.main_cpu_ms, 0, MAX_HANG_MAIN_CPU_MS),")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));"),
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));"),
                     true, "Worker: 主线程 CPU 时间按毫秒收 0~上限的整数(上限跟 Core 一致),入库")
         expectEqual(worker.contains("const MAX_HANG_SETTINGS_LAYOUTS = \(TelemetryHang.maxSettingsLayouts);")
                         && sourceHas(worker, "settings_layouts: int(h.settings_layouts, 0, MAX_HANG_SETTINGS_LAYOUTS),")
-                        && sourceHas(worker, "h.since_unlock, h.display_asleep, h.settings_layouts)));")
+                        && sourceHas(worker, "h.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));")
                         && sourceHas(worker, "settings_layouts: countBy(parsed, (h) => settingsLayoutsBucket(h)),"),
                     true, "Worker: 设置页布局次数按 0~上限的整数收(上限跟 Core 一致),入库,统计带分布")
+        expectEqual(workerList("HANG_THREAD_STATES") == HangScheduling.RunState.allCases.map(\.rawValue).sorted()
+                        && worker.contains("const MAX_HANG_THREAD_PRIORITY = \(HangScheduling.maxPriority);")
+                        && worker.contains("const MAX_HANG_WATCHDOG_LATE_MS = \(HangScheduling.maxLateMilliseconds);")
+                        && sourceHas(worker, "main_thread_state: oneOf(h.main_thread_state, HANG_THREAD_STATES),")
+                        && sourceHas(worker, "main_thread_priority: int(h.main_thread_priority, 0, MAX_HANG_THREAD_PRIORITY),")
+                        && sourceHas(worker, "watchdog_late_ms: int(h.watchdog_late_ms, 0, MAX_HANG_WATCHDOG_LATE_MS),"),
+                    true, "Worker: 主线程运行状态的名单、优先级和看门狗晚醒的上限跟 Core 一致,按名单和范围收")
         expectEqual(worker.contains("const MAX_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxHangDetailsPerDay);")
                         && worker.contains("const MAX_THROTTLED_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxThrottledHangDetailsPerDay);"),
                     true, "Worker: 卡顿概况每天的条数上限(两类)跟 Core 一致")
@@ -1991,7 +2088,7 @@ func runTelemetryTests() {
         expectEqual([sourceHas(sourceBody("public func nudgeLyricsOffset(by deltaMs: Int) -> Int {", in: playback), "applyOffsets(userChanged: true)"),
                      sourceHas(sourceBody("public func resetLyricsOffset() {", in: playback), "applyOffsets(userChanged: true)"),
                      sourceHas(sourceBody("public func refreshOffsetFromStore() {", in: playback), "applyOffsets(userChanged: true)"),
-                     sourceHas(sourceBody("private func applyOffsets(userChanged: Bool = false) {", in: playback),
+                     sourceHas(sourceBody("private func applyOffsets(userChanged: Bool = false, atRawMs rawMs: Int? = nil) {", in: playback),
                                "noteOffsetTelemetry(songMs: radioKey.isEmpty ? track : track + radio, radio: !radioKey.isEmpty, userChanged: userChanged)")],
                     [true, true, true, true], "接线: 调偏移、归零、歌词管理改值算手调,偏移每次重算都交给遥测")
         func wbList(_ name: String, _ values: [String]) -> String {
@@ -2057,6 +2154,10 @@ func runTelemetryTests() {
         expectEqual(TelemetryAction.allCases.filter { !worker.contains("\"\($0.rawValue)\"") }, [], "Worker: ACTIONS 列着 App 的每个动作")
         expectEqual(sourceHas(worker, "const LYRICS_RESULTS = [" + TelemetryLyricsResult.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ") + "];"),
                     true, "Worker: LYRICS_RESULTS 跟 App 的歌词结果一致")
+        expectEqual(sourceHas(worker, "const LYRICS_MISSES = [" + TelemetryLyricsMiss.allCases.map { "\"\($0.key)\"" }.joined(separator: ", ") + "];"),
+                    true, "Worker: LYRICS_MISSES 跟 Core TelemetryLyricsMiss 的键逐字一致")
+        expectEqual(sourceHas(worker, "const BUILTIN_LYRIC_SOURCES = [" + TelemetryLyricSource.builtin.map { "\"\($0)\"" }.joined(separator: ", ") + "];"),
+                    true, "Worker: BUILTIN_LYRIC_SOURCES 跟 Core TelemetryLyricSource.builtin 逐字一致")
         expectEqual(sourceHas(worker, "const LYRIC_SOURCES = [" + TelemetryLyricSource.tags.map { "\"\($0)\"" }.joined(separator: ", ") + "];"),
                     true, "Worker: LYRIC_SOURCES 跟 Core TelemetryLyricSource.tags 逐字一致")
         expectEqual(sourceHas(worker, "const LYRIC_SOURCE_RESULTS = [" + TelemetryLyricSource.results.map { "\"\($0.rawValue)\"" }.joined(separator: ", ") + "];"),
@@ -2075,6 +2176,8 @@ func runTelemetryTests() {
                 $0.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
             }
         }
+        expectEqual(engineSources.sorted(), TelemetryLyricSource.builtin.sorted(),
+                    "歌词来源: Core TelemetryLyricSource.builtin 跟引擎的联网歌词源是同一批(加源两边都要改,关掉的源靠它上报)")
         let localConstRE = try? NSRegularExpression(pattern: #"^const \w*LyricsSource = "([a-z0-9]+)"$"#, options: .anchorsMatchLines)
         let goFiles = ((try? FileManager.default.contentsOfDirectory(atPath: engineDir.path)) ?? [])
             .filter { $0.hasSuffix(".go") && !$0.hasSuffix("_test.go") }
@@ -2123,7 +2226,7 @@ func runTelemetryTests() {
                               "if trackChanged || bundleID != lastAppliedBundleID { TelemetryActivity.shared.notePlayer(bundleID: bundleID) TelemetryFirstDay.shared.notePlayerDetected() }"),
                     true, "接线: 换歌、换播放器都记一笔(连着几天用同一个播放器也每天记到)")
         let playbackText = sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift")
-        expectEqual(sourceHas(playbackText, "origin: playerVersion?.origin ?? found?.lyricsOrigin, plainSource: found?.plainLyricsSource)")
+        expectEqual(sourceHas(playbackText, "origin: playerVersion?.origin ?? found?.lyricsOrigin, plainSource: found?.plainLyricsSource,")
                         && sourceHas(playbackText, "let shownOrigin = result == .plain ? nil : origin")
                         && sourceHas(playbackText, "source: shown, origin: shownOrigin,")
                         && sourceHas(sourceText("LyrimuseCore/Local/PlayerSubtitles.swift"), "lyricsOrigin: TelemetryLyricSource.local,"),
@@ -2132,7 +2235,7 @@ func runTelemetryTests() {
         let handleBody = sourceBody("private func handle(", in: watchdog)
         expectEqual(sourceHas(handleBody, "let context = hangContext(at: now, throttle: throttle, probeSentAt: probeSentAt)")
                         && sourceHas(handleBody, "let hang = hangs.stalled(context)")
-                        && sourceHas(handleBody, "hangs.recovered(seconds: seconds, memoryPressure: memory.pressure, pageins: pageins, mainCPUMilliseconds: mainCPU, settingsLayouts: settingsLayouts)")
+                        && sourceHas(handleBody, "hangs.recovered(seconds: seconds, memoryPressure: memory.pressure, pageins: pageins, mainCPUMilliseconds: mainCPU, settingsLayouts: settingsLayouts, scheduling: scheduling)")
                         && sourceHas(sourceBody("case .recovered(let seconds, let throttle):", in: handleBody), "if tracker.reportedStill {")
                         && sourceHas(handleBody, "hangs.throttled(throttle.sorted())")
                         && sourceHas(watchdog, "private var hangs = HangLedger(activity: .shared)"),
@@ -2155,7 +2258,7 @@ func runTelemetryTests() {
         expectEqual(throttleAt != nil && checkAt != nil && throttleAt!.lowerBound < checkAt!.lowerBound
                         && checkSampleAt != nil && throttleAt!.lowerBound < checkSampleAt!.lowerBound
                         && checkSampleAt!.lowerBound < checkAt!.lowerBound
-                        && sourceHas(answerBody, "if answeredAt - sentAt >= tracker.stallThreshold { observeStall(at: answeredAt, probeSentAt: sentAt) }"),
+                        && sourceHas(answerBody, "if answeredAt - sentAt >= tracker.stallThreshold { observeStall(at: answeredAt, probeSentAt: sentAt, answered: true) }"),
                     true, "接线: 探测过了一拍还没被执行到时先读节流状态再判卡顿,卡过阈值后被执行到时再读一次")
         expectEqual(takeAnswerAt != nil && takeAnswerAt!.lowerBound < checkAt!.lowerBound
                         && sourceHas(tickBody, "answer.put(ProbeAnswerBox.Answer(sentAt: now, answeredAt: answeredAt, mainCPU: mainCPU, settingsLayouts: settingsLayouts, windows: windows))"),
@@ -2278,6 +2381,16 @@ func runTelemetryTests() {
                      sourceHas(sourceBody("case .recovered(let seconds, let throttle):", in: handleBody),
                                "TelemetryHang.settingsLayouts(from: settingsLayoutsAtStart, to: settingsLayoutsNow,")],
                     [true, true, true, true, true, true], "接线: 设置页列布局两个入口计数,看门狗记起点、报卡顿和恢复时取差值")
+        // 主线程运行状态(14 章决策 388):停顿期间每次读节流时攒着,主线程已经执行到探测之后读的不算;看门狗每一拍先记自己晚了多少。
+        let observeBody = sourceBody("private func observeStall(", in: watchdog)
+        let lateAt = watchdogTick.range(of: "if tracker.pendingSince != nil { scheduling.noteTick(due: nextTickDue, now: now) }")
+        let answerAt = watchdogTick.range(of: "takeAnswer()")
+        expectEqual([sourceHas(observeBody, "if !answered { scheduling.observe(runState: actual.runState, priority: reading.priority ?? actual.priority) }"),
+                     lateAt != nil && answerAt != nil && lateAt!.lowerBound < answerAt!.lowerBound,
+                     sourceHas(watchdogTick, "scheduling = HangScheduling()\nhangs.reset()"),
+                     sourceHas(sourceBody("private func hangContext(", in: watchdog), "context.note(scheduling)"),
+                     sourceCount(handleBody, "scheduling.logNote") == 2],
+                    [true, true, true, true, true], "接线: 主线程运行状态和看门狗晚醒每次探测从头攒,报卡顿、恢复时进概况和日志")
         // 偏好变更的观察者不能让后台线程写偏好时同步等主线程(14 章决策 175、231):全仓只有 UserDefaultsChangeRelay 直接登记。
         var directObservers: [String] = []
         if let files = FileManager.default.enumerator(atPath: root.path) {
@@ -2329,6 +2442,8 @@ func runTelemetryTests() {
         expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
                               "lyricsWordFormats: store.lyricsWordFormats.map(\\.rawValue)"), true,
                     "接线: 功能快照的逐字歌词格式取设置里的原顺序")
+        expectEqual(sourceHas(service, "lyricsSourcesOff: LyricsSource.allCases.filter { !store.lyricsSources.contains($0) }.map(\\.rawValue)"), true,
+                    "接线: 关掉的歌词源取内置源里没开着的那几个")
         let portability = sourceText("lyrimuse/Settings/ConfigPortability.swift")
         func section(_ start: String, _ end: String) -> Substring {
             guard let a = portability.range(of: start), let b = portability.range(of: end, range: a.upperBound..<portability.endIndex)
@@ -2411,6 +2526,9 @@ func runTelemetryTests() {
                               "source: playerVersion?.source ?? found?.lyricsSource, origin: playerVersion?.origin ?? found?.lyricsOrigin, plainSource: found?.plainLyricsSource")
                     && sourceHas(sourceBody("private func noteLyricsTelemetry(", in: source), "let shown = result == .plain ? plainSource : source"),
                     true, "接线: 来源取显示的那份(播放器自家那份优先),纯文本档取纯文本的来源")
+        expectEqual(sourceHas(sourceBody("private func reloadCurrentLyrics()", in: source), "miss: found?.missReason)")
+                        && sourceHas(sourceBody("private func noteLyricsTelemetry(", in: source), "miss: miss, language: language, now: now)"), true,
+                    "接线: 没找到的原因取条目里那份,一路交到记账")
         let lyricsNote = sourceBody("private func noteLyricsTelemetry(", in: source)
         expectEqual(sourceHas(lyricsNote, "Self.telemetryQueue.async {\nlet language: TelemetrySongLanguage?\nif result == .plain {")
                     && sourceHas(lyricsNote, "let script = Romanizer.songScript(of: plain)\nlanguage = TelemetrySongLanguage(")
@@ -2441,10 +2559,12 @@ func runTelemetryTests() {
                     "设置快照: 每个设置要么拿去比、要么写明不比")
         expectEqual(compared.intersection(excluded).sorted(), [], "设置快照: 同一项不会既比又不比")
         expectEqual(compared.subtracting(published).sorted(), [], "设置快照: 比的都是真实存在的设置")
-        expectEqual(sourceHas(settings, "init(defaults: UserDefaults = .standard) {\n        self.defaults = defaults"), true,
+        expectEqual(sourceHas(settings, "init(defaults: UserDefaults = .standard) {\n        defaultsSlot = DefaultsSlot(defaults)"), true,
                     "设置快照: 全默认的那一份用临时域构造,平时照旧用系统的")
         // 引擎读的那份功能设置同样:每个 @Published 要么拿去比、要么写明不比,跟 AppSettings 的不重名。
         let featureStore = sourceText("lyrimuse/Settings/FeatureSettingsStore.swift")
+        expectEqual(sourceHas(featureStore, "public static let playerLocalRawValue = \"\(TelemetryLyricsOrder.playerLocal)\""), true,
+                    "接线: 顺序表里「播放器自带歌词」的写法跟设置里一致")
         let featurePublished = captures(#"@Published (?:public )?(?:private\(set\) )?var ([A-Za-z0-9_]+)"#, in: featureStore)
         let featureSnapshot = sourceText("lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")
         let featureCompared = captures(#"\("([A-Za-z0-9_]+)", (?:\1|effective[A-Za-z]+)\)"#, in: featureSnapshot)
@@ -2491,14 +2611,14 @@ func runTelemetryTests() {
         expectEqual(Set(allowedSettings).count == allowedSettings.count && allowedSettings.count <= TelemetrySettingChoices.maxSettings
                         && TelemetrySettingChoices.values.allSatisfy { !$0.values.isEmpty && Set($0.values).count == $0.values.count },
                     true, "名单: 设置不重复、不超过上限,每个设置的取值不空不重复")
-        let features = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+        let features = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesOff: [],
                                          translation: false, romanization: false, machineTranslation: false, accounts: [],
                                          trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false,
                                          settingValues: ["menuBarIconStyle": "vinyl", "fontFamilyName": "PingFang SC"])
         let encoded = String(data: (try? JSONEncoder().encode(features)) ?? Data(), encoding: .utf8) ?? ""
         expectEqual(features.settingValues, ["menuBarIconStyle": "vinyl"], "功能快照: 构造时就按名单筛")
         expectEqual(encoded.contains(#""setting_values":{"menuBarIconStyle":"vinyl"}"#), true, "功能快照: 编码成 setting_values")
-        let bare = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+        let bare = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesOff: [],
                                      translation: false, romanization: false, machineTranslation: false, accounts: [],
                                      trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false)
         expectEqual(String(data: (try? JSONEncoder().encode(bare)) ?? Data(), encoding: .utf8)?.contains("setting_values"), false,

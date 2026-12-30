@@ -37,10 +37,18 @@ func checkScrobbleAudit() {
         let split = sourceBody("private func writeSplittingCredentials(fields: [String: Any], knownKeys: Set<String>) throws", in: store)
         expectEqual(sourceHas(split, "if vaultContents == nil, CredentialVault.clearsCredential(from: credentialedRaw, to: full) {\n throw ConfigFileSaveError.keychainUnavailable"),
                     true, "账号凭据: 钥匙串读不出时拒绝清空凭据")
-        expectEqual(sourceHas(sourceBody("public func reloadIfVaultWasUnreadable()", in: store),
-                              "guard vaultContents == nil, !isDirty, CredentialVaultStore.shared.load() != nil else { return }"),
-                    true, "账号凭据: 钥匙串之前没读出、现在读得出、没有待存改动才重载")
-        expectEqual(sourceHas(accounts, ".onAppear { config.reloadIfVaultWasUnreadable() }"), true, "账号凭据: 进账号页补读一次")
+        let reload = sourceBody("public func reloadIfVaultWasUnreadable()", in: store)
+        expectEqual([sourceHas(reload, "guard CredentialVaultStore.shared.load() != nil else { return }\nguard isDirty else {"),
+                     sourceHas(reload, "guard let edits = textEdits() else {"),
+                     sourceHas(reload, "load()\nfor (field, value) in edits { self[keyPath: field] = value }\nTask { await save() }")],
+                    [true, true, true], "账号凭据: 钥匙串之前没读出、现在读得出才重载;有待存改动的放回去再存,放不回去的不重载")
+        // 放不回去的判据:只认单独一段文字的那几项,快照里别的字段改过就不重载。快照加了字段要回来看它归哪边。
+        let fields = sourceBody("private struct Snapshot: Equatable {", in: store)
+        expectEqual([sourceCount(fields, "translateLLM"), sourceCount(fields, "notification"), sourceCount(fields, "var ")], [5, 2, 11],
+                    "账号凭据: 快照里的字段没有增减")
+        expectEqual(sourceHas(sourceBody("private func textEdits()", in: store), "return replayed == currentSnapshot ? edits : nil"), true,
+                    "账号凭据: 改了放不回去的字段时不重载")
+        expectEqual(sourceHas(accounts, ".onAppear {\nconfig.reloadIfVaultWasUnreadable()"), true, "账号凭据: 进账号页补读一次")
         expectEqual(sourceHas(source("LyrimuseCore/Util/CredentialVault.swift"), "keychain.lockCheck = { KeychainLock.check(hintIn: dataDir) }"),
                     true, "账号凭据: 正式那份保险箱起 security 之前先查钥匙串锁没锁")
         expectEqual(sourceHas(source("lyrimuse/AppDelegate.swift"), "KeychainUnlockWatcher.start()"), true,

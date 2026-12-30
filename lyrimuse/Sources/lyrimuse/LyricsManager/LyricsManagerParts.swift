@@ -55,6 +55,7 @@ enum LyricsFeatureTint {
     static let pinned = Color.teal
     static let plainTextOnly = Color.orange
     static let noLyrics = Color.red
+    static let lowConfidence = Color.orange
 }
 
 /// 「当前使用」那份是用户手动选定的时挂的标签:搜索候选歌词面板和歌词管理详情页共用文字、图标和悬停说明。
@@ -355,14 +356,43 @@ struct LyricsManagerMenuChip: View {
     }
 }
 
-/// 「来源」「歌手」「专辑」那张单选表。项多的(歌手、专辑)顶上带搜索框。nil = 全部。
+/// 生效中的一样筛选:强调色浅底,同「筛选」里选着东西的胶囊。整颗是一个按钮,点哪里都是去掉它。
+struct LyricsManagerFilterChip: View {
+    let title: String
+    let onRemove: () -> Void
+
+    var body: some View {
+        Button(action: onRemove) {
+            HStack(spacing: 5) {
+                Text(title).lineLimit(1)
+                Image(systemName: "xmark")
+                    .font(.system(size: 8.5, weight: .bold))
+            }
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Color.accentColor)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Color.accentColor.opacity(0.14)))
+            .contentShape(Capsule())
+            .frame(maxWidth: 240)
+            .fixedSize()
+        }
+        .lyricsManagerChipButton()
+        .help(title)
+        .accessibilityLabel(String(format: L10n.t("移除筛选条件：%@"), title))
+    }
+}
+
+/// 「来源」「歌手」「专辑」那张单选表,每项右边是首数(全库口径,同状态胶囊)。项多的(歌手、专辑)顶上带搜索框。nil = 全部。
 struct LyricsManagerOptionList: View {
     struct Option: Identifiable, Hashable {
         let id: String
         let title: String
+        let count: Int
     }
 
     let allTitle: String
+    let allCount: Int
     let options: [Option]
     let selectedID: String?
     let searchable: Bool
@@ -379,9 +409,9 @@ struct LyricsManagerOptionList: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if LyricsManagerSearch.query(query).isEmpty {
-                        row(id: nil, title: allTitle)
+                        row(id: nil, title: allTitle, count: allCount)
                     }
-                    ForEach(filtered) { row(id: $0.id, title: $0.title) }
+                    ForEach(filtered) { row(id: $0.id, title: $0.title, count: $0.count) }
                 }
             }
             .frame(height: min(CGFloat(filtered.count + 1) * 26, 320))
@@ -396,7 +426,7 @@ struct LyricsManagerOptionList: View {
         return options.filter { $0.title.lowercased().contains(q) }
     }
 
-    private func row(id: String?, title: String) -> some View {
+    private func row(id: String?, title: String, count: Int) -> some View {
         Button {
             onSelect(id)
             dismiss()
@@ -406,7 +436,14 @@ struct LyricsManagerOptionList: View {
                     .font(.system(size: 10, weight: .bold))
                     .opacity(selectedID == id ? 1 : 0)
                 Text(title).lineLimit(1)
-                Spacer(minLength: 0)
+                Spacer(minLength: 4)
+                if count > 0 {
+                    Text(count.formatted())
+                        .font(.system(size: 11))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
             }
             .padding(.horizontal, 6)
             .frame(height: 26)
@@ -433,6 +470,8 @@ struct LyricsManagerSongRow: View {
     var artwork: NSImage? = nil
     /// 歌词引擎常驻进程一直不在:占位行说「歌词引擎未运行」,不说「搜索歌词中…」(15 章决策 115)。
     var engineNotRunning = false
+    /// 按专辑分组时这一组组头写的歌手;没分组是 nil。
+    var groupArtist: String? = nil
 
     private var emphasized: Bool { isEmphasized }
 
@@ -475,46 +514,29 @@ struct LyricsManagerSongRow: View {
         .contentShape(Rectangle())
     }
 
-    /// 歌手 · 专辑;播放器没报歌手时用引擎认出来的(悬停说明是推断的),还没认出来写「未知歌手」,不留一行空白。
     private var subtitle: String {
-        let artist = summary.shownArtist.isEmpty ? L10n.t("未知歌手") : summary.shownArtist
-        return albumDisplayName.isEmpty ? artist : "\(artist) · \(albumDisplayName)"
+        guard let groupArtist else { return Self.artistAndAlbum(summary, album: albumDisplayName) }
+        return LyricsManagerAlbumGrouping.rowSubtitle(
+            shownArtist: Self.shownArtist(summary), rowArtist: summary.displayArtist, headerArtist: groupArtist,
+            duration: summary.durationSecs > 0 ? LyricsCandidateDuration.clock(summary.durationSecs) : "",
+            key: { toSimplified($0).lowercased() })
+    }
+
+    private static func shownArtist(_ summary: EnrichCacheStore.Summary) -> String {
+        summary.shownArtist.isEmpty ? L10n.t("未知歌手") : summary.shownArtist
+    }
+
+    /// 歌手 · 专辑;播放器没报歌手时用引擎认出来的(悬停说明是推断的),还没认出来写「未知歌手」,不留一行空白。
+    static func artistAndAlbum(_ summary: EnrichCacheStore.Summary, album: String) -> String {
+        album.isEmpty ? shownArtist(summary) : "\(shownArtist(summary)) · \(album)"
     }
 
     private var trailing: some View {
         VStack(alignment: .trailing, spacing: 3) {
-            status
+            LyricsManagerSongStatus(summary: summary, emphasized: emphasized, engineNotRunning: engineNotRunning)
                 .font(.system(size: 11.5, weight: .medium))
                 .lineLimit(1)
             badges
-        }
-    }
-
-    /// 有词:来源。没词(或标了纯音乐):五档原因,判定顺序见 `Summary.lastRoundHadNoResponder` 的注释。
-    @ViewBuilder
-    private var status: some View {
-        if summary.isSearching {
-            Text(engineNotRunning ? L10n.t("歌词引擎未运行") : L10n.t("搜索歌词中…")).foregroundStyle(.secondary)
-        } else if !summary.hasLyrics || summary.isInstrumental {
-            if summary.isInstrumental {
-                Text(L10n.t("纯音乐")).foregroundStyle(.secondary)
-            } else if summary.hasPlainTextFallback {
-                Text(L10n.t("仅纯文本")).foregroundStyle(emphasized ? Color.primary : LyricsFeatureTint.plainTextOnly)
-            } else if summary.lastRoundHadNoResponder {
-                Text(L10n.t("无源应答")).foregroundStyle(.secondary)
-                    .help(L10n.t("最近一次解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。稍后将自动重试，也可立即重新自动匹配"))
-            } else if summary.knownOnSources {
-                Text(L10n.t("已收录、无歌词")).foregroundStyle(.secondary)
-            } else {
-                Text(L10n.t("无歌词")).foregroundStyle(emphasized ? Color.primary : LyricsFeatureTint.noLyrics)
-            }
-        } else {
-            HStack(spacing: 4) {
-                Text(sourceDisplayName(summary.lyricsSource))
-                    .foregroundStyle(emphasized ? Color.primary : sourceColor(summary.lyricsSource))
-                if sourceIsCustom(summary.lyricsSource) { LyricPluginCustomBadge() }
-            }
-            .help(sourceHelpText(summary.lyricsSource))
         }
     }
 
@@ -600,6 +622,40 @@ struct LyricsManagerAlbumHeader: View {
             }
             .foregroundStyle(.secondary)
             Divider()
+        }
+    }
+}
+
+/// 列表行、多选清单右边那一位。有词:来源。没词(或标了纯音乐):五档原因,没词的原因见 `Summary.missReason`。
+struct LyricsManagerSongStatus: View {
+    let summary: EnrichCacheStore.Summary
+    /// 见 LyricsManagerSongRow.isEmphasized。
+    var emphasized = false
+    var engineNotRunning = false
+
+    var body: some View {
+        if summary.isSearching {
+            Text(engineNotRunning ? L10n.t("歌词引擎未运行") : L10n.t("搜索歌词中…")).foregroundStyle(.secondary)
+        } else if !summary.hasLyrics || summary.isInstrumental {
+            if summary.isInstrumental {
+                Text(L10n.t("纯音乐")).foregroundStyle(.secondary)
+            } else if summary.hasPlainTextFallback {
+                Text(L10n.t("仅纯文本")).foregroundStyle(emphasized ? Color.primary : LyricsFeatureTint.plainTextOnly)
+            } else if summary.missReason == .noReply {
+                Text(L10n.t("无源应答")).foregroundStyle(.secondary)
+                    .help(L10n.t("最近一次解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。稍后将自动重试，也可立即重新自动匹配"))
+            } else if summary.missReason == .listed {
+                Text(L10n.t("已收录、无歌词")).foregroundStyle(.secondary)
+            } else {
+                Text(L10n.t("无歌词")).foregroundStyle(emphasized ? Color.primary : LyricsFeatureTint.noLyrics)
+            }
+        } else {
+            HStack(spacing: 4) {
+                Text(sourceDisplayName(summary.lyricsSource))
+                    .foregroundStyle(emphasized ? Color.primary : sourceColor(summary.lyricsSource))
+                if sourceIsCustom(summary.lyricsSource) { LyricPluginCustomBadge() }
+            }
+            .help(sourceHelpText(summary.lyricsSource))
         }
     }
 }
@@ -692,8 +748,9 @@ struct LyricsManagerSweepCard: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(shape.fill(Color(nsColor: .textBackgroundColor).opacity(0.92)))
-        // 正在匹配时整张卡点了出详情:悬停压一层淡色。底色近乎不透明,淡底只能叠在上面。
+        // 不透明:列表的行滚到卡片底下,留一点透明字就会透上来。
+        .background(shape.fill(Color(nsColor: .textBackgroundColor)))
+        // 正在匹配时整张卡点了出详情:悬停压一层淡色,淡底只能叠在上面。
         .overlay(shape.fill(Color.primary.opacity(isRunning && hoveringCard ? 0.05 : 0)).allowsHitTesting(false))
         .overlay(shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
         .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
@@ -727,9 +784,18 @@ struct LyricsManagerSweepCard: View {
                 .progressViewStyle(.circular)
                 .controlSize(.small)
         case let .finished(status):
-            Image(systemName: status.isOffline ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .foregroundStyle(status.isOffline ? Color.orange : Color.green)
+            if Self.isPaused(status) {
+                Image(systemName: "pause.circle.fill").foregroundStyle(.secondary)
+            } else {
+                Image(systemName: status.isOffline ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(status.isOffline ? Color.orange : Color.green)
+            }
         }
+    }
+
+    /// 刚停下的是自动那一轮。手动那一轮收尾时自动的可能还停着,那时照旧说手动这一轮的结果。
+    private static func isPaused(_ status: LyricsFillSweep.Info) -> Bool {
+        status.isPausedLowPower && !status.manual
     }
 
     private var title: String {
@@ -740,6 +806,7 @@ struct LyricsManagerSweepCard: View {
             return String(format: status.isFullScan ? L10n.t("扫描中 %1$@/%2$@") : L10n.t("自动匹配中 %1$@/%2$@"),
                           status.done.formatted(), status.total.formatted())
         case let .finished(status):
+            if Self.isPaused(status) { return FillSweepProgressText.pausedLowPower }
             return String(format: L10n.t("自动匹配完成，找到 %@ 首"), status.filled.formatted())
         }
     }
@@ -754,6 +821,7 @@ struct LyricsManagerSweepCard: View {
             return String(format: listingMissing ? L10n.t("已找到 %@ 首，找到后会自动移出此列表") : L10n.t("已找到 %@ 首"),
                           status.filled.formatted())
         case let .finished(status):
+            if Self.isPaused(status) { return String(format: L10n.t("已找到 %@ 首"), status.filled.formatted()) }
             if status.isOffline { return L10n.t("因网络不可用已停止") }
             if status.cancelled == true { return L10n.t("已手动停止") }
             return nil

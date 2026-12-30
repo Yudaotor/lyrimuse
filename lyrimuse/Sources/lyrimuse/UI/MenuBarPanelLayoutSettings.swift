@@ -12,6 +12,7 @@ import LyrimuseCore
 struct MenuBarPanelLayoutRows: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var touchBar = TouchBarAvailability.shared
+    @ObservedObject private var liveActivity = LiveActivityController.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var draggingTile: MenuBarPanelLayout.Tile?
@@ -73,6 +74,7 @@ struct MenuBarPanelLayoutRows: View {
     private func tileAvailable(_ tile: MenuBarPanelLayout.Tile) -> Bool {
         switch tile {
         case .touchBar: return touchBar.isPresent
+        case .liveActivity: return liveActivity.isOffered
         case .todayListening: return ListeningStatsHub.shared.source != nil
         default: return true
         }
@@ -456,6 +458,7 @@ struct MenuBarPanelLayoutRows: View {
             }
         }
         .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
         .controlSize(.small)
         .fixedSize()
         return ViewThatFits(in: .horizontal) {

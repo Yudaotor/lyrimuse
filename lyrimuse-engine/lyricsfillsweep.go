@@ -1,11 +1,13 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -34,6 +36,7 @@ import (
 //
 // 自动那一轮在低电量模式下不开工,跑着时停在两首之间、没搜的记进 lyricsFillSweepHeld,关掉后接着搜那几条(lowpower.go)。
 // 停下来是结束这一轮、不是原地等:原地等着的话 lyricsFillSweepRunning 一直为真,用户点的那一轮会被拒掉。
+// 停着、还有要搜的时,进度里带 pausedLowPower 给界面看(lyricsFillAutoPaused)。
 //
 // 逐条串行、中间留间隔,不并发:一次性起 80 首等于自己去撞各源的限流;而且这批歌用户此刻没在听,
 // 没有任何理由跟正在播放的那首抢网络。每条都走现成的 retryLyricsUpgrade(firstFill=true)
@@ -96,6 +99,11 @@ var (
 	lyricsFillSweepCancel  context.CancelFunc
 	// lyricsFillSweepHeld:自动补空因为低电量模式停下时还没搜的条目,下一轮自动补空只搜这几条。受 lyricsFillSweepMu 保护。
 	lyricsFillSweepHeld []string
+	// lyricsFillSweepParked:自动那一轮到点了、在等低电量模式关掉(startLyricsFillSweeper 的 lifted)。受 lyricsFillSweepMu 保护。
+	lyricsFillSweepParked bool
+
+	// lyricsFillStatusMu 护住状态文件的写,以及 refreshLyricsFillPaused 的读改写。里面会拿 lyricsFillSweepMu 和 enrichMu,握着那两把时别写状态。
+	lyricsFillStatusMu sync.Mutex
 
 	// lyricsFillSweepReschedule:扫描那个 goroutine 请 startLyricsFillSweeper 把下一发定时器提前
 	// 到给定时长之后(全量扫库断网停下、自动补空因低电量停下时用)。容量 1、非阻塞发送,多发的丢掉。
@@ -179,6 +187,8 @@ type lyricsFillStatus struct {
 	Cancelled  bool   `json:"cancelled,omitempty"`
 	// Offline:跑着时 = 上一首一个歌词源都没连上、正在等网络回来;停下时 = 因为一直连不上而停下。
 	Offline bool `json:"offline,omitempty"`
+	// PausedLowPower:没有一轮在跑,自动补空因为低电量模式停着、还有要搜的。由 writeLyricsFillStatus 填。
+	PausedLowPower bool `json:"pausedLowPower,omitempty"`
 	// Skipped:Done 里轮到时已经不需要搜、没发请求的条数(Done - Filled - Skipped 就是搜了没找到的)。
 	Skipped int `json:"skipped,omitempty"`
 	// Deferred:全量扫库里等着最后再试一次的条数(lyricsFullScanState.Deferred 的长度)。
@@ -265,6 +275,10 @@ func startLyricsFillSweeper(ctx context.Context) {
 		lifted = nil
 		go runLyricsFillSweep(ctx, lyricsFillRequest{})
 	}
+	fire := func() {
+		start()
+		setLyricsFillSweepParked(lifted != nil)
+	}
 	for {
 		select {
 		case <-ctx.Done():
@@ -273,11 +287,11 @@ func startLyricsFillSweeper(ctx context.Context) {
 			if !next.Due(time.Now()) {
 				continue
 			}
-			start()
+			fire()
 			next.Reset(lyricsFillSweepInterval)
 		case <-lifted:
 			lifted = nil
-			start()
+			fire()
 		case d := <-lyricsFillSweepReschedule:
 			next.Restart(d)
 		case <-writes:
@@ -353,7 +367,7 @@ func readLyricsFillRequest() (lyricsFillRequest, bool) {
 	return req, true
 }
 
-// lyricsFillSweepCandidates 在锁内挑出这一轮要处理的 key,按字典序排好(确定、可复现)。
+// lyricsFillSweepCandidates 在锁内挑出这一轮要处理的 key。手动的按字典序;自动的有每轮上限,按 lyricsFillAutoOrder 排好再截。
 // 三道硬闸对两种触发都生效:有歌词的、人工修正过的、确证纯音乐的一律不碰——这跟
 // needsLyricsFirstFill 的前三行同一口径。退避只对自动扫描生效;手动请求是用户明确要现在搜。
 // 正在飞的(enrichInflight)跳过:那条此刻已经有人在查。
@@ -387,10 +401,20 @@ func lyricsFillSweepCandidates(req lyricsFillRequest) []string {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
+	if !req.manual {
+		slices.SortStableFunc(keys, func(a, b string) int { return lyricsFillAutoOrder(enrichCache[a], enrichCache[b]) })
+	}
 	if !req.manual && len(keys) > lyricsFillSweepDailyCap {
 		keys = keys[:lyricsFillSweepDailyCap]
 	}
 	return keys
+}
+
+// lyricsFillAutoOrder:自动补空先搜谁。补过的次数少的在前,同样多的按上次搜(补空或当初解析)从早到晚。到期的比每轮上限多时,
+// 每一首都轮得到;按 key 截的话排在后面的一直轮不到。见 09 章决策 556。
+func lyricsFillAutoOrder(a, b enrichEntry) int {
+	return cmp.Or(cmp.Compare(a.LyricsFillCount, b.LyricsFillCount),
+		cmp.Compare(max(a.LyricsFillTS, a.TS), max(b.LyricsFillTS, b.TS)))
 }
 
 // cancelLyricsFillSweep 停掉正在跑的这一轮。
@@ -428,10 +452,7 @@ func runLyricsFillSweep(parent context.Context, req lyricsFillRequest) {
 	lyricsFillSweepRunning = true
 	lyricsFillSweepCancel = cancel
 	if !req.manual && len(lyricsFillSweepHeld) > 0 {
-		req.keys = make(map[string]bool, len(lyricsFillSweepHeld))
-		for _, k := range lyricsFillSweepHeld {
-			req.keys[k] = true
-		}
+		req.keys = lyricsFillHeldSetLocked()
 		lyricsFillSweepHeld = nil
 	}
 	lyricsFillSweepMu.Unlock()
@@ -493,6 +514,9 @@ func runLyricsFillSweep(parent context.Context, req lyricsFillRequest) {
 			resetLyricsFullScanProgress()
 		}
 		return
+	}
+	if req.manual {
+		ctx = withMBAttended(ctx)
 	}
 	status = runLyricsFillSweepKeys(ctx, keys, req.full, lyricsFillSweepPace(req.manual), status)
 	if req.full && !status.Cancelled && !status.Offline {
@@ -630,6 +654,58 @@ func holdLyricsFillSweep(keys []string) {
 	lyricsFillSweepHeld = append([]string(nil), keys...)
 }
 
+// lyricsFillHeldSetLocked 把压着的条目变成请求里的 keys;没有压着的给 nil(= 不限)。调用方握着 lyricsFillSweepMu。
+func lyricsFillHeldSetLocked() map[string]bool {
+	if len(lyricsFillSweepHeld) == 0 {
+		return nil
+	}
+	set := make(map[string]bool, len(lyricsFillSweepHeld))
+	for _, k := range lyricsFillSweepHeld {
+		set[k] = true
+	}
+	return set
+}
+
+// lyricsFillAutoPaused:自动补空此刻是不是因为低电量模式停着、而且还有要搜的。还有没有按下一轮自动补空会挑的数,
+// 不按库里没词的总数:没到重试时候的、再搜也不会有的,关掉低电量也不会搜。
+func lyricsFillAutoPaused() bool {
+	if !lowPower.on() {
+		return false
+	}
+	lyricsFillSweepMu.Lock()
+	keys := lyricsFillHeldSetLocked()
+	waiting := lyricsFillSweepParked || keys != nil
+	lyricsFillSweepMu.Unlock()
+	return waiting && len(lyricsFillSweepCandidates(lyricsFillRequest{keys: keys})) > 0
+}
+
+// setLyricsFillSweepParked 记下自动那一轮在不在等低电量模式关掉,并让进度文件跟上。
+func setLyricsFillSweepParked(parked bool) {
+	lyricsFillSweepMu.Lock()
+	lyricsFillSweepParked = parked
+	lyricsFillSweepMu.Unlock()
+	refreshLyricsFillPaused()
+}
+
+// refreshLyricsFillPaused 只更新进度文件里的 pausedLowPower,上一轮的数留着。有一轮在跑时不动,那一轮收尾时自己会写对。
+func refreshLyricsFillPaused() {
+	if lyricsFillStatusPath == "" {
+		return
+	}
+	lyricsFillStatusMu.Lock()
+	defer lyricsFillStatusMu.Unlock()
+	var s lyricsFillStatus
+	if data, err := os.ReadFile(lyricsFillStatusPath); err == nil {
+		if json.Unmarshal(data, &s) != nil {
+			return
+		}
+	}
+	if s.Running || s.PausedLowPower == lyricsFillAutoPaused() {
+		return
+	}
+	writeLyricsFillStatusLocked(s)
+}
+
 // lyricsFillSweepOne 对一条走一次补空。进门再核一遍资格:挑候选到轮到它可能隔了几十分钟,
 // 期间它可能被播到(自己补上了)、被用户手改/删除 —— 那种情形什么都不做,也不算断网。
 func lyricsFillSweepOne(ctx context.Context, key string) lyricsSweepOutcome {
@@ -664,6 +740,13 @@ func writeLyricsFillStatus(s lyricsFillStatus) {
 	if lyricsFillStatusPath == "" {
 		return
 	}
+	lyricsFillStatusMu.Lock()
+	defer lyricsFillStatusMu.Unlock()
+	writeLyricsFillStatusLocked(s)
+}
+
+func writeLyricsFillStatusLocked(s lyricsFillStatus) {
+	s.PausedLowPower = !s.Running && lyricsFillAutoPaused()
 	s.UpdatedAt = time.Now().Unix()
 	data, err := json.Marshal(s)
 	if err != nil {

@@ -247,8 +247,9 @@ public enum NowPlayingClientsProbe {
     /// `genericClientApps` 里的 App 在跑、按 bundle id 问不到时:全部会话里它的进程报的那一份,bundle id 换成它自己的。
     private static func genericClientSnapshot(forBundleID bundleID: String)
         -> (snapshot: MediaControlSnapshot, anchor: SessionAnchor)? {
-        guard genericClientApps.contains(bundleID) else { return nil }
-        let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier))
+        // 先问记下的进程号:没在跑时每拍都会走到这里,`PlayerProcess.pids` 一个都没找到就要翻一遍进程表。
+        guard genericClientApps.contains(bundleID), MediaControlClient.runningPID(bundleID) != nil else { return nil }
+        let pids = Set(PlayerProcess.pids(exactBundleID: bundleID))
         guard !pids.isEmpty, let raw = allSessionsOutput(), let payload = genericClientPayload(in: raw, pids: pids),
               var found = decodeSnapshot(payload) else { return nil }
         found.snapshot.bundleIdentifier = bundleID
@@ -393,8 +394,10 @@ public enum NowPlayingClientsProbe {
     public static func decodeSnapshot(_ raw: Data) -> (snapshot: MediaControlSnapshot, anchor: SessionAnchor)? {
         // iPad 版网易云、QQ 音乐的歌名先还原(见 NetEaseIPadNowPlaying、QQIPadNowPlaying),iPad 版酷狗漏报的恢复补上
         // (见 KugouIPadNowPlaying)、没报的新歌名认出来(见 KugouIPadTitleRepair),快照的字段解出来就不能改了。
-        let data = KugouIPadTitleRepair.repairedPayload(KugouIPadNowPlaying.normalizedPayload(
-            QQIPadNowPlaying.normalizedPayload(NetEaseIPadNowPlaying.normalizedPayload(raw))))
+        // reAMP 补报时位置没跟上的那份往前挪(见 ReampSessionAnchor),放电台时换成没有时长、按标题起算(见 ReampStreamSession,
+        // 排在后面:前一步按原样的位置认锚点)。
+        let data = ReampStreamSession.adaptedPayload(ReampSessionAnchor.shiftedPayload(KugouIPadTitleRepair.repairedPayload(KugouIPadNowPlaying.normalizedPayload(
+            QQIPadNowPlaying.normalizedPayload(NetEaseIPadNowPlaying.normalizedPayload(raw))))))
         // helper 对"那个 App 现在没在报"输出字面量 null,解码失败即视为没有。
         guard let decoded = try? JSONDecoder().decode(MediaControlSnapshot.self, from: data),
               let anchor = try? JSONDecoder().decode(SessionAnchor.self, from: data) else {

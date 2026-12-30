@@ -109,17 +109,35 @@ public enum AccessibilitySkipPress {
     public static let webAreaRetryDelay: TimeInterval = 0.25
 
     /// 在 `browserBundleID` 那个浏览器的当前标签页里找 YT Music 的跳过键并按一下。同步,遍历 ~10ms 量级
-    /// (找不到网页区域时多一次 `webAreaRetryDelay` 的重试)。
-    public static func press(browserBundleID: String, hostMarker: String) -> Outcome {
+    /// (找不到网页区域时多一次 `webAreaRetryDelay` 的重试)。同一个浏览器开着几份时逐份找;`pid` 非 nil 时只按那一份的。
+    public static func press(browserBundleID: String, hostMarker: String, pid: pid_t? = nil) -> Outcome {
         guard isTrusted else { return .notTrusted }
-        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: browserBundleID).first else {
-            logger.info("ax: browser \(browserBundleID, privacy: .public) not running")
-            return .browserNotRunning
+        let copies = pid.map { [$0] }
+            ?? PlayerProcess.pids(exactBundleID: browserBundleID)
+        if copies.isEmpty { logger.info("ax: browser \(browserBundleID, privacy: .public) not running") }
+        return firstPress(copies) { press(pid: $0, browserBundleID: browserBundleID, hostMarker: hostMarker) }
+    }
+
+    /// 逐份按,按到为止;这一份里没有那一页或那颗键才看下一份。都没有时报走得最远的那个结果。
+    public static func firstPress(_ copies: [pid_t], press: (pid_t) -> Outcome) -> Outcome {
+        var best = Outcome.browserNotRunning
+        for pid in copies {
+            let outcome = press(pid)
+            switch outcome {
+            case .browserNotRunning: continue
+            case .webAreaNotFound: if best != .buttonNotFound { best = outcome }
+            case .buttonNotFound: best = outcome
+            case .notTrusted, .pressed, .pressFailed: return outcome
+            }
         }
-        if AccessibilityAccess.refuses(pid: app.processIdentifier) { return .notTrusted }
-        let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        return best
+    }
+
+    private static func press(pid: pid_t, browserBundleID: String, hostMarker: String) -> Outcome {
+        if AccessibilityAccess.refuses(pid: pid) { return .notTrusted }
+        let appElement = AXUIElementCreateApplication(pid)
         let justActivated = BrowserExtensionBridge.isExtensionBrowser(browserBundleID)
-            && activateGeckoAccessibility(appElement, pid: app.processIdentifier)
+            && activateGeckoAccessibility(appElement, pid: pid)
         var webArea = locateWebArea(appElement, hostMarker: hostMarker)
         for round in 0 ..< (justActivated ? geckoWarmupRounds : 1) where webArea == nil {
             if round > 0, hasAnyWebArea(appElement) { break }
@@ -134,7 +152,7 @@ public enum AccessibilitySkipPress {
             var urls: [String] = []
             for window in windows { collectWebAreaURLs(window, depth: 0, into: &urls) }
             logger.info("""
-                ax: no web area for \(hostMarker, privacy: .public) in \(browserBundleID, privacy: .public)                 (pid \(app.processIdentifier), windows=\(windows.count),                 webAreas=\(urls.count): \(urls.joined(separator: " | "), privacy: .public))
+                ax: no web area for \(hostMarker, privacy: .public) in \(browserBundleID, privacy: .public)                 (pid \(pid), windows=\(windows.count),                 webAreas=\(urls.count): \(urls.joined(separator: " | "), privacy: .public))
                 """)
             return .webAreaNotFound
         }
@@ -152,8 +170,8 @@ public enum AccessibilitySkipPress {
     /// 或者树里没有那块网页区域(Electron 还没建好树)。给没法注入 JS 的播放器当门槛用(`PearDesktopAdSkip`)。
     public static func skipButtonPresent(bundleID: String, hostMarker: String) -> Bool? {
         guard isTrusted,
-              let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first,
-              let webArea = locateWebArea(AXUIElementCreateApplication(app.processIdentifier), hostMarker: hostMarker)
+              let pid = PlayerProcess.pid(exactBundleID: bundleID),
+              let webArea = locateWebArea(AXUIElementCreateApplication(pid), hostMarker: hostMarker)
         else { return nil }
         return findSkipButton(webArea, depth: 0) != nil
     }
@@ -162,8 +180,8 @@ public enum AccessibilitySkipPress {
     /// 把它和它下面的文字拼起来。找不到为 nil。给没法注入 JS 的播放器读「第几条」用(`PearDesktopAdSkip`)。
     public static func adBadgeText(bundleID: String, hostMarker: String) -> String? {
         guard isTrusted,
-              let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first,
-              let webArea = locateWebArea(AXUIElementCreateApplication(app.processIdentifier), hostMarker: hostMarker),
+              let pid = PlayerProcess.pid(exactBundleID: bundleID),
+              let webArea = locateWebArea(AXUIElementCreateApplication(pid), hostMarker: hostMarker),
               let badge = findElement(webArea, depth: 0, where: { classes in
                   classes.contains { $0.hasPrefix("ytp-ad-simple-ad-badge") || $0 == "ytp-ad-badge" || $0.hasPrefix("ytp-ad-badge--") }
               })

@@ -492,7 +492,7 @@ private struct IdleLeftColumn: View {
 /// - 「今天」只有一个来源:数字和走势最后一个点都取 `overview.today`。天粒度桶那边也有今天,但可能滞后近一小时。
 /// - 「近 7 天」是含今天的 7 个自然日(`lastSevenDaysCount`),旁边的环比小标签和「你的常听」跟它同一个窗口。
 /// - 环比、累计日均、走势只在日桶里算;首次全量同步(`dailyFullSyncing`)期间桶是残缺的,这几样整体缺席。
-/// - 走势里的「30 天日均」虚线是图上这 30 天的平均(`IdleListeningStats.windowAverage`),跟累计标签里的日均(全部有记录的日子)不是一个数。
+/// - 走势里的日均虚线是图上这 30 天的平均(`IdleListeningStats.windowAverage`),跟累计标签里的日均(全部有记录的日子)不是一个数。
 /// - 读接口用不了时(`localStats`):今天、近 7 天填本机上传数、挂「本机」小标签,累计「—」;环比、日均、走势、「你的常听」都不画。见 12 章决策 122。
 /// - 数据源没有按天计数时(`hasDailyCounts` 为假):三个数照填,环比、日均、走势不画、图位留空占住。两个账号都连着时右上角挂来源小图标。见 12 章决策 126。
 private struct IdleOverviewCard: View {
@@ -685,9 +685,7 @@ private struct IdleOverviewCard: View {
     }
 
     private static func grouped(_ n: Int) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .decimal
-        return f.string(from: NSNumber(value: n)) ?? "\(n)"
+        n.formatted()
     }
 
     // MARK: 走势
@@ -738,7 +736,7 @@ private struct IdleOverviewCard: View {
     }
 
     /// 近 30 天走势:平滑面积 + 折线(单调三次插值,曲线不冲出数据的上下界),标出最高点和读数,
-    /// 一条「30 天日均」虚线,「今天」端点用强调色小圆点。
+    /// 一条日均虚线(数写在图下面那行说明里,不压在曲线上),「今天」端点用强调色小圆点。
     private func trendChart(height: CGFloat) -> some View {
         let s = series
         let peak = max(1, s.max() ?? 1)
@@ -781,11 +779,6 @@ private struct IdleOverviewCard: View {
                     $0.addLine(to: CGPoint(x: w - inset, y: ay))
                 }
                 .stroke(Color.primary.opacity(0.32), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
-                Text(String(format: L10n.t("30 天日均 %@"), Self.grouped(average)))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize()
-                    .offset(x: inset + 2, y: min(ay + 3, h - 14))
             }
             if let hi = hoverIndex, points.indices.contains(hi) {
                 Path {
@@ -876,7 +869,7 @@ private struct IdleOverviewCard: View {
         return path
     }
 
-    /// 图下面那行说明。平时报口径与峰值(带日期);悬停时整行换成那一天的读数。
+    /// 图下面那行说明。平时报口径、日均与峰值(带日期);悬停时整行换成那一天的读数。
     private var trendCaption: String {
         let s = series
         let dates = IdleListeningStats.days(endingAt: Date(), days: Self.sparkDays)
@@ -885,10 +878,11 @@ private struct IdleOverviewCard: View {
                           Self.dayFormatter.string(from: dates[hi]), Self.grouped(s[hi]))
         }
         guard let peak = s.max(), peak > 0,
-              let idx = s.firstIndex(of: peak), dates.indices.contains(idx)
+              let idx = s.firstIndex(of: peak), dates.indices.contains(idx),
+              let average = IdleListeningStats.windowAverage(s)
         else { return "" }
-        return String(format: L10n.t("近 %1$@ 天 · 最高 %2$@（%3$@）"),
-                      "\(Self.sparkDays)", Self.grouped(peak),
+        return String(format: L10n.t("近 %1$@ 天 · 日均 %2$@ · 最高 %3$@（%4$@）"),
+                      "\(Self.sparkDays)", Self.grouped(average), Self.grouped(peak),
                       Self.dayFormatter.string(from: dates[idx]))
     }
 
@@ -967,7 +961,7 @@ private struct IdleWeekArtistsRow: View {
                     .font(.system(size: 12.5, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Text(String(format: L10n.t("%@ 次"), "\(entry.playcount)"))
+                Text(String(format: L10n.t("%@ 次"), entry.playcount.formatted()))
                     .font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

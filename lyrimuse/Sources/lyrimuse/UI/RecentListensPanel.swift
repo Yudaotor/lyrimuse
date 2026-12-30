@@ -174,7 +174,7 @@ struct RecentListensPanel: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 8) {
-            Text(L10n.t("最近播放"))
+            Text(L10n.t("播放记录"))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(secondaryTextColor)
                 .fixedSize()
@@ -278,7 +278,7 @@ struct RecentListensPanel: View {
             titleArtist(ScrobbleRewriteDisplay.display(artist: track.artist, title: track.title))
             Spacer(minLength: 12)
             if let count {
-                Text(String(format: L10n.t("第 %@ 次"), "\(count)"))
+                Text(String(format: L10n.t("第 %@ 次"), count.formatted()))
                     .font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(secondaryTextColor)
             }
@@ -456,7 +456,7 @@ struct RecentListensPanel: View {
                     + " · " + time(tile.earliest) + "–" + time(tile.latest)
         } else {
             detail = TrackNameDisplay.cleaned(shown.artist) + " · "
-                + (tile.plays == 1 ? time(tile.latest) : String(format: L10n.t("%@ 次"), "\(tile.plays)"))
+                + (tile.plays == 1 ? time(tile.latest) : String(format: L10n.t("%@ 次"), tile.plays.formatted()))
         }
         return VStack(alignment: .leading, spacing: 0) {
             Color.clear
@@ -696,7 +696,7 @@ struct RecentListensPanel: View {
     }
 }
 
-/// 停播页「最近播放」的两种摆法,存在 `np:idleRecentStyle`。见 07 章决策 232。
+/// 停播页「播放记录」的两种摆法,存在 `np:idleRecentStyle`。见 07 章决策 232。
 enum RecentListStyle: String, CaseIterable {
     case albums, list
 
@@ -850,7 +850,9 @@ struct PendingListensPanel: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(L10n.t("待补交的收听"))
+            // 开这块面板的入口(歌词窗口那颗胶囊、停播页)都叫「播放记录」,卡头跟它同名,不叫
+            // 「待补交的收听」那种一看像出错待办的话(见 12 章决策 228)。
+            Text(L10n.t("播放记录"))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(secondaryTextColor)
                 .lineLimit(1)
@@ -909,10 +911,17 @@ struct PendingListensPanel: View {
     @ViewBuilder private var content: some View {
         let listed = self.items
         if listed.isEmpty {
-            Text(L10n.t("本地暂无待补交的收听记录"))
-                .font(.system(size: 12))
-                .foregroundStyle(tertiaryTextColor)
-                .padding(.vertical, 16)
+            // 居中写明这块是什么:没连账号时本机照样记,连上就补交(见 12 章决策 228)。
+            VStack(spacing: 6) {
+                Text(L10n.t("暂无播放记录"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(secondaryTextColor)
+                Text(L10n.t("这里显示本机记录的播放，连接账号可同步"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(tertiaryTextColor)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 0) {

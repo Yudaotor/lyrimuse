@@ -706,7 +706,7 @@ func runListenBrainzHistoryTests() {
         // 正在放的这一首的次数、喜欢:只经数据源 / 喜欢协调器,不直接认 Last.fm。
         let window = code("lyrimuse/UI/LyricsWindowView.swift")
         let badge = sourceBody("private struct NowPlayingCountBadge: View {", in: window)
-        let info = sourceBody("private struct InfoPanelListeningRows: View {", in: window)
+        let info = sourceBody("private struct InfoPanelRows: View {", in: window)
         let row = sourceBody("private struct ListeningLoveMenuRow: View {", in: window)
         expectEqual(!badge.isEmpty && !sourceBytes(badge, contain: "LastfmStatsService") && sourceHas(badge, "stats.refreshNowPlayingCount(title: title, artist: artist)")
                     && sourceHas(badge, "AppActions.shared.requestSettings(.account(destination))"), true,
@@ -736,7 +736,7 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(hub, "LocalPlaybackSource.shared.$isCurrentTrackSpokenAudio\n.removeDuplicates()\n.sink { [weak self] in self?.nowPlayingIsSpoken = $0 }"), true,
                     "有声内容不显示收听次数: 数据源协调器跟着有声内容标记把这一首的次数收掉")
         expectEqual(sourceHas(badge, "if let stats = hub.nowPlayingSource, !title.isEmpty, let n = stats.nowPlayingCount {")
-                    && sourceHas(info, "if let stats = hub.nowPlayingSource {\nif let n = stats.nowPlayingCount {"), true,
+                    && sourceHas(info, "guard let stats = hub.nowPlayingSource else { return [] }"), true,
                     "有声内容不显示收听次数: 歌词窗口时间行、「显示简介」收听档案")
         let countReaders: Set<String> = ["ListeningStatsHub.swift", "LastfmStatsService.swift", "ListenBrainzStatsService.swift",
                                          "LastfmStatsSection.swift", "ListenBrainzStatsSection.swift"]

@@ -2,8 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -13,8 +16,8 @@ import (
 //
 // App 优先显示 lyrics_roma,导出的 .roma.lrc 也是它;预生成的那份不重算,就一直停在生成那天的算法上。
 // 只换我们自己生成的:手改过的(manual_lyrics)、粤语歌(读音只认粤拼)、台语歌(不标读音)整条跳过;其余交给 helper 判
-// (stale_roma:逐行跟现算比,八成以上一字不差才算,见 LyricsRomanization.refreshedGeneratedRomanization),歌词源给的
-// 对不上、原样不动。helper 判过才在回包里带 stale_checked,比引擎旧的 helper 不认这个入参,不带就不换。其余流程同
+// (stale_roma:逐行跟现算、跟旧读法各比一次,有一份八成以上一字不差才算,见 LyricsRomanization.refreshedGeneratedRomanization),
+// 歌词源给的对不上、原样不动。helper 判过才在回包里带 stale_checked,比引擎旧的 helper 不认这个入参,不带就不换。其余流程同
 // koreanroma.go(后台、锁外调 helper,写回时正文和读音都还是当初那份才换,没跑完不记水位)。见 10 章决策 43。
 
 // staleRomaDelay:启动后等这么久再开始,排在韩文那道迁移后面,不跟启动后第一轮解析抢资源。
@@ -41,6 +44,59 @@ func onDeviceRegenerateStaleRoma(lyrics, stored, kanaDonor string) (string, erro
 		return "", err
 	}
 	return staleRomaFromReply(reply)
+}
+
+// staleRomaBatchSize:一次交给 helper 判几首。起一次 helper 光装分词器和音译表就要一百多毫秒,逐首起,几千首的库要跑一两个小时。
+const staleRomaBatchSize = 40
+
+// staleRomaBatcher 是迁移整批判的那一步,回的条数跟 items 一样;测试换成假实现,nil 就逐首问(staleRomaRegenerator)。
+var staleRomaBatcher = onDeviceRegenerateStaleRomaBatch
+
+// staleBatchItem / staleBatchReply:lyrics-romanize 批量判存量的入参和回包(协议见 lyrics-romanize/main.swift)。
+type staleBatchItem struct {
+	Lyrics    string `json:"lyrics"`
+	StaleRoma string `json:"stale_roma"`
+	KanaDonor string `json:"kana_donor,omitempty"`
+}
+
+type staleBatchReply struct {
+	OK      bool `json:"ok"`
+	Results []struct {
+		Roma    string `json:"roma"`
+		Cleared bool   `json:"cleared"`
+	} `json:"stale_results"`
+}
+
+// onDeviceRegenerateStaleRomaBatch 同 onDeviceRegenerateStaleRoma,一次判一批。整批没判成(helper 出错、不认这个入参)返回错误。
+func onDeviceRegenerateStaleRomaBatch(items []storedRomaItem) ([]romaAnswer, error) {
+	req := make([]staleBatchItem, len(items))
+	for i, it := range items {
+		req[i] = staleBatchItem{Lyrics: it.lyrics, StaleRoma: it.roma, KanaDonor: it.kana}
+	}
+	out, err := runLyricsRomanizeRaw(map[string]any{"stale_items": req}, romanizeHelperTimeout+time.Duration(len(items))*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	return staleAnswersFromReply(out, len(items))
+}
+
+// staleAnswersFromReply:条数对不上、没带 stale_results(helper 不认 stale_items)是 errStaleCheckUnsupported。
+func staleAnswersFromReply(out []byte, want int) ([]romaAnswer, error) {
+	var reply staleBatchReply
+	if err := json.Unmarshal(out, &reply); err != nil {
+		return nil, fmt.Errorf("parse lyrics-romanize output: %w", err)
+	}
+	if !reply.OK || len(reply.Results) != want {
+		return nil, errStaleCheckUnsupported
+	}
+	answers := make([]romaAnswer, want)
+	for i, r := range reply.Results {
+		answers[i].roma = r.Roma
+		if r.Cleared {
+			answers[i].err = errStaleRomaCleared
+		}
+	}
+	return answers, nil
 }
 
 // staleRomaFromReply:ok:false(不是过时的预生成)是空串;ok 却没带 stale_checked 是 errStaleCheckUnsupported。
@@ -97,6 +153,8 @@ func migrateStaleGeneratedRoma(ctx context.Context, scope migrationScope) int {
 	replaced, complete := regenerateStoredRoma(ctx, items, storedRomaRegeneration{
 		label:       "stale generated romanization",
 		regenerate:  func(it storedRomaItem) (string, error) { return staleRomaRegenerator(it.lyrics, it.roma, it.kana) },
+		batch:       staleRomaBatcher,
+		batchSize:   staleRomaBatchSize,
 		unsupported: errStaleCheckUnsupported,
 		cleared:     errStaleRomaCleared,
 	})
@@ -110,43 +168,91 @@ func migrateStaleGeneratedRoma(ctx context.Context, scope migrationScope) int {
 type storedRomaRegeneration struct {
 	label      string
 	regenerate func(storedRomaItem) (string, error)
+	// batch 非 nil 时每 batchSize 条一起问;整批没问成就这一批逐条问。
+	batch     func([]storedRomaItem) ([]romaAnswer, error)
+	batchSize int
 	// unsupported:helper 不认这道迁移的入参,后面每一条结果都一样,不再一条条白问。cleared:这一条该清空(可为 nil)。
 	unsupported, cleared error
 }
+
+// romaAnswer:一条问完的结果,含义同 regenerate 的两个返回值。
+type romaAnswer struct {
+	roma string
+	err  error
+}
+
+// ask 问一批(不分批时是一条),回的条数跟 chunk 一样;逐条问时碰上「后面都不用问了」的错误就停,少回几条。
+func (m storedRomaRegeneration) ask(chunk []storedRomaItem) []romaAnswer {
+	if m.batch != nil {
+		answers, err := m.batch(chunk)
+		if err == nil && len(answers) == len(chunk) {
+			return answers
+		}
+		warnf("%s: batch of %d failed, asking one by one: %v", m.label, len(chunk), err)
+	}
+	var answers []romaAnswer
+	for _, it := range chunk {
+		roma, err := m.regenerate(it)
+		answers = append(answers, romaAnswer{roma, err})
+		if m.stops(err) {
+			break
+		}
+	}
+	return answers
+}
+
+// stops:这种错误后面每一条结果都一样。
+func (m storedRomaRegeneration) stops(err error) bool {
+	return err != nil && (errors.Is(err, errRomanizeHelperMissing) || (m.unsupported != nil && errors.Is(err, m.unsupported)))
+}
+
+// regenerateRest:两次之间歇多久(= 上一次用了多久)。返回 false = ctx 取消了。单测换成记录的。
+var regenerateRest = sleepCtx
 
 // kana 是条目借来的假名标注;写回时它也得还是当初那份。
 type storedRomaItem struct{ key, lyrics, roma, kana string }
 
 // regenerateStoredRoma 把候选逐条交给 helper,该换的换掉,返回换了几条、是不是全部问成也存成了(调用方据此记水位)。
 // helper 是子进程,锁外调;写回时正文和读音都还是当初读到的那份才换(期间被重评分、手改过的不动)。找不到 helper、
-// 调用出错、中途收到退出信号、换完没存成都算没跑完。
+// 调用出错、中途收到退出信号、换完没存成都算没跑完。每问完一次歇一段跟它一样长的时间,全库几千条时 CPU 最多占半个核。
 func regenerateStoredRoma(ctx context.Context, items []storedRomaItem, m storedRomaRegeneration) (int, bool) {
 	fresh := make(map[string]string)
 	complete := true
 	failed := 0
-	for _, it := range items {
-		if !waitLowPowerOff(ctx) {
+	var busy time.Duration
+	size := 1
+	if m.batch != nil {
+		size = max(1, m.batchSize)
+	}
+asking:
+	for chunk := range slices.Chunk(items, size) {
+		if !regenerateRest(ctx, busy) || !waitLowPowerOff(ctx) {
 			complete = false
 			break
 		}
-		roma, err := m.regenerate(it)
-		if m.cleared != nil && errors.Is(err, m.cleared) {
-			fresh[it.key] = ""
-			continue
-		}
-		if err != nil {
-			complete = false
-			failed++
-			if failed == 1 {
-				warnf("%s: helper failed key=%q: %v", m.label, it.key, err)
+		started := time.Now()
+		answers := m.ask(chunk)
+		busy = time.Since(started)
+		for i, a := range answers {
+			it := chunk[i]
+			if m.cleared != nil && errors.Is(a.err, m.cleared) {
+				fresh[it.key] = ""
+				continue
 			}
-			if errors.Is(err, errRomanizeHelperMissing) || errors.Is(err, m.unsupported) {
-				break
+			if a.err != nil {
+				complete = false
+				failed++
+				if failed == 1 {
+					warnf("%s: helper failed key=%q: %v", m.label, it.key, a.err)
+				}
+				if m.stops(a.err) {
+					break asking
+				}
+				continue
 			}
-			continue
-		}
-		if roma != "" && roma != it.roma {
-			fresh[it.key] = roma
+			if a.roma != "" && a.roma != it.roma {
+				fresh[it.key] = a.roma
+			}
 		}
 	}
 

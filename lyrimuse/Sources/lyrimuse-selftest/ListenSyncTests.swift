@@ -72,12 +72,26 @@ func runListenSyncTests() {
                 && SyncRules.recountDue(lastCounted: now.addingTimeInterval(-600), now: now)
                 && !SyncRules.recountDue(lastCounted: now.addingTimeInterval(-599), now: now), true,
                 "同步: 打开「规则」段时超过 10 分钟没数过才重数(空跑要联网)")
+    expectEqual([ListenSyncRowState.countFailed, .runFailed].map { SyncRules.offersRetry($0, hasList: false) }, [true, true],
+                "同步: 「加载失败」「无法完成同步」又没有清单时给「重试」")
+    expectEqual(SyncRules.offersRetry(.runFailed, hasList: true) || SyncRules.offersRetry(.nothing(tooOld: 0), hasList: false)
+                || SyncRules.offersRetry(.counting, hasList: false) || SyncRules.offersRetry(.finished(ListenSyncRunResult()), hasList: false), false,
+                "同步: 有清单可点、没有要同步的、正在数、有结果时不放「重试」")
 
     // ---- 接线契约 ----
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func app(_ rel: String) -> String {
         strippingCommentLines((try? String(contentsOf: sources.appendingPathComponent(rel), encoding: .utf8)) ?? "")
     }
+    let syncService = app("lyrimuse/Settings/ListenSyncService.swift")
+    expectEqual(sourceHas(sourceBody("private func applyCount(_ out: Outcome?)", in: syncService), "if out == nil { countedAt = nil }")
+                && sourceCount(syncService, "applyCount(") == 3 && !syncService.contains("countFailed = (recount == nil)"), true,
+                "同步: 没数出来的不占 10 分钟间隔,下次打开就重数")
+    expectEqual(sourceHas(app("lyrimuse/Settings/ListenSyncRow.swift"), "Button(L10n.t(\"重试\")) { service.refreshPending() }"), true,
+                "同步: 「重试」重新数一次")
+    expectEqual(["Settings/ListenSyncRow.swift", "Settings/ListenImportRow.swift", "AccountLinkingTab.swift"]
+                    .filter { !sourceHas(app("lyrimuse/\($0)"), "service.listFailed { ListenListRetryRow { service.loadList() }") }, [],
+                "同步: 三处收听清单没读出来都能重试")
     let tab = app("lyrimuse/AccountLinkingTab.swift")
     let row = app("lyrimuse/Settings/ListenSyncRow.swift")
     let service = app("lyrimuse/Settings/ListenSyncService.swift")

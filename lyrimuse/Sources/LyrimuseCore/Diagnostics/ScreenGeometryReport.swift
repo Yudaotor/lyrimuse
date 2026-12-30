@@ -56,6 +56,8 @@ public struct ScreenGeometryReport: Equatable, Sendable {
         public var notchGeometry: NotchGeometry
         /// `MenuBarCenterLyrics.notchRange(of:)`,菜单栏正中歌词跨过的那一段。
         public var notchRange: ClosedRange<CGFloat>?
+        /// 系统自己报的孔 / 刘海位置;只有诊断包填它,心跳那条路是 nil。
+        public var systemCutout: SystemScreenCutout?
 
         public init(index: Int, name: String, identity: String?, displayID: UInt32?, isBuiltIn: Bool, frame: CGRect,
                     visibleFrame: CGRect, globalBounds: CGRect?, pixelSize: CGSize?, backingScaleFactor: CGFloat,
@@ -120,6 +122,8 @@ public struct ScreenGeometryReport: Equatable, Sendable {
     public var notchedScreenIdentity: String?
     /// 调试开关 `ignore-notch` 开着时,灵动岛和菜单栏正中都当作没有刘海。
     public var ignoresNotchForDebug: Bool
+    /// `debug/notch-island` 正假装这台机器是摄像头孔屏:`notchGeometry`、灵动岛窗口的位置都是假的。
+    public var simulatesIslandForDebug: Bool
     public var screens: [Screen]
     public var notchWindows: [OwnWindow]
     /// 窗口列表取到了没有;取不到时 `foreignWindows` 为空。
@@ -127,11 +131,12 @@ public struct ScreenGeometryReport: Equatable, Sendable {
     public var foreignWindows: [WindowServerEntry]
 
     public init(generatedAt: Date, hardwareModel: String, osVersion: String, appVersion: String, statusBarThickness: CGFloat,
-                notchedScreenIdentity: String?, ignoresNotchForDebug: Bool, screens: [Screen], notchWindows: [OwnWindow],
+                notchedScreenIdentity: String?, ignoresNotchForDebug: Bool, simulatesIslandForDebug: Bool, screens: [Screen], notchWindows: [OwnWindow],
                 windowListAvailable: Bool, foreignWindows: [WindowServerEntry]) {
         self.generatedAt = generatedAt; self.hardwareModel = hardwareModel; self.osVersion = osVersion
         self.appVersion = appVersion; self.statusBarThickness = statusBarThickness
         self.notchedScreenIdentity = notchedScreenIdentity; self.ignoresNotchForDebug = ignoresNotchForDebug
+        self.simulatesIslandForDebug = simulatesIslandForDebug
         self.screens = screens; self.notchWindows = notchWindows; self.windowListAvailable = windowListAvailable
         self.foreignWindows = foreignWindows
     }
@@ -204,6 +209,7 @@ public struct ScreenGeometryReport: Equatable, Sendable {
             "statusBarThickness": Double(statusBarThickness),
             "notchedScreenIdentity": Self.orNull(notchedScreenIdentity),
             "ignoresNotchForDebug": ignoresNotchForDebug,
+            "simulatesIslandForDebug": simulatesIslandForDebug,
             "screens": screens.map(Self.json),
             "notchWindows": notchWindows.map(Self.json),
             "windowListAvailable": windowListAvailable,
@@ -244,6 +250,7 @@ public struct ScreenGeometryReport: Equatable, Sendable {
                               "centerX": Double(screen.notchGeometry.centerX),
                               "notchWidth": Double(screen.notchGeometry.notchWidth)],
             "notchRange": orNull(screen.notchRange.map { ["lower": Double($0.lowerBound), "upper": Double($0.upperBound)] }),
+            "systemCutout": orNull(screen.systemCutout?.json()),
         ]
     }
 

@@ -78,7 +78,7 @@ public enum SwinsianPlayerInfo {
     /// 这个引用上读,别先求值成 `S.currentTrack()`:播客单集的类码是空的,求值就抛错。歌名、路径、类各自兜住。
     public static let script = """
     (() => {
-        \(JXARunningApp.attach("S", player: .swinsian, notRunning: "JSON.stringify(null)"))
+        \(JXARunningApp.attachReader("S", player: .swinsian, words: JXARunningApp.swinsianWords, notRunning: "JSON.stringify(null)"))
         try {
             const state = S.playerState();
             if (state !== "playing" && state !== "paused") return JSON.stringify(null);
@@ -126,17 +126,17 @@ public enum SwinsianPlayerInfo {
     /// 中途跳转了(不是 +1)、换了歌、没在放,回 `null`。
     public static let tickScript = """
     (() => {
-        \(JXARunningApp.attach("S", player: .swinsian, notRunning: "JSON.stringify(null)"))
+        \(JXARunningApp.attachReader("S", player: .swinsian, words: JXARunningApp.swinsianWords, notRunning: "JSON.stringify(null)"))
         try {
             if (S.playerState() !== "playing") return JSON.stringify(null);
-            const name = S.currentTrack().name();
+            const name = S.currentTrack.name();
             let last = S.playerPosition(), lastAt = Date.now();
             const end = lastAt + 1300;
             while (Date.now() < end) {
                 delay(0.02);
                 const value = S.playerPosition(), at = Date.now();
                 if (value === last + 1) {
-                    if (S.currentTrack().name() !== name) return JSON.stringify(null);
+                    if (S.currentTrack.name() !== name) return JSON.stringify(null);
                     return JSON.stringify({ value: value, before: lastAt, after: at });
                 }
                 if (value !== last) return JSON.stringify(null);

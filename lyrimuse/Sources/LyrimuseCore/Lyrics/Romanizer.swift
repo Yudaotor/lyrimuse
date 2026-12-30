@@ -85,9 +85,11 @@ public enum Romanizer {
     /// 韩文同样不能直接交给 Any-Latin:它是逐字母转写,不按读音(사랑해 → salanghae、없어 → eobs-eo),
     /// 所以谚文先由 `KoreanRomanization` 按读音转(saranghae、eopseo),剩下的字符再走 Any-Latin。见 10 章决策 33。
     /// 泰文、西里尔字母这类片段在这之前先由 `WorldRomanization` 按各自的标准转,见 10 章决策 49。
+    /// 汉字的普通话读音由 `MandarinReading` 在 Any-Latin 的结果上按词改(觉得 jué de、音乐 yīn yuè)。
     public static func romanize(
         _ text: String, japanese: Bool = false,
-        marks: [KanaAnnotation.Mark] = [], songScript: LyricScript = .other
+        marks: [KanaAnnotation.Mark] = [], songScript: LyricScript = .other,
+        mandarin: MandarinReading.Style = .byWord
     ) -> String? {
         guard !text.isEmpty else { return nil }
         // 日文歌里夹的纯英文行不要送进分词器:它会按词边界重新加空格,产出一份跟原文只差
@@ -102,7 +104,7 @@ public enum Romanizer {
         let world = WorldRomanization.romanize(text, song: songScript)
         let korean = containsHangul(world) ? KoreanRomanization.romanize(world) : world
         guard !isLatinWithLookalikes(text),
-            let transformed = korean.applyingTransform(.toLatin, reverse: false),
+            let transformed = MandarinReading.latin(korean, style: mandarin),
             transformed != text
         else { return nil }
         return transformed
@@ -849,12 +851,15 @@ public enum Romanizer {
     /// - Parameter songScript: 整首歌的文字种类,西里尔字母按它认出的语言转(App 和 helper 都按 `songScript(of:)` 算)。
     /// - Parameter japaneseLine: `line` 是一整行里的一段,调用方已判定那一行按日文读(源读音里没转的残留片段):
     ///   含汉字、假名的这一段不再自己判中日,一律按日文分词读;读不出返回 nil,不退到 ICU 音译。
+    /// - Parameter mandarin: 汉字的普通话读音按词读还是逐字转写。显示和预生成都用默认的按词读;逐字转写只给「存着的读音
+    ///   是不是早先生成的」用(`LyricsRomanization`)。
     public static func lineReading(
         _ line: String,
         songLooksJapanese: Bool,
         songScript: LyricScript = .other,
         segments: @autoclosure () -> [JapaneseSegment],
-        japaneseLine: Bool = false
+        japaneseLine: Bool = false,
+        mandarin: MandarinReading.Style = .byWord
     ) -> String? {
         guard looksJapanese(line) || containsHangul(line) || containsHan(line) else {
             // 拉丁字母夹形近字母的行不标(同 needsRomanization),预生成(LyricsRomanization.romanizeLRC)也走这里。
@@ -867,7 +872,7 @@ public enum Romanizer {
             return reading
         }
         if japanese, japaneseLine { return nil }
-        return romanize(line, japanese: false, songScript: songScript)
+        return romanize(line, japanese: false, songScript: songScript, mandarin: mandarin)
     }
 
     /// 这一行走日文读音:有假名,或者整首像日文、有汉字、没有谚文(带谚文的行是韩文,夹的汉字是汉字词,
@@ -1477,7 +1482,7 @@ public enum Romanizer {
     //
     // 修法只在 songLooksJapanese 为 false 时生效(整首歌不像日文,纯汉字片段默认该是
     // 中文):把分词器切出来的片段按"是不是完整落在一段独立的纯汉字区间里"筛一遍,独立的
-    // 纯汉字片段改用 ICU 音译(拼音)覆盖掉分词器给的日语读音。
+    // 纯汉字片段改用普通话拼音(`MandarinReading`)覆盖掉日文分词器给的日语读音。
     //
     // "独立"的判据是**这段纯汉字文字连续段至少一侧挨着空白/标点/行首行尾这种硬边界**——
     // 两侧都紧贴着别的文字(假名/拉丁/数字)时,当成被焊进日语词里的字根,不拆开:
@@ -1499,8 +1504,10 @@ public enum Romanizer {
     /// 混排行里的中文片段却不属于日文,它该归拼音/粤拼开关管 —— 那个开关关着时,
     /// 展示层用 `.original` 把这些片段换回原文,只留日文片段的罗马字。
     public enum HanRunReading: Sendable {
-        /// ICU 音译(拼音)。片段是中文,读音就该是拼音而不是日语音读。
+        /// 拼音(`MandarinReading`,按词读)。片段是中文,读音就该是拼音而不是日语音读。
         case latin
+        /// 拼音,逐字转写的旧读法。只给「存着的读音是不是早先生成的」用(`LyricsRomanization`)。
+        case latinPerCharacter
         /// 原文汉字。片段原样穿透,`readingFromSegments` 拼出来的整行里它就是原文;
         /// 逐词那条路上 `buildWordGroups` 的 `joined == groupText` 判据会把这一组的
         /// 读音判成"没有信息增量"、自动标成 nil,不必另写一条分支。
@@ -1565,7 +1572,7 @@ public enum Romanizer {
     }
 
     /// 把完整落在"独立纯汉字区间"里的片段,读音从分词器给的日语读音换掉:`reading`
-    /// 是 `.latin` 就换成 ICU 音译(拼音),`.original` 就换回原文。
+    /// 是 `.latin` 就换成拼音(整段汉字一起按词读,再分给各个片段),`.original` 就换回原文。
     /// 横跨区间边界、或只有部分落在区间里的片段(说明分词器认为它跟旁边的假名是同一个
     /// 日语词,比如"取った"的"取っ")一律不动——那正是"两侧都紧贴别的文字"的日语词根,
     /// 不该被拆开。
@@ -1575,6 +1582,15 @@ public enum Romanizer {
         let ranges = independentHanUTF16Ranges(in: text)
         guard !ranges.isEmpty else { return segments }
         let units = Array(text.utf16)
+        let style: MandarinReading.Style = reading == .latinPerCharacter ? .perCharacter : .byWord
+        var pinyin: [Int: String] = [:]
+        if reading != .original {
+            for range in ranges {
+                let run = String(utf16CodeUnits: Array(units[range]), count: range.count)
+                guard let syllables = MandarinReading.syllables(run, style: style) else { continue }
+                for (offset, syllable) in zip(range, syllables) { pinyin[offset] = syllable }
+            }
+        }
         return segments.map { seg in
             guard ranges.contains(where: { $0.lowerBound <= seg.utf16Start && $0.upperBound >= seg.utf16End }),
                   !glossed.contains(where: { $0.overlaps(seg.utf16Start ..< seg.utf16End) })
@@ -1585,12 +1601,14 @@ public enum Romanizer {
             case .original:
                 return JapaneseSegment(
                     utf16Start: seg.utf16Start, utf16Length: seg.utf16Length, latin: piece)
-            case .latin:
-                guard let pinyin = piece.applyingTransform(.toLatin, reverse: false), pinyin != piece
-                else { return seg }
-                return JapaneseSegment(
-                    utf16Start: seg.utf16Start, utf16Length: seg.utf16Length,
-                    latin: pinyin.trimmingCharacters(in: .whitespaces))
+            case .latin, .latinPerCharacter:
+                let syllables = (seg.utf16Start..<seg.utf16End).compactMap { pinyin[$0] }
+                // 汉字带异体字选择符时整段没有逐字读音,这个片段自己转。
+                let latin = syllables.count == seg.utf16Length
+                    ? syllables.joined(separator: " ")
+                    : (MandarinReading.latin(piece, style: style) ?? piece).trimmingCharacters(in: .whitespaces)
+                guard latin != piece else { return seg }
+                return JapaneseSegment(utf16Start: seg.utf16Start, utf16Length: seg.utf16Length, latin: latin)
             }
         }
     }

@@ -131,7 +131,7 @@ extension NotchStylePreset {
     }
 
     @MainActor
-    private func writeKeys(to s: AppSettings) {
+    fileprivate func writeKeys(to s: AppSettings) {
         func set<T: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppSettings, T>, _ value: T) {
             if s[keyPath: keyPath] != value { s[keyPath: keyPath] = value }
         }
@@ -194,14 +194,7 @@ extension NotchStylePreset {
     /// 连同这次套用把宽度从多少改到了多少(`NotchUnsavedPresetDraft`),恢复时宽度也能回去。
     @MainActor
     func applyKeepingUnsaved(to s: AppSettings) {
-        let unsaved = NotchStylePreset.snapshotToRemember(current: NotchStylePreset.current(s), known: NotchStylePreset.known(s),
-                                                          rules: NotchStylePreset.earRules)
-        let widthsBefore = UnsavedNotchPresetSnapshot.widths(s)
-        apply(to: s)
-        if let unsaved {
-            UnsavedNotchPresetSnapshot.save(.remembering(unsaved, widthsBefore: widthsBefore,
-                                                         widthsAfter: UnsavedNotchPresetSnapshot.widths(s)))
-        }
+        UnsavedNotchPresetSnapshot.keeping(s) { apply(to: s) }
     }
 
     /// 内置在前、自存在后,判「当前是哪套」按这个顺序取第一套。
@@ -219,7 +212,7 @@ extension NotchStylePreset {
     static var currentLabel: String { currentMatch(AppSettings.shared)?.name ?? L10n.t("自定义") }
 }
 
-/// 套用预设之前那套手调、没存过的灵动岛设置。只留最近一份,本机草稿、不随配置导出(`ConfigPortability`);
+/// 套用预设、恢复默认之前那套手调、没存过的灵动岛设置。只留最近一份,本机草稿、不随配置导出(`ConfigPortability`);
 /// 「我的预设」里显示成一张可恢复的卡,点一下套回去(`restore`)。
 enum UnsavedNotchPresetSnapshot {
     static let key = "np:unsavedNotchPresetSnapshotJSON"
@@ -238,6 +231,16 @@ enum UnsavedNotchPresetSnapshot {
     @MainActor
     static func widths(_ s: AppSettings) -> NotchUnsavedPresetDraft.Widths {
         .init(steady: s.notchContentWidth, expanded: s.notchExpandedContentWidth)
+    }
+
+    /// `body` 整套覆盖灵动岛设置(套用预设、恢复默认):覆盖之前跟哪套都对不上的那份记成「之前的自定义」。
+    @MainActor
+    static func keeping(_ s: AppSettings, _ body: () -> Void) {
+        let unsaved = NotchStylePreset.snapshotToRemember(current: NotchStylePreset.current(s), known: NotchStylePreset.known(s),
+                                                          rules: NotchStylePreset.earRules)
+        let widthsBefore = widths(s)
+        body()
+        if let unsaved { save(.remembering(unsaved, widthsBefore: widthsBefore, widthsAfter: widths(s))) }
     }
 
     /// 套回「之前的自定义」:整套写回;记下它的那次套用改过宽度、而当前宽度还是改成的值时,宽度也写回套用前的。
@@ -270,6 +273,64 @@ enum UnsavedNotchPresetSnapshot {
     static func restorable(_ s: AppSettings) -> NotchStylePreset? {
         NotchStylePreset.restorableSnapshot(load(), current: NotchStylePreset.current(s), known: NotchStylePreset.known(s),
                                             rules: NotchStylePreset.earRules)
+    }
+}
+
+/// `debug/notch-look`:灵动岛真窗口临时换一套布局,只改 `AppSettings.shared` 的内存值,偏好一个键都不写,重启就回到存着的。
+/// 换之前先按存着的设置造一份副本、在副本上套预设,再把灵动岛的设置抄过来,所以换几次都从存着的那套算起。见 05 章决策 228。
+@MainActor
+enum NotchLookTryout {
+    /// 照存着的设置。
+    static let saved = "saved"
+    /// 此刻临时摆着哪套;nil = 没换过,或已经回到存着的。
+    private(set) static var shown: String?
+
+    /// 认不出的预设 id 不动,返回 false。
+    @discardableResult
+    static func show(_ target: String, lyrics: NotchLyricsPlacement?, width: Double?) -> Bool {
+        let settings = AppSettings.shared
+        guard let stored = settings.previewCopy() else { return false }
+        var look = stored
+        if target != saved {
+            guard let preset = NotchStylePreset.known(stored).first(where: { $0.id == target }),
+                  let applied = preset.previewLook(stored) else { return false }
+            look = applied
+        }
+        if let lyrics { look.setNotchLyricsPlacement(lyrics) }
+        if let width { NotchEditorStage.commitWidths(steady: width, to: look) }
+        adopt(look, into: settings)
+        shown = target == saved && lyrics == nil && width == nil ? nil : target
+        return true
+    }
+
+    /// 灵动岛的设置照 `look` 写进 `s`,一项不漏;只有总开关 `notchOverlayEnabled` 不动,开关灵动岛要走开关动作那条路。
+    private static func adopt(_ look: AppSettings, into s: AppSettings) {
+        func set<T: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppSettings, T>) {
+            if s[keyPath: keyPath] != look[keyPath: keyPath] { s[keyPath: keyPath] = look[keyPath: keyPath] }
+        }
+        let widest = max(look.notchContentWidth, look.notchExpandedContentWidth)
+        NotchLyricsWindowController.batchingGeometry(expandedWidth: CGFloat(widest)) {
+            s.withoutSaving {
+                NotchStylePreset.current(look).writeKeys(to: s)
+                NotchEditorStage.commitWidths(steady: look.notchContentWidth, expanded: look.notchExpandedContentWidth, to: s)
+                set(\.notchQuickSlots)
+                set(\.notchLyricsColorHex)
+                set(\.notchFontFamilyName)
+                set(\.notchFontWeight)
+                set(\.notchFontSize)
+                set(\.notchLyricRowHeight)
+                set(\.notchEqualizerFollowsAudio)
+                set(\.notchGestures)
+                set(\.notchVolumeBannerForVolumeKeys)
+                set(\.notchHideDuringScreenCapture)
+                set(\.notchHideWhenNotPlaying)
+                set(\.notchHideInFullScreen)
+                set(\.notchShowOnLockScreen)
+                set(\.notchScreenID)
+                set(\.notchFollowsActiveScreen)
+                set(\.notchAllScreens)
+            }
+        }
     }
 }
 

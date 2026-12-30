@@ -8,7 +8,7 @@ import (
 )
 
 // 低可信、另一段录音的歌词只给纯文本:候选打完分只剩夹底的 1 分(scoreLyricCandidateDetailed 末尾「负分夹到 1」),扣分里
-// 又有说明它是给另一段录音做的那几类(otherRecordingTerms)—— 词多半是这首歌的,时间轴是别的剪辑、别的版本的。这种候选
+// 又有说明它是给另一段录音做的那几类(otherRecordingTerms),或者末句明显超出曲长(lyricsOverrunTrack,不论分数)—— 词多半是这首歌的,时间轴是别的剪辑、别的版本的。这种候选
 // 不当冠军滚动显示(lyricCandidateUsable 不算它能用),没有别的能用的候选时,它的正文去掉时间戳当纯文本兜底收下
 // (autoPlainTextFallback):歌词窗口看得到全文,悬浮歌词、灵动岛、菜单栏不滚动。只吃了 durationOff(尾奏长、只转写了半首)
 // 的 1 分候选照常当冠军。存量由 demoteLowConfidenceLyrics 改成纯文本。见 09 章决策 443。
@@ -29,9 +29,35 @@ func lowConfidenceOtherRecording(score int, terms []scoreTerm) bool {
 	})
 }
 
-// lyricsLowConfidence:这条候选只配当纯文本(lowConfidenceOtherRecording)。分数为负的本来就不能用,不算。
+// lyricsLowConfidence:这条候选只配当纯文本(lowConfidenceOtherRecording,或末句明显超出曲长的 overrunsTrack)。分数为负的本来
+// 就不能用,不算。
 func (c scoredLyricCandidateResult) lyricsLowConfidence() bool {
-	return c.Score >= 0 && !c.PlainTextOnly && lowConfidenceOtherRecording(c.Score, c.ScoreTerms)
+	return c.Score >= 0 && !c.PlainTextOnly && (c.overrunsTrack || lowConfidenceOtherRecording(c.Score, c.ScoreTerms))
+}
+
+// overrunMinRatio:末句超出曲长这个比例才算时间轴是别的录音的。
+const overrunMinRatio = 0.10
+
+// lyricsOverrunTrack:末句 lastSecs 比曲长 durationSecs 多出 overrunMinRatio 以上,打分扣了 durationOvershoot,没有别家正文互证,
+// 而源自报的曲长 reportedSecs 就是本地这一段(曲长没报错)。这样的词不论逐字、专辑加了多少分都不滚动显示。打分候选和判决留痕里的
+// 候选共用。见 09 章决策 562。
+func lyricsOverrunTrack(lastSecs, reportedSecs, durationSecs float64, terms []scoreTerm, peers []string) bool {
+	return durationSecs > 0 && lastSecs > durationSecs*(1+overrunMinRatio) && len(peers) == 0 &&
+		withinAnchorDuration(reportedSecs, durationSecs) && scoreTermPoints(terms, scoreTermDurationOvershoot) < 0
+}
+
+// markOverrunLyrics 给整批候选标 overrunsTrack。两条流水线(rankLyricSourceResultsWith、mergeLyricCandidateRounds)都要调,排在
+// applyLowConfidenceYield 之前:它要看别家还有没有能用的。
+func markOverrunLyrics(results []scoredLyricCandidateResult, durationSecs float64) {
+	for i := range results {
+		c := &results[i]
+		c.overrunsTrack = false
+		if c.Score < 0 || scoreTermPoints(c.ScoreTerms, scoreTermDurationOvershoot) == 0 {
+			continue
+		}
+		last, ok := lastLRCTimestampSecs(c.Lyrics)
+		c.overrunsTrack = ok && lyricsOverrunTrack(last, c.SourceReportedDurationSecs, durationSecs, c.ScoreTerms, c.ConsensusPeers)
+	}
 }
 
 // lowConfidencePlainText:pickLyricCandidatePreferring 没挑出冠军时,按同样的规矩、把低可信的也算上本该赢的那一条;它是
@@ -65,23 +91,42 @@ func autoPlainTextFallback(scored []scoredLyricCandidateResult, sourceChoice str
 
 const (
 	migrationLowConfidenceLyrics        = "low_confidence_other_recording_lyrics"
-	migrationLowConfidenceLyricsVersion = 1
+	migrationLowConfidenceLyricsVersion = 2
+	// overrunDemoteMaxScore:末句超出曲长、没有别家互证的歌词最多能得的分:逐字 400、同源 250、行数 200、专辑 150、歌名 120、译文 50、
+	// 罗马音 30,扣掉 durationOvershoot 的 700。存量修复拿它筛要读判决的条目。
+	overrunDemoteMaxScore = 500
 )
 
-// lowConfidenceDemoteCandidate:存量修复要看判决的条目 —— 动得了(lyricsResetEligible),分数在底分上。
+// lowConfidenceDemoteCandidate:存量修复要看判决的条目 —— 动得了(lyricsResetEligible),分数低到可能是低可信的。
 func lowConfidenceDemoteCandidate(e enrichEntry, pinned bool) bool {
-	return lyricsResetEligible(e, pinned) && e.LyricsScore <= lyricScoreFloor
+	return lyricsResetEligible(e, pinned) && e.LyricsScore <= overrunDemoteMaxScore
 }
 
-// lyricsWinnerLowConfidence:产生现在这份歌词的那一轮判决(要带明细)里,冠军就是现在的来源、冠军那条低可信。找不到冠军那一条
-// 的不算。
+// demoteToPlainLyrics:歌词那一族清成没解析过(resetRemovedSourceLyrics),留 text 当纯文本;条目原来有纯文本的留原来那份。
+func demoteToPlainLyrics(e *enrichEntry, text bodyText, source string, credit lyricsCreditRecord) {
+	keptPlain, keptSource, keptCredit := e.PlainLyrics, e.PlainLyricsSource, e.PlainLyricsCredit
+	resetRemovedSourceLyrics(e)
+	switch {
+	case !keptPlain.IsZero():
+		e.setPlainLyrics(keptPlain, keptSource, keptCredit)
+	case !text.IsZero():
+		e.setPlainLyrics(text, source, credit)
+	}
+}
+
+// lyricsWinnerLowConfidence:产生现在这份歌词的那一轮判决(要带明细)里,冠军就是现在的来源、冠军那条低可信:条目分数也在底分上的
+// 看 lowConfidenceOtherRecording,分数更高的看末句超没超出曲长(lyricsOverrunTrack)。找不到冠军那一条的不算。
 func lyricsWinnerLowConfidence(e enrichEntry, d *lyricsDecision) bool {
 	if d == nil || d.Winner == "" || d.Winner != e.LyricsSource {
 		return false
 	}
 	for _, c := range d.Candidates {
 		if c.Source == d.Winner && !c.Instrumental && !c.TrackFoundNoLyrics {
-			return lowConfidenceOtherRecording(c.Score, c.ScoreTerms)
+			if e.LyricsScore <= lyricScoreFloor && lowConfidenceOtherRecording(c.Score, c.ScoreTerms) {
+				return true
+			}
+			last, ok := lastLRCTimestampSecs(e.Lyrics.String())
+			return ok && lyricsOverrunTrack(last, c.SourceReportedDurationSecs, d.DurationSecs, c.ScoreTerms, c.ConsensusPeers)
 		}
 	}
 	return false
@@ -120,15 +165,11 @@ func demoteLowConfidenceLyrics() {
 			continue
 		}
 		cancelInFlightEnrichLocked(k)
-		text, source, credit := untimedLyricsText(e.Lyrics.String()), e.LyricsSource, e.LyricsCredit
-		keptPlain, keptSource, keptCredit := e.PlainLyrics, e.PlainLyricsSource, e.PlainLyricsCredit
-		resetRemovedSourceLyrics(&e)
-		switch {
-		case !keptPlain.IsZero():
-			e.setPlainLyrics(keptPlain, keptSource, keptCredit)
-		case text != "":
-			e.setPlainLyrics(bt(text), source, credit)
+		var text bodyText
+		if s := untimedLyricsText(e.Lyrics.String()); s != "" {
+			text = bt(s)
 		}
+		demoteToPlainLyrics(&e, text, e.LyricsSource, e.LyricsCredit)
 		if !e.PlainLyrics.IsZero() {
 			plain++
 		}
@@ -153,7 +194,7 @@ func demoteLowConfidenceLyrics() {
 		removeDecisionSidecar(k)
 		removeEmptiedLyricsBody(k)
 	}
-	log.Printf("low-confidence lyrics: checked %d entries scored %d, demoted %d lyrics of another recording (%d kept as plain text), removed %d lyrics files: %s",
-		len(list), lyricScoreFloor, len(demoted), plain, files, strings.Join(demoted, "; "))
+	log.Printf("low-confidence lyrics: checked %d entries scored up to %d, demoted %d lyrics of another recording (%d kept as plain text), removed %d lyrics files: %s",
+		len(list), overrunDemoteMaxScore, len(demoted), plain, files, strings.Join(demoted, "; "))
 	scope.markDone(migrationLowConfidenceLyrics, migrationLowConfidenceLyricsVersion)
 }

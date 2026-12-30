@@ -133,6 +133,24 @@ public enum FeedbackLinks {
         url(LegalNoticeLinks.repo + "/issues/new", [("template", playerRequestTemplate), ("version", appVersion)])
     }
 
+    /// 播放器版本落后反馈表单的文件名。
+    public static let playerVersionTemplate = "5-player-version.yml"
+
+    /// 直接打开「播放器新版本有问题」表单。`player` 是「名字 + 已安装版本」(如 reAMP 2.1.0),`testedTo` 是实测过的最高版本。
+    public static func playerVersionIssueURL(player: String, testedTo: String, appVersion: String, macOSVersion: String) -> URL {
+        url(LegalNoticeLinks.repo + "/issues/new", [
+            ("template", playerVersionTemplate), ("player", player),
+            ("tested", testedTo), ("version", appVersion), ("macos", macOSVersion),
+        ])
+    }
+
+    /// 同一浮层的「发送邮件」。标题由 App 按界面语言给;正文那一行各语言写法一样,只用半角标点。
+    public static func playerVersionEmailURL(subject: String, player: String, testedTo: String, appVersion: String,
+                                             macOSVersion: String) -> URL {
+        emailURL(subject: subject, environment: Environment(appVersion: appVersion, macOSVersion: macOSVersion,
+                                                            player: "\(player) (tested \(testedTo))"))
+    }
+
     /// 写给 `feedbackEmail` 的邮件,正文末尾带一行版本、系统和播放器。
     public static func emailURL(subject: String, environment: Environment) -> URL {
         var footer = "Lyrimuse \(environment.appVersion) · macOS \(environment.macOSVersion)"

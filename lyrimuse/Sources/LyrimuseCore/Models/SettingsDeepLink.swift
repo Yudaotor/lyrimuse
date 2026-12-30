@@ -94,6 +94,13 @@ extension SettingsDeepLink {
         }
     }
 
+    /// 「播放器 › 权限与服务」:系统权限和歌词引擎那一行都在这里。
+    public static let permissionsPath = "/player/permissions"
+    /// 看得到「歌词引擎」那一行(没在跑时排在最上面、带「启用」)的地方。「歌词引擎未运行」的各处入口都翻到这里。
+    public static let engineServicePath = permissionsPath
+    /// 「播放器 › 播放器」:选用哪些播放器、没适配的播放器那张卡。
+    public static let playersPath = "/player/players"
+
     /// 每一页的分段:链接里的名字 → 存的值。
     public static let sectionTable: [String: (key: String, values: [String: String])] = [
         "lyrics": (SettingsSearchCatalog.lyricsSectionKey,
@@ -102,7 +109,7 @@ extension SettingsDeepLink {
         "player": (SettingsSearchCatalog.playerSectionKey,
                    ["players": "players", "linkage": "linkage", "permissions": "permissions"]),
         "appearance": (LyricsSurface.appearanceSectionStorageKey,
-                       ["overlay": "overlay", "notch": "notch", "menu-bar": "menuBar", "touch-bar": "touchBar",
+                       ["overlay": "overlay", "notch": "notch", "menu-bar": "menuBar", "touch-bar": "touchBar", "live-activity": "liveActivity",
                         "lyrics-window": "lyricsWindow", "web-lyrics": "lyricsWindow", "obs": "overlay"]),
         "account/lastfm": (SettingsSearchCatalog.lastfmSectionKey,
                            ["stats": "stats", "chart": "chart", "on-this-day": "onThisDay", "settings": "settings"]),

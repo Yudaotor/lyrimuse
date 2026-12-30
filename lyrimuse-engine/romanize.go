@@ -28,7 +28,7 @@ import (
 // 粤拼是纯查表(rime-cantonese 词典 go:embed 进本二进制,见 jyutping.go),Go 自己就算得出。
 // 而日文读音**必须**走 CFStringTokenizer 形态分析(不能用 ICU 通用音译:汉字是中日共用的,
 // Any-Latin 会一律按普通话读,「火曜日の朝は」→"huǒ yào rìno cháoha"),中文走 ICU
-// applyingTransform(.toLatin) —— 这两样是 Apple 的系统能力,Go 里没有对应物;韩文按读音规则
+// `.toLatin` 加系统中文分词器(MandarinReading)—— 这两样是 Apple 的系统能力,Go 里没有对应物;韩文按读音规则
 // (KoreanRomanization),跟 App 现算共用同一份 Swift 实现,不在这里另写一份。所以拆成
 // lyrics-romanize 这个 Swift 子进程,跟 lyrics-translate 同一个形态。
 //
@@ -94,25 +94,35 @@ var lyricsRomanizeBin = func() (string, error) {
 	return filepath.Join(filepath.Dir(exe), "lyrics-romanize"), nil
 }
 
-// runLyricsRomanize 起一次 lyrics-romanize,交回解出来的回包。
-func runLyricsRomanize(req romanizeRequest) (romanizeReply, error) {
+// runLyricsRomanizeRaw 起一次 lyrics-romanize,交回它写在 stdout 上的原样。退出码非 0 时 stdout 照样交回,连同错误。
+func runLyricsRomanizeRaw(req any, timeout time.Duration) ([]byte, error) {
 	bin, err := lyricsRomanizeBin()
 	if err != nil {
-		return romanizeReply{}, err
+		return nil, err
 	}
 	if _, err := os.Stat(bin); err != nil {
-		return romanizeReply{}, errRomanizeHelperMissing
+		return nil, errRomanizeHelperMissing
 	}
 	payload, err := json.Marshal(req)
 	if err != nil {
-		return romanizeReply{}, fmt.Errorf("marshal romanize request: %w", err)
+		return nil, fmt.Errorf("marshal romanize request: %w", err)
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), romanizeHelperTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin)
 	cmd.Stdin = bytes.NewReader(payload)
-	out, err := cmd.Output()
+	return cmd.Output()
+}
+
+// runLyricsRomanize 起一次 lyrics-romanize,交回解出来的回包。
+func runLyricsRomanize(req romanizeRequest) (romanizeReply, error) {
+	out, err := runLyricsRomanizeRaw(req, romanizeHelperTimeout)
+	if err != nil && len(out) == 0 {
+		if errors.Is(err, errRomanizeHelperMissing) {
+			return romanizeReply{}, err
+		}
+		return romanizeReply{}, fmt.Errorf("run lyrics-romanize: %w", err)
+	}
 	// helper 用退出码非 0 表示"没产出",但原因写在 stdout 的 JSON 里 —— 先解析再判错,
 	// 别把"这首本来就是拉丁字母"报成执行失败。同 onDeviceTranslate 的处理。
 	var reply romanizeReply

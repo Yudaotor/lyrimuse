@@ -149,7 +149,7 @@ func TestMachineTranscriptVouchedByRoundPlainText(t *testing.T) {
 		}
 	}
 	// 决策留痕带着作证的是谁,存量修复据此认它有印证。
-	d := newLyricsDecision(lyricsDecisionPathFirstResolve, c.Artist, c.Title, c.Album, c.DurationSecs,
+	d := newLyricsDecision(lyricsDecisionPathFirstResolve, "", c.Artist, c.Title, c.Album, c.DurationSecs,
 		rank(map[string]lyricSourceResult{"qq": c.raw(), "applemusic": plain(human)}), nil, false)
 	found := false
 	for _, x := range d.Candidates {

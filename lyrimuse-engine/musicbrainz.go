@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math/rand/v2"
 	"net/http"
 	neturl "net/url"
 	"os"
@@ -55,7 +56,7 @@ func loadArtistAliasCache(path string) {
 	}
 }
 
-// artistAliasRetryAfter:中文名没问成之后多久再问。
+// artistAliasRetryAfter:中文名没问成之后多久再问。对方只是一时忙的见 mbFailureBackoff。
 const artistAliasRetryAfter = 10 * time.Minute
 
 func saveArtistAliasCache() {
@@ -102,8 +103,14 @@ const musicbrainzHost = "musicbrainz.org"
 // musicbrainzSharedMaxWait:跨进程窗口还要等超过这么久,就说明是被 503 停手了,这次不发。
 const musicbrainzSharedMaxWait = 3 * time.Second
 
+// musicbrainzSharedRounds:等完跨进程窗口再看一眼,别的进程抢先把它往后推了就接着等,最多看这么多次。
+const musicbrainzSharedRounds = 4
+
 // musicbrainzThrottledPause:MusicBrainz 回 503 / 429 时,所有进程一起停多久(响应没给 Retry-After 时),封顶一分钟。
 const musicbrainzThrottledPause = 10 * time.Second
+
+// mbOverloadRetries:MusicBrainz 说「等一下再来」(briefOverloadAnswer)时,同一个请求最多再问几次。
+const mbOverloadRetries = 2
 
 var (
 	musicbrainzRateMu   sync.Mutex
@@ -111,8 +118,13 @@ var (
 )
 
 // musicbrainzThrottle 排队等限速间隔;ctx 被取消就提前返回 ctx.Err()。没等到间隔就返回时不更新
-// musicbrainzLastCall:这次不会真的发请求,不占限速名额。
+// musicbrainzLastCall:这次不会真的发请求,不占限速名额。没人在等的先按 mbIdle 的节奏排,排的时候不占这把锁。
 func musicbrainzThrottle(ctx context.Context) error {
+	if mbUnattended(ctx) {
+		if err := mbIdle.take(ctx); err != nil {
+			return err
+		}
+	}
 	musicbrainzRateMu.Lock()
 	defer musicbrainzRateMu.Unlock()
 	if wait := musicbrainzMinIntervalBetweenCalls - time.Since(musicbrainzLastCall); wait > 0 {
@@ -123,9 +135,14 @@ func musicbrainzThrottle(ctx context.Context) error {
 		}
 	}
 	// 跨进程:App、引擎子命令也打 MusicBrainz,同一个出口 IP 合起来算限额。共享窗口记的是「下一个请求最早
-	// 什么时候能发」:没到就等,等太久(被 503 停手)这次不发;发之前把窗口往后推一个间隔。
-	now := time.Now()
-	if until := sharedCooldownUntilFresh(sharedCooldownMusicBrainz, now); !until.IsZero() {
+	// 什么时候能发」:没到就等,等太久(被 503 停手)这次不发;发之前把窗口往后推一个间隔。等完要再看一眼:
+	// 几个进程等的是同一个截止时刻,不看就一起发。
+	for range musicbrainzSharedRounds {
+		now := time.Now()
+		until := sharedCooldownUntilFresh(sharedCooldownMusicBrainz, now)
+		if until.IsZero() {
+			break
+		}
 		wait := until.Sub(now)
 		if wait > musicbrainzSharedMaxWait {
 			return errHostGuarded
@@ -188,8 +205,9 @@ func canonicalArtistViaMusicBrainz(ctx context.Context, rawArtist string) string
 		artistAliasMu.Unlock()
 		return v
 	}
-	if until, failed := artistAliasFailedUntil[rawArtist]; failed && time.Now().Before(until) {
+	if now := time.Now(); now.Before(artistAliasFailedUntil[rawArtist]) || now.Before(artistAliasFailedUntil[mbBackoffKey(ctx, rawArtist)]) {
 		artistAliasMu.Unlock()
+		noteMBAliasSkipped()
 		return ""
 	}
 	artistAliasMu.Unlock()
@@ -198,12 +216,13 @@ func canonicalArtistViaMusicBrainz(ctx context.Context, rawArtist string) string
 	}
 
 	resolved, err := lookupMusicBrainzChineseAlias(ctx, rawArtist)
+	noteMBAliasLookup(err)
 	if err != nil {
 		// 没问成(限流、超时、共享冷却里被拦、调用方取消):不写缓存 —— 写进去就是这个常驻进程余下的生命周期里
 		// 这位歌手都「没有中文名」。退避一段再试,免得每首歌都白排一次限速队列;调用方取消的不退避。
 		if ctx.Err() == nil {
 			artistAliasMu.Lock()
-			artistAliasFailedUntil[rawArtist] = time.Now().Add(artistAliasRetryAfter)
+			artistAliasFailedUntil[mbBackoffKey(ctx, rawArtist)] = time.Now().Add(mbFailureBackoff(err, artistAliasRetryAfter))
 			artistAliasMu.Unlock()
 		}
 		return ""
@@ -211,6 +230,7 @@ func canonicalArtistViaMusicBrainz(ctx context.Context, rawArtist string) string
 
 	artistAliasMu.Lock()
 	delete(artistAliasFailedUntil, rawArtist)
+	delete(artistAliasFailedUntil, mbBackoffKey(ctx, rawArtist))
 	artistAliasCache[rawArtist] = resolved
 	// 查空不算脏:空值不落盘,下一次进程还能再试一次(见 artistAliasCache)。
 	if resolved != "" {
@@ -343,13 +363,12 @@ func storeArtistIdentity(name string, id mbArtistIdentity) {
 // resolveArtistIdentityMB 联网解析一个歌手名的身份并写缓存。knownMbid 非空时(Last.fm 已给出 mbid)跳过搜索、
 // 只在需要中文名时补一次别名查询;否则先搜(置信度门槛同 musicbrainzMinScore)。中文名只对名字本身不含汉字的
 // 条目去查。每次调用最多 2 个 MusicBrainz 请求,受 musicbrainzThrottle 全局限速。
-// 调用方是 topartists.go(Top 歌手榜归并),不在可取消的解析链路上,所以用 context.Background()。
-func resolveArtistIdentityMB(name, knownMbid string) mbArtistIdentity {
+// 调用方:topartists.go(Top 歌手榜归并,不在可取消的解析链路上)、后台补核(identityrecheck.go)。
+func resolveArtistIdentityMB(ctx context.Context, name, knownMbid string) mbArtistIdentity {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return mbArtistIdentity{}
 	}
-	ctx := context.Background()
 	id := mbArtistIdentity{Mbid: knownMbid, Rev: artistIdentityRev}
 	// 手工表里的名字不去搜:那几条正是 MB 把人认错的(见 artistAliasTable 头注),搜出来的 mbid 属于别人,
 	// 永久落盘之后「歌手来自哪里」、App 歌手页的跳转都会指到那个人。中文名直接用表里的;Last.fm 给了 mbid 就留着。
@@ -740,7 +759,22 @@ func saveMBPrimaryNameCache() {
 //   - 查成了、但 MB 确实没登记别名(err == nil、resolved 为空)→ 写进内存缓存,本进程内不再查;
 //     不落盘,换个进程还能再试(见 loadMBPrimaryNameCache)。
 //   - 根本没查成(限速/5xx/超时)→ 内存缓存一个字都不写,只记这里的退避到期时刻。
+//
+// 对方只是一时忙不过来的那种没查成用短得多的 mbOverloadBackoff(见 mbFailureBackoff)。
 const mbLookupFailureTTL = 10 * time.Minute
+
+// mbOverloadBackoff:重问完仍被「等一下再来」挡下的,隔这么久就能再查。那是 MusicBrainz 全站忙,跟这位歌手无关,
+// 过一阵就能查成;按 mbLookupFailureTTL 停的话,同一位歌手接下来两三首歌都没有别名。比一首歌短,又比一首歌里几轮
+// 别名重试的跨度(二十来秒)长得多,不会每一轮都去排队。
+const mbOverloadBackoff = 2 * time.Minute
+
+// mbFailureBackoff:这次没查成之后多久再查。
+func mbFailureBackoff(err error, usual time.Duration) time.Duration {
+	if mbBrieflyOverloaded(err) {
+		return mbOverloadBackoff
+	}
+	return usual
+}
 
 // mbLookupInFailureBackoff 报告这位歌手是不是还在"刚刚没查成"的退避窗口里。
 func mbLookupInFailureBackoff(raw string, now time.Time) bool {
@@ -759,7 +793,7 @@ func noteMBLookupFailure(raw string, err error, now time.Time) {
 		return
 	}
 	mbPrimaryNameMu.Lock()
-	mbLookupFailedUntil[raw] = now.Add(mbLookupFailureTTL)
+	mbLookupFailedUntil[raw] = now.Add(mbFailureBackoff(err, mbLookupFailureTTL))
 	mbPrimaryNameMu.Unlock()
 }
 
@@ -799,20 +833,23 @@ func musicBrainzArtistAliasesChecked(ctx context.Context, rawArtist string) ([]s
 	// 刚刚没查成的,在 mbLookupFailureTTL 内直接放弃:不发请求,也不排 musicbrainzThrottle 那把 1.1 秒的全局锁。
 	// 这条路径挂在别名轮的构造阶段(enrich.go 的 retryArtistIdentities),MusicBrainz 持续限速时不退避的话,
 	// 每一轮别名都会卡在那把锁上,直接计进等歌词的时间里。
-	if mbLookupInFailureBackoff(raw, time.Now()) {
+	if now := time.Now(); mbLookupInFailureBackoff(raw, now) || mbLookupInFailureBackoff(mbBackoffKey(ctx, raw), now) {
+		noteMBAliasSkipped()
 		return nil, errMBLookupBackoff
 	}
 
 	resolved, err := lookupMusicBrainzArtistAliases(ctx, raw)
+	noteMBAliasLookup(err)
 	if err != nil {
 		// 对方没答(限速/5xx/超时/ctx 取消)时连内存缓存都不写:那只说明这一刻没查成,不是这位歌手没有别的写法;
 		// 写了的话一次偶发 503 就把他在常驻进程余下的生命周期里钉死成"无别名"。只记退避,每个 TTL 最多再查一次。
-		noteMBLookupFailure(raw, err, time.Now())
+		noteMBLookupFailure(mbBackoffKey(ctx, raw), err, time.Now())
 		return nil, err
 	}
 
 	mbPrimaryNameMu.Lock()
 	delete(mbLookupFailedUntil, raw) // 查成了就把退避记录清掉
+	delete(mbLookupFailedUntil, mbBackoffKey(ctx, raw))
 	mbPrimaryNameCache[raw] = resolved
 	// 查空不算脏 —— 空值不落盘,下一个进程还能再试一次(见 saveMBPrimaryNameCache)。
 	if len(resolved) > 0 {
@@ -1016,8 +1053,54 @@ func mbGetJSON(ctx context.Context, url string, v any) error {
 	return json.Unmarshal(body, v)
 }
 
-// mbGetBody 发一次 GET、返回 200 的响应体。不排 musicbrainzThrottle,调用方自己排。
+// mbGetBody 发 GET、返回 200 的响应体。第一次不排 musicbrainzThrottle,调用方自己排;MusicBrainz 回「等一下再来」
+// (briefOverloadAnswer,它的全站限流和搜索限流都是 503 + Retry-After: 1)时按它说的等完、重新排队再问,最多
+// mbOverloadRetries 次。等不到请求自己的截止时间、或排队时发现所有进程都被停手的,不再问,交回那次 503。
+// 没人在等的(mbUnattended)不当场重问,交回去由调用方放回队列。
 func mbGetBody(ctx context.Context, url string) ([]byte, error) {
+	body, err := mbGetBodyOnce(ctx, url)
+	if mbUnattended(ctx) {
+		mbIdle.note(err)
+		return body, err
+	}
+	for retry := 0; retry < mbOverloadRetries && mbBrieflyOverloaded(err); retry++ {
+		var se *mbStatusError
+		errors.As(err, &se)
+		if !mbWaitOverload(ctx, se.retryAfter) || musicbrainzThrottle(ctx) != nil {
+			break
+		}
+		body, err = mbGetBodyOnce(ctx, url)
+		noteMBOverloadRetry(err)
+	}
+	return body, err
+}
+
+// mbOverloadSleep 等 d,ctx 先结束就返回 false。单测换成不等。
+var mbOverloadSleep = func(ctx context.Context, d time.Duration) bool {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+// mbWaitOverload 等满对方说的 d,再加最多三成的随机抖动(几个进程同一刻被拒,别同一刻重问)。请求的截止时间在那之前就不等。
+func mbWaitOverload(ctx context.Context, d time.Duration) bool {
+	d += rand.N(d*3/10 + 1)
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= d {
+		return false
+	}
+	return mbOverloadSleep(ctx, d)
+}
+
+// mbTransport:nil 用默认的;单测换成假的。
+var mbTransport http.RoundTripper
+
+// mbGetBodyOnce 只发一次。
+func mbGetBodyOnce(ctx context.Context, url string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -1025,18 +1108,19 @@ func mbGetBody(ctx context.Context, url string) ([]byte, error) {
 	// MusicBrainz 要求所有调用方在 User-Agent 里标明身份(应用名+版本+联系方式),不带
 	// 这个头容易被限流/拒绝,见上面 Rate Limiting 文档链接。
 	req.Header.Set("User-Agent", fmt.Sprintf("%s/%s (+https://github.com/Yudaotor/lyrimuse)", clientName, clientVersion))
-	client := &http.Client{Timeout: 6 * time.Second}
+	client := &http.Client{Timeout: 6 * time.Second, Transport: mbTransport}
 	resp, err := doHTTPTracked(client, req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusServiceUnavailable || resp.StatusCode == http.StatusTooManyRequests {
-		// 按 IP 限速被拒:写进共享窗口,App 和其它引擎进程一起停手。
+		// 写进共享窗口,App 和其它引擎进程一起停手。
 		publishSharedCooldown("musicbrainz.org", sharedCooldownMusicBrainz, time.Now().Add(musicbrainzPauseFor(resp.Header.Get("Retry-After"))))
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, &mbStatusError{url: url, status: resp.StatusCode}
+		wait, _ := briefOverloadAnswer(resp.StatusCode, resp.Header.Get("Retry-After"))
+		return nil, &mbStatusError{url: url, status: resp.StatusCode, retryAfter: wait}
 	}
 	return io.ReadAll(io.LimitReader(resp.Body, mbResponseMaxBytes))
 }
@@ -1045,10 +1129,27 @@ func mbGetBody(ctx context.Context, url string) ([]byte, error) {
 type mbStatusError struct {
 	url    string
 	status int
+	// retryAfter:对方让等一下再来(briefOverloadAnswer)时要等多久;别的失败是 0。
+	retryAfter time.Duration
 }
 
 func (e *mbStatusError) Error() string {
 	return fmt.Sprintf("musicbrainz %s: status %d", e.url, e.status)
+}
+
+// mbBrieflyOverloaded:这次失败是 MusicBrainz 一时忙不过来、让等一下再来。
+func mbBrieflyOverloaded(err error) bool {
+	var se *mbStatusError
+	return errors.As(err, &se) && se.retryAfter > 0
+}
+
+// mbHeldBack:这次没问成是被限流(503 / 429)或本机的停手窗口挡下的,跟问的是什么无关,等一等就好。
+func mbHeldBack(err error) bool {
+	var se *mbStatusError
+	if errors.As(err, &se) {
+		return se.status == http.StatusServiceUnavailable || se.status == http.StatusTooManyRequests
+	}
+	return errors.Is(err, errHostGuarded)
 }
 
 // mbDefinitiveMiss:这次失败是 MusicBrainz 明确说「没有这个」(mbid 不存在 / 已失效是 404,请求本身不成立是 400)。

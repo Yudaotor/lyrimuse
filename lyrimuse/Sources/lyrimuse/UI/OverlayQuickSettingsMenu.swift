@@ -308,6 +308,7 @@ final class MenuStepperRowView: NSView {
         var canIncrease = true
     }
 
+    private let titleLabel: NSTextField
     private let valueLabel = NSTextField(labelWithString: "")
     private let minusButton: MenuStepButton
     private let plusButton: MenuStepButton
@@ -324,6 +325,7 @@ final class MenuStepperRowView: NSView {
          onStep: @escaping (Int) -> Void, onReset: (() -> Void)?) {
         self.onStep = onStep
         self.onReset = onReset
+        titleLabel = NSTextField(labelWithString: title)
         minusButton = MenuStepButton(symbol: minus.symbol, help: minus.help, filled: true)
         plusButton = MenuStepButton(symbol: plus.symbol, help: plus.help, filled: true)
         resetButton = MenuStepButton(symbol: "arrow.counterclockwise", help: resetHelp, filled: false)
@@ -334,7 +336,6 @@ final class MenuStepperRowView: NSView {
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 30))
         autoresizingMask = [.width]
 
-        let titleLabel = NSTextField(labelWithString: title)
         titleLabel.font = .menuFont(ofSize: 0)
         titleLabel.textColor = .labelColor
         titleLabel.lineBreakMode = .byTruncatingTail
@@ -394,6 +395,10 @@ final class MenuStepperRowView: NSView {
         resetButton.isHidden = onReset == nil || !state.canReset
         minusButton.isEnabled = state.canDecrease
         plusButton.isEnabled = state.canIncrease
+        // 两头都调不了 = 这一行此刻没有对象,整行一起变灰。
+        let usable = state.canDecrease || state.canIncrease
+        titleLabel.textColor = usable ? .labelColor : .disabledControlTextColor
+        valueLabel.textColor = titleLabel.textColor
     }
 
     @objc private func stepDown() { onStep(-1) }
@@ -476,7 +481,8 @@ final class MenuStepButton: NSButton {
 
 extension MenuStepperRowView {
     /// 「歌词偏移」一行,⚙ 菜单和菜单栏右键菜单共用:值是**这首歌**那一部分(同灵动岛的偏移控件,不含设置里的
-    /// 全局基准),− 延后、+ 提前,步长读设置里的「步长」;不为 0 时右边出 ↺ 归零。`titleInset` 见 init。
+    /// 全局基准),− 延后、+ 提前,步长读设置里的「步长」;不为 0 时右边出 ↺ 归零。没有歌词可调时(`offersLyricsTimeline`,
+    /// 跟菜单栏面板、灵动岛同一条规则)整行变灰、点不动。`titleInset` 见 init。
     static func lyricsOffset(titleInset: CGFloat = 22) -> MenuStepperRowView {
         let step = AppSettings.shared.lyricsOffsetStepMs
         let seconds = "\(AppSettings.formattedSeconds(ms: step))\(L10n.t("秒"))"
@@ -487,8 +493,10 @@ extension MenuStepperRowView {
             resetHelp: L10n.t("重置"),
             titleInset: titleInset,
             state: PlaybackCoordinator.shared.$trackLyricsOffsetMs
-                .map { ms in
-                    MenuStepperRowView.State(text: "\(AppSettings.signedSeconds(ms: ms))s", canReset: ms != 0)
+                .combineLatest(PlaybackCoordinator.shared.offersLyricsTimeline)
+                .map { ms, usable in
+                    MenuStepperRowView.State(text: "\(AppSettings.signedSeconds(ms: ms))s", canReset: usable && ms != 0,
+                                             canDecrease: usable, canIncrease: usable)
                 }
                 .eraseToAnyPublisher(),
             onStep: { direction in

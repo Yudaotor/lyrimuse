@@ -34,6 +34,9 @@ func runSyncEngineTests() {
                     "分享卡片: 句子越多字越小")
         expectEqual(LyricShareCard.toggled(picked, order[1], order: order), [order[0], order[2], order[4]],
                     "分享卡片: 再点一次取消")
+        let actions = [(0, true), (0, false), (1, false), (2, true)].map { LyricShareCard.Actions(selectionCount: $0.0, imageIsCurrent: $0.1) }
+        expectEqual(actions.map { [$0.canExport, $0.canShare] }, [[false, false], [false, false], [true, false], [true, true]],
+                    "分享卡片: 一句没选时三颗按钮都变灰;分享另要图跟当前选择对得上")
         expectEqual(LyricShareCard.fileName(title: "AC/DC: Live", artist: "宇多田ヒカル"), "AC DC  Live - 宇多田ヒカル.png",
                     "分享卡片: 文件名去掉不能用的字符")
         let roma = LyricsSyncEngine()
@@ -90,6 +93,30 @@ func runSyncEngineTests() {
         let plain = LyricsSyncEngine()
         plain.load(lyrics: "[00:01.00]aa\n[00:13.00]bb\n[00:15.00]cc\n", lyricsTr: "", lyricsRoma: "", lyricsYRC: "")
         expectEqual(plain.gapMarkers(), [], "空戳行: 没有它时照旧按 15s 起点差")
+    }
+
+    // ---- 最后一句之后还有一段没有文字的内容(播客片尾广告) ----
+    do {
+        let yrc = "[1000,1000](1000,500,0)aa (1500,500,0)bb \n[3000,1000](3000,500,0)cc (3500,500,0)dd \n"
+        func loaded(_ silent: Int?, words: Bool = true) -> LyricsSyncEngine {
+            let e = LyricsSyncEngine()
+            e.setLayoutBudget(LineLayoutBudget(key: "tail", main: .init(maxWidth: 400, measure: { CGFloat($0.count) * 10 })), for: .overlay)
+            e.load(lyrics: "[00:01.00]aa bb\n[00:03.00]cc dd\n[00:04.00]\n", lyricsTr: "", lyricsRoma: "", lyricsYRC: words ? yrc : "",
+                   silentUntilMs: silent)
+            return e
+        }
+        for words in [true, false] {
+            let e = loaded(60_000, words: words), t = e.tickQuery(atMs: 30_000, trackEndMs: 60_000)
+            expectEqual(e.gapMarkers().map(\.index), [1], "片尾空段: 歌词窗口最后一句后面标间奏点(逐字 \(words))")
+            expectEqual([t.gapIndex == 1, t.rawGapWindow != nil, t.compactPlaceholder, e.surfaceTick(.overlay, atMs: 30_000, trackEndMs: 60_000).compactPlaceholder],
+                        [true, true, true, true], "片尾空段: 各展示面都不再亮着最后一句(逐字 \(words))")
+            expectEqual([e.tickQuery(atMs: 3500).gapIndex == nil, e.tickQuery(atMs: 3500).compactLine?.plainText?.hasPrefix("cc dd") == true], [true, true],
+                        "片尾空段: 最后一句说着的时候照常亮(逐字 \(words))")
+        }
+        let song = loaded(nil), t = song.tickQuery(atMs: 30_000, trackEndMs: 60_000)
+        expectEqual([song.gapMarkers().isEmpty, t.gapIndex == nil, !t.compactPlaceholder,
+                     !song.surfaceTick(.overlay, atMs: 30_000, trackEndMs: 60_000).compactPlaceholder], [true, true, true, true],
+                    "片尾空段: 没说有就照旧亮到结尾")
     }
 
     // ---- 起点相同的几行并成一行 ----
@@ -732,7 +759,7 @@ func runSyncEngineTests() {
             expectEqual(shown, [nil, "first", "first", "first", "first", "second"],
                         "选句小退保持: 开播钟往回拉跨过第一句起点时,第一句不收回去")
         }
-        expectEqual(sourceBytes(playbackSource, contain: "var next = syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs)")
+        expectEqual(sourceBytes(playbackSource, contain: "var next = syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs, surfaces: Self.tickedSurfaces)")
                     && sourceBytes(playbackSource, contain: "let settle = settledThresholdMs - syncEngine.effectiveOffsetMs")
                     && sourceBytes(playbackSource, contain: "if mv.timeline.holdsSong(atVideoMs: pos) {"), true,
                     "歌词那一拍(契约): 下一拍取引擎的时刻、这一行填完的时刻、MV 插段里的节奏里最早的")

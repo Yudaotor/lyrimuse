@@ -29,6 +29,8 @@ const READ_TIMEOUT_MS = 2000;
 // 写命令(点赞、循环、音量)一页一页发,每页最多等这么久:超时的那页过后照样会执行,等太久会跟下一页叠成两次点击。
 const WRITE_TIMEOUT_MS = 1000;
 const WRITE_COMMANDS = new Set(["ytmSetLike", "ytmSetMode", "ytmSetVolume"]);
+// 也一页一页问,每页等得跟只读命令一样久:同时问的话,开着几个 Spotify 标签页就各建一个内嵌页。
+const LOAD_COMMANDS = new Set(["spotifyTranscriptLoad"]);
 // 握完手就被断开(App 认不出这个浏览器)连着这么多次,改成隔这么久才重连。连不上(App 没在跑)不算,照常退避。
 const REJECTED_LIMIT = 5;
 const REJECTED_RETRY_MS = 60000;
@@ -168,12 +170,13 @@ function askTab(tab, action, args, ms) {
   return withTimeout(browser.tabs.sendMessage(tab.id, { kind: "command", action, args }), ms).catch(() => null);
 }
 
-// 只读命令各标签页同时问、按标签页顺序挑;写命令一页一页来,哪页答了就停。
+// 只读命令各标签页同时问、按标签页顺序挑;写命令、加载命令一页一页来,哪页答了就停。
 async function answersInOrder(tabs, action, args) {
-  if (!WRITE_COMMANDS.has(action)) return Promise.all(tabs.map((tab) => askTab(tab, action, args, READ_TIMEOUT_MS)));
+  const loads = LOAD_COMMANDS.has(action);
+  if (!loads && !WRITE_COMMANDS.has(action)) return Promise.all(tabs.map((tab) => askTab(tab, action, args, READ_TIMEOUT_MS)));
   const answers = [];
   for (const tab of tabs) {
-    const r = await askTab(tab, action, args, WRITE_TIMEOUT_MS);
+    const r = await askTab(tab, action, args, loads ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
     answers.push(r);
     if (typeof r === "string" && r.indexOf("NOTFOUND") < 0 && r.indexOf("PAUSED:") !== 0) break;
   }
@@ -208,7 +211,7 @@ async function reveal(host) {
   return "OK";
 }
 
-// 把在放广告的 YouTube Music 页设成它那扇窗口的当前标签页,好让 App 用辅助功能按跳过键(同 BrowserTabFocus.focusScript)。
+// 把在放广告的 YouTube Music 页设成它那扇窗口的当前标签页,好让 App 用辅助功能按跳过键(同 BrowserTabFocus.focus)。
 // 回 ALREADY(本来就是当前标签页)/ FRONTWINDOW(在用户正看着的那扇窗口里,不切)/ SWITCHED|窗口|原标签页|广告页 / NOTFOUND,
 // 同 BrowserTabFocus.parse 认的那几种。
 async function focusAdTab(avoidFrontWindow) {

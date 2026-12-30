@@ -176,7 +176,7 @@ func runResyncLyrics(keys []string, apply bool) int {
 		}
 		recordISRCs(&cur, recordingISRCsFromScored("", scored, duration, title, album))
 		cur.LyricsDecision = buildLyricsDecision(
-			lyricsDecisionPathRescore, artist, title, album, duration, scored, picked, plan.changed())
+			lyricsDecisionPathRescore, key, artist, title, album, duration, scored, picked, plan.changed())
 		traceLyricsDecision(key, cur.LyricsDecision)
 		cur.LyricsDecisionApplied = cur.LyricsDecision
 		cur = applyResync(cur, picked, plan, songLanguage, preparedRoma)

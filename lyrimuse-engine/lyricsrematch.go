@@ -29,7 +29,7 @@ const lyricsRematchRequestCheckInterval = 500 * time.Millisecond
 const (
 	lyricsRematchChanged        = "changed"          // 正文、逐字或来源换了
 	lyricsRematchUnchanged      = "unchanged"        // 算下来还是现在这一份
-	lyricsRematchNotDecidable   = "not_decidable"    // 当前歌词的来源这一轮没应答,没动(见 rescoreDecidable)
+	lyricsRematchNotDecidable   = "not_decidable"    // 当前歌词的来源这一轮没给候选,没动(见 rescoreDecidable)
 	lyricsRematchKeptWordTiming = "kept_word_timing" // 冠军没有逐字、现在这份有,没换(见 rescoreWouldLoseWordTiming)
 	lyricsRematchInstrumental   = "instrumental"     // 没有可用候选,有源说这首是纯音乐,标上了
 	lyricsRematchPlainText      = "plain_text"       // 没有带时间轴的候选,收下了一份纯文本兜底
@@ -53,6 +53,8 @@ type lyricsRematchResult struct {
 	// changed 时正文、逐字各自换没换;两个都没换就是只换了来源。
 	TextChanged   bool `json:"textChanged,omitempty"`
 	TimingChanged bool `json:"timingChanged,omitempty"`
+	// NoReply:not_decidable 时,是不是因为要等的源没问成(rescoreMissedReply);不出现 = 它们正常答了,只是没给候选。
+	NoReply bool `json:"noReply,omitempty"`
 	// Followers:歌词同步开着时,同一共享组跟着这一条换了词的写法数(shareFollowWriting)。
 	Followers int `json:"followers,omitempty"`
 	// UndoID:这一轮改了歌词选择(这一首或跟着换的同组写法)时,undo_edit 撤这一轮用的 id(enrichundo.go,11 章决策 178)。
@@ -201,6 +203,7 @@ type lyricsRematchFacts struct {
 	picked         *scoredLyricCandidateResult
 	reached        bool // 连上过至少一个联网的歌词源;只用来说清楚没有结论是不是因为断网
 	decidable      bool // 见 rescoreDecidable;补空那条路没有这道闸,恒为 true
+	noReply        bool // 判不了是因为有源没问成,见 rescoreMissedReply
 	keptWordTiming bool // 有冠军,但换过去会丢掉逐字,留着当前这份
 }
 
@@ -225,7 +228,7 @@ func lyricsRematchOutcome(f lyricsRematchFacts) lyricsRematchResult {
 	case !f.decidable && !f.reached:
 		r.Outcome = lyricsRematchOffline
 	case !f.decidable:
-		r.Outcome = lyricsRematchNotDecidable
+		r.Outcome, r.NoReply = lyricsRematchNotDecidable, f.noReply
 	case f.picked == nil || a.Lyrics.IsZero():
 		// 没有冠军,或没词的条目冠军够不上(分数不高于 0,见 lyricsUpgradeBaseline)。
 		switch {

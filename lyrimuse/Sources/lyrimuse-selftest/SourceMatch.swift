@@ -111,7 +111,7 @@ func appCodeOccurrences(of snippet: String) -> [String] {
 
 /// App 与 Core 两个目标的全部 `.swift`(「目录/相对路径」和全文),进程里第一次用到时读一遍,之后各次
 /// `appCodeOccurrences` 共用。见 15 章决策 154。
-private let appCodeFiles: [(label: String, text: String)] = {
+let appCodeFiles: [(label: String, text: String)] = {
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     var files: [(label: String, text: String)] = []
     for dir in ["lyrimuse", "LyrimuseCore"] {

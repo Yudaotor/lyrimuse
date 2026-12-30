@@ -66,6 +66,7 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
     @Published private(set) var currentTrackUsesTranscript = false
+    @Published private(set) var isAligningTranscript = false
     @Published private(set) var engineNetworkDown = false
     @Published private(set) var engineNotRunning = false
     @Published private(set) var isCurrentTrackAdBreak = false
@@ -102,8 +103,10 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var textOpacity = OverlayTextOpacity.defaultValue
     // ---- 来自 AppSettings(只挑悬浮窗读的这一小片) ----
     @Published private(set) var lockPosition = false
-    /// 指针划过时让开(见 AppSettings.overlayFadeOnHover)。
+    /// 「悬停时淡化」(见 AppSettings.overlayFadeOnHover)。
     @Published private(set) var fadeOnHover = false
+    /// 淡到多少(`AppSettings.overlayHoverOpacity`,已夹回范围)。
+    @Published private(set) var hoverOpacity = OverlayHoverFade.defaultValue
     /// 位置模式(见 AppSettings.overlayPlacementMode)。视图只关心一件事:内容块在窗口里
     /// 贴顶还是贴底(`.bottomCenter` 贴底,其余贴顶),见 body 末尾那条 `.frame(alignment:)`。
     @Published private(set) var placementMode: OverlayPlacementMode = .free
@@ -173,6 +176,9 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var displayKaraokeUnsungColor: Color = .white.opacity(0.35)
     @Published private(set) var backgroundIsVisible = false
     @Published private(set) var backgroundColor: Color = .clear
+    /// 控制胶囊跟随歌词主题时的一套颜色(`AppSettings.overlayToolbarFollowsTheme`);关着为 nil。只在主题、封面色变了时
+    /// 算一次,视图每次重画只读结果。
+    @Published private(set) var toolbarPalette: OverlayToolbarPalette?
     /// 悬浮歌词背景毛玻璃,见 AppSettings.overlayBackgroundGlass。
     @Published private(set) var backgroundGlass = false
     /// 毛玻璃「浓淡」,见 AppSettings.overlayGlassIntensity / OverlayGlassIntensity。
@@ -203,6 +209,24 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     /// 窗口摆没摆出来(`SurfaceFeedGate`):收起时换句才变的那几项(`gated`)不发,摆出来之前补发。编辑台预览不接闸,一直发。
     private let live = CurrentValueSubject<Bool, Never>(true)
     private var gateSubscription: AnyCancellable?
+
+    /// 用到的颜色都取订阅发来的值,别在里面回读设置:`@Published` 在写入之前发,回读到的是旧值。
+    private static func toolbarPalettes(_ p: PlaybackCoordinator, _ s: AppSettings) -> AnyPublisher<OverlayToolbarPalette?, Never> {
+        let text = Publishers.CombineLatest4(p.$artworkAccentColor, s.$followsCoverArt, s.$foregroundColor, s.$overlayRainbow)
+        let around = Publishers.CombineLatest4(s.$backgroundIsVisible, s.$backgroundColor, s.$textStrokeEnabled, s.$textStrokeColor)
+        return Publishers.CombineLatest3(s.$overlayToolbarFollowsTheme, text, around)
+            .map { enabled, text, around in
+                OverlayToolbarPalette.resolve(enabled: enabled, theme: {
+                    let (accent, followsCover, fixed, rainbow) = text
+                    let (backgroundVisible, background, strokeEnabled, stroke) = around
+                    return OverlayToolbarPalette.Theme(
+                        text: OverlayToolbarPalette.RGB((followsCover ? accent : nil) ?? fixed), followsCover: followsCover, rainbow: rainbow,
+                        background: backgroundVisible ? OverlayToolbarPalette.RGB(background) : nil, backgroundAlpha: background.srgbAlpha,
+                        stroke: strokeEnabled ? OverlayToolbarPalette.RGB(stroke) : nil, strokeAlpha: stroke.srgbAlpha)
+                }())
+            }
+            .eraseToAnyPublisher()
+    }
 
     /// 接上真窗口的闸(视图出现时接一次)。
     func follow(_ gate: SurfaceFeedGate?) {
@@ -257,11 +281,13 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
                 .map { title, artist, isAd in !title.isEmpty || !artist.isEmpty || isAd }
                 .removeDuplicates()
                 .sink { [weak self] in self?.hasTrack = $0 },
-            p.$isFavorited.removeDuplicates().sink { [weak self] in self?.isFavorited = $0 },
+            p.$isFavorited.combineLatest(LyricsOverlayWindowController.debugFavorited).map { $1 ?? $0 }.removeDuplicates()
+                .sink { [weak self] in self?.isFavorited = $0 },
             p.$hasLyricsContent.removeDuplicates().sink { [weak self] in self?.hasLyricsContent = $0 },
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
             p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
+            p.$isAligningTranscript.removeDuplicates().sink { [weak self] in self?.isAligningTranscript = $0 },
             p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },
             p.$engineNotRunning.removeDuplicates().sink { [weak self] in self?.engineNotRunning = $0 },
             p.$isCurrentTrackAdBreak.removeDuplicates().sink { [weak self] in self?.isCurrentTrackAdBreak = $0 },
@@ -275,6 +301,7 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
                 .map { accent, follows, fg in (follows ? accent : nil) ?? fg }
                 .removeDuplicates()
                 .sink { [weak self] in self?.displayForegroundColor = $0 },
+            Self.toolbarPalettes(p, s).removeDuplicates().sink { [weak self] in self?.toolbarPalette = $0 },
             s.$overlayTranslationColorHex.removeDuplicates()
                 .sink { [weak self] in self?.fixedTranslationColor = $0.isEmpty ? nil : Color(hexWithAlpha: $0) },
             s.$overlayRainbow.removeDuplicates().sink { [weak self] in self?.rainbow = $0 },
@@ -282,6 +309,8 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
                 .sink { [weak self] in self?.textOpacity = $0 },
             s.$lockPosition.removeDuplicates().sink { [weak self] in self?.lockPosition = $0 },
             s.$overlayFadeOnHover.removeDuplicates().sink { [weak self] in self?.fadeOnHover = $0 },
+            s.$overlayHoverOpacity.map { OverlayHoverFade.clamped($0) }.removeDuplicates()
+                .sink { [weak self] in self?.hoverOpacity = $0 },
             s.$overlayPlacementMode.removeDuplicates().sink { [weak self] in self?.placementMode = $0 },
             // 悬浮歌词自己那份读音 / 译文(歌词窗口那份是 showRomanization / showTranslation),见 04 章决策 42。
             s.$overlayShowRomanization.removeDuplicates().sink { [weak self] in self?.showRomanization = $0 },
@@ -384,9 +413,9 @@ protocol OverlayChromeSource: ObservableObject {
     /// 指针压在**歌词或控制排**上 —— 播放控制排(或锁定态的解锁提示)的显示条件。
     /// 从"指针在窗口上"收紧,命中区见 `OverlayControlHitTest.chromeHoverZone`。
     var isHoveringForControls: Bool { get }
-    /// 指针压在**歌词文字**上 —— 「指针划过时让开」的命中判据。跟上面那个的区别是它**不**
-    /// 把控制排并进来:让开是为了看清歌词底下那块桌面,指针停在按钮排上时歌词不该跟着淡掉。
-    var isHoveringLyrics: Bool { get }
+    /// 指针在「悬停时淡化」的触发范围里:有背景时是整张卡片,背景透明时只有歌词文字(`OverlayHoverFade.isHovering`)。
+    /// **不**含控制排:让开是为了看清歌词底下那块桌面,指针停在按钮排上时歌词不该跟着淡掉。
+    var isHoveringFadeZone: Bool { get }
     /// 指针压在**控制排本身**上(播放控制胶囊,或锁定态那颗解锁按钮)。跟上面那个
     /// `isHoveringForControls` 是两件事:那个决定"要不要显示",这个决定"能不能
     /// 让它横向换边" —— 用户正瞄着按钮时把落点冻住,见 `OverlayControlsSidePin`。
@@ -537,8 +566,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// LyricsOverlayWindowController.performControlAction。
     var onControlRectsChange: ([OverlayControlID: CGRect]) -> Void = { _ in }
     /// 歌词**文字**实际占据的矩形(overlayContent 命名坐标空间,多元素并集)。
-    /// 给「指针划过时让开」当命中判据 —— 见 LyricsTextRectPreferenceKey。
+    /// 接不接住点击、控制排出不出来、背景透明时淡不淡都按它判 —— 见 LyricsTextRectPreferenceKey。
     var onLyricsTextRectChange: (CGRect) -> Void = { _ in }
+    /// 歌词卡片(背景那块圆角矩形)的范围,坐标同上。有背景时「悬停时淡化」按它判。
+    var onCardRectChange: (CGRect) -> Void = { _ in }
     /// 设置页编辑台的可点区域用:主行、读音 / 译文 / 下一句各自的矩形,坐标在这个命名坐标空间里(编辑台在画布那层定的)。
     /// nil = 不量,那几层测量整个不挂 —— 真窗口恒为 nil。见 04 章决策 43。
     var contentRowRectsSpace: String? = nil
@@ -573,15 +604,18 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             adjustingWidth: overlayController.isAdjustingWidth) && !overlayController.isDragArmed
     }
 
-    /// 「指针划过时让开」的当前不透明度。
+    /// 「悬停时淡化」的当前不透明度(`OverlayHoverFade.opacity`),1 = 没淡。
     ///
-    /// 做成淡到 15% 而不是整窗 orderOut:orderOut 会打断 `updateActualVisibility` 那套
-    /// 状态机(它同时被"暂停时隐藏""截屏时隐藏""手动开关"三方驱动),而这里要的只是
-    /// "临时看一眼下面",不该跟那三个真正的可见性来源抢同一个开关。留 15% 也让用户知道
-    /// 窗口还在那儿、不是消失了。
+    /// 淡到 0 也只动透明度、不 orderOut:orderOut 会打断 `updateActualVisibility` 那套
+    /// 状态机(它同时被"暂停时隐藏""截屏时隐藏""手动开关"三方驱动),而且窗口一藏鼠标监听器就卸了,
+    /// 指针移出去也恢复不回来。
+    ///
+    /// 控制器按同一个函数、同样几个输入算一份(`LyricsOverlayWindowController.fadeOpacity`),管窗口阴影和停表。
     private var hoverFadeOpacity: Double {
-        // 调宽度时指针就在窗口上来回,淡掉就看不清折行变成什么样了。
-        playback.fadeOnHover && overlayController.isHoveringLyrics && !overlayController.isAdjustingWidth ? 0.15 : 1
+        OverlayHoverFade.opacity(
+            enabled: playback.fadeOnHover, hovering: overlayController.isHoveringFadeZone,
+            adjustingWidth: overlayController.isAdjustingWidth, dragging: overlayController.isDragArmed,
+            dimmed: playback.hoverOpacity)
     }
 
     /// 这一屏实际要画的那一行。真窗口恒等于 `playback.currentLine`(`previewLine` 是 nil),
@@ -642,16 +676,18 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         .onPreferenceChange(ControlsFramePreferenceKey.self) { onControlsFrameChange($0) }
         .onPreferenceChange(ControlRectsPreferenceKey.self) { onControlRectsChange($0) }
         .onPreferenceChange(LyricsTextRectPreferenceKey.self) { onLyricsTextRectChange($0) }
+        .onPreferenceChange(OverlayCardRectPreferenceKey.self) { onCardRectChange($0) }
         .onPreferenceChange(ContentRowRectsPreferenceKey.self) { onContentRowRectsChange($0) }
         .animation(.easeOut(duration: 0.16), value: controlsVisible)
         .animation(.easeOut(duration: 0.3), value: overlayController.showDragHint)
         .animation(.easeOut(duration: 0.2), value: overlayController.transientHint)
         .animation(.easeOut(duration: 0.2), value: overlayController.placementLockNotice)
-        // 「指针划过时让开」。挂在**测量之后** —— opacity 不改布局,所以放哪一层都不影响上面
+        // 「悬停时淡化」。挂在**测量之后** —— opacity 不改布局,所以放哪一层都不影响上面
         // 那三条 preference 报出去的高度/热区;放这里只是让它和上面两条动画归在一起看得清。
         // 淡出比淡入慢一点(0.18 vs 0.12):指针扫过去要立刻让开才有用,回来时慢一点更从容。
         .opacity(hoverFadeOpacity)
-        .animation(.easeOut(duration: hoverFadeOpacity < 1 ? 0.12 : 0.18), value: hoverFadeOpacity)
+        .animation(.easeOut(duration: hoverFadeOpacity < 1 ? OverlayHoverFade.dimSeconds : OverlayHoverFade.restoreSeconds),
+                   value: hoverFadeOpacity)
         // 控制排每次露出来时重读一次"喜欢"状态。这条状态不跟着 2 秒轮询走(每次读要起一个
         // osascript 子进程,为一个几乎不变的布尔值那么干不值当),换歌时刷一次之外,就靠这里
         // ——正好覆盖"用户刚在 Music.app 里自己点了心、回头来看悬浮窗"这种情况。
@@ -735,12 +771,12 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             if let notice = overlayController.placementLockNotice {
                 placementLockPill(notice)
             } else if playback.lockPosition {
-                unlockPill
+                previewGlassGroup(unlockPill)
                     .opacity(unlockPillVisible ? 1 : 0)
                     .allowsHitTesting(unlockPillVisible)
                     .animation(.easeOut(duration: 0.16), value: unlockPillVisible)
             } else {
-                playbackControls
+                previewGlassGroup(playbackControls)
                     .opacity(controlsVisible ? 1 : 0)
                     // 不显示时不接受点击 —— 槽位虽然常驻,但那时它必须对鼠标完全透明,否则会
                     // 在歌词上方挖出一块"看不见却挡手"的区域。
@@ -1351,6 +1387,12 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             .padding(.bottom, cardBottomPadding)
             .frame(maxWidth: .infinity, alignment: duetFrameAlignment)
             .background(overlayBackground)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: OverlayCardRectPreferenceKey.self,
+                                           value: proxy.frame(in: .named(overlayCoordSpaceName)))
+                }
+            }
             // 整张卡片的范围,同 `reportsContentRow`;写在这里不经那个泛型扩展(套在 body 这条链上会让不透明返回类型自指)。
             .background {
                 if let space = contentRowRectsSpace {
@@ -1360,19 +1402,19 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                     }
                 }
             }
-            // 长按拖动"武装"后的视觉提示——一圈跟前景色同色的高亮描边,松手/取消立刻淡出。
-            .overlay(
-                RoundedRectangle(cornerRadius: overlayBackgroundCornerRadius, style: .continuous)
-                    .stroke(playback.displayForegroundColor.opacity(overlayController.isDragArmed ? 0.6 : 0),
-                            lineWidth: 2)
-            )
-            // 「调整宽度」模式下背景透明时,虚线框出窗口的左右边界(卡片撑满整宽,它的左右边就是
-            // 窗口的左右边)。背景看得见时卡片自己就是边界,不画。
+            // 长按拖动"武装"后的视觉提示——一圈高亮描边,松手/取消立刻淡出。
             .overlay {
-                if overlayController.isAdjustingWidth && !playback.backgroundIsVisible {
-                    RoundedRectangle(cornerRadius: overlayBackgroundCornerRadius, style: .continuous)
-                        .strokeBorder(playback.displayForegroundColor.opacity(0.7),
-                                      style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                OverlayGuideFrame(cornerRadius: overlayBackgroundCornerRadius, dashed: false)
+                    .opacity(overlayController.isDragArmed ? 1 : 0)
+            }
+            // 「调整宽度」模式:左右两边各一个把手,告诉人从这里拖(卡片撑满整宽,它的左右边就是窗口的左右边);背景透明时
+            // 再用虚线框出边界,背景看得见时卡片自己就是边界,不画虚线。
+            .overlay {
+                if overlayController.isAdjustingWidth {
+                    if !playback.backgroundIsVisible {
+                        OverlayGuideFrame(cornerRadius: overlayBackgroundCornerRadius, dashed: true)
+                    }
+                    OverlayWidthHandles()
                 }
             }
             // 预设模式下想拖被拒:整张卡左右抖三下(照 macOS 密码框输错那一下的语义),
@@ -2157,6 +2199,13 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         }
     }
 
+    /// 设置页预览里给这块胶囊单独一层玻璃容器,外面那句 `.opacity` 的淡入淡出才看得见:页面那层容器跳过它和玻璃之间的
+    /// 透明度,又把玻璃进出设成 `.identity`(见 `SettingsGlassContainer`),不隔开就是一帧切换。真窗口没有外层容器,原样返回。
+    @ViewBuilder
+    private func previewGlassGroup(_ pill: some View) -> some View {
+        if previewLine == nil { pill } else { pill.editorToolbarGlassGroup() }
+    }
+
     /// 锁定态 hover 时是否露出"解锁"提示。判据本体在 Core(`OverlayControlHitTest
     /// .unlockPillShown`,有 selftest),跟 `controlsVisible` 一样不要在这里就地展开——
     /// 控制器侧 `handleMouseEvent`/`hoveredControl` 要用**同一条**,长歪就是"看不见却挡手"
@@ -2186,10 +2235,13 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             .padding(.horizontal, 2)
             // 玻璃跟着可见性一起关 —— 理由见 overlayCapsuleBackground 的注释(不关的话,
             // 设置页编辑台里这块胶囊会穿过外面的 .opacity(0) 显出来)。
-            .overlayCapsuleBackground(visible: unlockPillVisible)
+            .overlayCapsuleBackground(visible: unlockPillVisible, palette: playback.toolbarPalette)
             // 离卡片的 4pt 不写在这里,在 controlsSlot 上:槽位放到卡片下方时它要翻面。
             .transition(.opacity)
     }
+
+    /// 控制胶囊里图标、文字、分隔线和高亮圆的颜色:跟随歌词主题时取正文色那一套,关着是白的。
+    private var toolbarInk: Color { playback.toolbarPalette?.iconColor ?? .white }
 
     private var playbackControls: some View {
         // 这排挨着歌词,越小越不挡视线,间距取 5。
@@ -2210,15 +2262,14 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             if let favorited = playback.isFavorited {
                 // 不挂 .help():窗口常年点击穿透,SwiftUI 连 hover 都收不到,系统 tooltip 永远不会弹;
                 // 提示气泡见 controlTooltipOverlay。
-                iconButton(.favorite, favorited ? "heart.fill" : "heart")
-                    .foregroundStyle(favorited ? Color.red : Color.white)
+                iconButton(.favorite, favorited ? "heart.fill" : "heart", tint: favorited ? playback.toolbarPalette?.heartColor ?? overlayHeartRed : nil)
             }
             // 用一条竖线跟前面的播放按钮分组,提示这是不同类别的操作——这一组是"窗口级"
             // 操作(展开/调整宽度/设置/锁定/关闭),不是"对当前这首歌"的操作。点了锁定之后
             // playback.lockPosition 变 true,这一整排控制按钮(包括它自己)会立刻消失
             // (见 controlsVisible),换成同一个槽位里的"解锁"提示(见 unlockPill)。
             Rectangle()
-                .fill(Color.white.opacity(0.18))
+                .fill(toolbarInk.opacity(0.18))
                 .frame(width: 1, height: 12)
             // 按"点完这排还在不在"排:锁定是这一排里唯一会让整排立刻消失的按钮(点完
             // lockPosition 变 true,controlsVisible 的条件不再成立,整条胶囊换成 unlockPill),
@@ -2235,7 +2286,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         .padding(.horizontal, 2)
         // 玻璃必须跟着 controlsVisible 一起关,光靠外面那句 .opacity(controlsVisible ? 1 : 0)
         // 藏不住它 —— 见 overlayCapsuleBackground 的注释。
-        .overlayCapsuleBackground(visible: controlsVisible)
+        .overlayCapsuleBackground(visible: controlsVisible, palette: playback.toolbarPalette)
         // 隔开按钮胶囊和歌词卡片的那 4pt 不写在这里,在 controlsSlot 上:槽位在「顶部居中」下
         // 会翻到卡片下方,那 4pt 要按上下翻面。
     }
@@ -2280,7 +2331,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// 预设模式下拒绝拖动时占据控制排槽位的那条胶囊。
     ///
     /// 跟 `playbackControls` / `unlockPill` **等高**(内容钉 22pt = 播放键的高度),三个状态
-    /// 在同一个槽位里切换歌词不跳。字用 12pt 半粗、白字压深色胶囊 —— 跟这排按钮同一套底,但比
+    /// 在同一个槽位里切换歌词不跳。字用 12pt 半粗,字色和底都跟这排按钮同一套,但比
     /// 图标按钮多一整句话,是这个槽位里最"重"的一个状态;它本来就该抢眼。
     private func placementLockPill(_ text: String) -> some View {
         HStack(spacing: 6) {
@@ -2290,10 +2341,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(toolbarInk)
         .padding(.horizontal, 10)
         .frame(height: 22)
-        .overlayCapsuleBackground(visible: true)
+        .overlayCapsuleBackground(visible: true, palette: playback.toolbarPalette)
         .transition(.opacity)
         .accessibilityLabel(text)
     }
@@ -2304,7 +2355,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     ///
     /// hover 高亮不走 `.onHover`(那条路走不通),而是控制器拿它本来就在算的那次命中测试告诉
     /// 视图哪颗被压着(`Chrome.hoveredControl`),视图只负责画:指针挪到哪颗,哪颗底下浮起一圈
-    /// 白色圆形高亮、图标同时轻微放大,离开就收回去。
+    /// 跟图标同色的淡圆、图标同时轻微放大,离开就收回去。
     ///
     /// **上报矩形的那层 `.background(GeometryReader…)` 必须留在最外面,悬停的变形只准
     /// 发生在它里面**。那个矩形就是控制器分发点击用的判据:一旦让它跟着 hover 一起放大,
@@ -2315,14 +2366,17 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// 按下那一下没有反馈:点击是在 `.leftMouseDown` 就派发掉的,而 `.settingsMenu`
     /// 会当场弹出一个跑自己事件循环的 NSMenu —— "按下变暗、松手复原"在那条路上很容易卡成
     /// 一个永远按着的按钮。要补得做成不依赖 mouseUp 的定时闪一下。
+    ///
+    /// `tint`:这一颗自己的颜色,nil = 跟整排一样。颜色只能从这里传进来,别在调用处外面再套 `.foregroundStyle`:
+    /// 图标自己写了颜色,外层的盖不过它。
     private func iconButton(_ id: OverlayControlID, _ systemName: String,
-                            primary: Bool = false, active: Bool = false) -> some View {
+                            primary: Bool = false, active: Bool = false, tint: Color? = nil) -> some View {
         let hovered = overlayController.hoveredControl == id
         return Image(systemName: systemName)
             // 按钮排露出来就挡着桌面,尽量小是这一排的前提。19/22pt 的点击矩形对鼠标操作
             // (这排按钮从不用于触摸)仍然够点,再小就不好点准。
             .font(.system(size: primary ? 12 : 10.5, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(tint ?? toolbarInk)
             // 图标自己放大一点点。1.16 是"看得出来但不跳"的量:这排图标只有 10.5/12pt,
             // 再大就会撞到 5pt 的按钮间距上,显得两颗黏在一起。
             .scaleEffect(hovered ? 1.16 : 1)
@@ -2332,7 +2386,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             // 自己那层玻璃定的:再高就盖过图标,再低在浅色壁纸上看不见。
             .background {
                 Circle()
-                    .fill(Color.white.opacity(active ? 0.3 : (hovered ? 0.18 : 0)))
+                    .fill(toolbarInk.opacity(active ? 0.3 : (hovered ? 0.18 : 0)))
                     .scaleEffect(hovered || active ? 1 : 0.55)
             }
             // 弹一下再停(response 0.24 / damping 0.72),跟灵动岛那几处按压反馈同一手感;
@@ -2465,7 +2519,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         } else if playback.currentTrackHasNoLyrics {
             // 搜完了、确实一句都没有。必须排在下面那个"搜索歌词中…"分支前面,否则这首歌
             // 只要还在播,那句"搜索中"就会一直挂着(见 PlaybackCoordinator.currentTrackHasNoLyrics)。
-            Text(NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript))
+            Text(NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript, aligning: playback.isAligningTranscript))
                 .font(playback.mainFont)
                 .foregroundStyle(playback.displayForegroundColor.opacity(0.5))
                 .lyricsTextStroke(playback.textStrokeEnabled, width: playback.textStrokeWidth, color: playback.textStrokeColor)
@@ -2504,15 +2558,16 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             // 5s/6s、够不着歌词窗口 gapMarkers() 的标准,这里也要画,不然就是短前奏/短间奏
             // (比长间奏常见得多)时兜底状态机漏判、退回旧的静态「♪」。
             //
-            // 不套 lyricsTextStroke:那层描边是按 alpha 阈值抠静态剪影,三颗点本身就在逐帧
-            // 变透明度/缩放,阈值一卡会把暗的那颗也描成跟亮的一样重,反而破坏"点亮进度"
-            // 这个信号;Apple Music 的原版三点同样不描边。
+            // 描边走 `outline`(圈跟着点的明暗走),别套 lyricsTextStroke:那层按 alpha 阈值抠静态剪影,暗的那颗会描得
+            // 跟亮的一样重。
             LyricsGapDotsView(
                 startMs: window.startMs, endMs: window.endMs,
                 dotSize: playback.mainFontSize * 0.32, spacing: playback.mainFontSize * 0.3,
                 color: playback.displayForegroundColor,
                 isPlaying: playback.lyricsClockRunning, isVisible: surfaceVisible,
-                reduceMotion: reduceMotion, timingEpoch: playback.timingEpoch, rate: playback.playbackRate
+                reduceMotion: reduceMotion, timingEpoch: playback.timingEpoch, rate: playback.playbackRate,
+                outline: playback.textStrokeEnabled
+                    ? .init(color: NSColor(playback.textStrokeColor), width: playback.textStrokeWidth.inset) : nil
             ) { date in
                 (PlaybackCoordinator.shared.anchor?.extrapolatedPositionMs(now: date)
                     ?? PlaybackCoordinator.shared.pausedPositionMs ?? window.startMs)
@@ -2644,6 +2699,53 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         let breakFont: Font
         let breakRomaFont: Font
         let strokeInset: CGFloat
+    }
+}
+
+/// 拖动、调宽时框出整张卡片的那圈线:白线带暗边。颜色不跟歌词走 —— 底下是任意桌面壁纸,只有一深一浅叠在一起才在哪种壁纸上
+/// 都看得清(编辑台的 `windowEdgeOutline` 同一个道理)。画在卡片边界以内:卡片撑满整扇窗,画到外面会被窗口裁掉。
+private struct OverlayGuideFrame: View {
+    let cornerRadius: CGFloat
+    let dashed: Bool
+
+    private static let line: CGFloat = 1.5
+    /// 暗边每侧露出多少。
+    static let edge: CGFloat = 1
+    static let shade = Color.black.opacity(0.55)
+
+    var body: some View {
+        let inset = Self.line / 2 + Self.edge
+        let frame = RoundedRectangle(cornerRadius: cornerRadius - inset, style: .continuous).inset(by: inset)
+        ZStack {
+            // 暗的那条每段两头也各长出 `edge`,把白的一段整个包住。
+            frame.stroke(Self.shade, style: StrokeStyle(lineWidth: Self.line + 2 * Self.edge,
+                                                        dash: dashed ? [6 + 2 * Self.edge, 4 - 2 * Self.edge] : [],
+                                                        dashPhase: Self.edge))
+            frame.stroke(Color.white.opacity(0.95), style: StrokeStyle(lineWidth: Self.line, dash: dashed ? [6, 4] : []))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 「调整宽度」时左右两边中间的小把手。只是记号:整条边(`OverlayWidthDrag.edgeBand`)都能拖,把手落在这条带子里。
+private struct OverlayWidthHandles: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            handle
+            Spacer(minLength: 0)
+            handle
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var handle: some View {
+        Capsule()
+            .fill(Color.white)
+            .frame(width: 4, height: 30)
+            .padding(OverlayGuideFrame.edge)
+            .background(Capsule().fill(OverlayGuideFrame.shade))
     }
 }
 
@@ -2812,9 +2914,11 @@ extension View {
     /// 液态玻璃的可见度完全取决于它背后有什么,而这个胶囊背后是**任意桌面壁纸**(比设置页
     /// 卡片背后固定的系统窗口背景变化更大得多),描边是"胶囊边界一定看得见"的唯一保证。
     ///
-    /// 液态玻璃调成深色调(`.tint(.black.opacity(...))`):胶囊里的图标固定是白色(这个
-    /// 悬浮窗常年叠在任意桌面内容之上,不能像设置页卡片那样让系统默认的浅色玻璃质感决定
-    /// 明暗),不调深的话亮壁纸背景下白色图标会读不清楚。不用 `.interactive()`——这扇
+    /// 颜色:`palette` 为 nil 时图标是白的,而这扇窗常年叠在任意桌面内容之上,所以玻璃上面另叠一层半透明黑
+    /// (`overlayCapsuleShade`)、玻璃本身固定用深色那一档,亮壁纸上白图标才读得清;跟随歌词主题时叠的那层和玻璃的深浅
+    /// 换成 `palette` 的。别改回 `Glass.tint(...)`:
+    /// 悬浮窗永远不是激活外观,系统在失焦那一档里不画 tint,浅色桌面上会变成浅灰底配白图标(见 04 章决策 137)。
+    /// 不用 `.interactive()`——这扇
     /// 窗口常年 `ignoresMouseEvents`,SwiftUI 收不到真实的指针/点击事件,interactive
     /// 玻璃的悬停/按压响应永远不会触发,加了只是死代码。
     ///
@@ -2834,28 +2938,55 @@ extension View {
     /// 玻璃层换了视图身份 —— 落在 body 那条 `.animation(_:value: controlsVisible)` 的事务里,
     /// SwiftUI 给它默认的淡入淡出,跟图标那半边同一档时长,观感上仍是一起淡进淡出。)
     @ViewBuilder
-    func overlayCapsuleBackground(visible: Bool = true) -> some View {
+    func overlayCapsuleBackground(visible: Bool = true, palette: OverlayToolbarPalette? = nil) -> some View {
         let shape = Capsule()
         if #available(macOS 26.0, *) {
             if visible {
-                glassEffect(.regular.tint(.black.opacity(0.32)), in: shape)
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5))
+                background(palette?.plateColor ?? overlayCapsuleShade, in: shape)
+                    .glassEffect(.regular, in: shape)
+                    .overlay(shape.strokeBorder((palette?.edgeColor ?? .white).opacity(0.12), lineWidth: 0.5))
+                    .environment(\.colorScheme, palette?.plateIsLight == true ? .light : .dark)
             } else {
                 // 不套玻璃 = 不被玻璃容器收走,外面那句 .opacity(0) 才藏得住这块胶囊。
                 // 玻璃和描边都不参与布局,省掉它们不改变槽位尺寸,歌词位置照旧不跳。
                 self
             }
         } else {
-            background(.black.opacity(0.55), in: shape)
-                .overlay(shape.strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+            background(palette?.plateColor ?? .black.opacity(0.55), in: shape)
+                .overlay(shape.strokeBorder((palette?.edgeColor ?? .white).opacity(0.1), lineWidth: 1))
         }
     }
 }
 
+/// 控制胶囊玻璃上叠的那层黑:纯白桌面上白图标对底板的对比度约 6(不叠是 1.3)。
+private let overlayCapsuleShade = Color.black.opacity(0.45)
+
+private extension OverlayToolbarPalette {
+    var iconColor: Color { icon.color }
+    var heartColor: Color { heart.color }
+    var plateColor: Color { plate.color.opacity(plateAlpha) }
+    var edgeColor: Color { plateIsLight ? .black : .white }
+}
+
+private extension OverlayToolbarPalette.RGB {
+    init(_ color: Color) {
+        let c = NSColor(color).sRGBOrWhite
+        self.init(r: c.redComponent, g: c.greenComponent, b: c.blueComponent)
+    }
+
+    var color: Color { Color(.sRGB, red: r, green: g, blue: b) }
+}
+
+private extension Color {
+    var srgbAlpha: Double { Double(NSColor(self).sRGBOrWhite.alphaComponent) }
+}
+/// 点亮的「喜欢」。写死色值,不用 `Color.red`:系统红在玻璃上会跟着背后的亮度变,浅色桌面上发粉。
+private let overlayHeartRed = Color(.sRGB, red: 1, green: 0.3, blue: 0.26)
+
 /// 歌词**文字**实际占据的矩形(悬浮窗坐标空间),多行/多元素取并集。
 ///
-/// 给「指针划过时让开」用:不能拿整个窗口矩形当判据,窗口比文字大得多 —— 上下有卡片
-/// 内边距和播放控制槽位、左右是 WrapLayout 撑满留下的空白,指针在歌词附近就会触发淡出。
+/// 接不接住点击、控制排出不出来、背景透明时「悬停时淡化」都按它判:不能拿整个窗口矩形当判据,窗口比文字大得多
+/// —— 上下有卡片内边距和播放控制槽位、左右是 WrapLayout 撑满留下的空白,指针在歌词附近就会触发。
 ///
 /// reduce 必须**合并**、且跳过零矩形:树里没设过这个 key 的分支(测高度那些 Color.clear)
 /// 会贡献 .zero,覆盖式写法会把真实矩形冲掉 —— 同 ControlRectsPreferenceKey 那个坑。
@@ -2865,6 +2996,15 @@ private struct LyricsTextRectPreferenceKey: PreferenceKey {
         let next = nextValue()
         guard next != .zero, next.width > 0, next.height > 0 else { return }
         value = value == .zero ? next : value.union(next)
+    }
+}
+
+/// 歌词卡片(背景那块圆角矩形)的范围。reduce 跳过零矩形,理由同 LyricsTextRectPreferenceKey。
+private struct OverlayCardRectPreferenceKey: PreferenceKey {
+    static let defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if !next.isEmpty { value = next }
     }
 }
 

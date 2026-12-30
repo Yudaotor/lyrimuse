@@ -112,8 +112,9 @@ func runSettingsAuditContracts() {
     expectEqual(sourceHas(sourceBody("private struct LyricsWordFormatDeleteCopiesButton: View", in: view), ".disabled(monitor.isBusy)")
                 && sourceHas(sourceBody("private func applyLyricsWordFormats(", in: view), "guard !monitor.isBusy else { return }"), true,
                 "逐字歌词副本: 换格式那一趟没做完时删不了副本、也不起第二趟")
-    expectEqual(sourceHas(view, "help: automation.unauthorizedHelp([player])"), true,
-                "自动化权限: 每一行的「?」只说这一家")
+    expectEqual(sourceHas(view, "let consequence = automation.unauthorizedHelp([player])")
+                && sourceHas(view, "help: needsAttention ? nil : consequence"), true,
+                "自动化权限: 每一行的说明只说这一家,要处理的写进副标题,别处放「?」")
     let iCloud = sourceBody("private func importFromICloud()", in: view)
     expectEqual(sourceHas(iCloud, "} else {\npendingImportLyrics = nil\n}")
                 && sourceHas(iCloud, "guard iCloudSnapshot?.url == snap.url else { return }"), true,
@@ -216,9 +217,11 @@ func runSettingsAuditContracts() {
                 "中英文间距: 英文句子原样")
     expectEqual(Spacing.format("让%@直接使用", [""]), "让直接使用", "中英文间距: 空名字不留空格")
     let onboarding = app("OnboardingView.swift")
-    expectEqual(onboarding.components(separatedBy: "L10n.formatNames(L10n.t(\"").count - 1 >= 15
-                && !onboarding.contains("String(format: L10n.t(\"辅助功能权限可") && !onboarding.contains("String(format: L10n.t(\"请开启此权限，以"),
-                true, "中英文间距: 引导页权限说明里贴着汉字的播放器名都走 formatNames")
+    expectEqual(["private func fullDiskAccessPurpose(", "private func accessibilityPurpose("].map {
+        sourceHas(sourceBody($0, in: onboarding), "return L10n.formatNames(template, ")
+    } + [sourceHas(onboarding, "L10n.formatNames(L10n.t(\"请在系统设置的「自动化」中允许 Lyrimuse 控制%@\")"),
+         sourceHas(onboarding, "L10n.formatNames(L10n.t(\"未开启时，%@可能无法正常显示歌词\")")],
+                [true, true, true, true], "中英文间距: 引导页权限说明里贴着汉字的播放器名都走 formatNames")
     let channels = app("Settings/NotificationChannelsSection.swift")
     expectEqual(sourceHas(channels, "return L10n.formatNames(L10n.t(\"%1$@拒收：%2$@\"), name, head)")
                 && sourceHas(channels, "L10n.formatNames(L10n.t(\"这个地址看起来是%@的。要换平台，请删除这个渠道后重新添加\"), mismatch.displayName)")

@@ -65,6 +65,8 @@ public final class EnrichCacheStore: ObservableObject {
         public let sourceChoice: String
         /// 手动采纳留下的正文指纹(`manual_pick_sha`),空 = 没有。跟正文比对才知道还是不是那一份(ManualPickLock.mark)。
         public let manualPickSHA: String
+        /// 用户点过「歌词正确」,认可的正是现在这一份(`LyricsConfirmation.entryKey` 非空;正文换了引擎就不写它)。
+        public let isConfirmed: Bool
         // 译文是机翻补的(见引擎的 translate.go)还是歌词源自带的社区翻译。
         // 空 = 社区翻译(老条目没有这个字段,读成空正是事实)。
         public let lyricsTrSource: String
@@ -86,19 +88,9 @@ public final class EnrichCacheStore: ObservableObject {
         public let hasPlainTextFallback: Bool
         /// 引擎给现在这份歌词打的分(`lyrics_score`),没有为 0。「低可信」胶囊按它认(`LyricsManagerStatus.isLowConfidence`)。
         public let lyricsScore: Int
-        /// 歌词源(网易云 / QQ 音乐)的曲库里**有这首歌**——netease_url 带 song id、或 qq_music_url
-        /// 是 songDetail 页而不是搜索兜底页——但没拿到词。这类多是新发的独立作品:平台收录了歌,只是发行方
-        /// 没挂歌词、社区也没人写,跟"九个源一条都没搜到、可能是我们匹配失败"是两种不同的"无歌词",前者不是
-        /// 该修的,只能等。列表/详情据此把红色「无歌词」换成中性的「源里有歌、无词」—— 判据是引擎解析时确实
-        /// 定位到了那首歌(拿到了平台 id),不是猜的。
-        public let knownOnSources: Bool
-        /// 最近一轮解析**一个源都没应答**。判据本体在
-        /// `LyrimuseCore.EnrichSourcePresence.lastRoundHadNoResponder`(selftest 覆盖),
-        /// 那里写清了为什么不能拿顶层 `lyrics_sources_responded` 是不是空来判。
-        ///
-        /// 消费方判定链里它要**排在 `knownOnSources` 之前**:两者常常同时为真,而给用户的行动建议相反 ——
-        /// 前者说"词还不存在、只能等",后者说"那一刻网络全挂、重搜也许就有"。
-        public let lastRoundHadNoResponder: Bool
+        /// 没有歌词时最近一轮没找到的原因,判不出为 nil(界面按普通的「无歌词」显示)。判据在 `EnrichSourcePresence.missReason`,跟遥测同一份。
+        /// 有歌词、纯音乐、只有纯文本的条目不看它。
+        public let missReason: TelemetryLyricsMiss?
         /// 这份歌词**当初是在几个源应答的情况下**定下来的。
         /// 0 = 老条目没有 `lyrics_sources_responded` 这个字段(不是"零个源应答")——
         /// 两者在界面上必须区分,所以消费方一律判 `> 0` 再显示。
@@ -183,14 +175,14 @@ public final class EnrichCacheStore: ObservableObject {
             manualOrigin: String = "",
             sourceChoice: String,
             manualPickSHA: String = "",
+            isConfirmed: Bool = false,
             lyricsTrSource: String,
             hasTranslation: Bool,
             hasRomanization: Bool,
             hasLyrics: Bool,
             isInstrumental: Bool,
             hasPlainTextFallback: Bool,
-            knownOnSources: Bool,
-            lastRoundHadNoResponder: Bool,
+            missReason: TelemetryLyricsMiss?,
             sourcesRespondedCount: Int,
             isSearching: Bool,
             hasDecision: Bool,
@@ -225,14 +217,14 @@ public final class EnrichCacheStore: ObservableObject {
             self.manualOrigin = manualOrigin
             self.sourceChoice = sourceChoice
             self.manualPickSHA = manualPickSHA
+            self.isConfirmed = isConfirmed
             self.lyricsTrSource = lyricsTrSource
             self.hasTranslation = hasTranslation
             self.hasRomanization = hasRomanization
             self.hasLyrics = hasLyrics
             self.isInstrumental = isInstrumental
             self.hasPlainTextFallback = hasPlainTextFallback
-            self.knownOnSources = knownOnSources
-            self.lastRoundHadNoResponder = lastRoundHadNoResponder
+            self.missReason = missReason
             self.sourcesRespondedCount = sourcesRespondedCount
             self.isSearching = isSearching
             self.hasDecision = hasDecision
@@ -292,11 +284,13 @@ public final class EnrichCacheStore: ObservableObject {
     /// (若做成计算属性、每次访问全量重建,List 每物化一行就要付一次 O(N) 次 ICU 变换,
     /// 是本模块里最重的操作之一)。
     @Published private(set) var albumDisplayMap: [String: String] = [:]
-    /// 筛选下拉的候选集,同样随 summaries 重建一次,不在 body 里现算。
-    @Published private(set) var distinctArtists: [String] = []
+    /// 筛选下拉的候选集和各项的首数(全库口径),同样随 summaries 重建一次,不在 body 里现算。
+    @Published private(set) var distinctArtists: [LyricsManagerFacet] = []
     /// 见 SummariesBundle.extraSources。来源筛选下拉靠它列出这几个,不然这些行按来源筛不出来。
     @Published private(set) var extraSources: [String] = []
-    @Published private(set) var distinctAlbums: [String] = []
+    @Published private(set) var distinctAlbums: [LyricsManagerFacet] = []
+    /// 歌词来源(`lyrics_source` 原值,没有来源的是空串)到首数。
+    private(set) var sourceCounts: [String: Int] = [:]
     /// 宽松 key(`EnrichCacheKeys.looseKey`)到列表里第一条对得上的 key,随 summaries 在后台重建一次。
     /// 占位行每 5 秒核对一次、「回到当前播放」精确对不上时都要按宽松 key 找;逐条现算要对全库八千多个 key
     /// 各做一次繁简转换,放在主线程上。
@@ -313,6 +307,20 @@ public final class EnrichCacheStore: ObservableObject {
     @Published private var editError: String?
     /// 界面上那条红字:写入失败优先(那是用户刚做的事没做成)。
     public var lastError: String? { editError ?? loadError }
+
+    /// 整份记录文件读不出来(内容坏了、没有读的权限)。跟「真的没有记录」分开:那时列表也是空的,但歌词文件多半还在。
+    struct UnreadableLibrary: Equatable {
+        /// 歌词文件夹里还有歌词文件。
+        var keepsLyricsFiles: Bool
+        /// 有自动备份可以恢复。
+        var hasBackups: Bool
+    }
+    /// 上一次整份读盘失败时的情形,读成功就清(11 章决策 218)。
+    @Published private(set) var unreadable: UnreadableLibrary?
+    /// 列表中间已经在说读不出来时,底下的红字只留写入失败。
+    var footerError: String? { unreadable == nil ? lastError : editError }
+    /// 解不开的那一版记录文件:没换过就不用每次轮询都整份再解一遍。
+    private var damagedFingerprint: FileFingerprint?
 
     /// 换了一首歌之类:上一首的写入失败不该挂在这一首的详情页上。
     public func dismissEditError() { editError = nil }
@@ -350,12 +358,35 @@ public final class EnrichCacheStore: ObservableObject {
 
     /// 歌词目录跟主目录(废纸篓所在)不在同一个卷上:引擎把歌词文件挪进废纸篓会失败、改成直接删
     /// (lyrimuse-engine/enrichedit.go `trashFile`)。读不出卷信息时按同一个卷算。
-    private static var lyricsDirMissesTrash: Bool {
+    /// 要问文件系统,歌词目录在没响应的网络盘上时会卡住,别在主线程上调。
+    nonisolated private static func missesTrash(lyricsDir: URL) -> Bool {
         let keys: Set<URLResourceKey> = [.volumeIdentifierKey]
         guard let dirVolume = try? lyricsDir.resourceValues(forKeys: keys).volumeIdentifier,
               let homeVolume = try? FileManager.default.homeDirectoryForCurrentUser.resourceValues(forKeys: keys).volumeIdentifier
         else { return false }
         return !dirVolume.isEqual(homeVolume)
+    }
+
+    /// 最近一次在后台查到的:哪个歌词目录、挪不挪得进废纸篓。界面文案读它,画界面时不查卷。
+    @Published private var trashVolume: (lyricsDir: URL, misses: Bool)?
+
+    /// 在后台查一次此刻的歌词目录。开窗、换歌词文件夹时调。
+    func refreshTrashVolume() {
+        let dir = Self.lyricsDir
+        Task {
+            let misses = await Task.detached(priority: .userInitiated) { Self.missesTrash(lyricsDir: dir) }.value
+            // 查的这会儿又换了文件夹:那次自己会查。
+            guard dir == Self.lyricsDir else { return }
+            trashVolume = (dir, misses)
+        }
+    }
+
+    /// 删这么多条之前会不会先自动备份,给确认框和多选面板写文案用。还没查到(刚开窗、刚换文件夹、网络盘没响应)时说会备份,
+    /// 调用方把这句话交给 `delete(keys:snapshot:)`,那里照着备份。
+    func deletionTakesSnapshot(count: Int) -> Bool {
+        if count >= Self.autoSnapshotDeleteThreshold { return true }
+        guard let trashVolume, trashVolume.lyricsDir == Self.lyricsDir else { return true }
+        return trashVolume.misses
     }
 
     private var raw = EnrichRawSnapshot()
@@ -506,6 +537,7 @@ public final class EnrichCacheStore: ObservableObject {
            !(await overlayChanged(cacheFingerprint: fp)) {
             return
         }
+        if onlyIfChanged, unreadable != nil, let damagedFingerprint, damagedFingerprint == Self.fileFingerprint(cacheURL) { return }
         // "缓存占用"这个数字只是侧栏「⋯」里一个菜单段头,不是 List 要渲染的内容,别跟 JSON 解析捆在同一个
         // detached task 里让 summaries 多等一轮 lyrics/ 目录扫描:用 refreshSizeBytes()(delete 完刷新占用数字
         // 用的同一条路径)独立算、独立更新。
@@ -516,7 +548,8 @@ public final class EnrichCacheStore: ObservableObject {
             return
         }
         // @Published 同值赋值也会发变更通知,观察这个 store 的整个窗口跟着重算一遍 body:只在真的变了时赋值。
-        if summaries.isEmpty, !isLoading { isLoading = true }
+        // 读不出来的时候列表中间摆着按钮,轮询补读不换成「正在加载」;点「重新读取」才换。
+        if summaries.isEmpty, !isLoading, !(onlyIfChanged && unreadable != nil) { isLoading = true }
         defer { if isLoading { isLoading = false } }
         final class ResultBox: @unchecked Sendable {
             var raw: EnrichRawSnapshot?
@@ -527,6 +560,7 @@ public final class EnrichCacheStore: ObservableObject {
             var digest: LibraryDigest?
             var base: ReloadBase?
             var parseFailed = false
+            var unreadable: UnreadableLibrary?
             // 基线埋点(临时,见 LyricsManagerBaseline)——分段耗时在 detached 闭包里量,
             // 借这个盒子捎回 MainActor 一起打一条日志。
             var bytes = 0
@@ -546,6 +580,8 @@ public final class EnrichCacheStore: ObservableObject {
             box.bytes = snapshot.bytes
             guard var obj = snapshot.obj else {
                 box.parseFailed = snapshot.parseFailed
+                box.unreadable = UnreadableLibrary(keepsLyricsFiles: !LyricsBackupStore.hasNoLyricsFiles(in: lyricsDir),
+                                                   hasBackups: !LyricsBackupStore.autoSnapshots().isEmpty)
                 return
             }
             snapshot.obj = nil
@@ -589,6 +625,8 @@ public final class EnrichCacheStore: ObservableObject {
             loadedOverlayFingerprints = (box.pendingFingerprint, box.playingFingerprint)
             isReleased = false
             if loadError != nil { loadError = nil }
+            if unreadable != nil { unreadable = nil }
+            damagedFingerprint = nil
             applySummaries(bundle)
             setLibraryDigest(box.digest)
             scheduleReleaseIfUnheld()
@@ -602,7 +640,10 @@ public final class EnrichCacheStore: ObservableObject {
             lastLoadedFingerprint = nil
             // 内存里没有可用快照(见 isReleased 的注释):删除按传入的 key 交给引擎,不按空的 raw 算成「没有可删的」。
             isReleased = true
-            loadError = box.parseFailed ? L10n.t("解析本地记录文件失败") : L10n.t("读取本地记录文件失败")
+            let message = box.parseFailed ? L10n.t("解析本地记录文件失败") : L10n.t("读取本地记录文件失败")
+            if loadError != message { loadError = message }
+            if unreadable != box.unreadable { unreadable = box.unreadable }
+            damagedFingerprint = box.parseFailed ? box.fingerprint : nil
             // raw 是空的,不用为了建一份空列表去列举整个歌词目录。
             applySummaries(SummariesBundle(summaries: [], albumDisplayMap: [:], distinctArtists: [], distinctAlbums: []))
             setLibraryDigest(nil)
@@ -645,6 +686,8 @@ public final class EnrichCacheStore: ObservableObject {
         loadedOverlayFingerprints = (result.pendingFingerprint, result.playingFingerprint)
         isReleased = false
         if loadError != nil { loadError = nil }
+        if unreadable != nil { unreadable = nil }
+        damagedFingerprint = nil
         if let bundle = result.bundle {
             applySummaries(bundle)
             setLibraryDigest(result.digest)
@@ -898,8 +941,9 @@ public final class EnrichCacheStore: ObservableObject {
     private struct SummariesBundle {
         var summaries: [Summary]
         var albumDisplayMap: [String: String]
-        var distinctArtists: [String]
-        var distinctAlbums: [String]
+        var distinctArtists: [LyricsManagerFacet]
+        var distinctAlbums: [LyricsManagerFacet]
+        var sourceCounts: [String: Int] = [:]
         var looseKeyIndex: [String: String] = [:]
         var summaryIndex: [String: Int] = [:]
         /// 条目里出现过、但不在 `LyricsSource` 里的来源:播放器自带的那份歌词(KKBOX、Spotify)。
@@ -917,6 +961,7 @@ public final class EnrichCacheStore: ObservableObject {
         albumDisplayMap = bundle.albumDisplayMap
         distinctArtists = bundle.distinctArtists
         distinctAlbums = bundle.distinctAlbums
+        sourceCounts = bundle.sourceCounts
         looseKeyIndex = bundle.looseKeyIndex
         summaryIndex = bundle.summaryIndex
         songVersionCounts = bundle.songVersionCounts
@@ -1018,22 +1063,26 @@ public final class EnrichCacheStore: ObservableObject {
             Thread.sleep(forTimeInterval: 0.4)
         }
         // 全新安装、引擎还没写过缓存:库是空的,不是读失败,别亮红字。
-        guard FileManager.default.fileExists(atPath: cacheURL.path) else {
+        let exists = FileManager.default.fileExists(atPath: cacheURL.path)
+        let tRead = CFAbsoluteTimeGetCurrent()
+        let data = exists ? FileIO.read(cacheURL) : nil
+        out.readMS = LyricsManagerBaseline.ms(since: tRead)
+        out.bytes = data?.count ?? 0
+        let tParse = CFAbsoluteTimeGetCurrent()
+        let obj = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: [String: Any]] }
+        switch LyricsLibraryReadOutcome.resolve(exists: exists, read: data != nil, parses: obj != nil) {
+        case .absent:
             out.obj = [:]
             return out
-        }
-        let tRead = CFAbsoluteTimeGetCurrent()
-        guard let data = FileIO.read(cacheURL) else {
+        case .unreadable:
             return out
-        }
-        out.readMS = LyricsManagerBaseline.ms(since: tRead)
-        out.bytes = data.count
-        let tParse = CFAbsoluteTimeGetCurrent()
-        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] else {
+        case .damaged:
             out.parseFailed = true
             return out
+        case .loaded:
+            break
         }
-        out.obj = obj.mapValues(EnrichCacheSlim.slim)
+        out.obj = obj?.mapValues(EnrichCacheSlim.slim)
         out.parseMS = LyricsManagerBaseline.ms(since: tParse)
         return out
     }
@@ -1248,14 +1297,14 @@ public final class EnrichCacheStore: ObservableObject {
             manualOrigin: entry["lyrics_entity_origin"] as? String ?? "",
             sourceChoice: entry["lyrics_source_choice"] as? String ?? "",
             manualPickSHA: entry["manual_pick_sha"] as? String ?? "",
+            isConfirmed: !((entry[LyricsConfirmation.entryKey] as? String) ?? "").isEmpty,
             lyricsTrSource: entry["lyrics_tr_source"] as? String ?? "",
             hasTranslation: bodyFields.contains(.tr),
             hasRomanization: bodyFields.contains(.roma),
             hasLyrics: EnrichCacheSlim.hasMainLyrics(entry),
             isInstrumental: entry["instrumental"] as? Bool ?? false,
             hasPlainTextFallback: bodyFields.contains(.plain),
-            knownOnSources: Self.knownOnSources(entry),
-            lastRoundHadNoResponder: Self.lastRoundHadNoResponder(entry),
+            missReason: EnrichSourcePresence.missReason(entry: entry),
             sourcesRespondedCount: (entry["lyrics_sources_responded"] as? [Any])?.count ?? 0,
             isSearching: false, // 这一条来自 raw,真实存在;占位行的构造点在 LyricsManagerView
             hasDecision: entry["lyrics_decision"] != nil || entry["lyrics_decision_applied"] != nil,
@@ -1318,8 +1367,9 @@ public final class EnrichCacheStore: ObservableObject {
         return SummariesBundle(
             summaries: items,
             albumDisplayMap: albumMap,
-            distinctArtists: Array(Set(artistMap.values)).sorted(),
-            distinctAlbums: Array(Set(albumMap.values)).sorted(),
+            distinctArtists: LyricsManagerFacet.tally(items.lazy.map(\.normPrimaryArtist), titles: artistMap),
+            distinctAlbums: LyricsManagerFacet.tally(items.lazy.map(\.normAlbum), titles: albumMap),
+            sourceCounts: Dictionary(items.lazy.map { ($0.lyricsSource, 1) }, uniquingKeysWith: +),
             looseKeyIndex: looseIndex,
             summaryIndex: summaryIndex,
             extraSources: extraSources.sorted(),
@@ -1610,7 +1660,7 @@ public final class EnrichCacheStore: ObservableObject {
     }
 
     /// 采纳一条"仅纯文本"候选(LyricsSearchService.Candidate.isPlainTextOnly,「搜索候选
-    /// 歌词」弹窗里点"采纳为静态文本"),刻意**不走** saveEdit:
+    /// 歌词」弹窗里点"采用为静态文本"),刻意**不走** saveEdit:
     ///
     /// - 不写 lyrics/lyrics_tr/lyrics_roma/lyrics_yrc 这几个"带时间戳"专用字段,改写
     ///   独立的 plain_lyrics(引擎侧 enrichEntry.PlainLyrics 头注解释了为什么必须
@@ -1727,6 +1777,12 @@ public final class EnrichCacheStore: ObservableObject {
         return await commit("set_instrumental", fields)
     }
 
+    /// 「歌词正确」:让引擎记下用户认可了 `lyrics` 这一份(为假时去掉),正文和别的字段都不动。引擎那边的正文已经不是这一份时
+    /// 不记,结果的 errorCode 是 `LyricsConfirmation.changedCode`。
+    func setConfirmed(key: String, _ value: Bool, lyrics: String) async -> EnrichEditChannel.Result {
+        await commit("confirm_lyrics", ["key": key, "value": value, "lyrics_sha": ManualPickLock.fingerprint(lyrics: lyrics)])
+    }
+
     /// 「写入歌曲文件」写之前:引擎查这个文件能不能写、里面原本有没有歌词,不写东西(11 章决策 162)。
     func probeFileLyrics(path: String) async -> EnrichEditChannel.Result {
         await EnrichEditChannel.send("probe_file_lyrics", ["file_path": path])
@@ -1757,34 +1813,14 @@ public final class EnrichCacheStore: ObservableObject {
         !s.hasLyrics && !s.isInstrumental && !s.isManual && !s.isSearching
     }
 
-    /// 见 Summary.knownOnSources;判据本体在 LyrimuseCore.EnrichSourcePresence(selftest 覆盖)。
-    /// nonisolated:buildSummaries 在后台跑(这个类是 @MainActor 的)。
-    nonisolated static func knownOnSources(_ entry: [String: Any]) -> Bool {
-        EnrichSourcePresence.knownOnSources(
-            neteaseURL: entry["netease_url"] as? String,
-            qqMusicURL: entry["qq_music_url"] as? String)
-    }
-
-    /// 见 Summary.lastRoundHadNoResponder;判据本体在 LyrimuseCore.EnrichSourcePresence。
-    ///
-    /// 这里**只做两次字典查找**,不走 `decodedDecision(for:)` 那条强类型解码路径 ——
-    /// `entry` 本身已经是 JSONSerialization 解出来的 `[String: Any]`,取一个子字典的一个键
-    /// 是 O(1);而那条路径要把子字典重新序列化成 Data 再 Decodable 解一遍(「JSON 双重编解码」),
-    /// 正是从 rebuild 里优化掉的东西,不能因为这个字段又请回来。
-    nonisolated static func lastRoundHadNoResponder(_ entry: [String: Any]) -> Bool {
-        let last = entry["lyrics_decision"] as? [String: Any]
-        return EnrichSourcePresence.lastRoundHadNoResponder(
-            hasDecisionRecord: last != nil,
-            respondedCount: (last?["sources_responded"] as? [Any])?.count ?? 0)
-    }
-
     /// 「歌词管理」里删除(单条 / 多选批量)。删缓存条目的同时,引擎把这几首导出过的歌词文件挪进废纸篓、
     /// 删掉判决旁路文件 —— "删除"在两边都是真删除,不留一份用户自己都不知道还在的归档。
     public func delete(key: String) async {
         await delete(keys: [key])
     }
 
-    public func delete(keys: Set<String>) async {
+    /// `snapshot`:确认框已经答应会先备份。没答应的照样当场再查一次卷。
+    public func delete(keys: Set<String>, snapshot promised: Bool = false) async {
         // 只删真的还在缓存里的 key —— 选中集合里可能残留已失效的 key(筛选变了 / 点过刷新 / 别处删过),
         // 混进来不会删错东西(引擎那边也只删在的),但会让"删了 N 条"和要不要打快照的判断虚高。
         let victims = isReleased
@@ -1793,7 +1829,10 @@ public final class EnrichCacheStore: ObservableObject {
         guard !victims.isEmpty else { return }
         // 阈值以上才先打快照:打一份要读几千个小文件、压缩十几 MB,删一条付不起;删一条也够不上"手滑毁一片",
         // 它的兜底是引擎把文件挪进废纸篓。歌词目录跟废纸篓不在一个卷上时这个兜底没有(引擎挪不过去就直接删),删一条也打。
-        if victims.count >= Self.autoSnapshotDeleteThreshold || Self.lyricsDirMissesTrash {
+        let lyricsDir = Self.lyricsDir
+        var snapshot = promised || victims.count >= Self.autoSnapshotDeleteThreshold
+        if !snapshot { snapshot = await Task.detached(priority: .userInitiated) { Self.missesTrash(lyricsDir: lyricsDir) }.value }
+        if snapshot {
             guard await takeAutoSnapshot(reason: "delete") else { return }
         } else {
             lastAutoSnapshotURL = nil // 这次没打快照,下面那行日志别写成上一次的
@@ -1887,7 +1926,8 @@ public final class EnrichCacheStore: ObservableObject {
     /// 再由它交给引擎收进缓存(adopt_restore),最后刷新列表。返回给用户看的一句结果;nil = 读不出这份快照。
     func restoreFromAutoSnapshot(_ snapshot: LyricsBackupStore.Snapshot) async -> String? {
         guard let result = await LyricsBackupStore.restoreAutoSnapshot(snapshot) else { return nil }
-        if !isReleased { await reloadAfterEdit() }
+        // 读不出来时也要重读:引擎收进这份备份时会把记录文件重新写一份。
+        if !isReleased || unreadable != nil { await reloadAfterEdit() }
         refreshSizeBytes()
         var lines = [String(format: L10n.plural("已恢复 %d 个歌词文件（新增 %d、覆盖 %d）", count: result.total),
                             result.total, result.added, result.overwritten)]
@@ -1913,8 +1953,8 @@ public final class EnrichCacheStore: ObservableObject {
         if !isReleased { await reloadAfterEdit() }
         if result.ok {
             if editError != nil { editError = nil }
-        } else if LyricsEditUndo.isRefusal(code: result.errorCode) {
-            // 撤销被引擎按规矩拒了(过了时限、这首又被改过):什么都没写,原因由撤销按钮的回声说,不挂写盘失败(见 11 章决策 181)。
+        } else if LyricsEditUndo.isRefusal(code: result.errorCode) || result.errorCode == LyricsConfirmation.changedCode {
+            // 撤销被引擎按规矩拒了(过了时限、这首又被改过):什么都没写,原因由撤销按钮的回声说,不挂写盘失败(见 11 章决策 181)。「歌词正确」时那份词已经被换掉也一样。
         } else if let error = result.error, result.errorIsLocalized {
             editError = String(format: L10n.t("写入本地记录文件失败：%@"), error)
         } else {
@@ -1963,6 +2003,9 @@ struct LyricsResolutionDecision: Decodable {
     let sourcesResponded: [String]?
     /// 这一轮因源级熔断被跳过、压根没问的源(引擎 `sources_skipped`)。面板上单列「已跳过」,不算进「未应答」。
     let sourcesSkipped: [String]?
+    /// 问了、没给候选的源:正常答完的 / 没问成的。两样都没有 = 老判决,分不清(见 `DecisionSourceReplies`)。
+    let sourcesEmpty: [String]?
+    let sourcesUnanswered: [String]?
     let winner: String?
     let applied: Bool?
     let candidates: [Candidate]?

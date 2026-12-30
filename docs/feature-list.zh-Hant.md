@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · 繁體中文 · [日本語](feature-list.ja.md) · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 14 及以上版本，相容 Apple Silicon 和 Intel 晶片。它為 Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、波點音樂、汽水音樂、KKBOX、街聲、Amazon Music、洛雪音樂、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC，以及瀏覽器中的 YouTube Music 和 Spotify 網頁版顯示逐字同步的歌詞：可顯示在桌面浮動歌詞、動態島、選單列、觸控列和歌詞視窗中，並提供譯文和讀音標註（拼音、粵拼、台羅、日文羅馬拼音、韓文羅馬字），還可將聆聽記錄打卡到 Last.fm 和 ListenBrainz，並在 Discord 上顯示正在聆聽的歌曲。介面支援簡體中文、繁體中文、英文、日文、韓文、西班牙文、法文、德文、義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文、泰文、土耳其文和印地文。
+Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 14 及以上版本，相容 Apple Silicon 和 Intel 晶片。它為 Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、波點音樂、汽水音樂、KKBOX、街聲、Amazon Music、洛雪音樂、Kaset、Pear Desktop、Aeri、Spotube、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC，以及瀏覽器中的 YouTube Music 和 Spotify 網頁版顯示逐字同步的歌詞：可顯示在桌面浮動歌詞、動態島、選單列、觸控列和歌詞視窗中，並提供譯文和讀音標註（拼音、粵拼、台羅、日文羅馬拼音、韓文羅馬字），還可將聆聽記錄打卡到 Last.fm 和 ListenBrainz，並在 Discord 上顯示正在聆聽的歌曲。介面支援簡體中文、繁體中文、英文、日文、韓文、西班牙文、法文、德文、義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文、泰文、土耳其文和印地文。
 
 這份清單列出 Lyrimuse 的每一項功能：做什麼、在設定的哪裡、安裝後預設開著還是關著；最後附上設定視窗裡的全部設定項目。清單跟程式碼一起維護，功能有增減時同步更新。
 
@@ -35,7 +35,10 @@ Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 1
 | [鎖定手選歌詞](#feature-lock-hand-picked) | 設定 › 歌詞 › 來源 › 鎖定手選歌詞 |
 | [無譯文時自動翻譯](#feature-machine-translation) | 設定 › 歌詞 › 語言 › 無譯文時自動翻譯 |
 | [長句拆分、短句合併](#feature-split-join-lines) | 設定 › 歌詞 › 時間與斷句 › 長句拆分 |
+| [Spotify 單集有廣告時，逐字稿跟隨聲音](#feature-transcript-follows-audio) | 設定 › 歌詞 › 時間與斷句 › Podcast 逐字稿 |
+| [聽聲音對齊歌詞](#feature-lyrics-align-by-listening) | 設定 › 歌詞 › 時間與斷句 › 歌曲歌詞 |
 | [動態島歌詞](#feature-notch-lyrics) | 設定 › 歌詞顯示 › 動態島 › 動態島歌詞 |
+| [即時動態](#feature-live-activities) | 設定 › 歌詞顯示 › 即時動態 › 即時動態 |
 | [選單列歌詞](#feature-menu-bar-lyrics) | 設定 › 歌詞顯示 › 選單列 › 選單列歌詞 |
 | [觸控列歌詞](#feature-touch-bar-lyrics) | 設定 › 歌詞顯示 › 觸控列 › 觸控列歌詞 |
 | [打字時讓出觸控列](#feature-touch-bar-collapse-while-typing) | 設定 › 歌詞顯示 › 觸控列 › 行為 › 輸入時收起 |
@@ -64,6 +67,7 @@ Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 1
 | [在 Discord 上顯示正在聆聽的歌曲](#feature-discord) | 設定 › Discord › 在 Discord 上顯示 |
 | [可分享的「正在聆聽」網頁](#feature-now-playing-page) | 設定 › 實驗室 › 網頁推送 › 連線資訊 |
 | [日報、週報、月報和年度聆聽小結](#feature-digests) | 設定 › 推播提醒 › 推播管道 |
+| [在 Dock 圖像上顯示播放進度](#feature-dock-progress) | 設定 › 一般 › Dock › 在圖像上顯示播放進度 |
 | [靜默啟動](#feature-silent-launch) | 設定 › 一般 › 啟動與通知 › 靜默啟動 |
 | [換歌時顯示通知](#feature-song-notifications) | 設定 › 一般 › 啟動與通知 › 換歌時顯示通知 |
 | [測試版更新](#feature-beta-updates) | 設定 › 軟體更新 › 更新設定 › 測試版更新 |
@@ -139,7 +143,7 @@ Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 1
 
 ### 直接使用播放器儲存在本機的歌詞
 
-Apple Music、Spotify、酷狗音樂、酷我音樂、波點音樂、KKBOX、Amazon Music、洛雪音樂和 Any Listen 儲存在本機的歌詞可直接使用，與播放器顯示的版本一致，速度也更快（Apple Music 和 Spotify 只有在播放器中顯示過歌詞的歌曲才有）；QQ 音樂直接讀取 QQ 用戶端本機快取裡的逐字歌詞；網易雲音樂依本機曲庫認出正在播放的是哪一首，省去搜尋，直接取用同一版本的歌詞；reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA 和 VLC 播放時，以及 Apple Music 播放資料庫中的本機檔案、洛雪音樂播放本機列表中的歌曲、Any Listen 播放本機檔案時，使用檔案內嵌的歌詞或同名 .lrc 檔案。QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要在系統設定中為 Lyrimuse 開啟「完整磁碟取用權限」；未授權時仍可連線尋找歌詞。
+Apple Music、Spotify、酷狗音樂、酷我音樂、波點音樂、KKBOX、Amazon Music、洛雪音樂和 Any Listen 儲存在本機的歌詞可直接使用，與播放器顯示的版本一致，速度也更快（Apple Music 和 Spotify 只有在播放器中顯示過歌詞的歌曲才有）；QQ 音樂直接讀取 QQ 用戶端本機快取裡的逐字歌詞；網易雲音樂依本機曲庫認出正在播放的是哪一首，省去搜尋，直接取用同一版本的歌詞；reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA 和 VLC 播放時，以及 Apple Music 播放資料庫中的本機檔案、洛雪音樂播放本機列表中的歌曲、Any Listen 和 Spotube 播放本機檔案時，使用檔案內嵌的歌詞或同名 .lrc 檔案。QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要在系統設定中為 Lyrimuse 開啟「完整磁碟取用權限」；未授權時仍可連線尋找歌詞。
 
 - 預設關閉
 - 設定位置：播放器 › 權限與服務 › 完整磁碟取用權限
@@ -298,6 +302,24 @@ Apple Music、Spotify、酷狗音樂、酷我音樂、波點音樂、KKBOX、Ama
 - 設定位置：快速鍵 › 歌詞延後
 - 設定位置：快速鍵 › 歌詞偏移歸零
 
+<a id="feature-transcript-follows-audio"></a>
+
+### Spotify 單集有廣告時，逐字稿跟隨聲音
+
+Spotify 會在部分 Podcast 單集中插入廣告，逐字稿的時間因此對不上。開啟後，Lyrimuse 聽一小段播放器的聲音，在本機辨識成文字，找到逐字稿裡的對應位置；播放廣告時收起逐字稿。聲音和辨識結果不儲存、不上傳。需要 macOS 26 或以上版本，部分語言需先下載系統語言包。
+
+- 預設關閉
+- 設定位置：歌詞 › 時間與斷句 › Podcast 逐字稿
+
+<a id="feature-lyrics-align-by-listening"></a>
+
+### 聽聲音對齊歌詞
+
+歌詞快了或慢了，在歌詞視窗的「⋯」選單裡點「聽聲音對齊」，Lyrimuse 聽幾秒到一分鐘，算出差多少並調好，可以復原；聽不出來就不動。開啟設定裡的開關後，歌詞與歌曲時長不符，或播放 MV、電台時會自動進行；手動調過的歌曲不受影響。只在本機辨識，聲音和辨識結果不儲存、不上傳。支援普通話、粵語、英語和日語。需要 macOS 26 或以上版本，部分語言需先下載系統語言包。
+
+- 預設關閉
+- 設定位置：歌詞 › 時間與斷句 › 歌曲歌詞
+
 <a id="section-display"></a>
 
 ## 歌詞顯示位置與外觀
@@ -332,6 +354,15 @@ Apple Music、Spotify、酷狗音樂、酷我音樂、波點音樂、KKBOX、Ama
 - 設定位置：快速鍵 › 顯示/隱藏動態島歌詞
 - 設定位置：快速鍵 › 暫時展開動態島
 - 設定位置：歌詞顯示 › 動態島 › 展開時 › 快速操作
+
+<a id="feature-live-activities"></a>
+
+### 即時動態
+
+以系統即時動態的形式顯示封面和目前歌詞：在配備系統動態島的 MacBook Pro 上顯示在動態島中，在其他 Mac 上顯示為選單列中的膠囊，歌詞隨演唱逐字變亮。按一下後展開為卡片，顯示歌名、歌手、目前歌詞和播放進度。暫停 30 秒後自動消失。需要 macOS 27.3 或以上版本，以及搭載 Apple 晶片的 Mac。
+
+- 預設關閉
+- 設定位置：歌詞顯示 › 即時動態 › 即時動態
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -498,10 +529,11 @@ Apple Music、QQ 音樂或網易雲音樂上帶動態封面的專輯，在完整
 
 ### 指標指向時淡化
 
-指標移到浮動歌詞上時變為半透明，不遮擋下方內容。迷你歌詞視窗另有獨立開關，並可設定淡化時按一下穿透到下層視窗，按住 ⌥ 時可操作迷你視窗。
+指標移到浮動歌詞上時變為半透明，不遮擋下方內容；有背景時，移到背景任何位置都會淡化。「指向時不透明度」設定淡化程度，最低可完全隱去。迷你歌詞視窗另有獨立開關，並可設定淡化時按一下穿透到下層視窗，按住 ⌥ 時可操作迷你視窗。
 
 - 預設關閉
 - 設定位置：歌詞顯示 › 浮動歌詞 › 行為 › 指向時淡化
+- 設定位置：歌詞顯示 › 浮動歌詞 › 行為 › 指向時不透明度
 - 設定位置：歌詞顯示 › 歌詞視窗 › 行為 › 指向時淡化
 - 設定位置：歌詞顯示 › 歌詞視窗 › 行為 › 淡化時讓點按穿透
 
@@ -520,10 +552,11 @@ Apple Music、QQ 音樂或網易雲音樂上帶動態封面的專輯，在完整
 
 ### 指標指向時顯示播放控制
 
-指標移到浮動歌詞上時顯示一排快捷按鈕。選單列歌詞也可在指標指向時顯示播放控制。
+指標移到浮動歌詞上時顯示一排快捷按鈕。選單列歌詞也可在指標指向時顯示播放控制。浮動歌詞的播放控制可跟隨主題配色。
 
 - 預設開啟
 - 設定位置：歌詞顯示 › 浮動歌詞 › 行為 › 指向時顯示播放控制
+- 設定位置：歌詞顯示 › 浮動歌詞 › 顏色 › 播放控制跟隨主題
 - 設定位置：歌詞顯示 › 歌詞視窗 › 行為 › 指向時顯示播放控制
 - 設定位置：歌詞顯示 › 選單列 › 行為 › 指向時顯示播放控制
 
@@ -684,9 +717,9 @@ Apple Music、QQ 音樂或網易雲音樂上帶動態封面的專輯，在完整
 
 <a id="feature-players"></a>
 
-### 三十款播放器，可多選或自動辨識
+### 三十一款播放器，可多選或自動辨識
 
-Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、波點音樂、汽水音樂、洛雪音樂、Any Listen、KKBOX、街聲、Amazon Music、仿 Winamp 的 reAMP、主打無損和高解析音質的本機播放器 VOX、免費且格式支援很全的本機播放器 Pine Player、從 Windows 移植來的老牌本機播放器 foobar2000、連遊戲音樂和 tracker 模組格式都能播的開源本機播放器 Cog、為大型曲庫設計的本機播放器 Swinsian、播放自建 Plex 伺服器曲庫的 Plexamp、播放本機檔案並靠外掛接入其他音源的開源播放器 MyGo Music、面向發燒友的高解析音訊播放器 Audirvana、專業 DJ 常用的 DJ 軟體 Serato DJ、基於 mpv 的開源影音播放器 IINA、VideoLAN 出品的開源全能播放器 VLC、YouTube Music 用戶端 Kaset，開源的 YouTube Music 桌面用戶端 Pear Desktop，用 Rust 寫的原生 YouTube Music 用戶端 ytm-rs，聽書用的微信讀書，以及 macOS 內建的 Apple Podcasts（Podcast 單集不當作歌曲，但「Podcast」已快取逐字稿的單集會逐字顯示逐字稿）。可同時選擇多個，也可保持自動辨識，跟隨 macOS「正在播放」中的播放器。支援 Apple Music 電台，主持人講話時顯示電台名稱和台標。Spotify 的 Podcast 單集會顯示單集名稱、節目名稱和封面，Spotify 有同步逐字稿的單集還會逐字顯示逐字稿。
+Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、波點音樂、汽水音樂、洛雪音樂、Any Listen、KKBOX、街聲、Amazon Music、仿 Winamp 的 reAMP、主打無損和高解析音質的本機播放器 VOX、免費且格式支援很全的本機播放器 Pine Player、從 Windows 移植來的老牌本機播放器 foobar2000、連遊戲音樂和 tracker 模組格式都能播的開源本機播放器 Cog、為大型曲庫設計的本機播放器 Swinsian、播放自建 Plex 伺服器曲庫的 Plexamp、播放本機檔案並靠外掛接入其他音源的開源播放器 MyGo Music、面向發燒友的高解析音訊播放器 Audirvana、專業 DJ 常用的 DJ 軟體 Serato DJ、基於 mpv 的開源影音播放器 IINA、VideoLAN 出品的開源全能播放器 VLC、YouTube Music 用戶端 Kaset，開源的 YouTube Music 桌面用戶端 Pear Desktop，用 Rust 寫的原生 YouTube Music 用戶端 Aeri（原名 ytm-rs），曲庫由外掛提供的開源音樂用戶端 Spotube，聽書用的微信讀書，以及 macOS 內建的 Apple Podcasts（Podcast 單集不當作歌曲，但「Podcast」已快取逐字稿的單集會逐字顯示逐字稿）。可同時選擇多個，也可保持自動辨識，跟隨 macOS「正在播放」中的播放器。支援 Apple Music 電台，主持人講話時顯示電台名稱和台標。Spotify 的 Podcast 單集會顯示單集名稱、節目名稱和封面，Spotify 有同步逐字稿的單集還會逐字顯示逐字稿。
 
 - 設定位置：播放器 › 音樂 App
 - 設定位置：播放器 › 音樂 App › 選擇要識別的版本
@@ -714,7 +747,7 @@ Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音�
 
 ### 新增其他播放器
 
-未列出的播放器可從「應用程式」中選擇並加入信任列表；偵測到未知播放器正在播放時，也會提示是否新增。
+未列出的播放器可從「應用程式」中選擇並新增；偵測到未知播放器正在播放時，也會提示是否新增。
 
 - 設定位置：播放器 › 其他 App
 - 設定位置：播放器 › 新增 App…
@@ -724,19 +757,19 @@ Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音�
 
 ### 依需求申請權限
 
-Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化」權限才能讀取播放狀態；QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要「完整磁碟取用權限」才能使用本機歌詞和播放佇列，汽水音樂、VOX 和 Cog 需要該權限讀取播放佇列，酷我音樂的喜歡狀態和本機封面也要用到它；Apple Podcasts 需要該權限逐字顯示單集逐字稿；街聲用它讀取歌曲長度、歌詞和歌曲頁面；Amazon Music、Pine Player、Cog 和 IINA 的進度校正，Pine Player 的播放列表，QQ 音樂、酷我音樂、波點音樂、網易雲音樂、酷狗音樂、汽水音樂、Amazon Music、reAMP、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的隨機、循環、喜歡按鈕，foobar2000 和 Cog 的音量，以及其他 App 佔用「正在播放」時 QQ 音樂、酷我音樂、波點音樂、網易雲音樂、汽水音樂、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按鈕，需要「輔助使用」權限；瀏覽器中的網頁播放器需要為瀏覽器開啟「自動化」權限，並在瀏覽器中開啟「允許 Apple 事件中的 JavaScript」。採用 Firefox 核心的瀏覽器不需要這兩項，安裝 Lyrimuse 擴充功能即可。Serato DJ 首次使用時需要允許「本機網路」存取。在 Pear Desktop 中打開 API 伺服器並點「允許」後，Lyrimuse 可辨識 MV 和 Podcast，並提前準備接下來幾首的歌詞。在 ytm-rs 設定的「連線」中打開 Stream Deck 後，Lyrimuse 可讀寫它的隨機、循環、喜歡和音量，播放進度也更準確。其他播放器無需權限。設定中會標明每項的目前授權狀態。VLC 的「自動化」權限只用來調音量，以及在其他 App 佔用「正在播放」時控制播放。VLC 的隨機、循環按鈕和讀取它的播放清單預取接下來的歌詞，只在 Lyrimuse 已有「輔助使用」權限時才有。
+Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化」權限才能讀取播放狀態；QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要「完整磁碟取用權限」才能使用本機歌詞和播放佇列，汽水音樂、VOX 和 Cog 需要該權限讀取播放佇列，酷我音樂的喜歡狀態和本機封面也要用到它；Apple Podcasts 需要該權限逐字顯示單集逐字稿；街聲用它讀取歌曲長度、歌詞和歌曲頁面；Amazon Music、Pine Player、Cog 和 IINA 的進度校正，Pine Player 的播放列表，QQ 音樂、酷我音樂、波點音樂、網易雲音樂、酷狗音樂、汽水音樂、Amazon Music、reAMP、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的隨機、循環、喜歡按鈕，foobar2000 和 Cog 的音量，以及其他 App 佔用「正在播放」時 QQ 音樂、酷我音樂、波點音樂、網易雲音樂、汽水音樂、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按鈕，需要「輔助使用」權限；瀏覽器中的網頁播放器需要為瀏覽器開啟「自動化」權限，並在瀏覽器中開啟「允許 Apple 事件中的 JavaScript」。採用 Firefox 核心的瀏覽器不需要這兩項，安裝 Lyrimuse 擴充功能即可。Serato DJ 首次使用時需要允許「本機網路」存取。在 Pear Desktop 中打開 API 伺服器並點「允許」後，Lyrimuse 可辨識 MV 和 Podcast，並提前準備接下來幾首的歌詞。在 Aeri 設定的「連線」中打開 Stream Deck 後，Lyrimuse 可讀寫它的隨機、循環、喜歡和音量，播放進度也更準確。其他播放器無需權限。設定中會標明每項的目前授權狀態。VLC 的「自動化」權限只用來調音量，以及在其他 App 佔用「正在播放」時控制播放。VLC 的隨機、循環按鈕和讀取它的播放清單預取接下來的歌詞，只在 Lyrimuse 已有「輔助使用」權限時才有。
 
 - 設定位置：播放器 › 權限與服務 › 自動化權限
 - 設定位置：播放器 › 權限與服務 › 完整磁碟取用權限
 - 設定位置：播放器 › 權限與服務 › 輔助使用權限
 - 設定位置：播放器 › 權限與服務 › Pear Desktop 介面
-- 設定位置：播放器 › 權限與服務 › ytm-rs 介面
+- 設定位置：播放器 › 權限與服務 › Aeri 介面
 
 <a id="feature-controls"></a>
 
 ### 播放控制與進度跳轉
 
-在歌詞視窗和展開的動態島上播放、暫停、切歌，拖移進度列跳轉。隨機、循環、喜歡和音量取決於播放器的支援情況：Apple Music、Spotify、Kaset、QQ 音樂、酷我音樂、波點音樂、Amazon Music、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、Pear Desktop、ytm-rs、IINA、Any Listen、VLC 和瀏覽器中的 YouTube Music 支援其中部分或全部功能，網易雲音樂、酷狗音樂、汽水音樂、洛雪音樂和 MyGo Music 支援喜歡，洛雪音樂在其設定中開啟開放 API 後還可調整音量。播放、暫停、切歌和喜歡也可設定全域快速鍵。瀏覽器影片等 App 佔用系統「正在播放」時，QQ 音樂、酷我音樂、波點音樂、網易雲音樂、汽水音樂、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放、暫停和切歌改為透過其自身的選單或播放列操作，此時無法拖移進度跳轉。VLC 則改為透過它的 AppleScript 操作。
+在歌詞視窗和展開的動態島上播放、暫停、切歌，拖移進度列跳轉。隨機、循環、喜歡和音量取決於播放器的支援情況：Apple Music、Spotify、Kaset、QQ 音樂、酷我音樂、波點音樂、Amazon Music、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、Pear Desktop、Aeri、IINA、Any Listen、VLC 和瀏覽器中的 YouTube Music 支援其中部分或全部功能，網易雲音樂、酷狗音樂、汽水音樂、洛雪音樂和 MyGo Music 支援喜歡，洛雪音樂在其設定中開啟開放 API 後還可調整音量。播放、暫停、切歌和喜歡也可設定全域快速鍵。瀏覽器影片等 App 佔用系統「正在播放」時，QQ 音樂、酷我音樂、波點音樂、網易雲音樂、汽水音樂、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放、暫停和切歌改為透過其自身的選單或播放列操作，此時無法拖移進度跳轉。VLC 則改為透過它的 AppleScript 操作。
 
 - 設定位置：歌詞顯示 › 動態島 › 展開時 › 顯示播放控制
 - 設定位置：快速鍵 › 播放/暫停
@@ -954,11 +987,11 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 提供 12 款圖像，播放時隨音樂律動，暫停時靜止；也可換成彩色的 App 圖像或正在播放的專輯封面，大小可調。常用操作均在其下拉選單中。
 
 - 預設開啟
-- 設定位置：一般 › 選單列與 Dock › 選單列圖像
-- 設定位置：一般 › 選單列與 Dock › App 圖像
-- 設定位置：一般 › 選單列與 Dock › 專輯封面
-- 設定位置：一般 › 選單列與 Dock › 圖像大小
-- 設定位置：一般 › 選單列與 Dock › 圖像動畫
+- 設定位置：一般 › 選單列圖像 › 選單列圖像
+- 設定位置：一般 › 選單列圖像 › App 圖像
+- 設定位置：一般 › 選單列圖像 › 專輯封面
+- 設定位置：一般 › 選單列圖像 › 圖像大小
+- 設定位置：一般 › 選單列圖像 › 圖像動畫
 
 <a id="feature-dock-icon"></a>
 
@@ -967,7 +1000,16 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 關閉後僅保留選單列圖像。
 
 - 預設開啟
-- 設定位置：一般 › 選單列與 Dock › 在 Dock 中顯示
+- 設定位置：一般 › Dock › 在 Dock 中顯示
+
+<a id="feature-dock-progress"></a>
+
+### 在 Dock 圖像上顯示播放進度
+
+播放時在 Dock 圖像底部顯示一條進度。
+
+- 預設關閉
+- 設定位置：一般 › Dock › 在圖像上顯示播放進度
 
 <a id="feature-launch-at-login"></a>
 
@@ -1053,7 +1095,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 
 ## 全部設定項目
 
-設定視窗裡的每一項，依所在位置列出，共 402 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
+設定視窗裡的每一項，依所在位置列出，共 408 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
 
 ### 歌詞 › 來源
 
@@ -1083,6 +1125,8 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **長句拆分**：單行無法完整顯示時，拆分為多段依次顯示
 - **短句合併**：相鄰短句可容納於一行時合併顯示
 - **時間軸偏移**：正值使歌詞提前，負值使歌詞延後
+- **Podcast 逐字稿**：Spotify 單集插入廣告時，聽聲音校準逐字稿
+- **歌曲歌詞**：歌詞與歌曲時長不符，或播放 MV、電台時，聽聲音校正歌詞
 
 ### 歌詞 › 歌詞庫
 
@@ -1094,7 +1138,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **逐字歌詞格式**
 - **匯入歌詞資料夾**：將資料夾中的歌詞檔案對應到歌詞庫中的歌曲，匯入前可預覽
 - **資料夾匯入方式**
-- **監視資料夾**：資料夾中新增或修改的歌詞檔案會自動匯入：對應的歌曲沒有歌詞時直接補上，已有歌詞的不變
+- **監視資料夾**：自動匯入新增或修改的歌詞檔案，已有歌詞的不變
 - **匯入庫**：檢視和刪除匯入的歌詞
 
 ### 播放器
@@ -1120,7 +1164,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **輔助使用權限**
 - **洛雪音樂開放 API**：Lyrimuse 透過此介面讀取洛雪音樂的播放進度並調整其音量
 - **Pear Desktop 介面**：Lyrimuse 透過此介面讀取 Pear Desktop 目前歌曲的 ID、類型和播放佇列
-- **ytm-rs 介面**：Lyrimuse 透過此介面讀取 ytm-rs 的播放狀態，並控制隨機、循環、喜歡和音量
+- **Aeri 介面**
 - **歌詞引擎**：讀取播放狀態，取得歌詞和封面
 
 ### 播放器 › 連動
@@ -1137,7 +1181,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **主題**
 - **寬度**
 - **位置**
-- **回復預設**：僅回復主題、字體和顏色
+- **回復預設**：僅回復主題、字體、顏色和指向時不透明度
 
 ### 歌詞顯示 › 浮動歌詞 › OBS
 
@@ -1176,6 +1220,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **背景顏色**
 - **毛玻璃背景**
 - **玻璃濃淡**
+- **播放控制跟隨主題**：底板和圖像使用歌詞的背景顏色與文字顏色
 
 ### 歌詞顯示 › 浮動歌詞 › 內容
 
@@ -1198,6 +1243,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **鎖定位置**
 - **長按拖移**
 - **指向時淡化**
+- **指向時不透明度**
 - **指向時顯示播放控制**
 - **螢幕快照時隱藏**
 - **暫停時隱藏**
@@ -1330,6 +1376,10 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 ### 歌詞顯示 › 選單列 › 面板
 
 - **底列**
+
+### 歌詞顯示 › 即時動態
+
+- **即時動態**：歌詞顯示在系統動態島中，未配備動態島的 Mac 顯示在選單列中
 
 ### 歌詞顯示 › 觸控列
 
@@ -1503,14 +1553,18 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **重聽這句**
 - **拷貝目前歌詞**
 
-### 一般 › 選單列與 Dock
+### 一般 › 選單列圖像
 
 - **選單列圖像**
 - **App 圖像**
 - **專輯封面**
 - **圖像大小**
 - **圖像動畫**
+
+### 一般 › Dock
+
 - **在 Dock 中顯示**
+- **在圖像上顯示播放進度**
 
 ### 一般 › 外觀與語言
 
@@ -1607,7 +1661,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **歌名**
 - **歌手**
 - **提交時機**
-- **提交短於 30 秒的曲目**：開啟後播放過半即提交
+- **提交短於 30 秒的曲目**
 - **提交聆聽的播放器**
 - **從 Last.fm 同步**
 - **自動同步**
@@ -1641,7 +1695,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **歌名**
 - **歌手**
 - **Scrobble 時機**
-- **Scrobble 短於 30 秒的曲目**：開啟後播放過半即記錄；Last.fm 官方規則不記錄
+- **Scrobble 短於 30 秒的曲目**
 - **Scrobble 的播放器**
 - **從 ListenBrainz 同步**
 - **自動同步**

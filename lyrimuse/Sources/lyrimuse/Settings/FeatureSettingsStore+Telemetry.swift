@@ -97,7 +97,11 @@ extension FeatureSettingsStore {
     }
 
     /// 顺序表里去掉自定义歌词来源那几项:排没排它们不进「改过默认值的设置」的比较,同 lyric_plugins(telemetryExcludedSettings)。
-    var effectiveBuiltinLyricsPriorityOrder: [LyricsPriorityEntry] { lyricsPriorityOrder.filter { $0.pluginID == nil } }
+    /// 只是新版本的源补在末尾的,当成没改(`TelemetryLyricsOrder`)。
+    var effectiveBuiltinLyricsPriorityOrder: [String] {
+        TelemetryLyricsOrder.comparable(lyricsPriorityOrder.filter { $0.pluginID == nil }.map(\.rawValue),
+                                        defaultOrder: LyricsPriorityEntry.defaultOrder.map(\.rawValue))
+    }
 
     /// 全默认的那一份:不读盘的一份,再按全新装机的两处默认抬档,跟 `load()` 文件不存在那段一致(两处要一起改,selftest 核对)。
     static func telemetryDefaultSettingSnapshot() -> TelemetrySettingSnapshot {

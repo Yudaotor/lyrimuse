@@ -942,8 +942,13 @@ final class WebLyricsScreenRenderer {
         NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     }
 
+    private var backdropFill: WebLyricsBackdropFill {
+        .resolve(followsArtwork: effectiveBackgroundMode == .artwork, isIdle: isIdle, hasLayers: playback.windowBackgroundLayers != nil)
+    }
+
     /// 同歌词窗口的 `hasArtworkBackground`:这一刻背景是不是暗的。纯色 / 渐变背后没有桌面,按黑底算。
     private var hasArtworkBackground: Bool {
+        if backdropFill == .idleDark { return true }
         switch effectiveBackgroundMode {
         case .artwork, .glass:
             return playback.artworkData != nil || playback.highResArtworkImage != nil || playback.windowBackgroundLayers != nil
@@ -1113,6 +1118,7 @@ final class WebLyricsScreenRenderer {
                 credit: playback.lyricsCredit, style: style, lineSpacing: tuning.lineSpacing(fs), extraLineSpacingEm: tuning.extraLineSpacingEm,
                 depth: tuning.depth, showsScrollIndicator: arrangement != .phoneStacked,
                 indicatorBottomInset: indicatorBottomInset,
+                indicatorRightInset: LyricsWindowScrollIndicator.rightInset(windowWidth: width),
                 leading: listLeading, trailing: listTrailing, onArtwork: onArtwork, suspendsBlur: false,
                 currentLineIndex: lookahead.map(\.index) ?? playback.currentLineIndex,
                 scrollLineIndex: lookahead.map(\.scrollIndex) ?? playback.scrollLineIndex,
@@ -1235,7 +1241,7 @@ final class WebLyricsScreenRenderer {
         }
         if let stats = ListeningStatsHub.shared.nowPlayingSource {
             if let n = stats.nowPlayingCount {
-                rows.append(.init(label: L10n.t("累计"), value: String(format: L10n.t("第 %@ 次收听"), "\(n)")))
+                rows.append(.init(label: L10n.t("累计"), value: String(format: L10n.t("第 %@ 次收听"), n.formatted())))
             }
             if let span = stats.nowPlayingSpanDates {
                 if let first = span.first {
@@ -1335,7 +1341,7 @@ final class WebLyricsScreenRenderer {
     /// 时间行正中的「收听次数」(统计来源那一边有数时才有),同歌词窗口 `NowPlayingCountBadge`;换歌、换了数据源时请它取一次数。
     private var countText: String? {
         guard !playback.title.isEmpty, let n = ListeningStatsHub.shared.nowPlayingSource?.nowPlayingCount else { return nil }
-        return String(format: L10n.t("收听次数：%@"), "\(n)")
+        return String(format: L10n.t("收听次数：%@"), n.formatted())
     }
 
     private func refreshCount() {
@@ -1349,8 +1355,8 @@ final class WebLyricsScreenRenderer {
 
     private func applyBackground(onArtwork: Bool) {
         let mode = effectiveBackgroundMode
-        let usesArtwork = mode == .artwork
-        if usesArtwork, let layers = playback.windowBackgroundLayers {
+        let fill = backdropFill
+        if fill == .artwork, let layers = playback.windowBackgroundLayers {
             backdrop.apply(layers: layers, animating: playback.isPlayingNow)
             backdrop.layer?.isHidden = false
             fillLayer.isHidden = true
@@ -1368,9 +1374,11 @@ final class WebLyricsScreenRenderer {
                 fillLayer.startPoint = vertical ? CGPoint(x: 0.5, y: 1) : CGPoint(x: 0, y: 0.5)
                 fillLayer.endPoint = vertical ? CGPoint(x: 0.5, y: 0) : CGPoint(x: 1, y: 0.5)
             case .artwork, .glass:
-                // 跟随封面却还没有封面(或背景还没烘焙好):歌词窗口这时什么都不画,露出的是窗口底色,文字走系统前景色;
-                // 这里照画窗口底色。别填黑:浅色外观下前景色是黑的,整幅变成黑字压黑底。
-                let c = resolved(Color(nsColor: .windowBackgroundColor)).cgColor
+                // 停播固定深色;在放歌却还没有封面(或背景还没烘焙好)照歌词窗口画窗口底色,见 `WebLyricsBackdropFill`。
+                let c = fill == .idleDark
+                    ? NSColor(srgbRed: WebLyricsBackdropFill.idleGray, green: WebLyricsBackdropFill.idleGray,
+                              blue: WebLyricsBackdropFill.idleGray, alpha: 1).cgColor
+                    : resolved(Color(nsColor: .windowBackgroundColor)).cgColor
                 fillLayer.colors = [c, c]
             }
         }
@@ -1396,7 +1404,7 @@ final class WebLyricsScreenRenderer {
         case .radioTalk: return L10n.t("口白")
         case .instrumental: return L10n.t("纯音乐")
         case .noLyrics: return L10n.t("暂无歌词")
-        case .noTranscript: return L10n.t("暂无文字稿")
+        case .noTranscript: return NoLyricsStatusText.transcript(aligning: PlaybackCoordinator.shared.isAligningTranscript)
         case .engineNotRunning: return L10n.t("歌词引擎未运行")
         case .networkDown: return L10n.t("网络连接失败")
         case .searching: return L10n.t("搜索歌词中…")

@@ -7,29 +7,45 @@ import LyrimuseCoreLyrics
 /// 收窄的判据照本体走;找它的进程、单问它的会话和封面、判装没装、取图标、启动它时几个都试(`all(for:)`、`inProbeOrder(for:)`、
 /// `applicationURL(forBundleID:)`、`isInstalled(_:)`)。见 02 章决策 165。
 ///
-/// `otherClients` 是另一个程序的那几个(iPad 版网易云、iPad 版 QQ 音乐、iPad 版酷狗、酷狗概念版):报给系统的会话按本体认,菜单、界面、本机
+/// `otherClients` 是另一个程序的那几个(iPad 版网易云、iPad 版 QQ 音乐、iPad 版酷狗、酷狗概念版、iPad 版 foobar2000):报给系统的会话按本体认,菜单、界面、本机
 /// 数据却跟本体不一样,按本体的程序界面或数据去找它的地方(进程号、辅助功能 / 完全磁盘访问那两行)不算它;引擎也读它容器的
 /// `containerReadClients` 在完全磁盘访问那一行算它。见 02 章决策 198、204、292、361。
 public enum PlayerBundleAliases {
     public static let aliases: [String: PlaybackPlayer] = [
         "com.digipine.pineplayer.pro": .pinePlayer,
         "com.digipine.pineplayer.origin": .pinePlayer,
+        "com.audirvana.Audirvana": .audirvana,
         "com.audirvana.Audirvana-Origin": .audirvana,
         NetEaseIPadNowPlaying.bundleID: .netease,
         QQIPadNowPlaying.bundleID: .qqMusic,
         KugouIPadNowPlaying.bundleID: .kugou,
         KugouLiteNowPlaying.bundleID: .kugou,
+        FoobarMobileNowPlaying.bundleID: .foobar2000,
+        SpotubePlayerInfo.nightlyBundleID: .spotube,
+        SpotubePlayerInfo.legacyBundleID: .spotube,
     ]
 
     public static let otherClients: Set<String> = [
         NetEaseIPadNowPlaying.bundleID, QQIPadNowPlaying.bundleID, KugouIPadNowPlaying.bundleID,
-        KugouLiteNowPlaying.bundleID,
+        KugouLiteNowPlaying.bundleID, FoobarMobileNowPlaying.bundleID,
     ]
 
     /// 别名换成它所属的内置播放器的 bundle id;不是别名原样交回。纯函数,selftest 覆盖。
     public static func canonical(_ bundleID: String) -> String {
         aliases[bundleID]?.bundleIdentifier ?? bundleID
     }
+
+    /// 判锚点是不是重发(`MediaControlClient.isStaleAnchorRepublish`)时按谁算:原始读数带的是报会话的那个 bundle id,判据按本体写。
+    /// iPad 版 foobar2000、Spotube 5.x 和每夜构建换成本体的。别换成整张 `aliases`:iPad 版网易云的开播 0 秒锚点另有一套
+    /// (`NetEaseIPadNowPlaying`),不能走本体「0 秒重发留第一份」那条。纯函数,selftest 覆盖。见 02 章决策 438、437。
+    public static func anchorRulePlayer(_ reported: String?) -> String? {
+        guard let reported, anchorRuleAliases.contains(reported) else { return reported }
+        return canonical(reported)
+    }
+
+    static let anchorRuleAliases: Set<String> = [
+        FoobarMobileNowPlaying.bundleID, SpotubePlayerInfo.nightlyBundleID, SpotubePlayerInfo.legacyBundleID,
+    ]
 
     /// `otherClients` 里引擎照样读它容器的那几个(iPad 版酷狗:歌词缓存、播放队列、动态封面;酷狗概念版:歌词缓存、播放队列、播放模式;跟 Mac 版
     /// 同一道完全磁盘访问)。见 02 章决策 293、361。
@@ -60,7 +76,7 @@ public enum PlayerBundleAliases {
 
     /// 这个 bundle id 的 App 此刻在跑。
     public static func isRunning(_ bundleID: String) -> Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+        MediaControlClient.runningPID(bundleID) != nil
     }
 
     /// 正在运行的那一个的 App 包,其次装在这台 Mac 上的(本体优先);都没装为 nil。`launching` 为 true(要拉起、打开它)时

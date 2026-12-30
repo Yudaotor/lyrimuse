@@ -329,13 +329,13 @@ func runCoverArtTests() {
         _ = R.albumCoverIndex(rows, keys: memoAlbumKeys, looseKey: memoLoose)
         expectEqual(looseDerived, looseAfterFirst, "专辑封面索引: 再建一次核实归属也全部命中记忆")
 
-        // 契约:App 建这两份索引时传的是带记忆的那几份(每写一次盘就整份重建,现算要在主线程上做一遍繁简转换)
+        // 契约:App 建这两份索引时传的是带记忆的那几份(每写一次盘就整份重建,现算要多做一遍繁简转换)
         let reader = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/EnrichCacheReader.swift"),
             encoding: .utf8)) ?? ""
-        expectEqual(reader.contains("Self.coverIndexByArtistTitle(covers, keys: memoizedTitleCoverKeys)"), true,
+        expectEqual(reader.contains("coverIndexByArtistTitle(covers, keys: titleKeysOf)"), true,
                     "封面索引(契约): 歌名索引带记忆建")
-        expectEqual(reader.contains("Self.albumCoverIndex(rows, keys: memoizedAlbumCoverKeys, looseKey: memoizedNameLooseKey)"), true,
+        expectEqual(reader.contains("albumCoverIndex(rows, keys: albumKeysOf, looseKey: nameLooseKeyOf)"), true,
                     "封面索引(契约): 专辑索引带记忆建")
     }
 

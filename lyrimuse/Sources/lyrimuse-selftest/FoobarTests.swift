@@ -226,6 +226,25 @@ func runFoobarTests() {
         }
         expectEqual(resumed.rate == 1 && resumed.probe == sample(9.6, 1.1), true,
                     "foobar 变速: 冷启动接着放时进度条先停在存下的位置再跳上来,停着那次读数不当粗量起点(实测误量成 1.26 倍)")
+        // 锁屏、没有界面在用位置(02 章决策 417):每份锚点量满 25 秒、是 1 倍就不再读;记着变速的照读。
+        var steady = S.Tracker()
+        for secs in stride(from: 0.0, through: 24, by: 2) {
+            steady = S.step(steady, anchorKey: "s", playing: true, sample: sample(secs + 0.1, secs), now: at(secs))
+        }
+        func reads(_ t: S.Tracker, _ key: String, _ secs: Double, away: Bool) -> Bool {
+            S.wantsProgress(t, anchorKey: key, now: at(secs), away: away)
+        }
+        expectEqual([reads(S.Tracker(), "s", 0, away: true), reads(steady, "s", 24, away: true), reads(steady, "s", 26, away: true),
+                     reads(steady, "n", 26, away: true)], [true, true, false, true],
+                    "foobar 锁屏: 新的一份锚点照样量 25 秒,量出 1 倍之后不再读")
+        expectEqual([reads(steady, "s", 26, away: false), reads(steady, "s", 3_600, away: false)], [true, true], "foobar 解锁: 看得见时每拍都读")
+        var fast = steady
+        fast.rate = 1.32
+        expectEqual(reads(fast, "s", 3_600, away: true), true, "foobar 锁屏: 开着变速的照读,写给引擎的位置按它推")
+        var back = S.step(steady, anchorKey: "s", playing: true, sample: nil, now: at(60))
+        back = S.step(back, anchorKey: "s", playing: true, sample: sample(90.1, 90), now: at(90))
+        expectEqual(back.rate == 1 && back.first == nil && back.anchorSeenAt == at(90), true,
+                    "foobar 解锁: 停读那一段不拿来算,从补的那一次重新量")
         let bars = [PineVolume.Slider(min: 0, max: 100, value: 40), PineVolume.Slider(min: 0, max: 223.453, value: 34.02)]
         expectEqual(FoobarSliders.progressIndex(bars, duration: 223.4), 1, "foobar 进度条: 最大值对上时长的那一根")
         expectEqual(FoobarSliders.progressIndex([bars[0], PineVolume.Slider(min: 0, max: 100, value: 7)], duration: 100) == nil, true, "foobar 进度条: 恰好 100 秒跟音量分不出时不认")
@@ -268,8 +287,9 @@ func runFoobarTests() {
                      pausedFocus.contains("snapshot = foobarProbedSnapshot(probed.snapshot, now: now)")], [true, true],
                     "foobar 接线: 焦点被占时单问的两条路(焦点回退、暂停焦点顶替)都过单曲循环取余")
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/FoobarStretch.swift"),
-                              "let value = playing && !SourceKnockout.isOut(.foobarSlider) ? FoobarSliders.progress(duration: duration) : nil"), true,
-                    "foobar 接线: 进度条那条腿能拔(foobar-slider)")
+                              "let away = PlayheadSliderAudience.isAway\nlet reads = playing && !SourceKnockout.isOut(.foobarSlider)\n&& tracker.withLock { wantsProgress($0, anchorKey: anchorKey, now: now, away: away) }")
+                    && sourceHas(sourceText("LyrimuseCore/Local/FoobarStretch.swift"), "let value = reads ? FoobarSliders.progress(duration: duration) : nil"), true,
+                    "foobar 接线: 进度条那条腿能拔(foobar-slider),没有界面在用位置时按 wantsProgress 停")
         let openFile = sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")
         expectEqual(sourceHas(openFile, "foobar: bundleID == PlaybackPlayer.foobar2000.bundleIdentifier,"), true,
                     "foobar 接线: 按开着的文件认曲目时打开 foobar 那两条(不带扩展名的文件名、控制字符换下划线)")

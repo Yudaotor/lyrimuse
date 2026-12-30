@@ -206,7 +206,7 @@ func runVoxTests() {
                     && sourceHas(decode, "elapsedTime = anchor.elapsed") && sourceHas(decode, "elapsedTimeNow = anchor.elapsedNow")
                     && sourceHas(decode, "playbackRate = anchor.rate"), true, "VOX 接线: 系统那份解码时补锚点")
         expectEqual(sourceHas(decode, "if let voxRestart { timestamp = MediaControlMicros.timestampString(voxRestart.timeIntervalSince1970 * 1_000_000) }")
-                    && sourceHas(decode, "elapsed: voxRestart == nil ? ytmRs.elapsed : nil,")
+                    && sourceHas(decode, "elapsed: voxRestart == nil ? spotube.elapsed : nil,")
                     && sourceHas(decode, "notice: VoxPlayerInfo.lastTrackChange())"), true, "VOX 接线: 没报的那次开播按通知补")
         let artwork = sourceBody("public static func fetchArtworkExplained(", in: client)
         expectEqual(sourceHas(artwork, "VoxPlayerInfo.artworkIdentity(title: raw.title, artist: raw.artist)")

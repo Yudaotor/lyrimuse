@@ -84,7 +84,7 @@ struct MenuBarEditorStage: View {
             )
             Spacer(minLength: 8)
             // 范围文案同灵动岛那颗「重置 ▾」:两边排除的都是宽度和这一形态的开关。动作标题不列范围,范围只写在说明项里。
-            EditorToolbarResetMenu(scope: L10n.t("不含宽度和「菜单栏歌词」开关")) { MenuBarStyleDefaults.restoreDefaults() }
+            EditorToolbarResetMenu(form: .menuBar, scope: L10n.t("不含宽度和「菜单栏歌词」开关"))
         }
         .font(.system(size: 12))
         .padding(.horizontal, 2)
@@ -346,7 +346,7 @@ struct MenuBarLyricsIconRow: View {
     var body: some View {
         VStack(spacing: 0) {
             iconRow
-            // 图标长什么样(哪款图标或专辑封面)在 通用 ›「菜单栏与 Dock」设,这里只给一个跳过去的入口:
+            // 图标长什么样(哪款图标或专辑封面)在 通用 ›「菜单栏图标」设,这里只给一个跳过去的入口:
             // 那枚图标没在显示歌词时也在(菜单栏歌词关着时只剩它),设置留在一处,不在这里再放一份开关。
             SettingsSubRow(title: L10n.t("图标样式")) {
                 Button {
@@ -411,7 +411,7 @@ struct MenuBarHoverControlsTile: View {
     }
 }
 
-/// 「无歌词时显示歌名」小块。跟上面「悬停显示播放控制」同住「行为」浮层
+/// 「无歌词时显示歌名」小块。跟上面「悬停时显示播放控制」同住「行为」浮层
 /// 与「全部设置」抽屉「行为」组(前两项都在「布局」里):它管的也是"这一格在什么状态下
 /// 显示什么",不是样式。判据在 Core
 /// (`MenuBarSlotPolicy.displayText`)。三条边界(暂停仍缩回 / 广告不显示 / 歌词一到就换)写在 06 章,help 只说做什么。
@@ -461,6 +461,17 @@ struct MenuBarKeepLyricsWhenPausedTile: View {
 /// 和这里读的是同一份常量。
 @MainActor
 enum MenuBarStyleDefaults {
+    /// `StyleResetUndo` 撤销时放回的各项,跟下面恢复的逐项对上。
+    static let resetFields: [StyleResetField] = [
+        .init(\.menuBarLyricsWidthMode), .init(\.menuBarLyricsAlignment), .init(\.menuBarLyricsPlacement),
+        .init(\.menuBarCenterScreen), .init(\.menuBarLyricsContent), .init(\.menuBarSecondaryLine),
+        .init(\.menuBarTranslationInline), .init(\.menuBarSecondaryFallback), .init(\.menuBarLyricsIconPosition),
+        .init(\.menuBarLyricsKaraoke), .init(\.menuBarLyricsTextColorHex), .init(\.menuBarLyricsFillColorHex),
+        .init(\.menuBarLyricsRainbow), .init(\.menuBarLyricsFontFamily), .init(\.menuBarLyricsFontWeight),
+        .init(\.menuBarLyricsFontSize), .init(\.menuBarHoverShowsControls), .init(\.menuBarShowsTitleWhenNoLyrics),
+        .init(\.menuBarKeepsLyricsWhenPaused),
+    ]
+
     static func restoreDefaults() {
         let settings = AppSettings.shared
         // 「布局」浮层
@@ -533,25 +544,38 @@ struct MenuBarLayoutRows: View {
 /// 也让「字号」失效,这件事由「字号」那一行自己说(`MenuBarFontSizeRow`)。
 struct MenuBarContentRows: View {
     @ObservedObject private var settings = AppSettings.shared
+    @Environment(\.settingsInPopover) private var inPopover
 
+    // 浮层里歌词那几行一框、图标一框,一列放不下时可以排到不同列(同 `MenuBarLayoutRows`);抽屉里一框。
     var body: some View {
-        SettingsRowGroup {
-            VStack(spacing: 0) {
-                MenuBarContentRow()
-                CardDivider()
-                // 显示歌名时没有歌词句,副行无从谈起。
-                if settings.menuBarLyricsContent == .lyrics {
-                    MenuBarSecondaryLineRow()
-                    CardDivider()
-                }
-                // 两行的译文 / 读音才会整首没有;同一行译文没有译文时本来就只显示原文(06 章决策 105)。
-                if settings.menuBarShowsSecondaryFallback {
-                    LyricSecondaryFallbackRow(secondary: settings.menuBarSecondaryLine,
-                                              selection: $settings.menuBarSecondaryFallback)
-                    CardDivider()
-                }
-                MenuBarLyricsIconRow()
+        if inPopover {
+            SettingsRowGroupStack {
+                SettingsRowGroup { VStack(spacing: 0) { lineRows } }
+                SettingsRowGroup { MenuBarLyricsIconRow() }
             }
+        } else {
+            SettingsRowGroup {
+                VStack(spacing: 0) {
+                    lineRows
+                    CardDivider()
+                    MenuBarLyricsIconRow()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var lineRows: some View {
+        MenuBarContentRow()
+        // 显示歌名时没有歌词句,副行无从谈起。
+        if settings.menuBarLyricsContent == .lyrics {
+            CardDivider()
+            MenuBarSecondaryLineRow()
+        }
+        // 两行的译文 / 读音才会整首没有;同一行译文没有译文时本来就只显示原文(06 章决策 105)。
+        if settings.menuBarShowsSecondaryFallback {
+            CardDivider()
+            LyricSecondaryFallbackRow(secondary: settings.menuBarSecondaryLine,
+                                      selection: $settings.menuBarSecondaryFallback)
         }
     }
 }
@@ -607,7 +631,7 @@ struct MenuBarContentPopover: View {
     }
 }
 
-/// 「行为」组的行(从「布局」拆出来;浮层与抽屉同一份):悬停显示播放控制 / 无歌词时显示歌名。
+/// 「行为」组的行(从「布局」拆出来;浮层与抽屉同一份):悬停时显示播放控制 / 无歌词时显示歌名。
 /// 两项都是"这一格在什么状态下显示什么",不是样式 —— 跟另外两段编辑台的「行为」入口同一条判据。
 struct MenuBarBehaviorRows: View {
     var body: some View {
@@ -1207,8 +1231,7 @@ struct MenuBarAllSettingsDrawer: View {
                 title: L10n.t("恢复默认"),
                 subtitle: L10n.t("不含宽度和「菜单栏歌词」开关")
             ) {
-                Button(L10n.t("恢复")) { MenuBarStyleDefaults.restoreDefaults() }
-                    .buttonBorderShape(.capsule)
+                StyleResetRowButton(form: .menuBar)
             }
         }
     }

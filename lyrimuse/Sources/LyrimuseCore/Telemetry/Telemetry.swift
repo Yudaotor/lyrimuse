@@ -160,15 +160,40 @@ public enum TelemetryLyricsResult: String, CaseIterable, Codable, Sendable {
     }
 }
 
+/// 没找到歌词的原因:活动的 `lyrics` 里在 `none` 之外另记一笔「none:原因」,`none` 本身照旧是全部没找到的首数。
+/// 判不出原因的(引擎判决里还没有 `sources_reached` 的老条目)只记 `none`,所以三种之和可以小于它。
+/// 判据在 `EnrichSourcePresence.missReason`;Worker 的 `LYRICS_MISSES` 跟它逐字一致。见 14 章决策 391。
+public enum TelemetryLyricsMiss: String, CaseIterable, Codable, Sendable {
+    /// 没有任何歌词源正常应答(断网、全在冷却)。
+    case noReply = "no_reply"
+    /// 有源收录了这首歌,但没有歌词。
+    case listed
+    /// 源应答了,哪家都没有这首。
+    case notFound = "not_found"
+
+    /// `lyrics` 里的键,如 `none:no_reply`。
+    public var key: String { "\(TelemetryLyricsResult.none.rawValue):\(rawValue)" }
+}
+
+extension TelemetryLyricsResult {
+    /// `lyrics` 那张计数表里一共几首歌:只加各档,「none:原因」已经算在 `none` 里。
+    public static func songCount(_ lyrics: [String: Int]) -> Int { allCases.reduce(0) { $0 + (lyrics[$1.rawValue] ?? 0) } }
+}
+
 /// 一首歌显示的那份歌词来自哪里(活动里 `lyric_sources` 键的前半段)。只在逐字 / 逐行 / 纯文本三档记。见 14 章决策 208。
 public enum TelemetryLyricSource {
-    /// 记得下的来源:引擎登记表里的十八个联网歌词源(`networkLyricSourceNames`)、播放器自带 / 本机的几种(引擎各 `…LyricsSource` 常量)、
+    /// 内置的联网歌词源(引擎登记表 `networkLyricSourceNames`、设置里「歌词来源」那几格),`lyrics_sources_off` 只报这里面的名字。
+    /// Worker 的 `BUILTIN_LYRIC_SOURCES` 跟它逐字一致,selftest telemetry 组核对它跟 `LyricsSource.allCases` 是同一批。
+    public static let builtin = [
+        "netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie",
+        "petitlyrics", "zing", "megalobiz", "betterlyrics", "unison",
+    ]
+    /// 记得下的来源:内置的联网歌词源(`builtin`)、播放器自带 / 本机的几种(引擎各 `…LyricsSource` 常量)、
     /// 听书播放器推来的字幕 `subtitles`,用户自己添加的歌词源(`plugin:<id>`)一律 `plugin`、不带 id,条目没记来源的(手改过、老条目)
     /// `unknown`,其余一律 `other`。
     /// Worker 的 `LYRIC_SOURCES` 跟它逐字一致,selftest telemetry 组核对。
-    public static let tags = [
-        "netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie",
-        "petitlyrics", "zing", "megalobiz", "betterlyrics", "unison", "kkbox", "spotify", "amazon", "localfile", "lxmusic", "anylisten", "ytmrs", "streetvoice", "import", "plugin", "subtitles", "unknown", "other",
+    public static let tags = builtin + [
+        "kkbox", "spotify", "amazon", "localfile", "lxmusic", "anylisten", "ytmrs", "streetvoice", "import", "plugin", "subtitles", "unknown", "other",
     ]
     public static let subtitles = "subtitles"
     /// 计得到来源的几档,`lyric_sources` 键的后半段。
@@ -500,7 +525,8 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
     /// 设置里勾着的播放器(`PlaybackPlayer` 的 rawValue,含 auto)。
     public var playersSelected: [String]
     public var lyricsSourceMode: String
-    public var lyricsSourcesEnabled: Int
+    /// 关掉的内置歌词源(`TelemetryLyricSource.builtin` 里的名字,按它的顺序),一个没关是空数组。
+    public var lyricsSourcesOff: [String]
     public var translation: Bool
     public var romanization: Bool
     public var machineTranslation: Bool
@@ -528,7 +554,7 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
     /// 软件更新的现状(`TelemetryUpdateStatus`)。nil 时不发这个键。
     public var update: TelemetryUpdateStatus?
 
-    public init(surfaces: [String], playersSelected: [String], lyricsSourceMode: String, lyricsSourcesEnabled: Int,
+    public init(surfaces: [String], playersSelected: [String], lyricsSourceMode: String, lyricsSourcesOff: [String],
                 translation: Bool, romanization: Bool, machineTranslation: Bool, accounts: [String],
                 trustedPlayers: [String], webPlatforms: [String],
                 showInDock: Bool, launchAtLogin: Bool, betaUpdates: Bool,
@@ -538,7 +564,7 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
         self.surfaces = surfaces.sorted()
         self.playersSelected = playersSelected.sorted()
         self.lyricsSourceMode = lyricsSourceMode
-        self.lyricsSourcesEnabled = lyricsSourcesEnabled
+        self.lyricsSourcesOff = TelemetryLyricSource.builtin.filter(lyricsSourcesOff.contains)
         self.translation = translation
         self.romanization = romanization
         self.machineTranslation = machineTranslation
@@ -560,7 +586,7 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case surfaces, playersSelected = "players_selected", lyricsSourceMode = "lyrics_source_mode"
-        case lyricsSourcesEnabled = "lyrics_sources_enabled", translation, romanization
+        case lyricsSourcesOff = "lyrics_sources_off", translation, romanization
         case machineTranslation = "machine_translation", accounts, trustedPlayers = "trusted_players"
         case webPlatforms = "web_platforms", showInDock = "show_in_dock"
         case launchAtLogin = "launch_at_login", betaUpdates = "beta_updates"
@@ -584,7 +610,8 @@ public struct TelemetryActivityDay: Codable, Equatable, Sendable {
     public var hangDetails: [TelemetryHang]
     /// 几个动作各做了几次(`TelemetryAction` 的 rawValue → 次数),没做过的不写。
     public var actions: [String: Int]
-    /// 这一天放过的歌各拿到哪一档歌词(`TelemetryLyricsResult` 的 rawValue → 首数),同一首一天只算一次,各档之和就是放了几首。
+    /// 这一天放过的歌各拿到哪一档歌词(`TelemetryLyricsResult` 的 rawValue → 首数),同一首一天只算一次,各档之和就是放了几首;
+    /// 没找到的另按原因记一笔(`TelemetryLyricsMiss.key`),加总时别把它算进去(`TelemetryLyricsResult.songCount`)。
     public var lyrics: [String: Int]
     /// 这一天放过的有歌词的歌各是什么语言(`TelemetrySongLanguage` 的 rawValue → 首数)。
     public var languages: [String: Int]

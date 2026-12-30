@@ -43,7 +43,7 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 /// ## 为什么是「异步 kick + 读缓存」,不是同步问一次
 ///
 /// 调用方(`MediaControlClient`)整个类型是**同步**的、按轮询高频跑,不能被一次
-/// AppleScript 往返卡住(真机实测 ~187ms)。所以照 `BrowserPositionProbe` 那套成熟范式:
+/// 一次往返卡住(真机实测 ~187ms)。所以照 `BrowserPositionProbe` 那套成熟范式:
 /// `kickIfNeeded` 异步踢一次、结果写回缓存,`cachedVerdict` 只读缓存、绝不阻塞。
 ///
 /// 代价是**新曲目的第一轮拿不到判定** —— 此时按 fail-closed 拒掉,下一轮就好。跟
@@ -85,7 +85,7 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
     ///   - `gate` 服务的是"要不要采纳这条播放",拿不准(判定缺失)时**当广告处理**丢掉 ——
     ///     漏认一首歌只是这一轮没识别,认错一条广告是永久写进收听历史。
     ///   - 这一条服务的是"要不要在界面上说这是广告",拿不准时**必须当成不是广告** ——
-    ///     探针会真的超时(osascript 卡住、浏览器没给自动化权限,实测发生过),那时判定是
+    ///     探针会真的超时(浏览器不回、没给自动化权限,实测发生过),那时判定是
     ///     缺失的;若跟着 `gate` 的口径走,就会在一首**真歌**上打「广告中」。
     ///
     /// 一句话:丢弃可以宁枉勿纵,贴标签必须宁纵勿枉。
@@ -108,11 +108,7 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
         }
     }
 
-    /// JS 源码里**不许出现双引号**:它整段要嵌进 AppleScript 的双引号字符串,而
-    /// `execute … javascript` 会把返回值里已有的双引号**真的**转义成反斜杠(不是显示
-    /// 转义,是字符串本身多了真实的 `\`),整段被二次转义之后拿去比 `contains` 会稳定判
-    /// false。`BrowserPositionProbe.youtubeMusicScript` 为此专门放弃了 JSON.stringify,
-    /// 改用竖线分隔的裸文本;这里照抄同一条纪律。
+    /// JS 源码里**不许出现双引号**(理由见 `BrowserTabProbeScript` 头注),返回值用竖线分隔的裸文本。
     ///
     /// 返回 `a|b|c|slot|album`:前三个各为 0/1(ad-showing / 广告徽章 / 裸标题),第四段是
     /// **广告徽章上的计数**(形如 `1/2`,取不到就是空串),最后一段是
@@ -134,7 +130,7 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
     ///     中文「赞助商广告 1/2 ·」、英文 "Ad 1 of 2 ·"、德语 "Anzeige 1 von 2" 这类
     ///     「序号 + 一个词 + 总数」的写法一网打尽,不用为每种语言列词表。
     ///
-    /// JS 里**双引号和反斜杠都不许出现**(整段要嵌进 AppleScript 的双引号串,selftest 两条
+    /// JS 里**双引号和反斜杠都不许出现**(selftest 两条
     /// 守卫盯着),所以写不了 `\d`、写不了正则字面量,只能 `new RegExp('…')`。
     ///
     /// 归一成 `1/2` 之后 Swift / Go 两侧的 parse 照同一个形状解,`AdSlot` 那三道合理性检查
@@ -155,8 +151,7 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
     /// 页面放的不是这一首(标题对不上,见 `titleGuardJS`)回 `NOTFOUND`;`__TITLEGUARD__` / `__PLAYING__` 两个占位符
     /// 由 `probeJS(title:playing:)` 填上,真正注入的是填过的那份。
     ///
-    /// 下面这一组(`probeJS` / `hostMarker` / `eventTimeoutSeconds` / `parse` /
-    /// `buildAppleScript`)是 `public` **只为把这套判据的契约钉进 selftest**(selftest 是
+    /// 下面这一组(`probeJS` / `hostMarker` / `eventTimeoutSeconds` / `parse`)是 `public` **只为把这套判据的契约钉进 selftest**(selftest 是
     /// 独立 target,看不见 internal)。同 `BrowserPositionProbe.platformIDsWithSiteRules`
     /// 那条先例。真正的运行入口只有 `kickIfNeeded` / `cachedVerdict` 两个。
     public static let probeJS = """
@@ -202,7 +197,7 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
     """
 
     /// 一段 Swift 字符串在 JS 里的写法:`String.fromCharCode(…)` 逐个 UTF-16 码元,空串是 `''`。
-    /// 不用引号字面量:标题里的引号、反斜杠嵌进 AppleScript 双引号串会被打坏(见 `probeJS` 头注)。
+    /// 不用引号字面量:标题里可能有引号、反斜杠(见 `probeJS` 头注)。
     public static func jsString(_ text: String) -> String {
         guard !text.isEmpty else { return "''" }
         return "String.fromCharCode(" + text.utf16.map { String($0) }.joined(separator: ",") + ")"
@@ -251,10 +246,9 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
     /// 为真,Chromium 系的隔离环境为假。不拿要读的那个元素属性本身判:旧版在隔离环境里写过音量条的 `value`,那一页没刷新前
     /// 隔离环境里留着这个普通属性,会被当成看得见。
     public static let pageWorldVisibleJS = "(typeof ytcfg === 'object' && !!ytcfg)"
-    /// AppleScript `with timeout of N seconds` 的 N —— 把 Arc 那种"挂起不返回"变成一个
-    /// 抓得住的错误(裸 `try` 抓不住挂起,只有它能)。
+    /// 单条事件的超时:Arc 对休眠标签页"挂起不返回",只有它能让扫描接着往下走。
     public static let eventTimeoutSeconds = 4
-    /// 整个 osascript 子进程的硬超时,兜最后一层。
+    /// 一次探测整件事的时限。
     static let processTimeout: TimeInterval = 6
     /// 判定的**可读**有效期。音频歌曲的广告在 media-control 里是**独立的 now-playing 条目**
     /// (自己的 title/artist),换成广告身份就变了、缓存 key 自然失效,所以这个值只是兜"同一首歌
@@ -424,8 +418,7 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
     /// 那时计数为空是**常态**不是异常。
     public static func parse(_ raw: String) -> Reading? {
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        // AppleScript 有时把返回值再包一层双引号,只脱**两头恰好一对**,再把里面被转义的 `\"` / `\\` 还原
-        // (Chromium 的 `execute … javascript` 会把返回值里的双引号真的转义成 `\"`,见 BrowserTabProbeScript 头注)。
+        // Arc 把返回值按 JSON 编码交回:只脱**两头恰好一对**引号,再把里面被转义的 `\"` / `\\` 还原。
         // 别把首尾所有双引号都剥掉:专辑名以引号结尾时末尾那个会被吃掉,中间的还带着反斜杠,这个脏值会被补进快照、
         // 当成歌词缓存 key 的专辑段。
         if s.count >= 2, s.hasPrefix("\""), s.hasSuffix("\"") {
@@ -539,7 +532,7 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
             return
         }
         guard let hostBundleID = BrowserPositionProbe.probeTargetBundleID(forReported: bundleIdentifier),
-              let family = BrowserAutomationPermission.family(forBundleID: hostBundleID)
+              let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: hostBundleID)
         else { return }
         // 没在「网页播放器」里配对 YouTube Music 的浏览器不探:多半没开 JavaScript 开关,探了也必然失败,
         // 受信任浏览器里没有专辑名的普通视频却每首都会踢到这里。判定缺失,gate 照旧按拒处理;同 SpotifyWebAdProbe 入口
@@ -608,7 +601,7 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
 
     /// Firefox 系浏览器:读扩展送来的、标题对得上的那份报告(`BrowserExtensionStore`),同步写进缓存,调用方紧接着就读得到。
     /// 没有对得上的报告不写:判定缺失,`gate` 照旧拒。不唤醒补查:新报告进来时 `BrowserExtensionStore` 自己会唤醒。
-    /// 没在「网页播放器」里配对 YouTube Music 的不读,同 AppleScript 那条路。
+    /// 没在「网页播放器」里配对 YouTube Music 的不读,同发脚本事件那条路。
     private func readFromExtension(bundleID: String, key: String, title: String?, playing: Bool) {
         guard BrowserPositionProbe.shared.isPaired(bundleID: bundleID, platformID: "youtubeMusic"),
               let report = BrowserExtensionStore.shared.report(forBundleID: bundleID, title: title, playing: playing),
@@ -662,22 +655,9 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
                                   title: String, playing: Bool) -> (Reading?, Bool) {
         guard let out = BrowserTabProbeScript.run(
             bundleID: bundleID, family: family, hostMarker: hostMarker, js: probeJS(title: title, playing: playing),
-            eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout,
-            label: "ytmusic-ad")
+            eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout)
         else { return (nil, false) }
         return (parse(out), isNotFound(out))
-    }
-
-    /// 逐项照 `BrowserPositionProbe.buildAppleScript` 的写法:`tell application id`(不写死
-    /// App 名字)、先扫各窗口当前标签页再退回全量扫描、每次执行都套 `with timeout` +
-    /// 裸 `try…end try`。
-    /// 保留这个入口只为两件事:①它的文本契约已经被 selftest 钉住(用 tell application id、
-    /// 按域名过滤标签页、两处执行点都套 with timeout、有 NOTFOUND 兜底);②读代码的人从这个
-    /// 类点进去就能看到脚本长什么样。模板本体在 `BrowserTabProbeScript` —— `SpotifyWebAdProbe` 要跑一模一样的
-    /// 东西,只是域名和 JS 不同,复制第二份只会让两份慢慢漂开。
-    public static func buildAppleScript(bundleID: String, family: BrowserAutomationPermission.Family) -> String {
-        BrowserTabProbeScript.build(bundleID: bundleID, family: family, hostMarker: hostMarker,
-                                    js: probeJS, eventTimeoutSeconds: eventTimeoutSeconds)
     }
 
     /// 曲目身份(`artist \0 title`):按"广告是独立的 now-playing 条目"这条来失效缓存。

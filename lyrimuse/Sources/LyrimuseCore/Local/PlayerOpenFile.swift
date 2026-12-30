@@ -11,7 +11,8 @@ import LyrimuseCoreLyrics
 /// 歌手、歌名、专辑和精确时长(网易云把带扩展名的文件名报成歌名,酷狗不读标签、按文件名拆歌手歌名)。
 /// 在线播放时它们开着的是自己的缓存(网易云 `.uc!`、Spotify 没有扩展名的缓存文件,酷我不开文件),不在 `PlayerTitleSplit.audioExtensions`
 /// 里,不会认成本机文件;MyGo 插件音源的缓存是带完整标签的 .mp3,按目录排除(`isPlayerCache`)。MyGo、Cog 把多位歌手用「, 」连起来报,
-/// 照原样对不上时另按 `joinedArtistsMatch` 认。见 02 章决策 188、196、206、241、248、320。
+/// 照原样对不上时另按 `joinedArtistsMatch` 认。Spotube 从它的「本地歌曲」放本机文件时也按这套认,6.x 自然连播时会话还停在上一首,
+/// 改按开着的那个文件认(`followedFile`)。见 02 章决策 188、196、206、241、248、320、418。
 public enum PlayerOpenFile {
     public static let bundleIDs: Set<String> = [
         PlaybackPlayer.qqMusic.bundleIdentifier, PlaybackPlayer.netease.bundleIdentifier,
@@ -19,7 +20,7 @@ public enum PlayerOpenFile {
         PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.swinsian.bundleIdentifier,
         PlaybackPlayer.mygoMusic.bundleIdentifier, PlaybackPlayer.kuwo.bundleIdentifier,
         PlaybackPlayer.cog.bundleIdentifier, PlaybackPlayer.iina.bundleIdentifier,
-        PlaybackPlayer.vlc.bundleIdentifier,
+        PlaybackPlayer.vlc.bundleIdentifier, PlaybackPlayer.spotube.bundleIdentifier,
     ]
 
     /// 没写歌名的文件报成不带扩展名的文件名的播放器(`fileNameIdentity` 的 `acceptsBaseName`)。
@@ -38,14 +39,46 @@ public enum PlayerOpenFile {
     /// 把标签里的多位歌手用「, 」连起来报的播放器(`joinedArtistsMatch`)。
     public static let joinedArtistsBundleIDs: Set<String> = [
         PlaybackPlayer.mygoMusic.bundleIdentifier, PlaybackPlayer.cog.bundleIdentifier,
-        PlaybackPlayer.foobar2000.bundleIdentifier,
+        PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.spotube.bundleIdentifier,
     ]
 
-    /// 播放器放在线音源时开着的缓存文件:MyGo 插件音源下到 `~/Library/Caches/MyGo Music/songs/`,文件带完整标签、按标签对得上,
-    /// 不算本机文件(不交引擎读 .lrc、不拿正在下的文件估时长)。纯函数,selftest 覆盖。
-    public static func isPlayerCache(_ path: String) -> Bool {
-        path.contains("/Library/Caches/MyGo Music/")
+    /// 前缀直接认的缓存目录,不用查盘。
+    private static func hasKnownCachePrefix(_ path: String) -> Bool {
+        path.contains("/Library/Caches/MyGo Music/") || path.contains("/Library/Caches/Spotube/")
+            || path.contains("/Library/Caches/\(SpotubePlayerInfo.legacyBundleID)/") || path.contains("/spotube_downloads/")
     }
+
+    /// 播放器放在线音源时开着的缓存文件:MyGo 插件音源下到 `~/Library/Caches/MyGo Music/songs/`,文件带完整标签、按标签对得上,
+    /// 不算本机文件(不交引擎读 .lrc、不拿正在下的文件估时长)。Spotube 的在线音源同样先下到 `~/Library/Caches/Spotube/`(5.x 是 `oss.krtirtho.spotube/`);
+    /// 缓存目录能在它的设置里换,换到哪儿里面都有一份 `cache_index.json`;下载时先写进临时目录的 `spotube_downloads/`。
+    /// 那份索引在不在按目录记住,不每拍查盘。
+    public static func isPlayerCache(_ path: String) -> Bool {
+        isPlayerCache(path) { index in
+            cacheIndexes.has(index, now: Date()) { FileManager.default.fileExists(atPath: index) }
+        }
+    }
+
+    /// `fileExists` 只问那份索引在不在。selftest 覆盖。
+    public static func isPlayerCache(_ path: String, fileExists: (String) -> Bool) -> Bool {
+        hasKnownCachePrefix(path)
+            || fileExists(URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("cache_index.json").path)
+    }
+
+    /// 查过的索引文件:有的一直记着(缓存目录不会丢索引),没有的过 `missingTTL` 再查一次。selftest 覆盖。
+    final class CacheIndexMemo: @unchecked Sendable {
+        static let missingTTL: TimeInterval = 60
+        private let known = OSAllocatedUnfairLock<[String: (exists: Bool, checkedAt: Date)]>(initialState: [:])
+
+        /// `probe` 读盘,在锁外调:网络盘没响应时别把别的线程一起堵住。
+        func has(_ index: String, now: Date, probe: () -> Bool) -> Bool {
+            if let hit = known.withLock({ $0[index] }), hit.exists || now.timeIntervalSince(hit.checkedAt) < Self.missingTTL { return hit.exists }
+            let exists = probe()
+            known.withLock { $0[index] = (exists, now) }
+            return exists
+        }
+    }
+
+    private static let cacheIndexes = CacheIndexMemo()
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "player-file")
 
@@ -237,6 +270,14 @@ public enum PlayerOpenFile {
             noteFileClosed(key: cacheKey(artist: snapshot.artist, title: title), true)
             return snapshot
         }
+        if FoobarMobileNowPlaying.isReporting(bundleID) {
+            let file = FoobarMobileNowPlaying.identity(artist: snapshot.artist, title: title, playing: snapshot.playing) {
+                (snapshot.processIdentifier).map { pid in
+                    PlayerTitleSplit.openAudioPaths(pid: pid_t(pid)).map { URL(fileURLWithPath: $0).lastPathComponent }
+                } ?? []
+            }
+            return file.map { renamed(snapshot, to: $0) } ?? snapshot
+        }
         lastAppliedKey.withLock { $0 = cacheKey(artist: snapshot.artist, title: title) }
         guard let file = fileIdentity(artist: snapshot.artist, title: title, duration: snapshot.duration,
                                       pid: snapshot.processIdentifier ?? PlayerProcess.pid(bundleID: bundleID).map { Int($0) },
@@ -245,13 +286,99 @@ public enum PlayerOpenFile {
                                       mygo: bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier, item: snapshot.nowPlayingItemID,
                                       collapsesDuplicateValues: bundleID == IINAPlayerInfo.bundleID,
                                       checksPlayingFile: checksPlayingFileBundleIDs.contains(bundleID),
-                                      joinsArtists: joinedArtistsBundleIDs.contains(bundleID), now: now) else { return snapshot }
+                                      joinsArtists: joinedArtistsBundleIDs.contains(bundleID), now: now) else {
+            return SpotubePlayerInfo.needsCorrection(bundleID: bundleID) ? followingOpenFile(snapshot, title: title, now: now).snapshot : snapshot
+        }
+        if SpotubePlayerInfo.needsCorrection(bundleID: bundleID) {
+            let following = followingOpenFile(snapshot, title: title, now: now)
+            guard following.reportedIsPlaying else { return following.snapshot }
+        }
+        return renamed(snapshot, to: file)
+    }
+
+    private static func renamed(_ snapshot: MediaControlSnapshot, to file: PlayerTitleSplit.FileIdentity) -> MediaControlSnapshot {
         var out = snapshot.withTitle(file.title)
         if !file.artist.isEmpty { out = out.withArtist(file.artist) }
         if !file.album.isEmpty { out = out.withAlbum(file.album) }
         if let duration = file.duration { out = out.withDuration(duration) }
         out.republishDueBy = snapshot.republishDueBy
         return out
+    }
+
+    /// Spotube 会话报的那一首(`key`)没跟着换时正在按哪个文件认;会话报的就是在放的时为 nil。
+    private struct Followed: Sendable {
+        var state: SpotubePlayerInfo.FollowState
+        var identity: PlayerTitleSplit.FileIdentity?
+    }
+
+    private static let followed = OSAllocatedUnfairLock<Followed?>(initialState: nil)
+
+    /// Spotube 会话没跟着换到下一首时,快照换成此刻开着的那个文件的身份;`reportedIsPlaying`:在放的就是会话报的那个本机文件
+    /// (同名同歌手的在线歌曲不是)。会读盘。
+    private static func followingOpenFile(_ snapshot: MediaControlSnapshot, title: String, now: Date)
+        -> (snapshot: MediaControlSnapshot, reportedIsPlaying: Bool) {
+        let key = cacheKey(artist: snapshot.artist, title: title)
+        guard let file = followedFile(key: key, playing: snapshot.playing, elapsed: snapshot.elapsedTime,
+                                      pid: snapshot.processIdentifier ?? PlayerProcess.pid(bundleID: SpotubePlayerInfo.bundleID).map { Int($0) },
+                                      now: now) else {
+            return (snapshot, followed.withLock { $0?.state.settled ?? false })
+        }
+        var out = snapshot.withTitle(file.title).withArtist(file.artist).withAlbum(file.album)
+        if let duration = file.duration { out = out.withDuration(duration) }
+        out.republishDueBy = snapshot.republishDueBy
+        return (out, false)
+    }
+
+    private static let spotubeQueue = OSAllocatedUnfairLock<(modified: Date, path: String?)?>(initialState: nil)
+
+    /// Spotube 队列里当前这首的本机路径;队列文件没变过不重读。
+    private static func spotubeQueuedLocalPath() -> String? {
+        let url = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Spotube/spotube_audio_player_queue.preferences_pb")
+        guard let modified = FileIO.modificationDate(url) else { return nil }
+        if let known = spotubeQueue.withLock({ $0 }), known.modified == modified { return known.path }
+        let path = FileIO.read(url).flatMap(SpotubePlayerInfo.queuedLocalPath)
+        spotubeQueue.withLock { $0 = (modified, path) }
+        return path
+    }
+
+    /// 核 Spotube 会话报的这一首的文件此刻还开着没有(`fileIdentity` 刚按它找过),没开着、开着别的本机文件时按那个认
+    /// (`SpotubePlayerInfo.follow`),返回那个文件的身份。会读盘。
+    private static func followedFile(key: String, playing: Bool?, elapsed: Double?, pid: Int?, now: Date) -> PlayerTitleSplit.FileIdentity? {
+        // 停着时文件不会换,同一首看过一次就不再看它开着哪些。
+        let known = followed.withLock { $0?.state.key == key ? $0 : nil }
+        if playing != true, let known { return known.state.following == nil ? nil : known.identity }
+        guard let pid, pid > 0 else { return nil }
+        let engine = SpotubePlayerInfo.audioEngine(pid: pid, bundleID: SpotubePlayerInfo.bundleID)
+        let audio = PlayerTitleSplit.openAudioPaths(pid: pid_t(pid))
+        // 开着的只有缓存文件时才去看队列:多半是流媒体,从「本地」里点开缓存文件夹放的才是本机文件。
+        let queued = engine == .vlc && !audio.isEmpty && audio.allSatisfy({ isPlayerCache($0) }) ? spotubeQueuedLocalPath() : nil
+        let open = SpotubePlayerInfo.localOpen(audio, queued: queued, isCache: { isPlayerCache($0) })
+        let reportedPath = queued ?? cache.withLock { $0[key]?.path }
+        let previous = followed.withLock { $0 }
+        let state = SpotubePlayerInfo.follow(key: key, reportedOpen: reportedPath.map(open.contains) ?? false, open: open,
+                                             elapsed: elapsed, now: now, engine: engine, state: previous?.state)
+        guard let path = state.following else {
+            followed.withLock { $0 = Followed(state: state) }
+            return nil
+        }
+        if previous?.state.following == path, let identity = previous?.identity {
+            followed.withLock { $0 = Followed(state: state, identity: identity) }
+            return identity
+        }
+        let identity = SpotubePlayerInfo.identity(path: path, tags: LocalAudioFileTags.read(path: path))
+        followed.withLock { $0 = Followed(state: state, identity: identity) }
+        logger.notice("player file: the session still names the previous track, following \(URL(fileURLWithPath: path).lastPathComponent, privacy: .public)")
+        return identity
+    }
+
+    /// 会话报的是这一首、却在按别的文件认时,那个文件的路径和身份。
+    private static func followedFile(bundleID: String, rawArtist: String?, rawTitle: String)
+        -> (path: String, identity: PlayerTitleSplit.FileIdentity)? {
+        guard SpotubePlayerInfo.needsCorrection(bundleID: bundleID),
+              let now = followed.withLock({ $0 }), now.state.key == cacheKey(artist: rawArtist, title: rawTitle),
+              let path = now.state.following, let identity = now.identity else { return nil }
+        return (path, identity)
     }
 
     /// `pid` 只在要读盘时才取(缓存命中时不找进程)。`foobar`:标签里的控制字符按 `_` 比;`baseName`:不带扩展名的文件名也拆。
@@ -365,7 +492,9 @@ public enum PlayerOpenFile {
     /// 另一个文件),结果记进 `CacheEntry.artworkLookUp`。一个音频文件都没开着(在线播放同名的歌、已经停了)为 nil,不挂记下的那个
     /// 文件的封面。会读盘,别在主线程调。
     public static func playingFilePath(bundleID: String?, rawArtist: String?, rawTitle: String?) -> String? {
-        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle else { return nil }
+        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle,
+              !FoobarMobileNowPlaying.isReporting(bundleID) else { return nil }
+        if let now = followedFile(bundleID: bundleID, rawArtist: rawArtist, rawTitle: rawTitle) { return now.path }
         let key = cacheKey(artist: rawArtist, title: rawTitle)
         guard let entry = cache.withLock({ $0[key] }), let cached = entry.path else { return nil }
         let audio = PlayerTitleSplit.openAudioPaths(pid: entry.pid)
@@ -397,19 +526,30 @@ public enum PlayerOpenFile {
     /// 跟换过的快照对得上(`PlayerArtistFix.correctedTrackKey`)。
     public static func identity(bundleID: String?, rawArtist: String?, rawTitle: String?) -> PlayerTitleSplit.FileIdentity? {
         guard let bundleID, bundleIDs.contains(bundleID), let rawTitle else { return nil }
+        if FoobarMobileNowPlaying.isReporting(bundleID) {
+            return FoobarMobileNowPlaying.knownIdentity(artist: rawArtist, title: rawTitle)
+        }
+        if let now = followedFile(bundleID: bundleID, rawArtist: rawArtist, rawTitle: rawTitle) { return now.identity }
         return cache.withLock { $0[cacheKey(artist: rawArtist, title: rawTitle)]?.identity }
     }
 
     /// 播放器原样报的(歌手、歌名)对上的那个文件(`applied` 找到过才有,不读盘)。取封面不用它,用 `playingFilePath`。
     public static func currentFilePath(bundleID: String?, rawArtist: String?, rawTitle: String?) -> String? {
-        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle else { return nil }
+        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle,
+              !FoobarMobileNowPlaying.isReporting(bundleID) else { return nil }
         return cache.withLock { $0[cacheKey(artist: rawArtist, title: rawTitle)]?.path }
     }
 
     /// 换过之后的这首(歌手、歌名)对上的那个文件(不读盘)。写给引擎的播放状态用(`local_file`)。记下的文件此刻没在放
     /// (`CacheEntry.closed`)时不交。
     public static func currentFilePath(bundleID: String?, artist: String, title: String) -> String? {
-        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), !title.isEmpty else { return nil }
+        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), !title.isEmpty,
+              !FoobarMobileNowPlaying.isReporting(bundleID) else { return nil }
+        if SpotubePlayerInfo.needsCorrection(bundleID: bundleID) {
+            guard let now = followed.withLock({ $0 }) else { return nil }
+            if let path = now.state.following { return now.identity.flatMap { $0.artist == artist && $0.title == title ? path : nil } }
+            guard now.state.settled else { return nil }
+        }
         let preferred = lastAppliedKey.withLock { $0 }
         return cache.withLock { entries in
             let isThisTrack = { (key: String, entry: CacheEntry) -> Bool in

@@ -566,7 +566,10 @@ struct AccountLinkingTab: View {
     @ObservedObject private var discord = DiscordPresenceController.shared
 
     @State private var isSaving = false
+    /// 刚保存成功的时刻,过了 `AutosaveBar.savedHold` 清成 nil。
     @State private var lastSavedAt: Date?
+    @ObservedObject private var savePreview = AutosaveBarPreviewStore.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // 开关校验采用"打开时才校验,没满足就弹窗"(而不是预先灰置+旁边常驻小字提示)。
     // missingPrereqAlert 非 nil 就弹一次;body 上只挂一个 .alert,所有开关共用同一套。
@@ -596,8 +599,8 @@ struct AccountLinkingTab: View {
     @State private var lastfmWizardBuiltin = false
 
     var body: some View {
-        // 用跟其余设置分类同一套卡片组件(见 SettingsDesignSystem.swift);底部那条自动保存状态栏留在
-        // 滚动区之外 —— 它是常驻状态,不该跟着内容滚走。
+        // 用跟其余设置分类同一套卡片组件(见 SettingsDesignSystem.swift);底部那条自动保存状态放在滚动区之外,
+        // 出现时不跟着内容滚走,平时不占地方(autosaveStatusBar)。
         //
         // Last.fm 连接向导和 SecretFieldRow 没有拆成 SettingsRow:它们各自带着真实逻辑(密钥的展开/收起、
         // 三步授权状态机),硬塞进"图标+标题+尾部控件"这个模子要重写控件本身,而这是全 App 最不该冒风险
@@ -631,9 +634,10 @@ struct AccountLinkingTab: View {
             } content: {
                 fields
             }
-            // Discord 卡的设置当场写进偏好,没有要保存的东西。
+        }
+        // 浮在底部、不占布局:它出现和到点收起时,滚到底的内容不跟着挪。Discord 卡的设置当场写进偏好,没有要保存的东西。
+        .overlay(alignment: .bottom) {
             if destination != .discord {
-                Divider()
                 autosaveStatusBar
             }
         }
@@ -647,13 +651,19 @@ struct AccountLinkingTab: View {
         .onReceive(config.objectWillChange.debounce(for: .milliseconds(1200), scheduler: DispatchQueue.main)) {
             Task { await performAutoSave() }
         }
-        // 启动那一下钥匙串没读出来时账号全显示成未连接:进这一页再读一次。
-        .onAppear { config.reloadIfVaultWasUnreadable() }
+        // 启动那一下钥匙串没读出来时账号全显示成未连接:进这一页再读一次。上次没存成的也再存一次。
+        .onAppear {
+            config.reloadIfVaultWasUnreadable()
+            Task { await config.retryFailedSave() }
+        }
         // 兜底:防抖计时器还没到 1.2 秒、用户就切换到别的账号卡片(这个 View 会被销毁
         // 重建)或者关掉设置窗口,不能让这最后一段编辑内容悄悄丢掉不生效。
         .onDisappear {
             if config.isDirty {
-                Task { await performAutoSave() }
+                Task {
+                    await performAutoSave()
+                    await config.retryFailedSave()
+                }
             }
         }
         .alert(
@@ -974,7 +984,6 @@ struct AccountLinkingTab: View {
     private var listenBrainzRulesCard: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("提交规则"))
-            CardDivider()
             if features.listenBrainzSubmit {
                 listenBrainzSubmitRules
             } else {
@@ -1022,7 +1031,7 @@ struct AccountLinkingTab: View {
         SettingsRow(
             icon: "text.magnifyingglass",
             title: L10n.t("匹配模式"),
-            help: L10n.t("发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送")
+            subtitle: features.listenBrainzWriteMode.explanation
         ) {
             SettingsGlassTabPicker(
                 selection: Binding(
@@ -1035,11 +1044,11 @@ struct AccountLinkingTab: View {
             )
         }
         .padding(.vertical, Self.lastfmRuleRowExtraPadding)
-        // 「自定义」的歌名、歌手两行,跟 Last.fm「Scrobble 规则」卡同样只在选了自定义时挂,说明文案也是同一句(12 章决策 165)。
+        // 「自定义」的歌名、歌手两行,跟 Last.fm「Scrobble 规则」卡同样只在选了自定义时挂,说明取自同一组枚举(12 章决策 165)。
         if features.listenBrainzWriteMode == .custom {
             SettingsSubRow(
                 title: L10n.t("歌名"),
-                help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」，未收录时按原样发送；专辑名同时去除「 - Single」「 - EP」\n原始：按播放器报告的内容原样发送")
+                subtitle: features.listenBrainzTrackRule.explanation
             ) {
                 SettingsGlassTabPicker(
                     selection: Binding(
@@ -1054,7 +1063,7 @@ struct AccountLinkingTab: View {
             .padding(.vertical, Self.lastfmRuleRowExtraPadding)
             SettingsSubRow(
                 title: L10n.t("歌手"),
-                help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」，未收录时按原样发送\n仅第一位：合唱歌曲仅发送第一位歌手，如「陶喆, 卢广仲」→「陶喆」；歌名设为「匹配条目」且 Last.fm 已收录该歌曲时不截取\n原始：按播放器报告的内容原样发送")
+                subtitle: features.listenBrainzArtistRule.explanation
             ) {
                 SettingsGlassTabPicker(
                     selection: Binding(
@@ -1072,7 +1081,7 @@ struct AccountLinkingTab: View {
         SettingsRow(
             icon: "hourglass",
             title: L10n.t("提交时机"),
-            help: L10n.t("播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交")
+            subtitle: features.listenBrainzScrobblePoint.explanation
         ) {
             SettingsGlassTabPicker(
                 selection: Binding(
@@ -1089,7 +1098,7 @@ struct AccountLinkingTab: View {
         SettingsRow(
             icon: "timer",
             title: L10n.t("提交短于 30 秒的曲目"),
-            help: L10n.t("开启后播放过半即提交")
+            subtitle: L10n.t("开启后播放过半即记录")
         ) {
             Toggle("", isOn: Binding(
                 get: { features.listenBrainzShortTracks },
@@ -1219,13 +1228,12 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 两页待补交浮层标题下那句:几次收听待补交、最早到最晚哪天;时间戳缺了(为 0)只写次数。
+    /// 两页待补交浮层标题下那句:几次收听待补交、最早到最晚哪天(同一天只写一个);时间戳缺了(为 0)只写次数。
     static func pendingSummaryText(count: Int, oldest: Int64, newest: Int64) -> String {
         guard oldest > 0, newest > 0 else { return String(format: L10n.plural("%@ 次收听待补交", count: count), count.formatted()) }
-        let style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)
-        let from = Date(timeIntervalSince1970: TimeInterval(oldest)).formatted(style)
-        let to = Date(timeIntervalSince1970: TimeInterval(newest)).formatted(style)
-        return String(format: L10n.plural("%1$@ 次收听待补交（%2$@ 至 %3$@）", count: count), count.formatted(), from, to)
+        let range = ListenDateRange(oldest: oldest, newest: newest, locale: L10n.locale)
+        guard let to = range.to else { return String(format: L10n.plural("%1$@ 次收听待补交（%2$@）", count: count), count.formatted(), range.from) }
+        return String(format: L10n.plural("%1$@ 次收听待补交（%2$@ 至 %3$@）", count: count), count.formatted(), range.from, to)
     }
 
     private func checkListenBrainzToken() {
@@ -1377,10 +1385,20 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 连着账号、没在改 Token 时页头胶囊旁的动作:「更改 Token…」展开卡里的输入框,「断开…」走确认框。
+    /// 已存的 Token 用不了了(引擎提交被拒,或这一次校验判了无效):只有换一把才能恢复。连不上 ListenBrainz 不算。
+    private var listenBrainzTokenNeedsChange: Bool {
+        lbStatus.info != nil || listenBrainzSavedState == .invalid
+    }
+
+    /// 连着账号、没在改 Token 时页头胶囊旁的动作:「更改 Token…」展开卡里的输入框(Token 用不了时是主按钮),「断开…」走确认框。
     private var listenBrainzHeaderActions: some View {
         HStack(spacing: 8) {
-            Button(L10n.t("更改 Token…")) { beginListenBrainzTokenChange() }
+            if listenBrainzTokenNeedsChange {
+                Button(L10n.t("更改 Token…")) { beginListenBrainzTokenChange() }
+                    .settingsProminentGlassButton(tint: .accentColor)
+            } else {
+                Button(L10n.t("更改 Token…")) { beginListenBrainzTokenChange() }
+            }
             Button(L10n.t("断开…")) { showListenBrainzDisconnectConfirm = true }
         }
         .lineLimit(1)
@@ -1412,9 +1430,10 @@ struct AccountLinkingTab: View {
     private var listenBrainzFields: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("账号信息"))
-            SettingsRawRow(insetToText: true, icon: "key.fill") {
+            SettingsRawRow(insetToText: true, icon: "key.fill", centersIconOnFirstLine: true) {
                 VStack(alignment: .leading, spacing: 8) {
                     listenBrainzTokenRow
+                        .settingsIconLine()
                     HStack(spacing: 8) {
                         listenBrainzTokenStatus(listenBrainzCardTokenState)
                         Spacer(minLength: 0)
@@ -1442,7 +1461,7 @@ struct AccountLinkingTab: View {
     private var stateRelayFields: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("连接信息"))
-            SettingsRawRow(insetToText: true, icon: "link") {
+            SettingsRawRow(insetToText: true, icon: "link", centersIconOnFirstLine: true) {
                 // 标题和「?」常驻在框外:卡片不在 Form 里,TextField 自带的 label 不显示。
                 HStack {
                     HStack(spacing: 4) {
@@ -1463,7 +1482,7 @@ struct AccountLinkingTab: View {
                 }
             }
             CardDivider()
-            SettingsRawRow(insetToText: true, icon: "key.fill") {
+            SettingsRawRow(insetToText: true, icon: "key.fill", centersIconOnFirstLine: true) {
                 SecretFieldRow(L10n.t("访问令牌"), value: $config.stateRelayToken)
             }
             if let note = relayPushNote {
@@ -1956,7 +1975,7 @@ struct AccountLinkingTab: View {
         let count = backfill.pending?.unverifiable ?? 0
         return VStack(spacing: 4) {
             HStack(spacing: 6) {
-                Label(String(format: L10n.plural("%@ 条收听状态未知", count: count), "\(count)"), systemImage: "questionmark.circle")
+                Label(String(format: L10n.plural("%@ 条收听状态未知", count: count), count.formatted()), systemImage: "questionmark.circle")
                     .font(.system(size: 12))
                 Button(L10n.t("仍然补交")) { backfill.runBackfill(unverifiable: true) }
                     .disabled(backfill.busy)
@@ -2133,25 +2152,13 @@ struct AccountLinkingTab: View {
             // (歌词来源 / 已信任的其它播放器 / 配置备份与搬家);③这张卡已经在「设置」那一段
             // 里了,标题再写一遍「设置」是重复。搜索目录(SettingsSearchCatalog)登记同一标题。
             SettingsCardHeader(title: L10n.t("Scrobble 规则"))
-            CardDivider()
             if features.lastfmMirrorScrobble {
                 SettingsRow(
                     icon: "text.magnifyingglass",
                     title: L10n.t("匹配模式"),
-                    // 只说三档各自的效果,不写"推荐/建议"、也不写后果告警(用户两次收窄这行字:
-                    // 先"只需要说明最终的效果是什么就好",再把「而 scrobble 落进 Last.fm 之后
-                    // 基本删不掉」整句圈掉)。
-                    //
-                    // 我为那半句争过两次(理由:这是**写侧**不可逆的操作,跟读侧算错了刷新一下
-                    // 就好不是一回事),所以明确去掉 —— 记在这儿是为了留住判断依据、不是留个
-                    // 翻案的口子。依据本身没丢:默认「原始」的完整论证在引擎侧
-                    // resolveScrobbleTags 的头注(ListenBrainz 文档要求 include them all、
-                    // 截断不可逆且会丢人、Navidrome 同名开关默认也是关),以及 docs/features/12 §4
-                    // 和公开文档 docs/scrobbling.md。
-                    //
-                    // 「智能」那一档同样只写效果 —— 机制(候选只来自哪几处、时长闸、每首歌只判
-                    // 一次、失败维持原样)在引擎 lastfmcatalog.go 头注,不在这行字里展开。
-                    help: L10n.t("发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送")
+                    // 说明只写选中的那一档、只写效果:机制和写侧不可逆的论证在引擎 lastfmcatalog.go、resolveScrobbleTags
+                    // 头注和 12 章 §4,这里不写推荐,也不写后果告警。
+                    subtitle: features.lastfmMatchMode.explanation
                 ) {
                     SettingsGlassTabPicker(
                         selection: Binding(
@@ -2176,7 +2183,7 @@ struct AccountLinkingTab: View {
                 if features.lastfmMatchMode == .custom {
                     SettingsSubRow(
                         title: L10n.t("歌名"),
-                        help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」，未收录时按原样发送；专辑名同时去除「 - Single」「 - EP」\n原始：按播放器报告的内容原样发送")
+                        subtitle: features.lastfmTrackRule.explanation
                     ) {
                         SettingsGlassTabPicker(
                             selection: Binding(
@@ -2191,10 +2198,10 @@ struct AccountLinkingTab: View {
                     .padding(.vertical, Self.lastfmRuleRowExtraPadding)
                     // 「只发第一位」不查编目、纯字符串截断,而且**只在没匹配到编目条目时**才
                     // 落地(匹配到的写法已经是编目认的那条,再截一刀就把它变成一个不存在的
-                    // 条目)。判据在引擎 resolveScrobbleTags,说明气泡里照实写了这一句。
+                    // 条目)。判据在引擎 resolveScrobbleTags。
                     SettingsSubRow(
                         title: L10n.t("歌手"),
-                        help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」，未收录时按原样发送\n仅第一位：合唱歌曲仅发送第一位歌手，如「陶喆, 卢广仲」→「陶喆」；歌名设为「匹配条目」且 Last.fm 已收录该歌曲时不截取\n原始：按播放器报告的内容原样发送")
+                        subtitle: features.lastfmArtistRule.explanation
                     ) {
                         SettingsGlassTabPicker(
                             selection: Binding(
@@ -2217,7 +2224,7 @@ struct AccountLinkingTab: View {
                 SettingsRow(
                     icon: "hourglass",
                     title: L10n.t("Scrobble 时机"),
-                    help: L10n.t("播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录")
+                    subtitle: features.lastfmScrobblePoint.explanation
                 ) {
                     SettingsGlassTabPicker(
                         selection: Binding(
@@ -2238,7 +2245,7 @@ struct AccountLinkingTab: View {
                 SettingsRow(
                     icon: "timer",
                     title: L10n.t("Scrobble 短于 30 秒的曲目"),
-                    help: L10n.t("开启后播放过半即记录；Last.fm 官方规则不记录")
+                    subtitle: L10n.t("开启后播放过半即记录")
                 ) {
                     Toggle("", isOn: Binding(
                         get: { features.scrobbleShortTracks },
@@ -2379,6 +2386,7 @@ struct AccountLinkingTab: View {
             Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)
             Button(L10n.t("赞助")) { openLyrimuseSponsorPage() }
                 .buttonStyle(.link)
+                .foregroundStyle(Color(nsColor: .linkColor))
         }
         .font(.system(size: 11))
         .foregroundStyle(.secondary)
@@ -2516,6 +2524,7 @@ struct AccountLinkingTab: View {
     ///    用的还是同一个账号申请的 key,一样被拒(12 章决策 100、113);
     ///  - 授权失效(引擎落了 lyrimuse-lastfm-status.json):「重新连接…」;
     ///  - 其余:「断开…」(断开走确认框,理由见 showLastfmDisconnectConfirm)。
+    /// 点了就能恢复的那一颗(重新登录、使用自己的 API Key、重新连接)是主按钮;「了解 Last.fm Pro」只是打开介绍页,不标。
     @ViewBuilder
     private var lastfmProfileActions: some View {
         Group {
@@ -2528,6 +2537,7 @@ struct AccountLinkingTab: View {
             } else if mirrorStatus.info?.builtinKeyRejected == true {
                 lastfmActionsWrapping {
                     Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
+                        .settingsProminentGlassButton(tint: .accentColor)
                     Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
                 }
             } else if mirrorStatus.info?.keyRejected == true {
@@ -2537,6 +2547,7 @@ struct AccountLinkingTab: View {
                 }
             } else if mirrorStatus.info != nil {
                 Button(L10n.t("重新连接…")) { openLastfmWizard(builtin: lastfmPrefersBuiltin) }
+                    .settingsProminentGlassButton(tint: .accentColor)
             } else {
                 Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
             }
@@ -3137,7 +3148,7 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 没装、没打开 Discord,或者开着却一直连不上时,预览下面多一张卡:说清楚要什么,带一颗按钮直接去做。
+    /// 没装、没打开 Discord,或者开着却一直连不上时,预览上面多一张卡:说清楚要什么,带一颗按钮直接去做。
     private var discordNeedsSetup: Bool {
         switch discord.status {
         case .waiting(.notInstalled), .waiting(.notRunning): return true
@@ -3211,15 +3222,15 @@ struct AccountLinkingTab: View {
     @AppStorage(SettingsSearchCatalog.discordSectionKey) private var discordSectionRaw = SettingsSearchCatalog.discordSectionDefault
     private var discordSection: DiscordSection { DiscordSection(rawValue: discordSectionRaw) ?? .display }
 
-    /// 预览排在最前面,跟着页面一起滚,不钉住:钉住的预览很高,下面的设置项一滚就钻到它底下被挡住(见 12 章决策 65)。
+    /// 没连上时要做的那一步排在最前面,预览很高,放它后面矮窗口里要滚才看得到。预览跟着页面一起滚,不钉住:钉住的预览很高,下面的设置项一滚就钻到它底下被挡住(见 12 章决策 65)。
     /// 总开关关着时 tab 和卡一起变灰。
     private var discordFields: some View {
         VStack(spacing: 14) {
-            DiscordPresencePreview()
-                .padding(.bottom, 6)
             if appSettings.discordPresenceEnabled, discordNeedsSetup {
                 SettingsCard(cornerRadius: 18) { discordSetupRow }
             }
+            DiscordPresencePreview()
+                .padding(.bottom, 6)
             VStack(spacing: 14) {
                 SettingsGlassTabPicker(
                     selection: Binding(get: { discordSection }, set: { discordSectionRaw = $0.rawValue }),
@@ -3252,7 +3263,6 @@ struct AccountLinkingTab: View {
             }
             SettingsCard(cornerRadius: 18) {
                 SettingsCardHeader(title: L10n.t("歌曲信息"))
-                CardDivider()
                 discordLineRow(L10n.t("第一行"), icon: "1.circle", selection: $appSettings.discordLine1)
                 CardDivider()
                 discordLineRow(L10n.t("第二行"), icon: "2.circle", selection: $appSettings.discordLine2)
@@ -3278,7 +3288,6 @@ struct AccountLinkingTab: View {
             // 用户名下方:写不出来的那档变灰(`statusLines(for:layout:)`,档数不变,免得整排缩放)。
             SettingsCard(cornerRadius: 18) {
                 SettingsCardHeader(title: L10n.t("状态文字"))
-                CardDivider()
                 SettingsRow(icon: "music.note", title: L10n.t("「正在收听」后面显示"),
                             help: L10n.t("资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」")) {
                     SettingsGlassTabPicker(
@@ -3327,7 +3336,6 @@ struct AccountLinkingTab: View {
             .disabled(hidesSong)
             SettingsCard(cornerRadius: 18) {
                 SettingsCardHeader(title: L10n.t("封面与进度"))
-                CardDivider()
                 SettingsRow(icon: "app.badge", title: L10n.t("封面角标")) {
                     SettingsGlassMenuPicker(
                         selection: $appSettings.discordBadge,
@@ -3484,35 +3492,51 @@ struct AccountLinkingTab: View {
 
     // MARK: - 底部状态栏
 
-    // 文本字段已经自动保存(见 body 的 .onReceive),这里只保留状态展示:正在自动保存/
-    // 上次保存时间/报错。
+    // 文本字段已经自动保存(见 body 的 .onReceive),这里只保留状态展示:正在自动保存 / 刚保存完,别的时候整条不画
+    // (Core `AutosaveBar`,12 章决策 222);保存失败由窗口底部的 `EngineApplyStatusBar` 报,那边有「重试」。外层 VStack 一直在:计时和动画挂在它上面,里面空着时高度是 0。
     private var autosaveStatusBar: some View {
-        HStack(spacing: 8) {
-            if isSaving {
-                ProgressView().controlSize(.small)
-                Text(L10n.t("正在自动保存…"))
-                    .font(.caption).foregroundStyle(.secondary)
-            } else {
-                saveStatusText
+        let bar = AutosaveBar.resolve(isSaving: isSaving || savePreview.state == .saving, justSaved: lastSavedAt != nil)
+        return VStack(spacing: 0) {
+            if let bar {
+                VStack(spacing: 0) {
+                    Divider()
+                    HStack(spacing: 8) {
+                        switch bar {
+                        case .saving:
+                            ProgressView().controlSize(.small)
+                            Text(L10n.t("正在自动保存…"))
+                                .foregroundStyle(.secondary)
+                        case .saved:
+                            if let lastSavedAt {
+                                Text(String(format: L10n.t("上次保存：%@"), lastSavedAt.formatted(date: .omitted, time: .shortened)))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                    }
+                    .font(.caption)
+                    // 两种状态同高(小号转圈是最高的那个),从「正在保存」换到「上次保存」时下沿不跳。
+                    .frame(minHeight: 16)
+                    .padding()
+                }
+                .background(.bar)
+                .transition(.opacity)
             }
-            Spacer()
         }
-        .padding()
-    }
-
-    @ViewBuilder
-    private var saveStatusText: some View {
-        if let error = config.lastError {
-            Label(error, systemImage: "exclamationmark.triangle.fill")
-                .font(.caption).foregroundStyle(.red)
-        } else if let lastSavedAt {
-            Text(String(format: L10n.t("上次保存：%@"), lastSavedAt.formatted(date: .omitted, time: .shortened)))
-                .font(.caption).foregroundStyle(.secondary)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: bar)
+        .task(id: lastSavedAt) {
+            guard lastSavedAt != nil else { return }
+            try? await Task.sleep(for: AutosaveBar.savedHold)
+            if !Task.isCancelled { lastSavedAt = nil }
+        }
+        .onChange(of: savePreview.revision) { _, _ in
+            if savePreview.state == .saved { lastSavedAt = Date() }
         }
     }
 
     private func performAutoSave() async {
-        guard config.isDirty, !isSaving else { return }
+        // 不能只看 isDirty:没存成时 lastError 一变又会走到这里,同一份内容反复存、反复报(14 章决策 394)。
+        guard config.autoSaveHasFreshChanges, !isSaving else { return }
         isSaving = true
         defer { isSaving = false }
         if await config.save() {
@@ -3814,7 +3838,7 @@ private struct ListenBrainzPendingList: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         } else if service.listFailed {
-            Text(L10n.t("加载失败")).font(.system(size: 12)).foregroundStyle(.secondary)
+            ListenListRetryRow { service.loadList() }
         } else {
             ProgressView().controlSize(.small).frame(maxWidth: .infinity)
         }

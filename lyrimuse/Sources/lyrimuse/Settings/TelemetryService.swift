@@ -327,6 +327,7 @@ final class TelemetryService {
         let surfaces: [(Bool, String)] = [
             (settings.classicOverlayEnabled, "overlay"), (settings.notchOverlayEnabled, "notch"),
             (settings.showLyricsInMenuBar, "menubar"), (settings.showLyricsInTouchBar, "touchbar"),
+            (settings.showLiveActivity && LiveActivityController.shared.isOffered, "live-activity"),
             (settings.webLyricsEnabled, "web-lyrics"), (settings.obsLyricsEnabled, "obs"),
             (settings.discordPresenceEnabled, "discord"), (settings.nowPlayingNotifications, "notifications"),
             (LyricsWindowSession.shouldReopenAtLaunch, "lyrics-window"),
@@ -343,7 +344,7 @@ final class TelemetryService {
             surfaces: surfaces.filter(\.0).map(\.1),
             playersSelected: store.players.map(\.rawValue),
             lyricsSourceMode: store.lyricsSourceMode.rawValue,
-            lyricsSourcesEnabled: store.lyricsSources.count,
+            lyricsSourcesOff: LyricsSource.allCases.filter { !store.lyricsSources.contains($0) }.map(\.rawValue),
             translation: settings.showTranslation || settings.overlayShowTranslation,
             romanization: settings.showRomanization || settings.overlayShowRomanization,
             machineTranslation: store.lyricsMachineTranslation,

@@ -120,6 +120,10 @@ struct NotchWindowRoot: View {
 
     /// 退场缩进刘海的锚点:刘海中心(卡片顶边上、卡片中心往左 `cardOffset` 处)。两耳等宽时就是 `.top`。
     private var vanishAnchor: UnitPoint {
+        // 悬空圆角岛往孔的中心收。
+        if controller.island.floats, cardWidth > 0, cardHeight > 0 {
+            return UnitPoint(x: 0.5 - controller.cardOffset / cardWidth, y: controller.contentTopInset / 2 / cardHeight)
+        }
         let offset = controller.cardOffset
         guard offset != 0, cardWidth > 0 else { return .top }
         return UnitPoint(x: 0.5 - offset / cardWidth, y: 0)
@@ -212,9 +216,16 @@ struct NotchWindowRoot: View {
             // 但它**只管住了横向** —— 真机探针实测:纵向的命中区仍是整扇窗
             //    (卡片 77pt 高,hover 的进入事件 y 给到 177),所以下面那个 .active 分支必须
             //    自己再拿坐标比一次,不能把"收到 .active"当成"在卡片上"。
+            // 悬空圆角岛(`NotchIslandPlacement`)离屏幕顶边的那条缝垫在命中形状里面,指针顶到屏幕边也算在卡片上;不悬空时是 0。
+            .padding(.top, controller.island.topMargin)
             .contentShape(Rectangle())
-            .onContinuousHover(coordinateSpace: .local) { handleHover($0) }
+            .onContinuousHover(coordinateSpace: .local) { phase in
+                guard case .active(let point) = phase else { return handleHover(phase) }
+                handleHover(.active(controller.island.cardPoint(CGPoint(x: point.x, y: point.y - controller.island.topMargin))))
+            }
             .onReceive(NotchDebugHover.phases) { handleHover($0) }
+            // 挂在最外层:里面的按钮、歌词行、进度条自己接的点按优先,只有空白处的到这里。
+            .onTapGesture { controller.handleBlankTap() }
             // 两耳不等宽时稳态卡片偏到宽的那一侧(`cardOffset`,跟宽度同一条弹簧);悬停的局部坐标、命中仍以卡片自身为准。
             .modifier(NotchCardOffsetEffect(offset: controller.cardOffset))
             // 贴顶 + 水平居中。窗口本身是按刘海中心点摆的,所以"在窗口里居中"就等于
@@ -277,6 +288,7 @@ struct NotchWindowRoot: View {
                                               passThroughBelow: controller.passThroughBandTop, notch: notch)
             updateHover(inside: region == .card, point: point)
             if region == .passThrough { controller.beginLyricPassThrough() }
+            if region == .card { controller.pointerMovedOnCard() } else { controller.pointerLeftCard() }
             if region == .card, let notch, let last = lastHoverPoint,
                NotchHoverHit.crossesNotch(from: last, to: point, cardWidth: cardWidth, notch: notch) {
                 controller.expandFromNotchCrossing()
@@ -296,6 +308,7 @@ struct NotchWindowRoot: View {
             lastHoverPoint = nil
             notchCrossing = nil
             updateHover(inside: false, point: nil)
+            controller.pointerLeftCard()
         }
     }
 

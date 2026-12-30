@@ -4,7 +4,7 @@ import os
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// 浏览器播放位置的地面真值探针:用 AppleScript 让浏览器执行一小段 JavaScript,读页面自己渲染的播放进度。
+/// 浏览器播放位置的地面真值探针:发 Apple Event 让浏览器执行一小段 JavaScript,读页面自己渲染的播放进度。
 ///
 /// ## 为什么要绕开 MediaRemote
 ///
@@ -18,22 +18,20 @@ import LyrimuseCoreLyrics
 ///
 /// - 站点:`supportedPlatforms` 里那几个。要支持别的网站往 `siteRules` 加一条规则;选择器/解析方式因站而异,新增前得先实测
 ///   该站点自己的 DOM 结构。
-/// - 浏览器:Chromium 系(Arc/Chrome/Edge,见 `BrowserAutomationPermission.Family.chromium`,AppleScript 词典里的 `execute`
-///   命令一致)+ Safari(WebKit,命令名不同,见 `buildAppleScript` 的 family 分支)。一律用 `tell application id "<bundleID>"`,
-///   不写死 App 名字。没有脚本命令的浏览器(Firefox 等,`BrowserAutomationPermission.family` 返回 nil)静默跳过,行为上跟这个
+/// - 浏览器:Chromium 系(Arc/Chrome/Edge)和 Safari,各自的脚本字典见 `AppleEventBrowser`;按进程号发,浏览器没在跑或
+///   中途退出都不会把它启动起来。没有脚本命令的浏览器(Firefox 等,`BrowserAutomationPermission.family` 返回 nil)静默跳过,行为上跟这个
 ///   探针不存在时一样。
 /// - 硬依赖每个浏览器自己那道"允许来自 Apple 事件的 JavaScript"开关(默认关闭,检测/开启逻辑见 `BrowserAutomationPermission`)。
 ///   开关关着时的失败方式因浏览器而异:Arc 的 `execute … javascript` 挂起不返回,Chrome 立刻抛一个 AppleScript 错误("通过
-///   AppleScript 执行 JavaScript 的功能已关闭…");Edge 没实测过,假定接近 Chrome。`buildAppleScript` 用 `with timeout of N seconds`
-///   (把挂起变成抓得住的 -1712 错误,裸 `try` 抓不住挂起)+ 裸 `try…end try`(吞掉错误、继续找下一个标签页)+ `ProcessRunner`
-///   的超时(最后杀掉子进程)一起兜住,对调用方都表现成探测失败、静默退回原有的 MediaRemote 逻辑:探针只做加分项,不能让它
+///   AppleScript 执行 JavaScript 的功能已关闭…");Edge 没实测过,假定接近 Chrome。单条事件有超时、
+///   单枚标签页出错接着找下一个、整次探测有时限,对调用方都表现成探测失败、静默退回原有的 MediaRemote 逻辑:探针只做加分项,不能让它
 ///   自己变成新的故障点。
 /// - 换歌时缓存立刻作废(见 `trackChanged()`),新曲目要等下一轮探测成功才有地面真值,这之前退回既有逻辑。
 ///
 /// ## 平台与浏览器配对即开关
 ///
 /// 设置里「网页版」卡片按 `supportedPlatforms` 逐个平台列出配对的浏览器(同一个平台可以配多个浏览器)。没配对过的浏览器(哪怕
-/// 已经信任、哪怕真的开着这个网站)完全不会触发探测,不会发起任何 AppleScript 调用。配对数据(`platformBrowserPairs`)由 UI 层
+/// 已经信任、哪怕真的开着这个网站)完全不会触发探测,不会给它发任何事件。配对数据(`platformBrowserPairs`)由 UI 层
 /// (启动时 + 设置里改配对时)直接写这个类的公开属性,跟 `LocalPlaybackSource.romanizationScripts` 同一个"UI 推值进
 /// LyrimuseCore 单例"的模式。见 02 章「「网页播放器」卡:平台 ↔ 浏览器配对」。
 ///
@@ -116,7 +114,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
 
     /// 页面显示的总时长跟 MediaRemote 报的时长差多少之内算"同一首歌"。
     ///
-    /// 这道判据在 JS 里比(见两条站点规则里的 `__EXPECT__`),不在 Swift 里:差一首歌的标签页要让 AppleScript 那两遍循环继续往下找,
+    /// 这道判据在 JS 里比(见两条站点规则里的 `__EXPECT__`),不在 Swift 里:差一首歌的标签页要让扫描继续往下找,
     /// 而不是整次探测就此失败,否则"陈旧镜像排在正在放的那个标签页前面"时,后者永远轮不到。
     ///
     /// 它挡的是"读到了另一份媒体":同一浏览器里的第二个 Spotify 标签页、YouTube Music 插的广告(广告那行进度文字是广告自己的、
@@ -143,31 +141,13 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     /// 单条 `execute … javascript` / `do JavaScript` 的 **AppleEvent** 超时(秒)。
     ///
     /// 必须有,而且必须比 `probeTimeout` 小:这条命令会**永远挂着不返回**(见
-    /// `activeTabExpression` 头注的 Arc 休眠标签页实测),AppleScript 的 `try` 抓不住挂起,
-    /// 只有 `with timeout of N seconds` 能把它变成一个能被 `try` 抓住的错误(-1712)。
-    /// 没有它的话,一个休眠标签页就能把整次探测的 3 秒预算吃光、后面真正在播放的标签页
+    /// `BrowserTabScan.first` 头注的 Arc 休眠标签页)。没有它的话,一个休眠标签页就能把整次探测的 3 秒预算吃光、后面真正在播放的标签页
     /// 根本轮不到。
     ///
     /// 探测循环里可能要连着跳过好几个休眠标签页,所以每条给 1 秒(活标签页实测 ~0.2 秒,
     /// 5 倍余量);自检只发一条命令、有整个 3 秒可用,给 2 秒更宽松。
     private static let probeEventTimeoutSeconds = 1
     private static let selfTestEventTimeoutSeconds = 2
-
-    /// 「这个窗口此刻真正显示着的那个标签页」的 AppleScript 说明符:Chromium 系叫 `active tab`(四字码 `acTa`,Arc/Chrome/Edge
-    /// 三家一致),Safari 叫 `current tab`(`cTab`),不同名,逐个从各自 bundle 里的 sdef 核对过。
-    ///
-    /// 非它不可:Arc 会把非当前标签页休眠掉,对休眠标签页执行 JavaScript 会一直不返回(`execute (tab 1 of window 1) javascript
-    /// "1+1"` 挂到被杀,同一时刻 `execute (active tab of window 1) javascript "1+1"` 123 毫秒返回 2),当前标签页的邻居一样挂死。
-    /// 「第一个窗口的第一个标签页」这种看起来最稳妥的取法,在 Arc 上几乎必然踩中休眠标签页。标签页的 `loading`/`location`
-    /// 属性都判不出它是不是休眠的,没有可用的前置判据,只能靠"取当前标签页" + `with timeout` 兜底。
-    private static func activeTabExpression(
-        family: BrowserAutomationPermission.Family, windowIndex: String
-    ) -> String {
-        switch family {
-        case .chromium: return "active tab of window \(windowIndex)"
-        case .safari:   return "current tab of window \(windowIndex)"
-        }
-    }
 
     /// 一个"网页音乐平台"的公开身份——设置里的「网页版」卡片按这份列表逐个渲染
     /// 平台分组,用户在每个分组下配对要用的浏览器。只有 `id`/`displayName`,不带任何探测
@@ -192,13 +172,11 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     ]
 
     /// 一条站点规则:属于哪个平台 + URL 特征子串 + 怎么从页面里抠出"这首歌当前播放到
-    /// 第几秒"。JS 源码**必须只用单引号做字符串字面量**——它要整段嵌进 AppleScript 的
-    /// 双引号字符串里,用单引号能完全绕开转义(见 buildAppleScript),出错概率最低。
+    /// 第几秒"。JS 源码**必须只用单引号做字符串字面量**(理由见 `BrowserTabProbeScript` 头注)。
     ///
-    /// 脚本里的 `__EXPECT__` / `__TOL__` 两个占位符由 `buildAppleScript` 在拼进 AppleScript
-    /// **之前**替换成数字(见 `pageDurationToleranceSecs`)。用占位符而不是给 `script` 改成
+    /// 脚本里的 `__EXPECT__` / `__TOL__` 两个占位符由 `filledScript` 在执行之前替换成数字(见 `pageDurationToleranceSecs`)。用占位符而不是给 `script` 改成
     /// 闭包,是为了让这张规则表继续是一张**纯数据**表 —— 加站点的人照抄一条就行,不用先搞懂
-    /// 参数怎么传进来。 替换必须在拼进 AppleScript 之前做,拼完再替换会撞上转义。
+    /// 参数怎么传进来。
     private struct SiteRule {
         let platformID: String
         let urlContains: String
@@ -218,20 +196,19 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     /// 调用方用它排除"标签页开着但暂停/静音后台"的干扰。新版播放条(`ytmusic-miniplayer`,页面上没有 `.time-info`)的同一行
     /// 文字在 `.ytMusicMiniPlayerTimeInfo`,格式相同;有 `.time-info` 时只读它(02 章决策 287)。
     ///
-    /// 返回值不用 JSON.stringify:`execute … javascript` 把 JS 返回的字符串再包一层 AppleScript 字符串时,会把已有的双引号真的
-    /// 转义成反斜杠(字符串本身多了 `\` 字符),拿它去跟手写的 `"\"found\":true"` 比较会稳定判 false。所以 JS 返回值从头到尾
+    /// 返回值不用 JSON.stringify:Arc 把结果按 JSON 编码交回,已有的双引号会多一层反斜杠。所以 JS 返回值从头到尾
     /// 不含双引号,用 `"<seconds>|<pausedFlag>"` 这种竖线分隔的裸文本。
     ///
     /// 第三段:封面地址,取页面 `navigator.mediaSession.metadata.artwork` 的最后一张(最大的那张)。音轨版本是曲库的方形
     /// 专辑图(`*.googleusercontent.com`),MV 是视频截图,解析时只认前者(`KasetPlayerInfo.coverArtworkURL`)。
     ///
-    /// 第四段:精确读数 `@<currentTime>,<Date.now() 毫秒>`。前缀 `@` 不能省:AppleScript 那层靠 `r does not contain "|1"`
+    /// 第四段:精确读数 `@<currentTime>,<Date.now() 毫秒>`。前缀 `@` 不能省:`read` 靠含不含 `|1`
     /// 认暂停,不带前缀时 `||160.8…` 这种以 1 开头的读数会被当成暂停整条扔掉。`currentTime` 只有在跟整秒文字对得上
     /// (`0 ≤ currentTime − 文字秒数 < currentTimeSlackSecs`)时才交出,电台 / 续播那种累计时间差着整首歌长,落不进这个窗口,
-    /// 自动退回整秒读数。时间戳在 JS 里取,是读数那一刻的墙钟:osascript 的往返时间不算进读数的年龄。
+    /// 自动退回整秒读数。时间戳在 JS 里取,是读数那一刻的墙钟:往返时间不算进读数的年龄。
     ///
     /// 第五段:视频身份 `#<videoId>,<musicVideoType>`(读不到就空)。取自 `#movie_player.getPlayerResponse()`,给 MV 时间轴
-    /// 换算用(`LocalPlaybackSource.noteBrowserVideo`)。前缀 `#` 同样是为了不让 AppleScript 那层的 `|1` 暂停判据撞上以 1 开头的
+    /// 换算用(`LocalPlaybackSource.noteBrowserVideo`)。前缀 `#` 同样是为了不让 `read` 的 `|1` 暂停判据撞上以 1 开头的
     /// videoId。`getPlayerResponse` 是页面挂在播放器元素上的方法,Chromium 系脚本接口的隔离环境里看不见,这一段经
     /// `BrowserTabProbeScript.inPageWorld` 读(`youtubeMusicVideoIdentityJS`),其余几段照旧在当前环境读(02 章决策 286)。
     private static let youtubeMusicScript = """
@@ -305,7 +282,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     ///
     /// `document.title` 播放中是 `歌名 • 歌手`,暂停时整个回落成静态的 `Spotify - Web Player: Music for everyone`(中文界面下
     /// 这句仍是英文)。判据只看那个分隔符在不在,不看任何一边的文案,所以不受本地化影响,也不受那句英文将来改字影响。分隔符用
-    /// `String.fromCharCode(8226)` 拼(U+2022 圆点),不把非 ASCII 字符直接写进这段嵌进 AppleScript 的源码里。
+    /// `String.fromCharCode(8226)` 拼(U+2022 圆点),不把非 ASCII 字符直接写进这段源码里。
     ///
     /// 万一将来 Spotify 换掉标题格式,这里会退化成"永远判暂停" → 探针不出手 → 静默退回既有的 MediaRemote 逻辑。这是刻意选的
     /// 失败方向:宁可不纠偏,也不能把一个暂停标签页的陈旧位置安到正在播的歌上。
@@ -409,7 +386,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         ].joined(),
         pageVisible: SpotifyWebAdProbe.pageWorldVisibleJS)
 
-    /// MediaRemote 报上来的 bundle id → **真正能被 AppleScript 驱动的那个 App**。
+    /// MediaRemote 报上来的 bundle id → **真正能收脚本事件的那个 App**。
     ///
     /// 绝大多数情况原样返回;只有"媒体代理进程"要换成它的宿主(实测登记过的
     /// `com.apple.WebKit.GPU` → `com.apple.Safari`,见 `TrustedPlayers.mediaProxyOwners`;
@@ -434,7 +411,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         let key: String
         let seconds: Double
         let capturedAt: Date
-        /// true = `seconds` 是 `currentTime`、`capturedAt` 是 JS 读它那一刻;false = 整秒文字、osascript 返回那一刻。
+        /// true = `seconds` 是 `currentTime`、`capturedAt` 是 JS 读它那一刻;false = 整秒文字、事件返回那一刻。
         let isPrecise: Bool
     }
 
@@ -667,7 +644,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
             lock.unlock()
             return
         }
-        guard let family = BrowserAutomationPermission.family(forBundleID: host) else { return }
+        guard let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host) else { return }
         let startedAt = Date()
         lock.lock()
         if let lastMatch, lastMatch.bundleID == host,
@@ -681,16 +658,13 @@ public final class BrowserPositionProbe: @unchecked Sendable {
 
         let rules = Self.siteRules.filter { platformIDs.contains($0.platformID) }
         Task.detached(priority: .utility) {
-            let script = Self.buildIdentifyScript(bundleID: host, family: family, rules: rules)
-            guard let tempURL = Self.writeTempScript(script) else { return }
-            defer { try? FileManager.default.removeItem(at: tempURL) }
-            guard let result = ProcessRunner.run("/usr/bin/osascript", [tempURL.path], timeout: Self.probeTimeout),
-                  result.succeeded
+            let copies = AppleEventBrowser.copies(bundleID: host, family: family, timeLimit: Self.probeTimeout)
+            guard !copies.isEmpty, let raw = try? Self.identify(copies, rules: rules.map { ($0.platformID, $0.urlContains) })
             else {
                 Self.logger.notice("identify: could not read page titles from \(host, privacy: .public)")
                 return
             }
-            let pages = Self.parseIdentifyOutput(result.stdoutText, bundleID: host)
+            let pages = Self.parseIdentifyOutput(raw, bundleID: host)
             guard let platformID = Self.platformMatchingTitle(title, pages: pages) else {
                 Self.logger.notice("identify: no single platform reports the current title (\(pages.count, privacy: .public) tabs)")
                 return
@@ -737,7 +711,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         return hits.count == 1 ? hits.first : nil
     }
 
-    /// 解析 `buildIdentifyScript` 的输出:一行一枚标签页,`<platformID>:<title>`。标题为空的行
+    /// 解析 `identify` 的输出:一行一枚标签页,`<platformID>:<title>`。标题为空的行
     /// (页面没设 mediaSession)丢掉。标题解不解 JSON 按 `bundleID` 定(`BrowserTabProbeScript.decodedOutput(_:bundleID:)`)。
     public static func parseIdentifyOutput(_ raw: String, bundleID: String) -> [PageTitle] {
         raw.split(whereSeparator: \.isNewline).compactMap { line in
@@ -755,43 +729,19 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     private static let mediaSessionTitleScript = "(function(){var m=navigator.mediaSession&&navigator.mediaSession.metadata;var t=m&&m.title?m.title:'';return t.split(String.fromCharCode(10)).join(' ').split(String.fromCharCode(13)).join(' ');})()"
 
     /// 扫一遍所有窗口的所有标签页,URL 对得上某条规则的就读一次标题,每枚一行输出。只读属性、
-    /// 不动播放;休眠标签页靠逐事件 `with timeout` 踢掉(同 `buildAppleScript`)。
-    private static func buildIdentifyScript(
-        bundleID: String, family: BrowserAutomationPermission.Family, rules: [SiteRule]
-    ) -> String {
-        let execute: String
-        switch family {
-        case .chromium: execute = "execute (tab ti of window wi) javascript \"\(mediaSessionTitleScript)\""
-        case .safari:   execute = "do JavaScript \"\(mediaSessionTitleScript)\" in tab ti of window wi"
+    /// 不动播放;休眠标签页靠单条事件的超时踢掉。
+    public static func identify(_ copies: [any BrowserTabDriving], rules: [(platformID: String, urlContains: String)]) throws -> String {
+        var out = ""
+        func rule(for url: String) -> (platformID: String, urlContains: String)? {
+            rules.first { url.localizedCaseInsensitiveContains($0.urlContains) }
         }
-        let checks = rules.map { rule in
-            """
-                            if u contains "\(rule.urlContains)" then
-                                with timeout of \(probeEventTimeoutSeconds) seconds
-                                    set r to \(execute)
-                                end timeout
-                                set out to out & "\(rule.platformID):" & r & linefeed
-                            end if
-            """
-        }.joined(separator: "\n")
-        return """
-        tell application id "\(bundleID)"
-            set out to ""
-            repeat with wi from 1 to count of windows
-                set tabCount to 0
-                try
-                    set tabCount to count of tabs of window wi
-                end try
-                repeat with ti from 1 to tabCount
-                    try
-                        set u to URL of tab ti of window wi
-        \(checks)
-                    end try
-                end repeat
-            end repeat
-            return out
-        end tell
-        """
+        return try BrowserCopies.first(copies, orHeld: { out.isEmpty ? nil : out }) { browser -> String? in
+            try BrowserTabScan.first(browser, activeFirst: false, where: { rule(for: $0) != nil }) { window, tab, url in
+                let title = try browser.execute(mediaSessionTitleScript, in: tab, of: window, timeout: TimeInterval(probeEventTimeoutSeconds))
+                out += (rule(for: url)?.platformID ?? "") + ":" + title + "\n"
+                return nil
+            }
+        } ?? ""
     }
 
     /// 用户拖了进度条:丢掉拖动之前抓到的读数,在飞的那次回来也不采信(见 seekBarrier)。缓存的读数最长认 6 秒、按
@@ -899,7 +849,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     /// `consumeCorrection` 用。这首歌一旦被消费过一次就不再重新探测(见类头注),避免
     /// 稳态播放期间持续拿整秒精度的读数去覆盖本来更准的连续外推,也省下持续的 AppleEvent
     /// 往返开销。不等这次探测的结果,是刻意的:调用方(轮询循环)本身就是同步、高频跑的,
-    /// 不能被一次上百毫秒的 AppleScript 往返卡住。
+    /// 不能被一次探测的往返卡住。
     public func kickIfNeeded(bundleIdentifier: String?, key: String, expectedDuration: Double) {
         if let host = Self.probeTargetBundleID(forReported: bundleIdentifier),
            BrowserExtensionBridge.isExtensionBrowser(host) {
@@ -907,12 +857,12 @@ public final class BrowserPositionProbe: @unchecked Sendable {
             return
         }
         // 先把「媒体代理进程」解析成宿主 App:Safari 播网页音频时 MediaRemote 报的是 `com.apple.WebKit.GPU`(解码跑在独立的
-        // WebKit GPU 进程里,见 `TrustedPlayers.mediaProxyOwners`),而配对表里存的、AppleScript 要 tell 的都是 `com.apple.Safari`。
+        // WebKit GPU 进程里,见 `TrustedPlayers.mediaProxyOwners`),而配对表里存的、发事件要用的都是 `com.apple.Safari`。
         // 不解析的话 `family(...)` 返回 nil、探测一次都不会发起,表现是"配对了 Safari、卡片也在、却永远不同步",而且不报任何错。
-        // `family(...)`、`pairedPlatformIDs(...)` 和下面 `probeOnce` 的 `tell application id` 都要用宿主;准入那一侧
+        // `family(...)`、`pairedPlatformIDs(...)` 和下面 `probeOnce` 都要用宿主;准入那一侧
         // (`TrustedPlayers.isAccepted`)做同样的解析。
         guard let hostBundleID = Self.probeTargetBundleID(forReported: bundleIdentifier),
-              let family = BrowserAutomationPermission.family(forBundleID: hostBundleID)
+              let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: hostBundleID)
         else { return }
         startProbe(bundleIdentifier: bundleIdentifier, host: hostBundleID, family: family,
                    platformIDs: pairedPlatformIDs(forReported: bundleIdentifier), key: key, expectedDuration: expectedDuration)
@@ -1020,7 +970,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         defer { lock.unlock() }
         guard myGeneration == generation else { return } // 换歌了,这份结果作废
         // 退避从"上一次探测**结束**"算起,而不是从发起算起 —— 一次探测本身现在要花
-        // 两次 osascript 往返 + `livenessGapSeconds`,按发起算等于没有退避。记在代次校验之后:上一首晚到的结果
+        // 两次往返 + `livenessGapSeconds`,按发起算等于没有退避。记在代次校验之后:上一首晚到的结果
         // 不该给新歌的第一次探测加上退避(换歌后头一次纠偏正是最要紧的那次)。
         lastAttemptEndedAt = Date()
         if inFlightKey == key { inFlightKey = nil }
@@ -1079,70 +1029,43 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         case failed(String)
     }
 
-    /// 同步执行、会起一个 osascript 子进程,**别在主线程调**。
+    /// 同步阻塞,**别在主线程调**。
     public static func selfTest(bundleID: String, family: BrowserAutomationPermission.Family) -> SelfTestResult {
         guard BrowserAutomationPermission.isRunning(bundleID: bundleID) else { return .noTab }
-        // 最小可行脚本:在第一个窗口**此刻显示着的那个标签页**里算 1+1。刻意不带任何 URL
-        // 过滤 —— 自检要回答的是"驱不驱得动",跟用户此刻开着什么页面无关。
-        //
-        // 取的是 `active tab` 而**不是** `tab 1`(理由见 `activeTabExpression` 头注):
-        // Arc 把非当前标签页休眠掉,对休眠标签页执行 JavaScript 会**一直不返回**,于是一切
-        // 正常的 Arc 也会被这个自检判成失败。当前标签页是唯一能保证是活的那个。
-        let tab = activeTabExpression(family: family, windowIndex: "1")
-        let executeLine: String
-        switch family {
-        case .chromium: executeLine = "execute (\(tab)) javascript \"1+1\""
-        case .safari:   executeLine = "do JavaScript \"1+1\" in \(tab)"
+        // 在第一个窗口**此刻显示着的那个标签页**里算 1+1。刻意不带任何 URL 过滤 —— 自检要回答的是"驱不驱得动",
+        // 跟用户此刻开着什么页面无关。取当前标签页而**不是**第 1 个:Arc 把非当前标签页休眠掉,对休眠标签页执行
+        // JavaScript 会**一直不返回**,一切正常的 Arc 也会被判成失败。
+        // 开着好几份时交第一份有标签页的结果(在放的那份排最前)。
+        for browser in AppleEventBrowser.copies(bundleID: bundleID, family: family, timeLimit: probeTimeout) {
+            let result = selfTest(browser, isSwitchOff: { BrowserAutomationPermission.status(forBundleID: bundleID) == .disabled })
+            if result != .noTab { return result }
         }
-        // 错误必须在 AppleScript 里用 `on error` 捞回 **stdout** —— `ProcessRunner.Result`
-        // 不收 stderr,而浏览器回绝时那句关键提示正是走 stderr 的。捞回来才判得出"开关关着"
-        // 和"别的失败"的区别。顺带把错误**号**也捞回来:-1712(AppleEvent 超时)要跟别的
-        // 错误分开报,它的文案是本地化的、认不得,号是稳定的。
-        //
-        // `with timeout` 不能省:没有它时"浏览器不回"表现为 osascript 挂死到被
-        // `ProcessRunner` 硬杀,stdout 空空如也,最后 UI 上显示成一句什么都没说的
-        // 「检测没通过:no output」—— 用户看见的就是那句。
-        let source = """
-        tell application id "\(bundleID)"
-            if (count of windows) is 0 then return "NOWINDOW"
-            if (count of tabs of window 1) is 0 then return "NOWINDOW"
-            try
-                with timeout of \(selfTestEventTimeoutSeconds) seconds
-                    return "OK:" & ((\(executeLine)) as text)
-                end timeout
-            on error errMsg number errNum
-                return "ERR:" & errNum & ":" & errMsg
-            end try
-        end tell
-        """
-        guard let tempURL = writeTempScript(source) else { return .failed("cannot write script") }
-        defer { try? FileManager.default.removeItem(at: tempURL) }
-        guard let result = ProcessRunner.run("/usr/bin/osascript", [tempURL.path], timeout: probeTimeout) else {
-            // 这条**不是超时** —— `ProcessRunner.run` 只在"子进程根本没起来"时返回 nil,
-            // 超时走的是 `result.timedOut`。
-            return .failed("osascript didn't start")
+        return .noTab
+    }
+
+    /// `isSwitchOff`:读得到那道 JS 开关、而且是关着的。
+    public static func selfTest(_ browser: any BrowserTabDriving, isSwitchOff: () -> Bool) -> SelfTestResult {
+        let failure: AppleEventTarget.Failure
+        do {
+            guard try browser.windowCount() > 0, try !browser.tabURLs(in: .index(1)).isEmpty else { return .noTab }
+            _ = try browser.execute("1+1", in: .active, of: .index(1), timeout: TimeInterval(selfTestEventTimeoutSeconds))
+            return .ok
+        } catch let error as AppleEventTarget.Failure {
+            failure = error
+        } catch {
+            return .failed(error.localizedDescription)
         }
-        // AppleEvent 超时兜不住时(osascript 自己卡在别的地方)的最后一道:进程被硬杀,
-        // stdout 是空的 —— 那也是"一直不回",别再让它掉进 "no output"。
-        if result.timedOut { return .noReply }
-        var out = result.stdoutText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if out.hasPrefix("\""), out.hasSuffix("\""), out.count >= 2 { out.removeFirst(); out.removeLast() }
-        if out == "NOWINDOW" { return .noTab }
-        if out.hasPrefix("OK:") { return .ok }
-        guard out.hasPrefix("ERR:") else {
-            return .failed(out.isEmpty ? "osascript exit \(result.status), no output" : out)
+        let err: String
+        switch failure {
+        case .gone: return .noTab
+        case .timedOut, .outOfTime: return .noReply
+        case .failed(let code, let message): err = message.isEmpty ? "error \(code)" : message
         }
-        // "ERR:<号>:<文案>" —— 文案里可能还有冒号,所以只切第一个。
-        let body = String(out.dropFirst(4))
-        let pieces = body.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
-        let errNumber = pieces.count == 2 ? Int(pieces[0].trimmingCharacters(in: .whitespaces)) : nil
-        let err = pieces.count == 2 ? String(pieces[1]) : body
-        if errNumber == -1712 { return .noReply }
         // 判据一(最硬,**完全不看文案**):那道开关我们自己读得到、而且读到的是关着的。
         // Safari 走 `CFPreferences`,一定读得到;Chromium 系在 Preferences 文件读得到时
         // 也算数(读不到是 `.unknown`,落不进这里)。既然命令确实发到了浏览器手上、它报了错,
         // 而开关又确实关着,那就是"被那道开关挡住"没跑了,不需要去猜那句本地化文案。
-        if BrowserAutomationPermission.status(forBundleID: bundleID) == .disabled { return .blocked }
+        if isSwitchOff() { return .blocked }
         // 判据二:读不到开关状态时(Chromium 系没有完全磁盘访问权限的常态)只能认文案,
         // 而且 **认关键词不认整句** —— 那句提示是本地化过的,各语言都不一样。逐条实测出处:
         //   - Chrome/Edge(取自自己的 locale.pak):英文 "Executing JavaScript through
@@ -1169,9 +1092,8 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     /// (判据见 `pageClockIsRunning`)。返回**第二个**样本 —— 它更新,而 `applyProbeResult`
     /// 记的 `capturedAt` 也是这一刻,`consumeCorrection` 的 `rate * age` 补偿才对得上。
     ///
-    /// 两次采样必须是**两次独立的 osascript 运行**,不能在 AppleScript 里 `delay`:
-    /// `probeTimeout` 是 3 秒硬超时,脚本里睡 1.5 秒会把预算吃掉一半、后面真正在播的标签页
-    /// 又轮不到(跟 `activeTabExpression` 头注里休眠标签页吃预算是同一类账)。这里跑在
+    /// 两次采样各用各的时限,别并成一次:`probeTimeout` 是 3 秒硬超时,中间睡 1.5 秒会把预算吃掉一半、
+    /// 后面真正在播的标签页又轮不到(跟休眠标签页吃预算是同一类账)。这里跑在
     /// `Task.detached` 的后台任务里,两次之间 `Task.sleep` 不占线程,是免费的。
     ///
     /// `flooredMidpointBiasSecs` 的 +0.5 由 `consumeCorrection` 统一补,**这里一次都不补**
@@ -1277,87 +1199,26 @@ public final class BrowserPositionProbe: @unchecked Sendable {
                                        "spSlack": spotifyStateLeadSlackSecs]
             guard let out = BrowserExtensionStore.shared.run(bundleID: bundleID, host: rule.urlContains, action: action,
                                                              args: args, timeout: probeTimeout) else { return nil }
-            return parseReading(fromOsascriptOutput: out)
+            return parseReading(fromPageOutput: out)
         }
-        let appleScript = buildAppleScript(bundleID: bundleID, family: family, urlContains: rule.urlContains, script: rule.script, expectedDuration: expectedDuration)
-        guard let tempURL = writeTempScript(appleScript) else { return nil }
-        defer { try? FileManager.default.removeItem(at: tempURL) }
-        guard let result = ProcessRunner.run("/usr/bin/osascript", [tempURL.path], timeout: probeTimeout),
-              result.succeeded
+        let copies = AppleEventBrowser.copies(bundleID: bundleID, family: family, timeLimit: probeTimeout)
+        guard !copies.isEmpty, let out = try? read(copies, urlContains: rule.urlContains, js: filledScript(rule.script, expectedDuration: expectedDuration))
         else { return nil }
-        return parseReading(fromOsascriptOutput: result.stdoutText)
+        return parseReading(fromPageOutput: out)
     }
 
-    /// 一次 AppleScript 里做完"找标签页 + 执行脚本"两件事(不能分两次调用:标签页引用存成变量再传进另一次 `tell` 会报 specifier
-    /// 转换错误,`execute`/`do JavaScript` 要的是内联说明符,只有 `tab i of window w` 这种当场求值的写法能用)。遇到第一个"确实在
-    /// 播放"(非 `NOTFOUND` 且非暂停)的就直接返回,避免用户同时开着好几个同源标签页(比如两个 YouTube Music 页面)时读错。
-    ///
-    /// 先扫一遍各窗口的当前标签页,再扫其余标签页。理由见 `activeTabExpression` 头注:Arc 会休眠非当前标签页,对休眠标签页执行
-    /// JavaScript 会一直不返回、只能等 `with timeout` 把它踢掉,每踢一个就吃掉一秒预算。开着几十个标签页是常态,其中只要有两三个
-    /// 匹配得上 URL 又恰好是休眠的,整次探测的 3 秒就没了。当前标签页是唯一保证活着的,先试它,而正在放歌的那个标签页很多时候就是
-    /// 当前标签页。
-    ///
-    /// 用 `tell application id "<bundleID>"` 而不是写死 App 显示名字符串,不受"App 被改名/装了变体版本(比如 Chrome Canary)"影响。
-    ///
-    /// Chromium 系和 Safari 的 JS 注入命令不同名:Chromium 系是 `execute (tab) javascript "…"`,Safari 是 `do JavaScript "…" in tab`。
-    /// 两边窗口/标签枚举语法(`count of windows`/`tabs of window`/`URL of tab`)一致,只有这一行命令要按 family 分支。
-    private static func buildAppleScript(
-        bundleID: String, family: BrowserAutomationPermission.Family, urlContains: String,
-        script rawScript: String, expectedDuration: Double
-    ) -> String {
-        let script = filledScript(rawScript, expectedDuration: expectedDuration)
-        let activeTab = activeTabExpression(family: family, windowIndex: "wi")
-        let executeLine: String
-        let executeActiveLine: String
-        switch family {
-        case .chromium:
-            executeLine = "execute (tab ti of window wi) javascript \"\(script)\""
-            executeActiveLine = "execute (\(activeTab)) javascript \"\(script)\""
-        case .safari:
-            executeLine = "do JavaScript \"\(script)\" in tab ti of window wi"
-            executeActiveLine = "do JavaScript \"\(script)\" in \(activeTab)"
-        }
-        return """
-        tell application id "\(bundleID)"
-            set winCount to count of windows
-            repeat with wi from 1 to winCount
-                try
-                    if (URL of \(activeTab)) contains "\(urlContains)" then
-                        with timeout of \(probeEventTimeoutSeconds) seconds
-                            set r to \(executeActiveLine)
-                        end timeout
-                        if r does not contain "NOTFOUND" and r does not contain "|1" then
-                            return r
-                        end if
-                    end if
-                end try
-            end repeat
-            repeat with wi from 1 to winCount
-                -- 取 URL / 数标签页也要在 try 里:扫到一半关掉一枚标签页、或者某页 URL 是空值,都会抛错,
-                -- 没接住的话整次探测直接失败(BrowserTabProbeScript 那份模板同样这么包)。
-                set tabCount to 0
-                try
-                    set tabCount to count of tabs of window wi
-                end try
-                repeat with ti from 1 to tabCount
-                    try
-                        if (URL of tab ti of window wi) contains "\(urlContains)" then
-                            with timeout of \(probeEventTimeoutSeconds) seconds
-                                set r to \(executeLine)
-                            end timeout
-                            if r does not contain "NOTFOUND" and r does not contain "|1" then
-                                return r
-                            end if
-                        end if
-                    end try
-                end repeat
-            end repeat
-            return "NOTFOUND"
-        end tell
-        """
+    /// 找到第一个确实在播放(不是 `NOTFOUND`、不是暂停)的标签页,交回它的读数;一页都没有返回 `NOTFOUND`。跳过暂停的,
+    /// 免得同时开着好几个同源标签页(比如两个 YouTube Music 页面)时读错。扫描次序见 `BrowserTabScan.first`。
+    public static func read(_ copies: [any BrowserTabDriving], urlContains: String, js: String) throws -> String {
+        try BrowserCopies.first(copies) { browser in
+            try BrowserTabScan.first(browser, urlContains: urlContains) { window, tab in
+                let r = try browser.execute(js, in: tab, of: window, timeout: TimeInterval(probeEventTimeoutSeconds))
+                return r.contains("NOTFOUND") || r.contains("|1") ? nil : r
+            }
+        } ?? "NOTFOUND"
     }
 
-    /// 占位符替换必须发生在**拼进 AppleScript 之前**(见 `SiteRule` 头注)。期望时长未知(<=0)时传 0 进去,JS 那边看见 0
+    /// 填页面脚本里的占位符(见 `SiteRule` 头注)。期望时长未知(<=0)时传 0 进去,JS 那边看见 0
     /// 就整条跳过时长检查 —— 失败方向是"退回没有这道检查的样子",不是"什么都探不到"。
     private static func filledScript(_ rawScript: String, expectedDuration: Double) -> String {
         let expect = expectedDuration > 0 ? Int(expectedDuration.rounded()) : 0
@@ -1368,66 +1229,22 @@ public final class BrowserPositionProbe: @unchecked Sendable {
             .replacingOccurrences(of: "__SP_SLACK__", with: String(spotifyStateLeadSlackSecs))
     }
 
-    /// 某个平台填好占位符的页面脚本,跟 `buildAppleScript` 拼进去的是同一份。给 selftest 在 JavaScriptCore 里跑。
+    /// 某个平台填好占位符的页面脚本,跟真跑的是同一份。给 selftest 在 JavaScriptCore 里跑。
     public static func filledSiteScript(platformID: String, expectedDuration: Double) -> String? {
         siteRules.first(where: { $0.platformID == platformID }).map { filledScript($0.script, expectedDuration: expectedDuration) }
     }
 
-    private static func writeTempScript(_ source: String) -> URL? {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("lyrimuse-browser-probe-\(UUID().uuidString).applescript")
-        return FileIO.write(source, to: url) ? url : nil
-    }
-
-    /// 「把正在放歌的那枚标签页翻到台前」的 AppleScript。URL 特征与进度探测同一份
-    /// (`urlContains`),两遍扫描的顺序也同 `buildAppleScript`:先扫各窗口**当前**标签页
-    /// (放歌的那枚多半就是用户正在看的这枚),再扫其余标签页。命中后做三件事:选中那枚
-    /// 标签页(Chromium `active tab index` / Safari `current tab`,两个词不同名,同
-    /// `buildAppleScript` 那条实测结论)、把它所在窗口的 `index` 提到 1、`activate` 整个
-    /// App。只翻页,不动播放状态。一次成功返回 "OK",一枚匹配的标签页都没有返回
-    /// "NOTFOUND"(不抛错)。不执行 JavaScript,没有休眠标签页挂起的风险,不需要逐事件
-    /// `with timeout`。
-    private static func buildRevealScript(
-        bundleID: String, family: BrowserAutomationPermission.Family, urlContains: String
-    ) -> String {
-        let activeTab = activeTabExpression(family: family, windowIndex: "wi")
-        let selectTab: String
-        switch family {
-        // Arc 没有 `active tab index`(整段编译不过),用 select,见 BrowserTabFocus.arcBundleID。
-        case .chromium where bundleID == BrowserTabFocus.arcBundleID: selectTab = "select tab ti of window wi"
-        case .chromium: selectTab = "set active tab index of window wi to ti"
-        case .safari:   selectTab = "set current tab of window wi to tab ti of window wi"
+    /// 把正在放歌的那枚标签页翻到台前:选中它、把它那扇窗口提到最前、让浏览器激活自己(不成也算翻到,之后由
+    /// `BrowserActivation` 叫到前台),只翻页、不动播放状态。URL 特征与进度探测同一份(`urlContains`)。返回翻的是哪一份的进程号,一枚匹配的都没有时为 nil。
+    static func reveal(_ copies: [(browser: any BrowserTabDriving, pid: pid_t)], urlContains: String) throws -> pid_t? {
+        try BrowserCopies.first(copies) { copy in
+            try BrowserTabScan.first(copy.browser, urlContains: urlContains) { window, tab in
+                if case .index(let i) = tab { try copy.browser.selectTab(i, in: window) }
+                try copy.browser.raise(window)
+                try? copy.browser.activate()
+                return copy.pid
+            }
         }
-        return """
-        tell application id "\(bundleID)"
-            repeat with wi from 1 to count of windows
-                try
-                    if (URL of \(activeTab)) contains "\(urlContains)" then
-                        set index of window wi to 1
-                        activate
-                        return "OK"
-                    end if
-                end try
-            end repeat
-            repeat with wi from 1 to count of windows
-                set tabCount to 0
-                try
-                    set tabCount to count of tabs of window wi
-                end try
-                repeat with ti from 1 to tabCount
-                    try
-                        if (URL of tab ti of window wi) contains "\(urlContains)" then
-                            \(selectTab)
-                            set index of window wi to 1
-                            activate
-                            return "OK"
-                        end if
-                    end try
-                end repeat
-            end repeat
-            return "NOTFOUND"
-        end tell
-        """
     }
 
     /// 点「来源角标」/「在 XX 中显示」时,网页播放器(YouTube Music / Spotify 网页版)的
@@ -1438,48 +1255,40 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     /// URL 判据与进度探测同一份 `siteRules`;能走到这里的调用方都是角标已经认出平台的情形,
     /// 配对与自动化授权必然已齐(探测已经在跑),不需要新门槛。
     ///
-    /// 同步执行、起一个 osascript 子进程,**别在主线程调**(同 `selfTest`)。
-    /// - Returns: 翻到了没有。false(没找到标签页 / 脚本失败 / 超时)由调用方兜底 ——
+    /// 同步阻塞,**别在主线程调**(同 `selfTest`)。
+    /// - Returns: 翻到了、也叫过浏览器到前台没有。false(没找到标签页 / 脚本失败 / 超时)由调用方兜底 ——
     ///   退回整 App 激活,不比没有这条差。
     ///
     /// `bundleID` 收的是 MediaRemote 上报的原值,这里先折回宿主(`probeTargetBundleID`):
-    /// Safari 报的是 `com.apple.WebKit.GPU`,不折回的话 `family` 为 nil、也 tell 不动。
+    /// Safari 报的是 `com.apple.WebKit.GPU`,不折回的话 `family` 为 nil、也发不过去。
     public static func revealPlayingTab(bundleID: String, platformID: String) -> Bool {
         guard let host = probeTargetBundleID(forReported: bundleID),
               let rule = siteRules.first(where: { $0.platformID == platformID })
         else { return false }
-        // Firefox 系浏览器:扩展切标签页、把那扇窗口提到最前,App 再激活浏览器(扩展自己抢不了前台)。
+        // Firefox 系浏览器:扩展切标签页、把那扇窗口提到最前,App 再激活浏览器(扩展自己抢不了前台)。开着几份时激活报系统
+        // 会话的那一份。
         if BrowserExtensionBridge.isExtensionBrowser(host) {
             let revealed = BrowserExtensionStore.shared.run(bundleID: host, host: rule.urlContains, action: "reveal",
                                                             timeout: probeTimeout) == "OK"
-            if revealed {
-                DispatchQueue.main.async { NSRunningApplication.runningApplications(withBundleIdentifier: host).first?.activate() }
-            }
             logger.notice("reveal tab (extension) platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(revealed, privacy: .public)")
-            return revealed
+            guard revealed, let pid = BrowserCopies.ordered(PlayerProcess.pids(exactBundleID: host),
+                                                            session: BrowserCopies.sessionPID(host: host)).first else { return false }
+            return BrowserActivation.bringToFront(pid: pid, bundleID: host)
         }
-        guard let family = BrowserAutomationPermission.family(forBundleID: host) else { return false }
-        let appleScript = buildRevealScript(bundleID: host, family: family, urlContains: rule.urlContains)
-        guard let tempURL = writeTempScript(appleScript) else { return false }
-        defer { try? FileManager.default.removeItem(at: tempURL) }
-        guard let result = ProcessRunner.run("/usr/bin/osascript", [tempURL.path], timeout: probeTimeout),
-              result.succeeded
-        else { return false }
-        let revealed = result.stdoutText.contains("OK")
-        logger.notice("reveal tab platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(revealed, privacy: .public)")
-        return revealed
+        guard let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host) else { return false }
+        let copies = AppleEventBrowser.copies(bundleID: host, family: family, timeLimit: probeTimeout)
+        let pid = (try? reveal(copies.map { ($0, $0.pid) }, urlContains: rule.urlContains)) ?? nil
+        logger.notice("reveal tab platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(pid != nil, privacy: .public)")
+        return pid.map { BrowserActivation.bringToFront(pid: $0, bundleID: host) } ?? false
     }
 
-    /// osascript 打印一个 AppleScript 字符串结果时会整体加一层引号——脚本约定返回值
-    /// 是不含引号的裸文本(见 youtubeMusicScript 头注),所以这里只需要脱掉那层外层引号,
-    /// 不需要处理任何内部转义。格式固定是 "<seconds>|<pausedFlag>",pausedFlag 非
+    /// 页面脚本约定返回值是不含引号的裸文本(见 youtubeMusicScript 头注);Arc 会在外面加一层引号,这里只脱掉那一层。
+    /// 格式固定是 "<seconds>|<pausedFlag>",pausedFlag 非
     /// "0"(比如脚本失败时的 "NOTFOUND")一律当作解析失败,不猜。
     ///
-    /// public 是为了给 lyrimuse-selftest 单测这段纯解析逻辑——真正调 AppleScript 的部分
-    /// 依赖真实 Arc + 已打开的网页,没法在 CI/无 GUI 环境里稳定跑,只能靠这段解析逻辑的
-    /// 单测兜底覆盖率,真实端到端行为已经在手动验证过。
-    public static func parseSeconds(fromOsascriptOutput raw: String) -> Double? {
-        parseReading(fromOsascriptOutput: raw)?.seconds
+    /// public 是为了给 lyrimuse-selftest 单测这段纯解析逻辑。
+    public static func parseSeconds(fromPageOutput raw: String) -> Double? {
+        parseReading(fromPageOutput: raw)?.seconds
     }
 
     /// 一次成功读数:秒数 + 页面顺带交出的封面地址(没有就 nil)+ 精确读数(没有就 nil)。
@@ -1549,7 +1358,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     /// (专辑图 `SpotifyArtworkURL.parse`、单集封面 `parseEpisodeCover`)和 YouTube Music 曲库的方形专辑图(`KasetPlayerInfo.coverArtworkURL`),别的一律 nil(不是专辑图、
     /// 又认出了第五段的视频身份时,另给这支视频的截图 `videoFrameURL`,只给 Discord 状态兜底);第四段可选,是精确读数,形状不对就当没有、
     /// 整秒读数照旧成立;第五段是 YouTube Music 的视频身份或 Spotify 网页版的曲目 URI,形状不对一样当没有。纯函数,selftest 直接覆盖。
-    public static func parseReading(fromOsascriptOutput raw: String) -> Reading? {
+    public static func parseReading(fromPageOutput raw: String) -> Reading? {
         var text = BrowserTabProbeScript.decodedOutput(raw).trimmingCharacters(in: .whitespacesAndNewlines)
         if text.hasPrefix("\""), text.hasSuffix("\""), text.count >= 2 {
             text.removeFirst()

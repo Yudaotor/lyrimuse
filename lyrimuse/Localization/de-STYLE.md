@@ -19,7 +19,7 @@ Lyrimuse's UI strings live in `lyrimuse/Localization/Localizable.xcstrings`. The
 - Quotation marks: German low-high „like this“ (U+201E … U+201C) for UI terms and quoted text. Never straight " quotes, never « ».
 - Apostrophe is the typographic ’ (U+2019) when one is needed (rare in German).
 - No space before : ; ? ! (unlike French).
-- Keep `…` (single ellipsis character) where the source has it; like Apple's German menus, put a space before it: „Exportieren …“, „Sichern unter …“.
+- Keep `…` (single ellipsis character) where the source has it; like Apple's German menus, put a space before it, written as a no-break space (U+00A0) so the `…` never wraps alone: „Exportieren …“, „Sichern unter …“. `generate-strings.py` rejects a letter directly followed by `…`.
 - Keep keyboard symbols (⌘ ⌥ ⇧ ⌃), emoji, `\n`, Markdown (`**`, links) and URLs exactly.
 - Numbers and units as in the English, keeping what the English does with the placeholder („30 s“, „2 Std. 5 Min.“ only if the English spells units out; otherwise „2 h 5 min“). Decimal values come from the placeholder; do not write a decimal comma by hand in a format string. A hand-written decimal outside a placeholder uses a comma („0,5 s“).
 

@@ -40,6 +40,9 @@ type sessionResumeFile struct {
 	// ScrobbleHold:这一首认成测试播放的原因(playSession.scrobbleHold),空 = 照常记。开关在重启前后被收掉,续接回来的这一首
 	// 照旧不记。只跟着续接走:App 也重启了(app_pid 变了)就是另一次起播,不带过去(见 12 章决策 101)。
 	ScrobbleHold string `json:"scrobble_hold,omitempty"`
+	// Player:退出时放这首歌的播放器(playSession.holdPlayer)。新进程起来时换了播放器、挡不挡又跟退出时不一样的不续接,
+	// 跟 handle 里同一首歌换播放器同一条规则。空 = 旧版本写的,当没换。
+	Player string `json:"player,omitempty"`
 	// LastSeen*:计时起点(playSession.lastSeen 那三项),LastSeenAt 为 0 = 没在计时(暂停着)。LastPos*:「曲终」档的位置书签。
 	LastSeenAt     int64   `json:"last_seen_at,omitempty"` // Unix 毫秒
 	LastSeenPos    float64 `json:"last_seen_pos,omitempty"`
@@ -57,7 +60,7 @@ func (p *poller) saveSessionResume(now time.Time) {
 	}
 	f := sessionResumeFile{Key: s.key, AppPID: p.app.marks.pid, PlaySeq: p.app.marks.playSeq, StartedAt: s.listenStart().Unix(),
 		PlayedSecs: s.playedSecs, ListenSent: s.listenSent, LastfmSettled: s.lastfmSettled, LastfmPending: s.lastfmPending != nil,
-		LBPending: s.lbPending != nil, ScrobbleHold: s.scrobbleHold, SavedAt: now.UnixMilli()}
+		LBPending: s.lbPending != nil, ScrobbleHold: s.scrobbleHold, Player: s.holdPlayer(), SavedAt: now.UnixMilli()}
 	if !s.lastSeen.IsZero() {
 		f.LastSeenAt, f.LastSeenPos, f.LastSeenHasPos = s.lastSeen.UnixMilli(), s.lastSeenPos, s.lastSeenHasPos
 	}
@@ -113,7 +116,8 @@ func (p *poller) resumeSession(s *playSession, now time.Time) bool {
 	savedAt := time.UnixMilli(r.SavedAt)
 	gap := now.Sub(savedAt)
 	if p.app == nil || r.Key != s.key || r.AppPID != p.app.marks.pid || r.PlaySeq != p.app.marks.playSeq || p.app.marks.key != s.key ||
-		gap < 0 || gap >= nullResumeGraceWindow {
+		gap < 0 || gap >= nullResumeGraceWindow ||
+		p.holdChangesWithPlayer(&playSession{key: r.Key, meta: s.meta, player: r.Player, scrobbleHold: r.ScrobbleHold}, now) {
 		noteDroppedResumeLBNotDue(r)
 		return false
 	}
@@ -125,7 +129,7 @@ func (p *poller) resumeSession(s *playSession, now time.Time) bool {
 	s.listenSent, s.lastfmSettled = r.ListenSent, r.LastfmSettled
 	if r.ScrobbleHold != "" {
 		s.scrobbleHold = r.ScrobbleHold
-		if r.ScrobbleHold != testTrackHoldReason {
+		if r.ScrobbleHold != testTrackHoldReason && (p.cur.Playing || r.Player == "" || sameHeldPlayer(r.Player, s.meta.Bundle)) {
 			p.parked.park(s.meta.Bundle, s.meta.Artist, s.meta.Title, now)
 		}
 	}

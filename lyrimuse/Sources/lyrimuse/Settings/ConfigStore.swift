@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import LyrimuseCore
 import os
 
@@ -292,6 +292,25 @@ public final class ConfigStore: ObservableObject {
     }
     public var isDirty: Bool { currentSnapshot != savedSnapshot }
 
+    /// 上次没存成的那份,和之后什么时候再存(见 `FailedSaveGate`)。
+    private var saveGate = FailedSaveGate<Snapshot>()
+
+    /// 输入停下来之后该不该自动保存:有没保存的改动,而且不是刚才没存成的那一份。
+    public var autoSaveHasFreshChanges: Bool { saveGate.allowsAutosave(currentSnapshot, dirty: isDirty) }
+
+    /// 上次没存成的再存一次:翻页、关窗、回到 App、钥匙串解锁时调。用户关掉过那条失败提示、这次又是同一个原因的,不再弹出来。
+    /// `force`:不管离上次失败多久。
+    public func retryFailedSave(force: Bool = false) async {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard saveGate.allowsRetry(dirty: isDirty, now: force ? .infinity : now) else { return }
+        let dismissed = lastError == nil, before = saveGate.failedMessage
+        if await save() {
+            logger.notice("saved the config that failed earlier")
+        } else if dismissed, lastError == before {
+            lastError = nil
+        }
+    }
+
     /// 给诊断导出**脱敏**用:字段名 → 该字段当前的值。
     ///
     /// 这批值只有一个正当用途:交给 `LogRedactor` 去把它们从日志正文里**抹掉**。
@@ -438,6 +457,10 @@ public final class ConfigStore: ObservableObject {
 
     private init() {
         load()
+        // 权限、磁盘空间这些多半是切到别的 App 里解决的,回来时把没存成的再存一次。
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in await ConfigStore.shared.retryFailedSave() }
+        }
     }
 
     public func load() {
@@ -486,6 +509,7 @@ public final class ConfigStore: ObservableObject {
         notificationChannels = NotificationChannel.list(fromConfig: raw) ?? NotificationChannel.migrated(fromLegacy: raw)
         notificationRoutes = NotificationRouting.routes(fromConfig: raw)
         savedSnapshot = currentSnapshot
+        saveGate.saved()
         moveFileCredentialsIntoVault()
         migrateLLMKeysToHostScope()
     }
@@ -520,12 +544,53 @@ public final class ConfigStore: ObservableObject {
         translateLLMEndpoint = value
     }
 
-    /// 这一轮钥匙串没读出来(启动那一下锁着、超时)时再读一次;读出来了、也没有待存的改动,就整份重载。
-    /// 不重载的话账号全显示成未连接,要到下次启动才恢复。
+    /// 这一轮钥匙串没读出来(启动那一下锁着、超时)时再读一次;读出来了就整份重载。不重载的话账号全显示成未连接,要到下次启动
+    /// 才恢复。有没存成的改动时,重载之后把改动放回去再存一次;放不回去的(推送渠道、大模型那几项读入时缺了密钥,盖上去会冲掉
+    /// 钥匙串里那份)这次不重载。
     public func reloadIfVaultWasUnreadable() {
-        guard vaultContents == nil, !isDirty, CredentialVaultStore.shared.load() != nil else { return }
-        logger.notice("keychain readable again, reloading credentials")
+        guard vaultContents == nil else {
+            // 启动时读得出、存的时候锁着:解锁之后再存一次。
+            Task { await retryFailedSave(force: true) }
+            return
+        }
+        guard CredentialVaultStore.shared.load() != nil else { return }
+        guard isDirty else {
+            logger.notice("keychain readable again, reloading credentials")
+            load()
+            return
+        }
+        guard let edits = textEdits() else {
+            logger.notice("keychain readable again, but the unsaved changes cannot be carried over, not reloading")
+            return
+        }
+        logger.notice("keychain readable again, reloading credentials with \(edits.count, privacy: .public) unsaved field(s) kept")
         load()
+        for (field, value) in edits { self[keyPath: field] = value }
+        Task { await save() }
+    }
+
+    /// 每一项都是单独一段文字、跟别的字段没有牵连的那几个。
+    private static let textFields: [(ReferenceWritableKeyPath<ConfigStore, String>, WritableKeyPath<Snapshot, String>)] = [
+        (\.listenbrainzToken, \.listenbrainzToken), (\.listenbrainzUser, \.listenbrainzUser),
+        (\.stateRelayURL, \.stateRelayURL), (\.stateRelayToken, \.stateRelayToken),
+        (\.lastfmUser, \.lastfmUser), (\.lastfmAPIKey, \.lastfmAPIKey),
+        (\.lastfmScrobbleAPIKey, \.lastfmScrobbleAPIKey), (\.lastfmScrobbleSecret, \.lastfmScrobbleSecret),
+        (\.lastfmScrobbleSessionKey, \.lastfmScrobbleSessionKey), (\.lastfmScrobbleUsername, \.lastfmScrobbleUsername),
+        (\.lastfmScrobbleKeySource, \.lastfmScrobbleKeySource),
+        (\.translateMicrosoftKey, \.translateMicrosoftKey), (\.translateMicrosoftRegion, \.translateMicrosoftRegion),
+        (\.translateDeepLKey, \.translateDeepLKey), (\.translateNiutransKey, \.translateNiutransKey),
+        (\.translateGoogleKey, \.translateGoogleKey),
+    ]
+
+    /// 没保存的改动只涉及上面那几项时,交出改了哪些;还改了别的为 nil。
+    private func textEdits() -> [(ReferenceWritableKeyPath<ConfigStore, String>, String)]? {
+        var replayed = savedSnapshot
+        var edits: [(ReferenceWritableKeyPath<ConfigStore, String>, String)] = []
+        for (field, saved) in Self.textFields where self[keyPath: field] != savedSnapshot[keyPath: saved] {
+            replayed[keyPath: saved] = self[keyPath: field]
+            edits.append((field, self[keyPath: field]))
+        }
+        return replayed == currentSnapshot ? edits : nil
     }
 
     /// 文件里的明文凭据挪进钥匙串:整份按现在的样子重写一遍(凭据进保险箱,文件里删掉)。
@@ -709,6 +774,7 @@ public final class ConfigStore: ObservableObject {
     // 才会认为这些字段已经生效。
     public func commitSnapshot() {
         savedSnapshot = currentSnapshot
+        saveGate.saved()
     }
 
     /// 设置窗口底部状态条的「关闭」:清掉上一次保存的失败原因 / 「服务已停用」提示。不改任何数据。
@@ -730,21 +796,17 @@ public final class ConfigStore: ObservableObject {
             try persistFile()
         } catch ConfigFileSaveError.refusedCorruptFile {
             // 不是「写失败」,是刻意不写:文案直说原因,横幅里有出口。
-            lastError = ConfigFileSaveError.refusedCorruptFile.errorDescription
             logger.notice("save refused: config.json on disk is corrupt")
-            return false
+            return saveFailed(ConfigFileSaveError.refusedCorruptFile.errorDescription)
         } catch ConfigFileSaveError.keychainUnavailable {
-            lastError = ConfigFileSaveError.keychainUnavailable.errorDescription
             logger.notice("save refused: clearing a credential while the keychain is unreadable")
-            return false
+            return saveFailed(ConfigFileSaveError.keychainUnavailable.errorDescription)
         } catch ConfigFileSaveError.keychainWriteFailed {
-            lastError = ConfigFileSaveError.keychainWriteFailed.errorDescription
             logger.notice("save refused: a keychain-only credential could not be stored")
-            return false
+            return saveFailed(ConfigFileSaveError.keychainWriteFailed.errorDescription)
         } catch {
-            lastError = String(format: L10n.t("写入 config.json 失败：%@"), error.localizedDescription)
             logger.error("write failed: \(String(describing: error), privacy: .public)")
-            return false
+            return saveFailed(String(format: L10n.t("写入 config.json 失败：%@"), error.localizedDescription))
         }
         // 不重启引擎:它按 mtime 自己热重读 config.json(configreload.go)。见 EngineRestartPolicy 头注。
         lastError = nil
@@ -753,6 +815,12 @@ public final class ConfigStore: ObservableObject {
         pendingUntilServiceEnabled = !AppSettings.shared.engineServiceEnabled
         commitSnapshot()
         return true
+    }
+
+    private func saveFailed(_ message: String?) -> Bool {
+        saveGate.saveFailed(currentSnapshot, message: message, now: ProcessInfo.processInfo.systemUptime)
+        lastError = message
+        return false
     }
 }
 

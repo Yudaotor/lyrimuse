@@ -108,8 +108,21 @@ struct PanelVolumeScrollAnchor: NSViewRepresentable {
     @MainActor
     static func route(_ event: NSEvent, in window: NSWindow) -> Bool {
         let screenPoint = event.window.map { $0.convertPoint(toScreen: event.locationInWindow) } ?? event.locationInWindow
-        return AnchorView.live.allObjects.contains { $0.window === window && $0.handle(event, at: screenPoint) }
+        let anchors = AnchorView.live.allObjects.filter { $0.window === window }
+        // 网格能滚时先定这一次滚动归谁:滚着网格、「声音」格经过指针下面时不许变成调音量(06 章决策 144)。
+        if anchors.contains(where: \.gridScrolls), let phase = AnchorView.phase(of: event) {
+            if ownerWindow !== window {
+                owner = PanelScrollOwner()
+                ownerWindow = window
+            }
+            let overVolume = anchors.contains { $0.takesScroll(at: screenPoint) }
+            if owner.gridTakes(overVolume: overVolume, phase: phase, pointer: screenPoint) { return false }
+        }
+        return anchors.contains { $0.handle(event, at: screenPoint) }
     }
+
+    @MainActor private static var owner = PanelScrollOwner()
+    @MainActor private static weak var ownerWindow: NSWindow?
 
     /// `debug/panel-scroll` 的日志用:这扇窗里登记着的声音格,各自的屏幕位置、接不接、指针动没动过。
     @MainActor
@@ -150,6 +163,19 @@ struct PanelVolumeScrollAnchor: NSViewRepresentable {
             return "frame=\(frame) enabled=\(enabled) pointerMoved=\(pointerMoved) appearedAt=\(appearedAt.map { "\($0)" } ?? "nil")"
         }
 
+        /// 这一格所在的网格此刻能滚(格子多到露不全,`PanelGridScrollArea`)。
+        fileprivate var gridScrolls: Bool {
+            guard let scrollView = enclosingScrollView, let document = scrollView.documentView else { return false }
+            return document.frame.height - scrollView.contentView.bounds.height > 0.5
+        }
+
+        /// 指针在这一格露出来的部分上,而且这一格接滚动。滚到底栏下面、被裁掉的部分不算。
+        fileprivate func takesScroll(at screenPoint: CGPoint) -> Bool {
+            guard enabled, let window else { return false }
+            // 要跟 bounds 求交:不裁剪的视图,visibleRect 可以比自己大。
+            return bounds.intersection(visibleRect).contains(convert(window.convertPoint(fromScreen: screenPoint), from: nil))
+        }
+
         fileprivate func handle(_ event: NSEvent, at screenPoint: CGPoint) -> Bool {
             guard let window else { return false }
             let local = convert(window.convertPoint(fromScreen: screenPoint), from: nil)
@@ -170,7 +196,7 @@ struct PanelVolumeScrollAnchor: NSViewRepresentable {
 
         /// 同灵动岛卡片(`NotchLyricsWindowController.handleScrollWheel`)的拆法;nil = 手指刚碰板(`mayBegin`)这类不认的阶段。
         /// 返回值是可选型,没有阶段那一档必须写全 `NotchScrollGesture.Phase.none`:裸写 `.none` 是 nil,鼠标滚轮整个不认。
-        private static func phase(of event: NSEvent) -> NotchScrollGesture.Phase? {
+        fileprivate static func phase(of event: NSEvent) -> NotchScrollGesture.Phase? {
             if !event.momentumPhase.isEmpty { return .momentum }
             if event.phase.contains(.began) { return .began }
             if event.phase.contains(.changed) { return .changed }
@@ -284,14 +310,14 @@ struct PanelTodayListeningTile: View {
     /// 「近 7 天」同设置页统计(`lastSevenDaysCount`)。Last.fm 那份别读 `overview.week`:它只在统计页的基线刷新时更新,
     /// 引擎那份最近记录一直新鲜时一直不动。数到上限没数完时带「+」。
     private var weekText: String {
-        stats.lastSevenDaysCount.map { $0.formatted(.number) + (stats.lastSevenDaysIsLowerBound ? "+" : "") } ?? "—"
+        stats.lastSevenDaysCount.map { $0.formatted() + (stats.lastSevenDaysIsLowerBound ? "+" : "") } ?? "—"
     }
 
     /// 总数那一格的标签:Last.fm 说「总 Scrobble」,ListenBrainz 不用 Scrobble 这个词。
     private var totalTitle: String { stats.service == .lastfm ? L10n.t("总 Scrobble") : L10n.t("累计") }
 
     private func number(_ value: Int?) -> String {
-        value.map { $0.formatted(.number) } ?? "—"
+        value.map { $0.formatted() } ?? "—"
     }
 
     @ViewBuilder private var content: some View {

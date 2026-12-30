@@ -107,17 +107,19 @@ struct OverlayTypeSettingsRows: View {
 
 // MARK: - 颜色
 
-/// 「颜色」那一组:卡拉OK效果 / 文字描边 / 毛玻璃背景三个开关一行小块,下面文字颜色 / 未唱颜色 / 译文颜色 / 描边颜色 /
-/// 描边粗细 / 背景颜色几格(两列)。
+/// 「颜色」那一组,按改的是哪一层分三块:文字(卡拉OK效果、不透明度、几种颜色、播放控制跟不跟)、描边(组名右边是总开关,
+/// 开着才有颜色和粗细)、背景(颜色、毛玻璃)。组名已经说了改的是谁,格子里只写「颜色」「毛玻璃」;设置搜索仍按全名找
+/// (`searchTitle`)。见 04 章决策 144。
 ///
 /// - 未唱颜色只在开着卡拉OK时出现:没有卡拉OK就没有"已唱 / 未唱"。那时文字颜色那一格(`foregroundColor`,唱到的那半)
 ///   改叫「已唱颜色」,跟未唱颜色成对;关着或选了彩虹时只有一格,叫「文字颜色」。四个形态同一套叫法和图标。
-/// - 描边颜色、描边粗细只在开着描边时出现,粗细紧跟在颜色后面;粗细三档(`OverlayTextStrokeWidth`),换行 / 滚动两种模式同一档。
+/// - 描边的颜色、粗细只在开着描边时出现,粗细紧跟在颜色后面;粗细三档(`OverlayTextStrokeWidth`),换行 / 滚动两种模式同一档。
 /// - 毛玻璃改变的是背景颜色的含义(从卡片本色变成玻璃上的着色);开着时浓淡下拉挂在毛玻璃那一块上
 ///   (SwiftUI 的 Material 做不成连续滑杆,见 OverlayGlassIntensity)。
 /// - 文字颜色、背景颜色都开透明度:alpha 拖到 0 窗口会整个看不见,退路是工具栏「重置 ▾」和抽屉「恢复默认」。
 ///   背景不透明度就是背景颜色的 alpha,不另加滑杆。
 /// - 「跟随封面」本身的开关在「主题」(见 OverlayThemeSettingsRows 头注);这里的下拉只切这一格的取色模式。
+/// - 「播放控制跟随主题」排在「文字」最后(它用的是文字颜色和背景颜色)。「悬停时显示播放控制」关着时没有控制排,置灰。
 @MainActor
 struct OverlayColorSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -126,25 +128,12 @@ struct OverlayColorSettingsRows: View {
     // 动画就没人负责)。挂 value: 而不是裸 .animation():裸的那种会把这一组里所有变化都动画化。
     var body: some View {
         SettingsRowGroupStack {
-            SettingsTileGrid(columns: 3) {
+            SettingsTileGrid(title: L10n.t("文字"), fillsLastRow: true) {
                 SettingsToggleTile(icon: "sparkles", title: L10n.t("卡拉OK效果"),
                                    help: L10n.t("逐字歌词随演唱逐字高亮；无逐字数据的歌曲整行高亮"),
                                    isOn: $settings.overlayLyricsKaraoke)
-                SettingsToggleTile(icon: "pencil.and.outline", title: L10n.t("文字描边"), isOn: $settings.textStrokeEnabled)
-                SettingsToggleTile(icon: "square.on.square", title: L10n.t("毛玻璃背景"), isOn: $settings.overlayBackgroundGlass) {
-                    if settings.overlayBackgroundGlass {
-                        SettingsGlassMenuPicker(
-                            selection: $settings.overlayGlassIntensity,
-                            options: OverlayGlassIntensity.allCases,
-                            label: \.displayName,
-                            compact: true
-                        )
-                        .help(L10n.t("玻璃浓淡"))
-                        .settingsSearchHighlight(title: L10n.t("玻璃浓淡"))
-                    }
-                }
-            }
-            SettingsTileGrid(columns: 2) {
+                // 整块文字一起淡,也包括自定义颜色的译文。
+                OverlayTextOpacityCell()
                 SettingsControlCell(icon: pairedKaraokeColors ? "paintbrush.pointed" : "paintpalette",
                                     title: pairedKaraokeColors ? L10n.t("已唱颜色") : L10n.t("文字颜色")) {
                     HStack(spacing: 8) {
@@ -181,25 +170,30 @@ struct OverlayColorSettingsRows: View {
                     }
                 }
                 .disabled(!settings.overlayShowTranslation)
-                // 整块文字一起淡,也包括自定义颜色的译文。
-                OverlayTextOpacityCell()
+                SettingsToggleTile(icon: "playpause", title: L10n.t("播放控制跟随主题"),
+                                   help: L10n.t("底板和图标使用歌词的背景颜色与文字颜色"),
+                                   isOn: $settings.overlayToolbarFollowsTheme)
+                    .disabled(!settings.overlayShowHoverControls)
+            }
+            SettingsTileGrid(title: L10n.t("描边"), accessory: strokeSwitch, searchTitle: L10n.t("文字描边")) {
                 if settings.textStrokeEnabled {
-                    SettingsControlCell(icon: "pencil.tip", title: L10n.t("描边颜色")) {
+                    SettingsControlCell(icon: "pencil.tip", title: L10n.t("颜色"), searchTitle: L10n.t("描边颜色")) {
                         AppColorPicker(selection: Binding(
                             get: { settings.textStrokeColor },
                             set: { settings.textStrokeColorHex = $0.hexStringWithAlpha }
                         ), supportsOpacity: true)
                     }
-                    SettingsControlCell(icon: "lineweight", title: L10n.t("描边粗细")) {
-                        SettingsGlassTabPicker(
+                    SettingsControlCell(icon: "lineweight", title: L10n.t("线条粗细"), searchTitle: L10n.t("描边粗细")) {
+                        SettingsCellTabPicker(
                             selection: $settings.textStrokeWidth,
                             options: OverlayTextStrokeWidth.allCases,
-                            label: \.displayName,
-                            compact: true
+                            label: \.displayName
                         )
                     }
                 }
-                SettingsControlCell(icon: "rectangle.fill", title: L10n.t("背景颜色")) {
+            }
+            SettingsTileGrid(title: L10n.t("背景")) {
+                SettingsControlCell(icon: "rectangle.fill", title: L10n.t("颜色"), searchTitle: L10n.t("背景颜色")) {
                     HStack(spacing: 8) {
                         // 透明时色块只是一块棋盘格,写明「透明」;判据跟工具栏摘要同一个(`OverlayStyleSummary.background`)。
                         if !AppSettings.backgroundVisible(hex: settings.backgroundColorHex, glass: false) {
@@ -213,12 +207,32 @@ struct OverlayColorSettingsRows: View {
                         ), supportsOpacity: true)
                     }
                 }
+                SettingsToggleTile(icon: "square.on.square", title: L10n.t("毛玻璃"), searchTitle: L10n.t("毛玻璃背景"),
+                                   isOn: $settings.overlayBackgroundGlass) {
+                    if settings.overlayBackgroundGlass {
+                        SettingsGlassMenuPicker(
+                            selection: $settings.overlayGlassIntensity,
+                            options: OverlayGlassIntensity.allCases,
+                            label: \.displayName,
+                            compact: true
+                        )
+                        .help(L10n.t("玻璃浓淡"))
+                        .settingsSearchHighlight(title: L10n.t("玻璃浓淡"))
+                    }
+                }
             }
         }
         .animation(.default, value: settings.textStrokeEnabled)
         .animation(.default, value: settings.overlayLyricsKaraoke)
         .animation(.default, value: settings.overlayBackgroundGlass)
         .animation(.default, value: settings.overlayRainbow)
+    }
+
+    private var strokeSwitch: AnyView {
+        AnyView(Toggle(L10n.t("文字描边"), isOn: $settings.textStrokeEnabled)
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small))
     }
 
     /// 开着卡拉OK、又不是彩虹时,颜色是「已唱 / 未唱」一对;否则只有一格「文字颜色」。
@@ -563,7 +577,7 @@ struct OverlayTextOpacityCell: View {
     }
 
     var body: some View {
-        SettingsControlCell(icon: "circle.dotted", title: L10n.t("文字不透明度")) {
+        SettingsControlCell(icon: "circle.dotted", title: L10n.t("不透明度"), searchTitle: L10n.t("文字不透明度")) {
             HStack(spacing: 6) {
                 SteppedSlider(value: Binding(get: { value }, set: { throttle.update($0, commit: commit) }),
                               in: OverlayTextOpacity.range, step: OverlayTextOpacity.step,
@@ -726,6 +740,17 @@ struct OverlayThemeSettingsRows: View {
 /// 扩大的话还得连带调 setWidth/setLocked,漏调就会变成"点了按钮但窗口纹丝不动"。
 @MainActor
 enum OverlayStyleDefaults {
+    /// `StyleResetUndo` 撤销时放回的各项,跟下面恢复的逐项对上。
+    static let resetFields: [StyleResetField] = [
+        .init(\.overlayLyricsKaraoke), .init(\.followsCoverArt), .init(\.fontFamilyName), .init(\.fontSize),
+        .init(\.overlayFontWeight), .init(\.overlayRomanizationScale), .init(\.overlayTranslationScale),
+        .init(\.overlayNextLineScale), .init(\.foregroundColorHex), .init(\.overlayTranslationColorHex),
+        .init(\.backgroundColorHex), .init(\.overlayBackgroundGlass), .init(\.overlayGlassIntensity),
+        .init(\.overlayTextOpacity), .init(\.overlayToolbarFollowsTheme), .init(\.overlayHoverOpacity), .init(\.overlayRainbow),
+        .init(\.textStrokeEnabled), .init(\.textStrokeColorHex), .init(\.textStrokeWidth),
+        .init(\.karaokeUnsungFollowsCoverArt), .init(\.karaokeUnsungColorHex),
+    ]
+
     static func restoreTextAndColors() {
         let settings = AppSettings.shared
         // 配色要被整套覆盖:手调过、没存成主题的那套先记一份,同点「默认」主题卡(ColorTheme.applyKeepingUnsaved)。
@@ -756,6 +781,10 @@ enum OverlayStyleDefaults {
         settings.overlayGlassIntensity = .default
         // 文字不透明度同在「颜色」那一组;不进主题,只在这里回到默认。
         settings.overlayTextOpacity = OverlayTextOpacity.defaultValue
+        // 播放控制跟不跟随主题同在「颜色」那一组;不进主题,只在这里回到默认。
+        settings.overlayToolbarFollowsTheme = false
+        // 「行为」里只有悬停时不透明度在这里回到默认,重置菜单的说明里写着它;「悬停时淡化」开没开不动。
+        settings.overlayHoverOpacity = OverlayHoverFade.defaultValue
         settings.overlayRainbow = ColorTheme.defaultTheme.rainbow
         settings.textStrokeEnabled = ColorTheme.defaultTheme.textStrokeEnabled
         settings.textStrokeColorHex = ColorTheme.defaultTheme.textStrokeColorHex

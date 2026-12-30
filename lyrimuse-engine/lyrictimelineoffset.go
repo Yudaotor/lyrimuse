@@ -149,12 +149,16 @@ const (
 	timelineShiftedEarlier // a 整体比 b 早
 )
 
+// withinAnchorDuration:源自报的曲长就是本地这一段(差不超过 timelineAnchorDurationToleranceSecs)。没报的不算。
+func withinAnchorDuration(reported, durationSecs float64) bool {
+	return reported > 0 && math.Abs(reported-durationSecs) <= timelineAnchorDurationToleranceSecs
+}
+
 // timelineAnchorEligible:能当锚点的候选。自报曲长与本地相差不超过 timelineAnchorDurationToleranceSecs,
 // 且没有因为末句跟曲长对不上被扣分(durationOff / durationOvershoot):正文自己说明它不是这一次录音时,
 // 自报的曲长不算数。时间轴的两项批级判定(这里和 applyTimelineIntrusionPenalty)共用。见 09 章决策 218。
 func timelineAnchorEligible(r scoredLyricCandidateResult, durationSecs float64) bool {
-	return r.SourceReportedDurationSecs > 0 &&
-		math.Abs(r.SourceReportedDurationSecs-durationSecs) <= timelineAnchorDurationToleranceSecs &&
+	return withinAnchorDuration(r.SourceReportedDurationSecs, durationSecs) &&
 		scoreTermPoints(r.ScoreTerms, scoreTermDurationOff) == 0 &&
 		scoreTermPoints(r.ScoreTerms, scoreTermDurationOvershoot) == 0
 }

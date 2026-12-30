@@ -135,7 +135,7 @@ func runLyricsManagerTests() {
         func read(_ rel: String) -> String { (try? String(contentsOf: src.appendingPathComponent(rel), encoding: .utf8)) ?? "" }
         let window = read("lyrimuse/UI/LyricsWindowView.swift")
         expectEqual(sourceHas(window, "infoLyricsSourceLink = sourceInfo?.lyricsSourceLink")
-                    && sourceHas(window, "if let link = infoLyricsSourceLink { InfoPanelLinksRow(label: L10n.t(\"来源\"), name: sourceDisplayName(source), url: link, help: LyricsSourceLinkOpener.help(source: source)")
+                    && sourceHas(window, "rows.append(.init(label: L10n.t(\"来源\"), value: sourceDisplayName(source), link: infoLyricsSourceLink.map { link in .init(url: link, help: LyricsSourceLinkOpener.help(source: source))")
                     && sourceHas(window, "LyricsSourceLinkOpener.open(link)"), true,
                     "来源链接: 歌词窗口简介的「来源」行有链接时写成「平台名 ↗」,点了经 LyricsSourceLinkOpener 打开")
         let web = read("lyrimuse/WebLyrics/WebLyricsScreen.swift")
@@ -201,7 +201,7 @@ func runLyricsManagerTests() {
             expectEqual(sourceHas(flow, "LyricsManagerModePicker(") && !sourceHas(spot, "HStack(spacing: 10) { LyricsManagerModePicker("),
                         true, "三选一短档名: \(name)把三选一放在 SettingsFlowRow 里(它按整行宽度问超宽项)")
         }
-        expectEqual(sourceHas(rowSpot, "SettingsTrailingAccessoryRow(spacing: 28, lineSpacing: 10) { SettingsFlowRow(spacing: 10) {")
+        expectEqual(sourceHas(rowSpot, "SettingsTrailingAccessoryRow(spacing: 28, lineSpacing: 10) { SettingsFlowRow(spacing: 10, centersRowItems: true) {")
                     && !sourceHas(rowSpot, "Spacer(minLength:"), true,
                     "三选一短档名: 控制行走 SettingsTrailingAccessoryRow,左边最宽那一样放不下时「编辑歌词」单占一行")
         for signature in ["struct LyricsManagerFollowButton: View {", "struct LyricsCompareHeader: View {",
@@ -262,18 +262,18 @@ func runLyricsManagerTests() {
         let detail = sourceBody("private func placeholderDetailView(", in: view)
         let downBranch = sourceBody("if nowPlaying.engineNotRunning {", in: detail)
         expectEqual(sourceHas(downBranch, #"Label(L10n.t("歌词引擎未运行"), systemImage: "exclamationmark.triangle")"#)
-                    && sourceHas(downBranch, "AppActions.shared.requestSettings(.tab(.player))")
+                    && sourceHas(downBranch, "AppActions.shared.openSettings(path: SettingsDeepLink.engineServicePath)")
                     && !sourceHas(downBranch, "cancelPlaceholderSearch()")
                     && !sourceHas(downBranch, #"L10n.t("正在搜索歌词…")"#),
                     true, "引擎未运行占位行: 详情页说「歌词引擎未运行」、给「打开设置」、不给「停止搜索」")
         expectEqual(sourceHas(detail, #"} else { ContentUnavailableView { Label(L10n.t("正在搜索歌词…"), systemImage: "magnifyingglass")"#),
                     true, "引擎未运行占位行: 引擎在时详情页照旧「正在搜索歌词…」")
         expectEqual(sourceHas(sourceBody("struct LyricsManagerSongListRow: View", in: table),
-                              "engineNotRunning: nowPlaying.engineNotRunning)")
+                              "engineNotRunning: nowPlaying.engineNotRunning,")
                     && sourceHas(sourceBody("func update(key: String?, artwork: NSImage?, engineNotRunning: Bool)", in: table),
                                  "if engineNotRunning != self.engineNotRunning { self.engineNotRunning = engineNotRunning }"),
                     true, "引擎未运行占位行: 列表各行从 LyricsManagerListNowPlaying 读引擎状态")
-        expectEqual(sourceHas(sourceBody("private var status: some View", in: parts),
+        expectEqual(sourceHas(sourceBody("struct LyricsManagerSongStatus: View", in: parts),
                               #"if summary.isSearching { Text(engineNotRunning ? L10n.t("歌词引擎未运行") : L10n.t("搜索歌词中…"))"#),
                     true, "引擎未运行占位行: 列表行右边说「歌词引擎未运行」,引擎在时照旧「搜索歌词中…」")
     }
@@ -330,16 +330,41 @@ func runLyricsManagerTests() {
                     [5, 2, 1, 2, 1], "状态胶囊: 计数一遍扫完,各档互不干扰")
         expectEqual(LyricsManagerStatus.lowConfidence.matches(facts(.lineByLine, low: true)) && !LyricsManagerStatus.lowConfidence.matches(facts(.lineByLine)), true,
                     "状态胶囊: 低可信按 isLowConfidence 认")
-        expectEqual([LyricsManagerStatus.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .wordByWord, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 2, kind: .lineByLine, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 0, kind: .lineByLine, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .plainText, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .instrumental, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .lineByLine, isManual: true, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: true)],
-                    [true, true, false, false, false, false, false, false],
-                    "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分;手动采纳的(带 manual_pick_sha)不算")
+        func low(_ score: Int, _ kind: LyricsKind, manual: Bool = false, pick: Bool = false, confirmed: Bool = false) -> Bool {
+            LyricsManagerStatus.isLowConfidence(score: score, kind: kind, isManual: manual, hasManualPick: pick, isConfirmed: confirmed)
+        }
+        expectEqual([low(1, .lineByLine), low(1, .wordByWord), low(2, .lineByLine), low(0, .lineByLine), low(1, .plainText),
+                     low(1, .instrumental), low(1, .lineByLine, manual: true), low(1, .lineByLine, pick: true),
+                     low(1, .lineByLine, confirmed: true)],
+                    [true, true, false, false, false, false, false, false, false],
+                    "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分;手动采纳的(带 manual_pick_sha)、点过「歌词正确」的不算")
+
+        // 列表上面那一行的标题:筛选弹层里选着东西就不说「全部歌曲」,也不说成某一类;只选状态胶囊写那一类;在搜优先。
+        expectEqual([LyricsManagerListHeading.of(searching: false, popoverFilters: false, status: .all),
+                     LyricsManagerListHeading.of(searching: false, popoverFilters: true, status: .all),
+                     LyricsManagerListHeading.of(searching: false, popoverFilters: true, status: .adjusted),
+                     LyricsManagerListHeading.of(searching: false, popoverFilters: false, status: .adjusted),
+                     LyricsManagerListHeading.of(searching: true, popoverFilters: true, status: .adjusted)],
+                    [.all, .filtered, .filtered, .status, .found], "列表标题: 五种情形")
+
+        // 筛选单选表:按归并键数,展示名取表里的,没有展示名的(没有专辑的歌)不列,按展示名排。
+        let facets = LyricsManagerFacet.tally(["b", "a", "b", "", "b", "x"], titles: ["a": "Zed", "b": "Alpha"])
+        expectEqual(facets, [LyricsManagerFacet(key: "b", title: "Alpha", count: 3), LyricsManagerFacet(key: "a", title: "Zed", count: 1)],
+                    "筛选单选表: 首数按归并键数,没有展示名的不列,按展示名排")
+
+        // 按专辑分组:组头歌手取这一组里最多的写法,跟排序无关;行里只写时长,歌手不一样时照写。
+        let fold: (String) -> String = { $0.lowercased() }
+        expectEqual([LyricsManagerAlbumGrouping.headerArtist(["A & B", "A", "a", "A & C"], key: fold), LyricsManagerAlbumGrouping.headerArtist(["A & B", "A"], key: fold),
+                     LyricsManagerAlbumGrouping.headerArtist([], key: fold)],
+                    ["A", "A & B", ""], "按专辑分组: 组头歌手取最多的写法,一样多取先出现的")
+        func subtitle(_ artist: String, header: String, _ duration: String) -> String {
+            LyricsManagerAlbumGrouping.rowSubtitle(shownArtist: artist, rowArtist: artist, headerArtist: header, duration: duration, key: fold)
+        }
+        expectEqual([subtitle("a", header: "A", "3:46"), subtitle("A & B", header: "A", "3:46"), subtitle("A", header: "A", ""),
+                     subtitle("A & B", header: "A", "")],
+                    ["3:46", "A & B · 3:46", "A", "A & B"], "按专辑分组: 行里不重复组头的歌手,不一样时照写,没有时长也不留空行")
+        expectEqual(LyricsManagerAlbumGrouping.rowSubtitle(shownArtist: "Leehom Wang", rowArtist: "王力宏", headerArtist: "王力宏", duration: "4:00", key: fold),
+                    "4:00", "按专辑分组: 同一位歌手的另一种写法不算不一样")
 
         expectEqual(LyricsManagerCleanup.isInvalid(artist: "", kind: .none, isManual: false, isPinned: false, durationSecs: 30), true,
                     "清理无效记录: 没歌手、没歌词的算")
@@ -746,7 +771,26 @@ func runLyricsManagerTests() {
             + "[18000,3000](18000,500,0)Good (18500,500,0)evening\n"
         let karaokeRows = LyricsPreviewText.attachingKaraoke(
             LyricsPreviewText.rows(lyrics: karaokeLRC, translation: ""), lyrics: karaokeLRC, yrc: karaokeYRC)
-        expectEqual(karaokeRows.map(\.text), ["Hello world", "你好 世界", "Good night"], "候选逐字: 行和时间仍取自整行歌词")
+        expectEqual(karaokeRows.map(\.text), ["Hello world", "你好 世界", "Good night"], "候选逐字: 挂逐字段不改行")
+        let wordRows = LyricsPreviewText.rows(lyrics: karaokeLRC, yrc: karaokeYRC, translation: "")
+        let wordKaraoke = LyricsPreviewText.attachingKaraoke(wordRows, lyrics: karaokeLRC, yrc: karaokeYRC)
+        expectEqual(wordKaraoke.map { $0.karaoke?.first?.startMs }, wordRows.map(\.timeMs), "候选逐字: 行取自逐字那份时每行都挂上,从行首染起")
+        // 歌词管理的预览交逐字轨:行首时间跟播放换句、跟逐句编辑写的是同一份,译文照样挂得上。
+        let played = LyricsPreviewText.rows(lyrics: karaokeLRC, yrc: karaokeYRC, translation: "[00:14.00]Hello, world\n")
+        let playback = LyricsSyncEngine()
+        playback.load(lyrics: karaokeLRC, lyricsTr: "", lyricsRoma: "", lyricsYRC: karaokeYRC)
+        expectEqual(played.map(\.timeMs), [10000, 13650, 18000], "预览行首: 有逐字歌词就用逐字的时间")
+        expectEqual(played.map(\.timeMs), playback.allLines(idPrefix: "").map { Optional($0.timeMs) }, "预览行首: 跟播放时换句的时间一样")
+        expectEqual(played.map(\.timeMs), LyricsEditableLines(body: LyricsWordTimingEdit.editableText(yrc: karaokeYRC)).lines
+            .filter { !$0.isBlank }.map(\.timesMs.first), "预览行首: 跟逐句编辑里写的一样")
+        expectEqual(played.map(\.translation), [nil, "Hello, world", nil], "预览行首: 译文按内容挂到逐字那一句下面")
+        let managerView = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/LyricsManager/LyricsManagerView.swift"), encoding: .utf8)) ?? ""
+        expectEqual([sourceCount(managerView, "LyricsPreviewText.rows(lyrics: lyrics, yrc: yrc, translation: tr,"),
+                     sourceCount(managerView, "LyricsPreviewText.rows("),
+                     sourceCount(managerView, "refreshPreviewRows(key: key, summary: summary, lyrics: loadedLyrics, yrc: loadedYRC,"),
+                     sourceCount(managerView, "refreshPreviewRows(key: key, summary: summary, lyrics: d.lyrics, yrc: loadedYRC,")], [2, 2, 2, 1],
+                    "预览行首(契约): 歌词管理两份预览行都交逐字轨")
         expectEqual(karaokeRows.first?.karaoke?.map(\.startMs), [10000, 10500], "候选逐字: 字对得上的那一句挂上逐字段")
         expectEqual(karaokeRows.dropFirst().first?.karaoke?.map(\.text), ["你", "好 ", "世", "界"],
                     "候选逐字: 逐字句首早零点几秒也挂上,段按预览的正文切")
@@ -957,6 +1001,24 @@ func runLyricsManagerTests() {
         expectEqual(v1Decoded?.meta == nil, true, "歌词备份 meta: v1 老包解出来 meta 为空")
     }
 
+    // ---- 「解析决策」各源回话分四类(DecisionSourceReplies)----
+    do {
+        let enabled = ["qq", "netease", "lrclib", "kugou", "migu"]
+        let recorded = DecisionSourceReplies(responded: ["qq"], skipped: ["kugou", "migu"], empty: ["migu", "gone", "netease"],
+                                             unanswered: ["lrclib"], enabled: enabled)
+        expectEqual(recorded.empty, ["netease", "migu", "gone"], "各源回话: 正常答了没有的单列,按用户的先后、关掉的排后面")
+        expectEqual(recorded.unanswered, ["lrclib"], "各源回话: 未应答只有没问成的")
+        expectEqual(recorded.skipped, ["kugou"], "各源回话: 原名问成、换写法才被跳过的不算跳过")
+        expectEqual(recorded.asked, 5, "各源回话: 分母 = 三类之和")
+        let legacy = DecisionSourceReplies(responded: ["qq"], skipped: ["kugou"], empty: nil, unanswered: nil, enabled: enabled)
+        expectEqual(legacy.unanswered, [], "各源回话: 老判决没有逐源记录,不断言未应答")
+        expectEqual(legacy.empty, ["netease", "lrclib", "migu"], "各源回话: 老判决减出来的归「未返回候选」")
+        expectEqual(DecisionSourceReplies(responded: nil, skipped: nil, empty: nil, unanswered: nil, enabled: enabled).isListable, false,
+                    "各源回话: 老判决一个候选都没有时不列")
+        expectEqual(DecisionSourceReplies(responded: nil, skipped: nil, empty: ["qq"], unanswered: nil, enabled: enabled).isListable, true,
+                    "各源回话: 有逐源记录、没有候选时照列")
+    }
+
     // ---- 判决记录的候选明细旁路文件(DecisionSidecar,引擎 decisionstore.go 同一套约定)----
     do {
         // 文件名逐字节跟引擎一致:sha256(key) 前 16 字节小写十六进制(期望值由 Python hashlib 独立算出)。
@@ -968,11 +1030,14 @@ func runLyricsManagerTests() {
         let details: [String: Any] = ["path": "first-resolve", "decided_at": NSNumber(value: 100),
                                       "scoring_version": NSNumber(value: 23), "winner": "kugou",
                                       "candidates": [["source": "kugou", "score": 1100]],
-                                      "queries_tried": [["artist": "王子"]]]
+                                      "queries_tried": [["artist": "王子"]],
+                                      "sources_empty": ["migu"], "sources_unanswered": ["qq"]]
         let sameRecord: [String: Any] = ["key": "k", "latest": details, "applied_same": true]
         let hydrated = DecisionSidecar.hydrate(slot, record: sameRecord)
         expectEqual((hydrated["candidates"] as? [[String: Any]])?.count, 1, "判决旁路: 指纹对得上就补回候选")
         expectEqual(hydrated["queries_tried"] != nil, true, "判决旁路: 查询词一并补回")
+        expectEqual(hydrated["sources_empty"] as? [String], ["migu"], "判决旁路: 没给候选的源名单一并补回")
+        expectEqual(hydrated["sources_unanswered"] as? [String], ["qq"], "判决旁路: 没问成的源名单一并补回")
         expectEqual(hydrated["details_external"] == nil, true, "判决旁路: 补回来之后去掉「明细在外面」标记")
 
         var otherRound = slot
@@ -1064,9 +1129,11 @@ func runLyricsManagerTests() {
         expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "changed", winner: "qq", winnerScore: 980, hadLyrics: true, textChanged: true)),
                     .switched(source: "qq", score: 980, previous: ""), "重新匹配: 手改过的词(没记来源)换成冠军算换了来源")
         expectEqual(LyricsRematch.line(for: unchanged), .unchanged(source: "qq", score: 900), "重新匹配: 没换")
-        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", previous: "netease")), .notDecidable(previous: "netease"),
-                    "重新匹配: 当前来源没应答")
-        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", hadLyrics: true)), .notDecidable(previous: ""),
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", previous: "netease", noReply: true)),
+                    .notDecidable(previous: "netease", noReply: true), "重新匹配: 当前来源没应答")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", previous: "netease")),
+                    .notDecidable(previous: "netease", noReply: false), "重新匹配: 当前来源正常答了没有这首,不说它没应答")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", hadLyrics: true)), .notDecidable(previous: "", noReply: false),
                     "重新匹配: 没记来源的词要全部源都应答")
         expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "kept_word_timing", winner: "lrclib", winnerScore: 700, previous: "qq")),
                     .keptWordTiming(previous: "qq"), "重新匹配: 保住逐字")
@@ -1921,18 +1988,17 @@ func runLyricsManagerTests() {
                     "源里有歌: QQ 搜索页兜底不算(本地拼的,不是证据)")
         expectEqual(P.knownOnSources(neteaseURL: nil, qqMusicURL: nil), false, "源里有歌: 两个都没有就是没有")
 
-        // 「最近一轮没有源应答」。
-        // 判据是「决策存档在不在」而不是「顶层 lyrics_sources_responded 空不空」——
-        // 那个字段带 omitempty,空数组根本不会序列化出来,「老条目没这个字段」和「真的零应答」
-        // 在顶层字段上完全不可区分。下面两条把这个区分本身钉住。
-        expectEqual(P.lastRoundHadNoResponder(hasDecisionRecord: true, respondedCount: 0), true,
-                    "零应答: 有存档 + 存档里一个应答源都没有 = 那一轮确实没人应答")
-        expectEqual(P.lastRoundHadNoResponder(hasDecisionRecord: false, respondedCount: 0), false,
-                    "零应答: **没有存档**不算零应答 —— 那是老条目/从没解析过,不该被标成可疑")
-        expectEqual(P.lastRoundHadNoResponder(hasDecisionRecord: true, respondedCount: 1), false,
-                    "零应答: 有一个源应答过就不算")
-        expectEqual(P.lastRoundHadNoResponder(hasDecisionRecord: true, respondedCount: 9), false,
-                    "零应答: 九源全应答自然不算")
+        // 没词的原因,从 JSONSerialization 解出来的条目取(歌词管理建列表那条路;遥测那条在 telemetry 组)。
+        func miss(_ json: String) -> TelemetryLyricsMiss? {
+            P.missReason(entry: (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:])
+        }
+        let listedURL = #""netease_url":"https://music.163.com/song?id=1""#
+        expectEqual(miss(#"{"lyrics_decision":{"sources_reached":true}}"#), .notFound, "没词的原因: 各源都答了没有这首,是没找到,不是没应答")
+        expectEqual(miss("{\(listedURL),\"lyrics_decision\":{\"sources_reached\":false}}"), .noReply, "没词的原因: 一个源都没应答,排在收录前面")
+        expectEqual([miss(#"{"lyrics_decision":{}}"#), miss("{\(listedURL),\"lyrics_decision\":{\"sources_responded\":[]}}"), miss("{\(listedURL)}")],
+                    [nil, nil, nil], "没词的原因: 老判决没记有没有应答、也没候选的,和没有判决的,判不出就不猜")
+        expectEqual([miss(#"{"lyrics_decision":{"sources_responded":["soda"]}}"#), miss("{\(listedURL),\"lyrics_decision\":{\"sources_responded\":[\"qq\"]}}")],
+                    [.notFound, .listed], "没词的原因: 老判决里有源给过候选就是应答过,再按收录没收录分")
     }
 
     // ---- 最近一次解析时刻(EnrichLookupTime)----
@@ -2048,6 +2114,28 @@ func runLyricsManagerTests() {
                     "补空重读: 换了一轮 → 重读")
         expectEqual(LyricsFillSweep.changesVisibleRows(previous: nil, current: r1), true, "补空重读: 第一次读到状态 → 重读")
         expectEqual(LyricsFillSweep.changesVisibleRows(previous: nil, current: nil), false, "补空重读: 从没跑过 → 不因它重读")
+
+        // 自动那一轮因为低电量模式停着:引擎在进度里带 pausedLowPower(键名同 lyricsFillStatus),那一行写「已暂停」。
+        func receipt(_ json: String) -> LyricsFillSweep.Receipt? {
+            LyricsFillSweep.receipt(try? JSONDecoder().decode(LyricsFillSweep.Info.self, from: Data(json.utf8)))
+        }
+        expectEqual(receipt(#"{"running":false,"manual":false,"total":40,"done":12,"filled":5,"startedAt":1,"updatedAt":2,"finishedAt":2,"pausedLowPower":true}"#),
+                    .pausedLowPower, "补空暂停: 低电量停下、还有剩的 → 已暂停,不写「上次自动匹配」")
+        expectEqual(receipt(#"{"running":false,"manual":false,"total":0,"done":0,"filled":0,"startedAt":0,"updatedAt":2,"pausedLowPower":true}"#),
+                    .pausedLowPower, "补空暂停: 到点就开着低电量、一轮都没跑过 → 已暂停")
+        expectEqual(receipt(#"{"running":false,"manual":true,"full":true,"total":9,"done":9,"filled":1,"startedAt":1,"updatedAt":2,"finishedAt":2,"pausedLowPower":true}"#),
+                    .pausedLowPower, "补空暂停: 文件里留着全量那一轮的数也照写")
+        expectEqual(receipt(#"{"running":true,"manual":true,"total":40,"done":12,"filled":5,"startedAt":1,"updatedAt":2,"pausedLowPower":true}"#),
+                    nil, "补空暂停: 手动在跑 → 不写")
+        expectEqual(receipt(#"{"running":true,"manual":false,"total":28,"done":0,"filled":0,"startedAt":3,"updatedAt":3}"#),
+                    nil, "补空暂停: 关掉低电量接着跑 → 回到进度")
+        expectEqual(receipt(#"{"running":false,"manual":false,"total":40,"done":40,"filled":9,"startedAt":1,"updatedAt":2,"finishedAt":2}"#),
+                    .counts(done: 40, filled: 9), "补空暂停: 搜完了 → 写上一轮的结果")
+        expectEqual(receipt(#"{"running":false,"manual":true,"total":40,"done":3,"filled":0,"startedAt":1,"updatedAt":2,"finishedAt":2,"offline":true}"#),
+                    .offline, "补空收据: 断网停下 → 说原因")
+        expectEqual([receipt(#"{"running":false,"manual":true,"total":0,"done":0,"filled":0,"startedAt":1,"updatedAt":2,"finishedAt":2}"#),
+                     receipt(#"{"running":false,"manual":true,"full":true,"total":9,"done":9,"filled":1,"startedAt":1,"updatedAt":2,"finishedAt":2}"#),
+                     LyricsFillSweep.receipt(nil)], [nil, nil, nil], "补空收据: 一首没搜、全量那一轮、没跑过都不给")
 
         // 收尾通知:只弹这个进程里结束的、用户点出来的那一轮。
         func finished(manual: Bool = true, full: Bool? = nil, done: Int = 10, filled: Int = 3, skipped: Int? = 2,
@@ -2283,18 +2371,18 @@ func runLyricsManagerTests() {
             // `查询词：歌手「A」歌名「B」专辑「C」` 在真实曲目上要折两行,而折下来那半行
             // 的左边缘跟下一个字段的行首重合,读的人分不出是续行还是新字段。
             let labels = text.components(separatedBy: "inputFieldLabel(").count - 1
-            expectEqual(labels >= 7, true,
-                        "输入与经过: 六个字段(歌手/歌名/专辑/时长/应答/未应答)各占一行 + 定义处,实际 \(labels) 处")
+            expectEqual(labels >= 9, true,
+                        "输入与经过: 各字段(歌手/歌名/专辑/时长/已返回候选/未返回候选/未应答/已跳过)各占一行 + 定义处,实际 \(labels) 处")
             // 那句拼起来的「查询词：%@」只剩「拷贝」出去的纯文本在用 —— 纯文本没有列可对齐。
             if let start = text.range(of: "private func inputsSection"),
                let end = text.range(of: "// MARK: - 候选表") {
                 let section = String(text[start.lowerBound..<end.lowerBound])
                 expectEqual(section.contains("查询词：%@"), false,
                             "输入与经过: 界面上不准再把几个字段拼成一句「查询词：…」(那是 dumpLines 专用)")
-                expectEqual(section.contains("sourceNamesText(responded, dimmed: false)"), true,
-                            "输入与经过: 应答那行的源名带各自品牌色,跟下面候选表里的胶囊对得上")
+                expectEqual(section.contains("sourceNamesText(replies.candidates, dimmed: false)"), true,
+                            "输入与经过: 返回候选那行的源名带各自品牌色,跟下面候选表里的胶囊对得上")
                 expectEqual(section.contains("dimmed: true"), true,
-                            "输入与经过: 没应答的那行统一压暗 —— 两行一亮一暗,不读标签也分得出")
+                            "输入与经过: 没给候选的那几行统一压暗 —— 两行一亮一暗,不读标签也分得出")
             } else {
                 expectEqual(true, false, "输入与经过: 找不到 inputsSection / 候选表分界(改名了?)")
             }
@@ -2485,6 +2573,9 @@ func runLyricsManagerTests() {
         let batchSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/LyricsManager/LyricsBatchImport.swift"),
             encoding: .utf8)) ?? ""
+        let planSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Lyrics/LyricsBatchImportPlan.swift"),
+            encoding: .utf8)) ?? ""
         let snapshotThenCommit = storeSource.range(of: "guard await takeAutoSnapshot(reason: \"import\"").flatMap { snap in
             storeSource.range(of: "commit(\"import_lyrics_batch\"").map { snap.lowerBound < $0.lowerBound }
         } ?? false
@@ -2492,8 +2583,8 @@ func runLyricsManagerTests() {
                     && view.contains("LyricsBatchImportSheet(folder: request.folder)") && view.contains("chooseBatchImportFolder()")
                     && batchSource.contains("[\"plan-lyrics-import\", staging.path]")
                     && batchSource.contains("environment: LyrimusePaths.engineProcessEnvironment()")
-                    && batchSource.contains("case prefer, manual, fill")
-                    && batchSource.contains("case .unmatched: item.canStore == true && !notStored.contains(item.id)")
+                    && planSource.contains("case prefer, manual, fill")
+                    && planSource.contains("case .unmatched: return item.canStore == true && !notStored.contains(item.id)")
                     && batchSource.contains("[\"id\": item.id, \"key\": \"\", \"store\": true]"), true,
                     "导入歌词文件夹: 歌词管理「⋯」里的入口弹预览面板,预览走引擎 plan-lyrics-import,写入前先打自动快照")
         let librarySource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -2513,9 +2604,9 @@ func runLyricsManagerTests() {
                     "导入库: 启动时开始监视并清掉残留暂存,监视按 library 方式写入、不打快照,删除走引擎改动请求")
         expectEqual(batchSource.contains(".interactiveDismissDisabled(importPhase != nil)")
                     && batchSource.contains("if Task.isCancelled || closed {")
-                    && batchSource.contains("let chosen = Self.dedupe(selectedItems)")
+                    && batchSource.contains("(importing.songs + importing.stored).compactMap")
                     && batchSource.contains("tooLarge: true")
-                    && batchSource.contains("if mode == .fill, item.plainText == true, t.hasPlain == true { return .hasLyrics }"), true,
+                    && planSource.contains("if mode == .fill, item.plainText == true, t.hasPlain == true { return .hasLyrics }"), true,
                     "导入歌词文件夹: 导入中关不了面板、读取中关了面板删暂存、同一首只发一组、超限文件只交文件名、只补不换已有纯文本")
         let backupSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/Settings/LyricsBackupStore.swift"), encoding: .utf8)) ?? ""
@@ -2600,8 +2691,8 @@ func runLyricsManagerTests() {
         expectEqual([sourceCount(sheet, "LyricsCandidateComparison.align(") == 2
                          && rowDiffWorker.contains("LyricsCandidateComparison.align(")
                          && sourceBody("private func comparison(_ c: LyricsSearchService.Candidate", in: sheet)
-                             .contains("comparisonMemo.pairs("),
-                     sourceCount(sheet, "LyricsCandidateComparison.rowDigest(") == 1 && rowDiffWorker.contains("rowDigest(")
+                             .contains("comparisonMemo.aligned("),
+                     sourceCount(sheet, "LyricsCandidateComparison.rowDigest(") == 2 && rowDiffWorker.contains("rowDigest(")
                          && rowDiffWorker.contains("Self.lines(input)") && rowDiffWorker.contains("Self.lines(cur)"),
                      sourceHas(rowDiffStore, "nonisolated private static func lines(_ input: Input)"),
                      sourceHas(sheet, "@State private var rowDiffs = CandidateRowDiffStore()")

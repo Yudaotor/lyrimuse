@@ -200,7 +200,8 @@ final class AccessibilityPermission: ObservableObject {
 
     /// 没授权时怎么补,各处共用。授权过的直接讲删掉再加回来:失效的那条留在列表里、开关亮着,关了再开不管用。
     /// 27.3 起添加时要选放行全部还是只放行挑的几个,点名要哪几家;失效后加回来的只讲放行全部。
-    func steps(_ need: Need) -> String {
+    /// `listedAbove`:要哪几家已经列在这段话上面(设置页那一行的副标题),这里不再列一遍(`PermissionBoard.stepsPointAtListAbove`)。
+    func steps(_ need: Need, listedAbove: Bool = false) -> String {
         switch AccessibilityAccess.guidance(trusted: trusted, everGranted: everGranted, scoped: AccessibilityAccess.isScoped) {
         case .readd:
             return String(format: L10n.t("授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse"), settingsPath)
@@ -208,16 +209,21 @@ final class AccessibilityPermission: ObservableObject {
             return String(format: L10n.t("授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，然后重启 Lyrimuse"), settingsPath)
         case .turnOn:
             return String(format: L10n.t("在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse"), settingsPath)
-        case .add, .widen: return scopedSteps(need)
+        case .add, .widen: return scopedSteps(need, listedAbove: listedAbove)
         }
     }
 
-    private func scopedSteps(_ need: Need) -> String {
+    private func scopedSteps(_ need: Need, listedAbove: Bool) -> String {
         let names = names(need)
         if names.isEmpty {
             return String(format: trusted
                 ? L10n.t("在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加")
                 : L10n.t("在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」"), settingsPath)
+        }
+        if listedAbove {
+            return String(format: trusted
+                ? L10n.t("在「%@」中选择 Lyrimuse，添加上面这些播放器，或改为「覆盖系统保护」")
+                : L10n.t("在「%@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加上面这些播放器"), settingsPath)
         }
         return L10n.formatNames(trusted
             ? L10n.t("在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」")
@@ -231,7 +237,8 @@ final class AccessibilityPermission: ObservableObject {
         case let .apps(ids):
             return L10n.list(ids.filter { !AccessibilityAccess.allows($0) }.map { id in
                 NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
-                    .map { FileManager.default.displayName(atPath: $0.path) } ?? id
+                    .map { LocalizedAppName.name(bundleURL: $0, uiLanguage: L10n.current)
+                        ?? $0.deletingPathExtension().lastPathComponent } ?? id
             })
         case .everything: return ""
         }
@@ -249,11 +256,13 @@ final class AccessibilityPermission: ObservableObject {
 /// 设置页没授权时那段:怎么补 + 动作。「为什么要这项授权」在行尾的「?」里(`reason`),这里不重复。
 struct AccessibilityPermissionGuide: View {
     let need: AccessibilityPermission.Need
+    /// 见 `AccessibilityPermission.steps`。
+    let listedAbove: Bool
     @ObservedObject private var model = AccessibilityPermission.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(model.steps(need))
+            Text(model.steps(need, listedAbove: listedAbove))
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button(model.actionTitle) { model.handleAction(need) }

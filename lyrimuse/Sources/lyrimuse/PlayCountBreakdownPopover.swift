@@ -44,7 +44,7 @@ struct PlayCountBadge: View {
             Button {
                 showing.toggle()
             } label: {
-                Text(String(format: L10n.t("第 %@ 次收听"), "\(count)"))
+                Text(String(format: L10n.t("第 %@ 次收听"), count.formatted()))
                     .font(.caption)
                     .foregroundStyle(hovered || showing ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                     .monospacedDigit()
@@ -163,7 +163,7 @@ struct PlayCountBreakdownPopover: View {
             }
             .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
             HStack(spacing: 0) {
-                statCell(L10n.t("收听次数"), value: "\(b.total)")
+                statCell(L10n.t("收听次数"), value: b.total.formatted())
                 Divider()
                 // 首次只在全部拉完时才知道:没拉完时已拉到的最早一条不是第一次。
                 statCell(L10n.t("首次收听"),
@@ -204,7 +204,7 @@ struct PlayCountBreakdownPopover: View {
             }
         }
         if !b.hasFailure, let expected = expectedTotal, expected != b.total {
-            notice(String(format: L10n.t("行上按 %1$@ 次计，明细合计 %2$@ 次"), "\(expected)", "\(b.total)"),
+            notice(String(format: L10n.t("行上按 %1$@ 次计，明细合计 %2$@ 次"), expected.formatted(), b.total.formatted()),
                    detail: L10n.t("有一种写法只在其中一边被合并时会这样")) {
                 HelpButton(text: L10n.t("两个数字来自 Last.fm 的两个接口：行上的次数由 track.getInfo（autocorrect）按写法族求和，明细由 user.getTrackScrobbles 按精确写法逐条列出。两者不一致通常是因为某种写法只在其中一边被合并"))
             }
@@ -280,7 +280,7 @@ struct PlayCountBreakdownPopover: View {
             if v.failed {
                 Text(L10n.t("未获取")).foregroundStyle(.secondary)
             } else {
-                Text(String(format: L10n.t("%@ 次"), "\(v.total)")).monospacedDigit()
+                Text(String(format: L10n.t("%@ 次"), v.total.formatted())).monospacedDigit()
             }
         }
         .font(.system(size: 13))
@@ -347,7 +347,7 @@ struct PlayCountBreakdownPopover: View {
     private func monthHeader(_ month: Month, isOldestLoaded: Bool) -> some View {
         PinnedMonthHeader(
             title: Self.format(month.date, "yMMMM"),
-            count: String(format: isOldestLoaded ? L10n.t("至少 %@ 次") : L10n.t("%@ 次"), "\(month.range.count)"))
+            count: String(format: isOldestLoaded ? L10n.t("至少 %@ 次") : L10n.t("%@ 次"), month.range.count.formatted()))
     }
 
     private func playRow(_ p: PlayCountBreakdown.Play, ordinal: Int?, multi: Bool) -> some View {
@@ -357,7 +357,7 @@ struct PlayCountBreakdownPopover: View {
                 if multi {
                     Circle().fill(Self.color(p.variantIndex)).frame(width: 6, height: 6)
                 }
-                Text(ordinal.map { String(format: L10n.t("第 %@ 次"), "\($0)") } ?? "—")
+                Text(ordinal.map { String(format: L10n.t("第 %@ 次"), $0.formatted()) } ?? "—")
                     .foregroundStyle(isAnchor ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
                     .fontWeight(isAnchor ? .semibold : .regular)
             }

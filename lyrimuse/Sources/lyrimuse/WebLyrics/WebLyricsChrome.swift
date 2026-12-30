@@ -666,21 +666,25 @@ final class WebLyricsChromeLayer: CALayer {
         return CGRect(x: x, y: y, width: width, height: height)
     }
 
-    /// 「显示简介」(`trackInfoPanel`):内边距 12、行间 6,宽 240…360;标签 12pt、52 宽,值 13pt 中粗、放不下折行;
+    /// 「显示简介」(`trackInfoPanel`):内边距 12、行间 6,宽 240…360;标签 12pt、列宽按 `InfoPanelLabelColumn`,值 13pt 中粗,都是放不下折行;
     /// 带链接的行(「网页」、Megalobiz 和 AMLL 的「来源」)的值是强调色的「平台名 ↗」,点了在看副屏的那台设备上打开。
     private func layoutInfoPanel(_ s: State, anchor: CGRect, ink: NSColor, secondaryInk: NSColor,
                                  place item: ((image: CGImage, size: CGSize)?, CGPoint) -> Void) {
-        let labelFont = NSFont.systemFont(ofSize: 12)
+        let labelFont = NSFont.systemFont(ofSize: InfoPanelLabelColumn.fontSize)
         let valueFont = NSFont.systemFont(ofSize: 13, weight: .medium)
+        let labelWidth = InfoPanelLabelColumn.width(labels: s.infoRows.map(\.label))
+        let valueLeft = labelWidth + InfoPanelLabelColumn.spacing
         let natural = s.infoRows.map { row in
-            52 + 10 + ceil(NSAttributedString(string: row.value + (row.link == nil ? "" : " ↗"),
+            valueLeft + ceil(NSAttributedString(string: row.value + (row.link == nil ? "" : " ↗"),
                                               attributes: [.font: valueFont]).size().width)
         }.max() ?? 0
         let width = min(360, max(240, natural + 24))
-        let valueWidth = width - 24 - 62
+        let valueWidth = width - 24 - valueLeft
         var laid: [(label: (image: CGImage, size: CGSize)?, value: (image: CGImage, size: CGSize)?, row: WebLyricsInfoRow)] = []
         for row in s.infoRows {
-            let label = WebLyricsDraw.text(row.label, font: labelFont, color: secondaryInk, scale: s.scale)
+            let label = InfoPanelLabelColumn.naturalWidth(row.label) > labelWidth
+                ? WebLyricsDraw.paragraph(row.label, font: labelFont, color: secondaryInk, width: labelWidth, scale: s.scale)
+                : WebLyricsDraw.text(row.label, font: labelFont, color: secondaryInk, scale: s.scale)
             let value = row.link == nil
                 ? WebLyricsDraw.paragraph(row.value, font: valueFont, color: ink, width: valueWidth, scale: s.scale)
                 : WebLyricsDraw.text(row.value + " ↗", font: valueFont, color: s.accent, width: min(valueWidth,
@@ -695,9 +699,9 @@ final class WebLyricsChromeLayer: CALayer {
         var top: CGFloat = 12
         for (i, entry) in laid.enumerated() {
             item(entry.label, CGPoint(x: 12, y: top + baselineShift))
-            item(entry.value, CGPoint(x: 12 + 62, y: top))
+            item(entry.value, CGPoint(x: 12 + valueLeft, y: top))
             if let url = entry.row.link, let size = entry.value?.size {
-                let rect = CGRect(x: panel.frame.minX + 74, y: panel.frame.minY + top, width: size.width, height: size.height)
+                let rect = CGRect(x: panel.frame.minX + 12 + valueLeft, y: panel.frame.minY + top, width: size.width, height: size.height)
                 linkTargets.append((rect.insetBy(dx: -4, dy: -6), url))
             }
             top += heights[i] + 6
@@ -780,7 +784,7 @@ final class WebLyricsChromeLayer: CALayer {
                     detail: (image: CGImage, size: CGSize)?, count: (image: CGImage, size: CGSize)?, height: CGFloat)] = []
         let entries = Array((charts.entries ?? []).prefix(10))
         for entry in entries {
-            let count = WebLyricsDraw.text(String(format: L10n.t("%@ 次"), "\(entry.playcount)"),
+            let count = WebLyricsDraw.text(String(format: L10n.t("%@ 次"), entry.playcount.formatted()),
                                            font: .monospacedDigitSystemFont(ofSize: 11, weight: .regular), color: secondaryInk,
                                            scale: s.scale)
             let textWidth = max(40, inner - 12 - 18 - 8 - 8 - (count?.size.width ?? 0))

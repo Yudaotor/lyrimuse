@@ -75,7 +75,8 @@ public struct MediaControlSnapshot: Decodable {
     /// 到点补查一次。哪些 `with…` 副本带它,同 `isWaitingToPlay`。
     public var republishDueBy: Date? = nil
     /// 播放器自己给的广告结论:true = 在放广告,false = 在放正片,nil = 说不上来(或者这个播放器不给)。
-    /// 只有 Kaset 的快照填(`KasetPlayerInfo.snapshot`),喂给 `LocalPlaybackSource` 的「广告中」状态机。哪些 `with…` 副本带它,
+    /// Kaset 的快照(`KasetPlayerInfo.snapshot`)、Pear Desktop 的、Spotify 自己脚本那份(按 URI 类型,
+    /// `MediaControlClient.fetchSpotifySnapshot`)填,喂给 `LocalPlaybackSource` 的「广告中」状态机。哪些 `with…` 副本带它,
     /// 同 `isWaitingToPlay`。
     public var isAd: Bool? = nil
     /// 在放的广告自己的时长与这一拍的进度(秒)。只有 Kaset 的快照在看内嵌网页判成广告时填(`KasetPlayerInfo.snapshot`):

@@ -30,6 +30,12 @@ enum BrowserPairing {
         BrowserAutomationPermission.manuallyAddedFamilies[bundleID] = family
     }
 
+    /// 读不到网页的浏览器(`BrowserAutomationPermission.blocksPageReading`)要显示的那句说明;别的浏览器为 nil。
+    static func pageReadingNote(forBundleID bundleID: String, name: String) -> String? {
+        guard BrowserAutomationPermission.blocksPageReading(bundleID: bundleID) else { return nil }
+        return String(format: L10n.t("%@ 不允许读取网页，播放进度可能不准确"), name)
+    }
+
     /// 纯写配对关系(平台 → 一组浏览器 bundle id),顺带同步给探针。
     static func pair(_ bundleID: String, platformID: String) {
         let settings = AppSettings.shared
@@ -131,7 +137,9 @@ enum BrowserPairing {
             // (见 MusicAutomationPermission.requestWithTimeout 上那段),
             // 要弹就得先后台把它启动起来 —— 而用户点的是"把这个浏览器加进列表",不是"现在
             // 把我的浏览器打开"。没在跑的那条路交给显式的「请求系统授权」按钮。
-            guard MusicAutomationPermission.isRunning(bundleID: bundleID) else { return }
+            // 读不到网页的浏览器授权了也没用,不问。
+            guard !BrowserAutomationPermission.blocksPageReading(bundleID: bundleID),
+                  MusicAutomationPermission.isRunning(bundleID: bundleID) else { return }
             _ = await MusicAutomationPermission.requestWithTimeout(
                 bundleID: bundleID, launchIfNeeded: false)
             automationDidResolve()
@@ -157,6 +165,7 @@ enum BrowserPairing {
     /// 那条命令(`BrowserAutomationPermission.detectedFamily`,认 AppleScript 四字码不认名字)。
     /// 判不出来就**拒收并说清理由**,不能放进去一个永远不会工作的配对 —— 那比列表里没有它
     /// 更糟:用户会以为配好了,然后花时间去查"为什么歌词进度还是不同步"。
+    /// 读不到网页的那几个(`blocksPageReading`)例外:照样收下,气泡里用 `pageReadingNote` 说明。
     static func chooseFromApplications(
         platformID: String,
         revealPairing: @escaping (String) -> Void = { _ in },
@@ -192,9 +201,10 @@ enum BrowserPairing {
             return nil
         }
         guard let family = BrowserAutomationPermission.detectedFamily(forAppAt: url) else {
-            // 用 Finder 显示的那个名字(本地化过、跟用户在「应用程序」里看到的一致),
-            // 而不是 bundle id 或者文件名。
-            let name = FileManager.default.displayName(atPath: url.path)
+            // 按界面语言取 App 名(本地化过、跟用户在「应用程序」里看到的一致),永不带 `.app`
+            // —— 而不是 bundle id、文件名或 displayName(开了「显示所有扩展名」会带后缀)。
+            let name = LocalizedAppName.name(bundleURL: url, uiLanguage: L10n.current)
+                ?? url.deletingPathExtension().lastPathComponent
             return String(
                 format: L10n.t("「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令"),
                 name)

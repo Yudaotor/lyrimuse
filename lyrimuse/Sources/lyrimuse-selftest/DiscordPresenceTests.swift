@@ -53,6 +53,7 @@ private struct Spec: Decodable {
 private struct Case: Decodable {
     let name: String
     let now: Int64
+    let match: String
     let holds: [ScrobbleHold.Lease]
     let until: Int64
 }
@@ -90,7 +91,7 @@ private func checkDiscordTestHold() {
         .flatMap { try? JSONDecoder().decode(Cases.self, from: $0) }?.cases ?? []
     expectEqual(cases.isEmpty, false, "测试期开关: 共用样例读得到")
     for c in cases {
-        let got = ScrobbleHold.activeUntil(c.holds, now: Date(timeIntervalSince1970: TimeInterval(c.now)))
+        let got = ScrobbleHold.activeUntil(c.holds, bundle: c.match, now: Date(timeIntervalSince1970: TimeInterval(c.now)))
         expectEqual(got.map { Int64($0.timeIntervalSince1970) } ?? 0, c.until, "测试期开关(共用样例): \(c.name)")
     }
 
@@ -112,6 +113,55 @@ private func checkDiscordTestHold() {
                 "Discord 测试播放: 没写歌手标签的测试素材不显示")
     parkedTestTrackGateTests(t0: t0, open: open)
     pausedUnderHoldGateTests(t0: t0, open: open)
+    scopedHoldGateTests(t0: t0)
+}
+
+/// 带播放器的开关(只挡那个播放器、封顶两小时)、不带播放器的开关(挡所有、封顶十分钟),以及开关还开着时放掉正挡着的那一首。
+private func scopedHoldGateTests(t0: Date) {
+    let later = t0.addingTimeInterval(900)
+    // 只挡 com.test.player 的租约,写得再久也能到两小时。
+    let scoped = [ScrobbleHold.Lease(id: "s", since: 1_800_000_000, until: 1_800_018_000, bundle: "com.test.player")]
+    var onTarget = ScrobbleHold.TrackGate()
+    expectEqual(onTarget.isHeld(track: "浮夸", bundle: "com.test.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), true,
+                "带播放器的开关: 挡那个播放器")
+    var offTarget = ScrobbleHold.TrackGate()
+    expectEqual(offTarget.isHeld(track: "浮夸", bundle: "com.other.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), false,
+                "带播放器的开关: 别的播放器照常显示")
+    // 同一首歌(曲目键不含 bundle)认上之后换到没被挡的播放器:重判、不漏挡那个播放器的真实收听。
+    var switched = ScrobbleHold.TrackGate()
+    expectEqual(switched.isHeld(track: "浮夸", bundle: "com.test.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), true,
+                "带播放器的开关: 认上被挡的播放器")
+    expectEqual(switched.isHeld(track: "浮夸", bundle: "com.other.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), false,
+                "带播放器的开关: 同一首换到没被挡的播放器照常显示(按 bundle 重判)")
+    // 写宿主浏览器:报会话的媒体进程挡得住;认上之后同一个播放器换了报法不重判,开关收掉也照旧;放掉请求写宿主同样放得掉。
+    let safari = [ScrobbleHold.Lease(id: "w", since: Int64(t0.timeIntervalSince1970), until: Int64(t0.timeIntervalSince1970) + 600, bundle: "com.apple.Safari")]
+    var web = ScrobbleHold.TrackGate()
+    func webHeld(_ bundle: String, _ leases: [ScrobbleHold.Lease]) -> Bool {
+        web.isHeld(track: "浮夸", bundle: bundle, artist: "陈奕迅", title: "浮夸", playing: true, leases: leases, now: t0)
+    }
+    expectEqual([webHeld("com.apple.WebKit.GPU", safari), webHeld("com.apple.Safari", []), webHeld("com.apple.WebKit.GPU", [])], [true, true, true],
+                "带播放器的开关: 写 Safari 挡得住它的媒体进程,换报法不重判")
+    expectEqual([web.dropParked(bundle: "com.google.Chrome"), web.dropParked(bundle: "com.apple.Safari"), webHeld("com.apple.WebKit.GPU", [])], [false, true, false],
+                "放掉请求: 写宿主放得掉媒体进程停着的那首,别家的不动")
+    expectEqual(ScrobbleHold.activeUntil(scoped, bundle: "com.test.player", now: t0.addingTimeInterval(3600)) != nil, true,
+                "带播放器的开关: 封顶两小时,一小时后还开着")
+    // 不带播放器(挡所有)的租约写得再久也只到十分钟。
+    let longGlobal = [ScrobbleHold.Lease(id: "g", since: 1_800_000_000, until: 1_800_018_000)]
+    expectEqual(ScrobbleHold.activeUntil(longGlobal, bundle: "com.anyone", now: t0.addingTimeInterval(540)) != nil, true,
+                "不带播放器的开关: 九分钟还开着")
+    expectEqual(ScrobbleHold.activeUntil(longGlobal, bundle: "com.anyone", now: t0.addingTimeInterval(601)) == nil, true,
+                "不带播放器的开关: 从 since 起封顶十分钟")
+
+    // 开关还开着、正挡着的那一首,放掉请求当场放掉(dropParked);之后开关收掉就不再认上。
+    let open10 = [ScrobbleHold.Lease(id: "t", since: 1_800_000_000, until: 1_800_000_600)]
+    var live = ScrobbleHold.TrackGate()
+    expectEqual(live.isHeld(track: "浮夸|U", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: open10, now: t0), true,
+                "开关期放掉: 开关开着认上")
+    expectEqual(live.isHeld(track: "浮夸|U", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: later), true,
+                "开关期放掉: 开关收掉后棘轮照旧不显示")
+    expectEqual(live.dropParked(bundle: "x"), true, "开关期放掉: 放掉返回 true")
+    expectEqual(live.isHeld(track: "浮夸|U", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: later), false,
+                "开关期放掉: 放掉之后开关已收,照常显示")
 }
 
 /// 开关打开时已经停着、开关期间一直没放的歌(12 章决策 175):开关开着那段照挡,但不棘轮、不记成停着的测试曲;
@@ -444,14 +494,17 @@ private func checkDiscordActivity() {
                  DiscordPresence.Application.vlc.registeredName], ["vlc", "1578448383008317500", "VLC"],
                 "Discord 应用: VLC 归自己的应用")
     expectEqual([app(.ytmRs).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.ytmRs.bundleIdentifier, webPlatformID: nil),
-                 DiscordPresence.Application.ytmRs.registeredName], ["ytmRs", "1580803972791533640", "ytm-rs"],
-                "Discord 应用: ytm-rs 归自己的应用")
+                 DiscordPresence.Application.aeri.registeredName], ["aeri", "1586242646102245528", "Aeri"],
+                "Discord 应用: Aeri 归自己的应用(按装着的版本选哪个在 aeri-name 组)")
     expectEqual([app(.streetVoiceCN).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.streetVoiceCN.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.streetVoice.registeredName], ["streetVoice", "1583359584959991941", "街声"],
                 "Discord 应用: 街声归自己的应用")
     expectEqual([app(.bodian).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.bodian.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.bodian.registeredName], ["bodian", "1585198596482015264", "波点音乐"],
                 "Discord 应用: 波点归自己的应用")
+    expectEqual([app(.spotube).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.spotube.bundleIdentifier, webPlatformID: nil),
+                 DiscordPresence.Application.spotube.registeredName], ["spotube", "1585892832353325076", "Spotube"],
+                "Discord 应用: Spotube 归自己的应用")
     expectEqual(DiscordPresence.application(forBundleID: "com.example.player", webPlatformID: nil), .lyrimuse,
                 "Discord 应用: 认不出的播放器用 Lyrimuse 那个")
     expectEqual(DiscordPresence.applicationID(forBundleID: "com.example.player", webPlatformID: nil), DiscordPresence.applicationID,
@@ -1140,12 +1193,12 @@ private func checkDiscordCover() {
     expectEqual(blockedLookUp(nothing).unreached, false, "Discord 封面(补查): 没有要联网的档不算没问成")
 
     // ---- YouTube Music 网页版页面上的专辑图(浏览器探针第三段) ----
-    let ytm = BrowserPositionProbe.parseReading(fromOsascriptOutput:
+    let ytm = BrowserPositionProbe.parseReading(fromPageOutput:
         "57|0|https://lh3.googleusercontent.com/abc=w544-h544-l90-rj|@57.1,1790000000000|#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_ATV")
     expectEqual(ytm?.artworkURL?.absoluteString, "https://lh3.googleusercontent.com/abc=w1200-h1200-l90-rj",
                 "Discord 封面: YouTube Music 网页版的专辑图换成 1200 档")
     expectEqual(ytm?.video?.videoID, "e-ORhEE9VVg", "Discord 封面: 第三段带了专辑图,后面两段照旧解")
-    expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "57|0|https://i.ytimg.com/vi/e-ORhEE9VVg/sddefault.jpg||")?.artworkURL, nil,
+    expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "57|0|https://i.ytimg.com/vi/e-ORhEE9VVg/sddefault.jpg||")?.artworkURL, nil,
                 "Discord 封面: MV 的视频截图不当封面")
 
     // ---- 放的是视频:没有专辑图时用这支视频的截图兜底(Kaset、YouTube Music 网页版) ----
@@ -1160,13 +1213,13 @@ private func checkDiscordCover() {
                 "https://i.ytimg.com/vi/aGsrg1NO1cM/hqdefault.jpg", "Discord 封面(视频): 不是 https 的不照用")
     expectEqual(K.videoFrameURL(videoID: "aGsrg1NO1c", reportedArtwork: shot), nil, "Discord 封面(视频): videoId 不是 11 位不给")
     expectEqual(K.videoFrameURL(videoID: nil, reportedArtwork: shot), nil, "Discord 封面(视频): 没有 videoId 不给")
-    let mv = BrowserPositionProbe.parseReading(fromOsascriptOutput:
+    let mv = BrowserPositionProbe.parseReading(fromPageOutput:
         "57|0|https://i.ytimg.com/vi/e-ORhEE9VVg/sddefault.jpg|@57.1,1790000000000|#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")
     expectEqual(mv?.artworkURL, nil, "Discord 封面(视频): 网页版放 MV,截图仍不当封面")
     expectEqual(mv?.videoFrameURL?.absoluteString, "https://i.ytimg.com/vi/e-ORhEE9VVg/sddefault.jpg",
                 "Discord 封面(视频): 网页版放 MV,截图留给 Discord 兜底")
     expectEqual(ytm?.videoFrameURL, nil, "Discord 封面(视频): 有专辑图就不另给截图")
-    expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "57|0|https://i.ytimg.com/vi/e-ORhEE9VVg/sddefault.jpg||")?.videoFrameURL, nil,
+    expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "57|0|https://i.ytimg.com/vi/e-ORhEE9VVg/sddefault.jpg||")?.videoFrameURL, nil,
                 "Discord 封面(视频): 认不出视频身份不给截图")
     let frame = URL(string: "https://i.ytimg.com/vi/e-ORhEE9VVg/hq720.jpg")!
     expectEqual(C.pick(own: nil, hit: nil, local: nil, videoFrame: frame), frame, "Discord 封面(视频): 别的都没有时用视频截图")
@@ -1560,8 +1613,8 @@ private func checkDiscordWiring() {
     let accountTab = code("lyrimuse/AccountLinkingTab.swift")
     expectEqual(sourceBytes(accountTab, contain: "pinnedViews"), false,
                 "Discord(接线): 预览不用 LazyVStack 的组头钉住(玻璃卡片、胶囊会压到组头上)")
-    expectEqual(sourceHas(accountTab, "VStack(spacing: 14) {\n            DiscordPresencePreview()\n                .padding(.bottom, 6)\n            if appSettings.discordPresenceEnabled"), true,
-                "Discord(接线): 预览排在最前面、跟着页面一起滚,不钉住(钉住会挡住下面的设置项)")
+    expectEqual(sourceHas(accountTab, "SettingsCard(cornerRadius: 18) { discordSetupRow }\n            }\n            DiscordPresencePreview()\n                .padding(.bottom, 6)\n            VStack(spacing: 14) {"), true,
+                "Discord(接线): 预览在设置项前面、没连上时那一步的后面,跟着页面一起滚,不钉住(钉住会挡住下面的设置项)")
     for toggle in ["discordCustomButtonEnabled", "discordButtonListen", "discordButtonGetLyrimuse"] {
         expectEqual(sourceBytes(accountTab, contain: "Toggle(\"\", isOn: $appSettings.\(toggle))"), true,
                     "Discord(接线): \(toggle) 随便开,不拦第三个(多出来的按顺序让位)")
@@ -1582,6 +1635,7 @@ private func checkDiscordWiring() {
                    "signal(source.$webPageVideoFrameURL)", "source.kasetVideoFrameURL ?? source.webPageVideoFrameURL",
                    "videoFrame: extras.videoFrame", "EnrichCacheReader.publicCoverURL(artist: source.artist",
                    "signal(settings.$discordLine1)", "signal(playback.$allLines)", "signal(playback.$lyricsGapMarkers)",
+                   "signal(NotificationCenter.default.publisher(for: YtmRsEdition.didChange).receive(on: DispatchQueue.main))",
                    "signal(settings.$discordCustomButtonURL)", "signal(settings.$discordButtonListen)",
                    "signal(settings.$discordButtonGetLyrimuse)", "lyric: currentLyric(now: now)",
                    "let at = playback.lyricsTimelineMs(now: now)", "windowMs: Int(DiscordPresenceGate.minInterval * 1000)",

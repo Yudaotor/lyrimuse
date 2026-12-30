@@ -20,7 +20,8 @@ func recordingLengthMatches(sourceSecs, localSecs float64) bool {
 	return durationsWithin(sourceSecs, localSecs, lyricRecordingTriangleDurationTolerance)
 }
 
-// plainTextCandidates:scored 里能当纯文本兜底的几份,按原来的先后:只有纯文本的候选,和候选带着的 ownPlain。
+// plainTextCandidates:scored 里能当纯文本兜底的几份,按原来的先后:只有纯文本的候选(另一首歌的 anotherSong 不算),和候选带着的
+// ownPlain。
 func plainTextCandidates(scored []scoredLyricCandidateResult) []scoredLyricCandidateResult {
 	var out []scoredLyricCandidateResult
 	for _, c := range scored {
@@ -28,7 +29,7 @@ func plainTextCandidates(scored []scoredLyricCandidateResult) []scoredLyricCandi
 			c = scoredLyricCandidateResult{Source: c.Source, Score: -1, PlainTextOnly: true, Lyrics: p.lyrics, Title: p.title, Artist: p.artist,
 				Album: p.album, SourceReportedDurationSecs: p.durationSecs}
 		}
-		if c.PlainTextOnly && c.Lyrics != "" && !plainTextWithoutLyrics(c.Lyrics, c.Title) {
+		if c.PlainTextOnly && !c.anotherSong && c.Lyrics != "" && !plainTextWithoutLyrics(c.Lyrics, c.Title) {
 			out = append(out, c)
 		}
 	}

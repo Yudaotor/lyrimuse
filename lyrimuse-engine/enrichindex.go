@@ -292,6 +292,7 @@ func enrichBodyFields(e enrichEntry) uint8 {
 // leanForIndex 索引里的那一条:去掉主歌词和几块大正文(逐字 / 译文 / 罗马音 / 纯文本 / 背景人声),记上校验值和位图。
 // 没有正文(crc 0)的不记位图,也不去主歌词(crc 0 时主歌词本来就是空的)。
 func leanForIndex(e enrichEntry, crc uint32) enrichEntry {
+	e.dropStaleLyricsConfirmation()
 	if crc != 0 {
 		e.BodyFields = enrichBodyFields(e)
 	}
@@ -566,7 +567,16 @@ func writeFileAtomic(path string, b []byte) error {
 	return err
 }
 
+// writeFileAtomicUnlogged 同 writeFileAtomic,失败不记日志。缓存目录被删掉了就建回来再写一次(recreateCacheDirFor)。
 func writeFileAtomicUnlogged(path string, b []byte) error {
+	err := writeFileAtomicOnce(path, b)
+	if err != nil && recreateCacheDirFor(path, err) {
+		err = writeFileAtomicOnce(path, b)
+	}
+	return err
+}
+
+func writeFileAtomicOnce(path string, b []byte) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp.*")
 	if err != nil {
 		return err

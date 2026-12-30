@@ -25,6 +25,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var isExpanded: Bool { cornerFocus.map { $0 == .expanded } ?? pointerExpanded }
     @Published private(set) var notchWidth: CGFloat = 0
     @Published private(set) var contentTopInset: CGFloat = 0
+    @Published private(set) var island = NotchIslandPlacement.none
     /// 卡片两种形态的真实宽,由舞台按真窗口同一套公式算好推进来(`NotchEditorStage.card` 的 onAppear /
     /// onChange),歌词行按它们定宽居中交叉淡入淡出(NotchChromeSource 里的说明)。初值只是占位。
     @Published private(set) var steadyCardWidth: CGFloat = AppSettings.defaultNotchContentWidth
@@ -52,11 +53,18 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
         settingsSubject.send(next)
     }
 
-    /// 稳态卡片按这份设置的真实宽(耳朵下限、顶行那一句抬宽),同真窗口 `recomputeGeometry`。
-    func steadyWidth(base: CGFloat) -> CGFloat {
-        let width = NotchLyricsWindowController.contentWidth(baseWidth: base, notchWidth: notchWidth,
+    /// 稳态卡片按这份设置的真实宽(耳朵下限、岛屏让位、顶行那一句抬宽),同真窗口 `recomputeGeometry`。
+    /// `yieldsToIsland` 传 false 时不算岛屏让位那道下限:宽度读数报的是用户调的宽。
+    func steadyWidth(base: CGFloat, yieldsToIsland: Bool = true) -> CGFloat {
+        var width = NotchLyricsWindowController.contentWidth(baseWidth: base, notchWidth: notchWidth,
                                                              contentTopInset: contentTopInset, settings: settings)
-        return topRowFit(steadyWidth: width)?.cardWidth ?? width
+        if yieldsToIsland {
+            width = island.displayWidth(width, minEarWidth: NotchLyricsWindowController.islandMinEarWidth(
+                leftEar: settings.notchLeftEar, rightEar: settings.notchRightEar, showsEqualizer: settings.notchShowsEqualizer,
+                equalizerEar: settings.notchEqualizerEar, contentTopInset: contentTopInset, placement: placement),
+                contentTopInset: contentTopInset, cardPadding: NotchMetrics.cardHorizontalPadding)
+        }
+        return topRowFit(steadyWidth: width, yieldsToIsland: yieldsToIsland)?.cardWidth ?? width
     }
 
     func setCardWidths(steady: CGFloat, expanded: CGFloat) {
@@ -105,7 +113,8 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var topRowLyricsWidth: CGFloat { topRowFit(steadyWidth: steadyCardWidth)?.lyricWidth ?? 0 }
     /// 选了顶行时卡片和中间那段怎么排,同真窗口 `recomputeGeometry`:广告期间耳朵给喇叭留位,放不下时卡片抬宽。
     /// 编辑台的卡片宽取它的 `cardWidth`(`NotchEditorStage.steadyCardWidth`),歌词段和卡片按同一份宽。不是顶行时 nil。
-    func topRowFit(steadyWidth: CGFloat) -> NotchTopRowLyrics.Fit? {
+    /// `yieldsToIsland` 同 `steadyWidth(base:yieldsToIsland:)`。
+    func topRowFit(steadyWidth: CGFloat, yieldsToIsland: Bool = true) -> NotchTopRowLyrics.Fit? {
         let s = settings
         guard placement == .topRow else { return nil }
         let adIconWidth = isAdBreakNow
@@ -116,7 +125,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
             leftEar: s.notchLeftEar, rightEar: s.notchRightEar, showsEqualizer: s.notchShowsEqualizer,
             equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset, adIconWidth: adIconWidth)
         return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,
-                                     cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth)
+                                     cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: yieldsToIsland ? topRowLineGap : notchWidth)
     }
     /// 歌词行实际高度,同上现读:拖「行高」滑杆时预览卡片跟着变矮(舞台本身按上限留高度,不跟着动,见 `cardAreaHeight`)。
     var lyricRowHeight: CGFloat { settings.notchEffectiveLyricRowHeight }
@@ -257,5 +266,6 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
         let geo = NotchLyricsWindowController.geometry(for: screen)
         notchWidth = geo.notchWidth
         contentTopInset = geo.notchHeight
+        island = geo.island
     }
 }

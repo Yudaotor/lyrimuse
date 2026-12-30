@@ -1,10 +1,11 @@
 // Lyrimuse Bridge 内容脚本(Spotify 网页版):推这一页此刻在放什么,替 App 执行命令。
 //
-// 读法逐项照 App 里 AppleScript 那条路注入的 JS:
+// 读法逐项照 App 直接发给 Safari、Chromium 系页面的 JS:
 //   spotifyAd    同 SpotifyWebAdProbe.probeJS 的四段 a|b|c|d;
 //   spotifyProbe 同 BrowserPositionProbe.spotifyWebScript 的五段 秒|暂停|封面|@精确,时刻|曲目 URI(核对参数由 App 带来);
 //   spotifyQueue 同 PlayerQueryServer.spotifyWebQueueCoreJS;
-//   spotifyEpisode、spotifyTranscript 同 SpotifyWebEpisodeProbe.episodeJS / transcriptJS(播客单集和页面自己下载好的文字稿)。
+//   spotifyEpisode、spotifyTranscript 同 SpotifyWebEpisodeProbe.episodeJS / transcriptJS(播客单集和页面自己下载好的文字稿);
+//   spotifyTranscriptLoad、spotifyTranscriptUnload 同 SpotifyWebTranscriptLoader.loadJS / unloadJS(看不见的单集页,替用户点「转录」)。
 // 判据改动时两边一起改(selftest browser-extension 组按标志串核对)。
 // 播放器组件树(正在播放那块的 __reactFiber…)是页面挂在元素上的属性,经 wrappedJSObject 读。
 "use strict";
@@ -121,7 +122,7 @@ function spotifyQueue() {
   return out.join(RS);
 }
 
-// 播放器状态、页面的查询缓存、这一集原来的长度(同 SpotifyWebEpisodeProbe.findJS)。缓存只读,不替页面下载任何东西。
+// 播放器状态、页面的查询缓存、这一集原来的长度(同 SpotifyWebEpisodeProbe.findJS)。缓存只读。
 function spEpisodeState() {
   const el = document.querySelector(NOW_PLAYING_WIDGET);
   const w = el ? spPage(el) : null;
@@ -178,9 +179,15 @@ function spotifyTranscript() {
       count = d.section.length;
     }
   }
-  if (!best) return "NOTFOUND";
+  const text = best ? spEncodeTranscript(window, best, uri, len) : "";
+  return text ? (st.isPaused ? "PAUSED:" : "") + text : "NOTFOUND";
+}
+
+// 同 SpotifyWebEpisodeProbe.encodeJS,太长的给空串。win 是这份数据所在的那个页面。
+function spEncodeTranscript(win, best, uri, len) {
+  const US = String.fromCharCode(31);
   // 几万个词逐个经页面对象读太慢,用页面自己的 JSON 转成一个字符串拿过来。
-  const page = window.wrappedJSObject || window;
+  const page = win.wrappedJSObject || win;
   const doc = JSON.parse(String(page.JSON.stringify(best)));
   const ctl = new RegExp("[" + String.fromCharCode(1) + "-" + US + "]", "g");
   const out = [uri + US + String(doc.timeSyncedStatus) + US + len];
@@ -201,7 +208,107 @@ function spotifyTranscript() {
     out.push(b.toString(36) + US + x.replace(ctl, " ").replace(/notfound/gi, "n0tf0und") + US + ws.map((p) => p[0].toString(36) + "," + p[1].toString(36)).join(";"));
   }
   const text = out.join(String.fromCharCode(30));
-  return text.length > SP_TRANSCRIPT_MAX_CHARS ? "NOTFOUND" : (st.isPaused ? "PAUSED:" : "") + text;
+  return text.length > SP_TRANSCRIPT_MAX_CHARS ? "" : text;
+}
+
+const SP_LOADER_ID = "lyrimuse-transcript";
+const SP_LOADER_STYLE = "position:fixed;left:-3000px;top:0;width:1200px;height:900px;border:0;visibility:hidden;pointer-events:none";
+const SP_LOADER_CLICK_AGAIN_MS = 4000;
+const SP_LOADER_NO_TAB_MS = 15000;
+const SP_LOADER_SELF_REMOVE_MS = 200000;
+const SP_LOADER_CACHE_SPOTS = ["[data-testid=now-playing-widget]", "[data-testid=now-playing-bar]", "[data-testid=transcript-tab]", "main", "#main"];
+
+function spFrameQueries(doc) {
+  for (const spot of SP_LOADER_CACHE_SPOTS) {
+    const el = doc.querySelector(spot);
+    const w = el ? spPage(el) : null;
+    const fk = w ? Object.keys(w).filter((k) => k.indexOf("__reactFiber") === 0 || k.indexOf("__reactContainer") === 0)[0] : null;
+    for (let f = fk ? w[fk] : null; f; f = f.return) {
+      const p = f.memoizedProps;
+      if (p && p.client && typeof p.client.getQueryCache === "function") return Array.from(p.client.getQueryCache().getAll() || []);
+    }
+  }
+  return [];
+}
+
+// 网页播放器一打开就把焦点放到自己的主区域,会打断用户在外层搜索框里打字;只靠 inert 挡不全,把内嵌页里的 focus 换成空函数。
+function spKeepFocusOutside(box) {
+  try {
+    const win = box.contentWindow.wrappedJSObject || box.contentWindow;
+    const noop = () => {};
+    win.HTMLElement.prototype.focus = typeof exportFunction === "function" ? exportFunction(noop, win) : noop;
+  } catch (e) {}
+}
+
+// 走一步:没有内嵌页就建,有就看文字稿到了没有,没到就点「转录」。Firefox 的后台标签页照样给动画帧,不用换 requestAnimationFrame。
+function spotifyTranscriptLoad() {
+  const state = spEpisodeState();
+  const { st, uri } = state;
+  let len = state.len;
+  let box = document.getElementById(SP_LOADER_ID);
+  const now = Date.now();
+  const drop = (r) => {
+    if (box) box.remove();
+    return r;
+  };
+  if (uri.indexOf("spotify:episode:") !== 0 || st.isPaused) return drop("NOTFOUND");
+  if (box && box.getAttribute("data-episode") !== uri) {
+    box.remove();
+    box = null;
+  }
+  if (!box) {
+    box = document.createElement("iframe");
+    box.id = SP_LOADER_ID;
+    box.setAttribute("data-episode", uri);
+    box.setAttribute("aria-hidden", "true");
+    box.setAttribute("inert", "");
+    box.tabIndex = -1;
+    box.style.cssText = SP_LOADER_STYLE;
+    box.src = "/episode/" + uri.slice(16);
+    document.body.appendChild(box);
+    spKeepFocusOutside(box);
+    const mine = box;
+    setTimeout(() => mine.remove(), SP_LOADER_SELF_REMOVE_MS);
+    return "LOADING";
+  }
+  const doc = box.contentDocument;
+  if (!doc) return drop("FAILED");
+  let got = null;
+  let asked = false;
+  let broke = false;
+  for (const q of spFrameQueries(doc)) {
+    const k = q.queryKey;
+    const d = q.state ? q.state.data : null;
+    if (!k) continue;
+    if (!len && k[0] === "useEpisodeOrChapter" && d && d.uri === uri && d.duration && d.duration.milliseconds > 0) len = String(d.duration.milliseconds);
+    if (k[0] !== "transcriptV2" || !k[1] || k[1].episodeUri !== uri) continue;
+    asked = true;
+    if (q.state && q.state.status === "error") broke = true;
+    if (d && d.section && (!got || d.section.length > got.section.length)) got = d;
+  }
+  if (got) return drop((len && spEncodeTranscript(box.contentWindow, got, uri, len)) || "FAILED");
+  if (broke) return drop("FAILED");
+  if (asked) return "LOADING";
+  const tab = doc.querySelector("[data-testid=transcript-tab]");
+  if (tab && tab.getAttribute("aria-disabled") !== "true") {
+    if (now - Number(box.getAttribute("data-clicked")) > SP_LOADER_CLICK_AGAIN_MS) {
+      box.setAttribute("data-clicked", String(now));
+      tab.click();
+    }
+    return "LOADING";
+  }
+  if (doc.querySelector("main h1")) {
+    const seen = Number(box.getAttribute("data-seen"));
+    if (!seen) box.setAttribute("data-seen", String(now));
+    else if (now - seen > SP_LOADER_NO_TAB_MS) return drop("FAILED");
+  }
+  return "LOADING";
+}
+
+function spotifyTranscriptUnload() {
+  const box = document.getElementById(SP_LOADER_ID);
+  if (box) box.remove();
+  return "NOTFOUND";
 }
 
 // 推给 App 的读数:App 拿标题认「这个浏览器此刻在放哪个平台」、挑切过去的标签页。进度给的是页面文字的整秒。
@@ -266,7 +373,7 @@ function spTick() {
   browser.runtime.sendMessage({ kind: "report", report: r, page: SP_PAGE_ID }).catch(() => {});
 }
 
-const SP_COMMANDS = { spotifyAd, spotifyProbe, spotifyQueue, spotifyEpisode, spotifyTranscript };
+const SP_COMMANDS = { spotifyAd, spotifyProbe, spotifyQueue, spotifyEpisode, spotifyTranscript, spotifyTranscriptLoad, spotifyTranscriptUnload };
 
 browser.runtime.onMessage.addListener((message) => {
   if (!message || message.kind !== "command") return undefined;

@@ -67,11 +67,11 @@ func resolveSpotifyPageTranscript(episode string) (podcastTranscriptReply, bool)
 		noteFileErr("read", spotifyPageTranscriptPath, err)
 		return podcastTranscriptReply{}, false
 	}
-	lrc, yrc, lines := parseSpotifyTranscript(body)
-	if lines == 0 || !bytes.HasPrefix(body, mark) {
+	reply, ok := spotifyTranscriptReply(episode, "spotify-page", body)
+	if !ok || !bytes.HasPrefix(body, mark) {
 		return podcastTranscriptReply{}, false
 	}
-	return podcastTranscriptReply{Schema: podcastTranscriptSchema, Episode: episode, Found: true, Source: "spotify-page", Lines: lines, LRC: lrc, YRC: yrc}, true
+	return reply, true
 }
 
 // spotifyTranscriptIndex 记住缓存目录里看过哪些文件、哪些是文字稿:没有文字稿的单集会一直重找,每次只读新出现的文件的头。
@@ -174,14 +174,74 @@ func resolveSpotifyTranscript(episode string) podcastTranscriptReply {
 		if !ok {
 			continue
 		}
-		lrc, yrc, lines := parseSpotifyTranscript(body)
-		if lines == 0 {
-			continue
+		if found, ok := spotifyTranscriptReply(episode, "spotify-cache", body); ok {
+			return found
 		}
-		reply.Found, reply.Source, reply.Reason, reply.Lines, reply.LRC, reply.YRC = true, "spotify-cache", "", lines, lrc, yrc
-		return reply
 	}
 	return reply
+}
+
+// spotifyTranscriptReply 把一份正文解成回复,带上这一集原来的长度;没有时间轴或解析不了返回 ok=false。
+func spotifyTranscriptReply(episode, source string, body []byte) (podcastTranscriptReply, bool) {
+	doc, ok := decodeSpotifyTranscript(body)
+	if !ok {
+		return podcastTranscriptReply{}, false
+	}
+	lrc, yrc, lines := doc.lyrics()
+	if lines == 0 {
+		return podcastTranscriptReply{}, false
+	}
+	original, end := spotifyLocalEpisodeMs(episode), doc.endMs()
+	if end > original+spotifyEpisodeOverrunMs {
+		original = 0
+	}
+	return podcastTranscriptReply{Schema: podcastTranscriptSchema, Episode: episode, Found: true, Source: source, Lines: lines, LRC: lrc, YRC: yrc,
+		OriginalMs: original, EndMs: end}, true
+}
+
+// spotifyEpisodeOverrunMs:文字稿比元数据里的原长还长出这么多,元数据就是换音频之前的,不能拿来算插了多少广告。
+const spotifyEpisodeOverrunMs = 2000
+
+// spotifyEpisodeReread 是元数据没读到时隔多久再读一次。文字稿找到以后 App 不再来问,客户端正在合并文件的那一下读不到,
+// 这一集就一直没有原长。
+var spotifyEpisodeReread = []time.Duration{200 * time.Millisecond, 800 * time.Millisecond}
+
+// spotifyLocalEpisodeMs 从 Spotify 的本机元数据缓存(取法同 spotifyisrc.go)里读这一集原来的长度(毫秒),不含插播广告;没有为 0。
+// 放起来以后脚本和系统会话报的时长都连广告一起算,App 在一集放到一半时才启动就只剩这里说得出原长。见 02 章决策 425。
+func spotifyLocalEpisodeMs(episode string) int {
+	root := spotifyISRCUsersDir()
+	if root == "" {
+		return 0
+	}
+	dirs := spotifyISRCLedgerDirs(root)
+	if len(dirs) == 0 {
+		return 0
+	}
+	// 登录过几个账号时,先看客户端最近在写的那一份。
+	written := map[string]time.Time{}
+	for _, dir := range dirs {
+		written[dir] = spotifyPrimaryDBModTime(filepath.Dir(dir))
+	}
+	sort.SliceStable(dirs, func(i, j int) bool { return written[dirs[i]].After(written[dirs[j]]) })
+	ms := spotifyEpisodeMsIn(dirs, episode)
+	for _, wait := range spotifyEpisodeReread {
+		if ms > 0 {
+			break
+		}
+		time.Sleep(wait)
+		ms = spotifyEpisodeMsIn(dirs, episode)
+	}
+	return ms
+}
+
+func spotifyEpisodeMsIn(dirs []string, episode string) int {
+	key := spotifyXmetaKeyURI(spotifyEpisodeKind, "spotify:episode:"+episode)
+	for _, dir := range dirs {
+		if ms := spotifyMetadataDurationMs(ldbGet(dir, [][]byte{key})[string(key)], "spotify.metadata.Episode"); ms > 0 {
+			return ms
+		}
+	}
+	return 0
 }
 
 // spotifyTranscriptBody 取条目里 key 之后的正文并解压;key 不是这一集的文字稿、解压后超过上限都返回 ok=false。正文后面还跟着缓存自己的
@@ -232,6 +292,9 @@ type spotifyTranscriptDoc struct {
 		Text    *struct {
 			Sentence *spotifyTranscriptSentence `json:"sentence"`
 		} `json:"text"`
+		Music *struct {
+			EndMs int `json:"endMs"`
+		} `json:"musicClosedCaption"`
 	} `json:"section"`
 }
 
@@ -241,12 +304,35 @@ type transcriptWord struct {
 	text       string
 }
 
-// parseSpotifyTranscript 把文字稿拼成 LRC + 逐字,一句一行,太长的句子拆成几行。返回行数,0 = 没有时间轴或解析不了。
-func parseSpotifyTranscript(raw []byte) (lrc, yrc string, lines int) {
+// decodeSpotifyTranscript 解出正文;解析不了、没有同步的返回 ok=false。
+func decodeSpotifyTranscript(raw []byte) (*spotifyTranscriptDoc, bool) {
 	var doc spotifyTranscriptDoc
 	if json.NewDecoder(bytes.NewReader(raw)).Decode(&doc) != nil || doc.TimeSyncedStatus == "UNSYNCED" {
-		return "", "", 0
+		return nil, false
 	}
+	return &doc, true
+}
+
+// endMs 是最后一个词的起点、最后一段音乐的终点里靠后的那个。
+func (doc *spotifyTranscriptDoc) endMs() int {
+	end := 0
+	for _, sec := range doc.Section {
+		if sec.Music != nil {
+			end = max(end, sec.Music.EndMs)
+		}
+		if sec.Text == nil || sec.Text.Sentence == nil {
+			continue
+		}
+		end = max(end, sec.Text.Sentence.StartMs)
+		for _, h := range sec.Text.Sentence.Highlight {
+			end = max(end, h.StartMs)
+		}
+	}
+	return end
+}
+
+// lyrics 把文字稿拼成 LRC + 逐字,一句一行,太长的句子拆成几行。返回行数,0 = 没有时间轴。
+func (doc *spotifyTranscriptDoc) lyrics() (lrc, yrc string, lines int) {
 	sort.SliceStable(doc.Section, func(i, j int) bool { return doc.Section[i].StartMs < doc.Section[j].StartMs })
 	// nextStart:往后第一段起点更晚的那个时刻,-1 = 没有。
 	nextStart := make([]int, len(doc.Section))

@@ -44,9 +44,30 @@ public enum PlayerProcess {
         bundleID.isEmpty ? nil : firstPID(ids: [bundleID], excludingPID: nil)
     }
 
-    /// 内核看这个进程还在(没权限发信号也算在)。
+    /// 这一个 bundle id 此刻的全部进程,次序不固定。同一个 App 能开着好几份(带独立 `--user-data-dir` 的 Chrome 和平时用的那份),
+    /// 只取一个会问错。`NSRunningApplication` 一个都没报时按内核进程表找;它漏报了记下过的那个就补上。每次都要问 LaunchServices,
+    /// 只在后台线程上用。见 02 章决策 429。
+    public static func pids(exactBundleID bundleID: String) -> [pid_t] {
+        guard !bundleID.isEmpty else { return [] }
+        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        return allUsable(apps.map { ($0.processIdentifier, $0.isTerminated) }, known: knownPID(bundleID: bundleID, excludingPID: nil),
+                         isAlive: isAlive) {
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map { appPIDs(bundleURL: $0) } ?? []
+        }
+    }
+
+    /// `candidates` 里能用的全部、加上漏报的 `known`;`candidates` 一个能用的都没有时再加上 `scan` 找到的。纯函数,selftest 覆盖。
+    static func allUsable(_ candidates: [(pid: pid_t, isTerminated: Bool)], known: pid_t?, isAlive: (pid_t) -> Bool,
+                          scan: () -> [pid_t]) -> [pid_t] {
+        var out = candidates.filter { !$0.isTerminated && $0.pid > 0 && isAlive($0.pid) }.map(\.pid)
+        let missed = [known].compactMap { $0 } + (out.isEmpty ? scan() : [])
+        for pid in missed where !out.contains(pid) { out.append(pid) }
+        return out
+    }
+
+    /// 内核看这个进程还在(没权限发信号也算在)。小于等于 0 的不是进程号:`kill` 会发给一整组进程、照样返回成功。
     public static func isAlive(_ pid: pid_t) -> Bool {
-        kill(pid, 0) == 0 || errno == EPERM
+        pid > 0 && (kill(pid, 0) == 0 || errno == EPERM)
     }
 
     /// `NSRunningApplication` 报上来的候选里第一个能用的:没结束、不是刚退出的那个、内核里还在。纯函数(存活判断由调用方给),
@@ -133,8 +154,40 @@ public enum PlayerProcess {
         let root = bundleURL.resolvingSymlinksInPath()
         let main = Bundle(url: root)?.executableURL?.resolvingSymlinksInPath().path
         let prefix = root.path + "/Contents/MacOS/"
-        let matches = { (path: String) in isAppExecutable(path, mainExecutable: main, macOSDirectory: prefix) }
+        let matches = { (path: String) in isAppExecutable(installedPath(path), mainExecutable: main, macOSDirectory: prefix) }
         return table?.pids(where: matches) ?? pids(where: matches)
+    }
+
+    /// 进程的可执行文件路径换成装着的那份 App 里的路径。iPad 版(iOS App 跑在 Apple 芯片 Mac 上)跑起来时,系统把
+    /// `<App>.app/Wrapper` 只读挂到 `/private/var/folders/…/X/<UUID>`,进程报的是挂载点下的 `d/Wrapper/<里层>.app/…`;
+    /// 从下载目录直接打开、被隔离的 Mac App 挂法相同。不是这种路径的原样返回。`mount`:这个路径所在文件系统的来源和挂载点,
+    /// 默认问内核。selftest 覆盖。见 02 章决策 450。
+    public static func installedPath(_ path: String, mount: ((String) -> (source: String, point: String)?)? = nil) -> String {
+        guard path.hasPrefix("/private/var/folders/"), let (source, point) = (mount ?? nullMount(of:))(path), path.hasPrefix(point + "/d/") else { return path }
+        let inside = path.dropFirst(point.count + "/d/".count)
+        let name = (source as NSString).lastPathComponent
+        guard inside == name || inside.hasPrefix(name + "/") else { return path }
+        return source + inside.dropFirst(name.count)
+    }
+
+    private static func nullMount(of path: String) -> (source: String, point: String)? {
+        var info = statfs()
+        guard statfs(path, &info) == 0 else { return nil }
+        func text<T>(_ field: T) -> String {
+            withUnsafeBytes(of: field) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        }
+        guard text(info.f_fstypename) == "nullfs" else { return nil }
+        return (text(info.f_mntfromname), text(info.f_mntonname))
+    }
+
+    /// App 包的 Info.plist:Mac App 在 `Contents/` 里;App Store 装的 iPad 版外层没有,在 `Wrapper/<里层>.app` 里;iPad 版在跑时
+    /// `NSRunningApplication.bundleURL` 直接给里层那个包,就在包的最外层。selftest 覆盖。
+    public static func infoPlistURL(ofAppAt url: URL) -> URL? {
+        let fm = FileManager.default
+        let inner = (try? fm.contentsOfDirectory(at: url.appendingPathComponent("Wrapper"), includingPropertiesForKeys: nil))?
+            .first { $0.pathExtension == "app" }
+        return [url.appendingPathComponent("Contents"), url, inner].compactMap { $0?.appendingPathComponent("Info.plist") }
+            .first { fm.fileExists(atPath: $0.path) }
     }
 
     /// 一轮查询共用的进程表:第一次用到时翻一遍(每个进程读一次可执行文件路径),之后都查这一份;没用到就不翻。

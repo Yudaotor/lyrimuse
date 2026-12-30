@@ -373,6 +373,17 @@ enum TouchBarStyleDefaults {
     /// 两个入口的作用范围说明,必须一字不差。
     static var scope: String { L10n.t("不含「触控栏歌词」开关") }
 
+    /// `StyleResetUndo` 撤销时放回的各项,跟下面恢复的逐项对上。
+    static let resetFields: [StyleResetField] = [
+        .init(\.touchBarSecondaryLine), .init(\.touchBarSecondaryFallback), .init(\.touchBarLyricsFontSize),
+        .init(\.touchBarLyricsKaraoke), .init(\.touchBarLyricsColorMode), .init(\.touchBarLyricsColorHex),
+        .init(\.touchBarLyricsDimLevel), .init(\.touchBarLyricsAlignment), .init(\.touchBarShowsArtwork),
+        .init(\.touchBarArtworkSide), .init(\.touchBarShowsControls), .init(\.touchBarControlsSide),
+        .init(\.touchBarHidesControlStrip), .init(\.touchBarShowsMoreKey), .init(\.touchBarHidesCollapseKey),
+        .init(\.touchBarExpandOnPlay), .init(\.touchBarCollapseWhenPaused), .init(\.touchBarPauseCollapseDelaySecs),
+        .init(\.touchBarCollapseWhenNoLyrics), .init(\.touchBarCollapseWhileTyping),
+    ]
+
     static func restoreDefaults() {
         let settings = AppSettings.shared
         // 「内容」
@@ -426,7 +437,7 @@ struct TouchBarEditorToolbar: View {
                 toolbarButton(.content)
                 toolbarButton(.color)
                 Spacer(minLength: 8)
-                EditorToolbarResetMenu(scope: TouchBarStyleDefaults.scope) { TouchBarStyleDefaults.restoreDefaults() }
+                EditorToolbarResetMenu(form: .touchBar, scope: TouchBarStyleDefaults.scope)
             }
             .overlay(alignment: .top) { probeAnchor(row1Probe) }
             HStack(spacing: 8) {
@@ -551,8 +562,7 @@ struct TouchBarAllSettingsDrawer: View {
                 SettingsCard(cornerRadius: 18) {
                     SettingsRow(icon: "arrow.uturn.backward", title: L10n.t("恢复默认"),
                                 subtitle: TouchBarStyleDefaults.scope) {
-                        Button(L10n.t("恢复")) { TouchBarStyleDefaults.restoreDefaults() }
-                            .buttonBorderShape(.capsule)
+                        StyleResetRowButton(form: .touchBar)
                     }
                 }
             }

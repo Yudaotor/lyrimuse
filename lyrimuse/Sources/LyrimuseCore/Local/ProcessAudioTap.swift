@@ -5,7 +5,8 @@ import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
 /// 读某个播放器此刻送出的声音(Core Audio 进程级 tap,macOS 14.2+):单声道 mixdown 的私有 tap 挂在一个私有聚合设备上,
-/// IO 回调只把最近 `RealAudioSpectrum.fftSize` 个采样留在内存里的环形缓冲,给音浪算频段能量。
+/// IO 回调只把最近 `RealAudioSpectrum.fftSize` 个采样留在内存里的环形缓冲,给音浪算频段能量;传了 `recorder` 时另写一份最近几秒的,
+/// 给播客文字稿对时。
 /// 不录制、不写盘;源 App 照常出声(`muteBehavior = .unmuted`)。见 05 章决策 146。
 ///
 /// 第一次建 tap 并开始读时系统弹「录屏与系统录音 → 仅系统录音」授权(Info.plist 要有 `NSAudioCaptureUsageDescription`)。
@@ -28,7 +29,7 @@ public final class ProcessAudioTap: @unchecked Sendable {
 
     /// 读 `processObjects` 这几个进程的声音;`processObjects` 为空时读全部进程(只在开开关时触发授权用)。
     /// 任一步失败返回 nil(已清理干净、记过日志)。
-    public init?(processObjects: [AudioObjectID], label: String) {
+    public init?(processObjects: [AudioObjectID], label: String, recorder: ((_ nominalRate: Double) -> TimedSampleRing)? = nil) {
         self.processObjects = processObjects
         let desc = processObjects.isEmpty
             ? CATapDescription(monoGlobalTapButExcludeProcesses: [])
@@ -55,6 +56,7 @@ public final class ProcessAudioTap: @unchecked Sendable {
             return nil
         }
         let ring = SampleRing(capacity: RealAudioSpectrum.fftSize)
+        let recording = recorder?(format.mSampleRate)
 
         guard let outputUID = Self.defaultOutputDeviceUID() else {
             Self.logger.warning("audio-tap: no default output device")
@@ -82,12 +84,18 @@ public final class ProcessAudioTap: @unchecked Sendable {
         aggregateID = agg
 
         var proc: AudioDeviceIOProcID?
-        err = AudioDeviceCreateIOProcIDWithBlock(&proc, agg, Self.ioQueue) { _, input, _, _, _ in
+        err = AudioDeviceCreateIOProcIDWithBlock(&proc, agg, Self.ioQueue) { _, input, inputTime, _, _ in
             let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
             guard let first = buffers.first, let data = first.mData else { return }
             let channels = max(1, Int(first.mNumberChannels))
             let frames = Int(first.mDataByteSize) / MemoryLayout<Float>.size / channels
             ring.write(data.assumingMemoryBound(to: Float.self), frames: frames, stride: channels)
+            if let recording {
+                let age = Double(AudioConvertHostTimeToNanos(AudioGetCurrentHostTime()))
+                    - Double(AudioConvertHostTimeToNanos(inputTime.pointee.mHostTime))
+                recording.write(data.assumingMemoryBound(to: Float.self), frames: frames, stride: channels,
+                                at: Date().timeIntervalSince1970 - age / 1_000_000_000)
+            }
         }
         guard err == noErr, let proc else {
             Self.logger.warning("audio-tap: create io proc failed status=\(err, privacy: .public)")

@@ -833,6 +833,22 @@ func runPlaybackPositionTests() {
         expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.anyListen.bundleIdentifier) == .cleanExtrapolated
                     && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.anyListen.bundleIdentifier), true,
                     "gapless 领先: any-listen 在 cleanExtrapolated 档但换歌先撤会话,不估")
+        // reAMP 换歌前先翻「在放」,停在歌尾的旧钟会走过头:下面这组数是实测的,估出来会让新歌慢 0.395 秒。
+        expectEqual(LocalPlaybackSource.naturalAdvanceCorrection(reported: 0.388, overrun: -0.007) != nil, true,
+                    "gapless 领先: 前提 —— 停在歌尾再点别的歌,数值上跟自然连播分不开")
+        expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.reamp.bundleIdentifier) == .cleanExtrapolated
+                    && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.reamp.bundleIdentifier), true,
+                    "gapless 领先: reAMP 在 cleanExtrapolated 档但新锚点本来就准,不估")
+        // 酷我换歌先翻「在放」再换歌名,停在歌尾的旧钟走过头被当成自然连播,偏置不随重发的准锚点作废,整首纠不回来;在 cleanExtrapolated 档,原本会估。
+        expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.kuwo.bundleIdentifier) == .cleanExtrapolated
+                    && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.kuwo.bundleIdentifier), true,
+                    "gapless 领先: 酷我不估")
+        // MyGo 插件流换歌时系统那份的时长晚约 2 秒才到,这段里旧钟走过头,reported(新曲首读)与 overrun 都偏大、数值上落进自然连播窗口会触发;但它的开播锚点已由 MyGoSessionAnchor 按真实出声挪准,再估就白慢,carriesGaplessLead 挡掉。本地曲有时长、当场处理不触发。见 02 章决策 452。
+        expectEqual(LocalPlaybackSource.naturalAdvanceCorrection(reported: 1.774, overrun: 1.465) != nil, true,
+                    "gapless 领先: 前提 —— MyGo 插件流换歌(时长晚约 2 秒)数值上落进自然连播窗口")
+        expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.mygoMusic.bundleIdentifier) == .cleanExtrapolated
+                    && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.mygoMusic.bundleIdentifier), true,
+                    "gapless 领先: MyGo 在 cleanExtrapolated 档但开播锚点已挪准,不估")
         expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .noisyFloored, bundleID: PlaybackPlayer.qqMusic.bundleIdentifier), false,
                     "gapless 领先: 整秒地板源不校正")
         // 锚点滞后:酷狗晚打时有时无,不学平均值;汽水照旧。
@@ -975,6 +991,32 @@ func runPlaybackPositionTests() {
                         "重启接回: 文件名不变(App 重启后要读回上一个进程写的那份)")
         }
 
+        // App 重启后接回:lateStartAnchorLead 补过的量(网易云等,独立名单,走 lateStartAnchorGapRange)
+        do {
+            let neID = PlaybackPlayer.netease.bundleIdentifier
+            // 这条路取不到原始时间戳,anchorKey 的时间戳位置传 nil(实为「歌手|歌名|原始锚点位置|-」),靠原始锚点位置认开播锚点。
+            let key = MC.anchorKey(artist: "周杰倫", title: "七里香", elapsedTime: 0.0, timestamp: nil)
+            let kept = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 0.42, writtenAtMs: 1_791_302_096_400)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: kept, bundleID: neID, anchorKey: key), 0.42,
+                        "重启接回(lateStart): 同一个锚点接着补")
+            let moved = MC.anchorKey(artist: "周杰倫", title: "七里香", elapsedTime: 12.3, timestamp: nil)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: kept, bundleID: neID, anchorKey: moved), nil,
+                        "重启接回(lateStart): 锚点变了(暂停 / 拖动重发锚点,原始锚点位置变了)不接")
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: kept, bundleID: PlaybackPlayer.kugou.bundleIdentifier, anchorKey: key), nil,
+                        "重启接回(lateStart): bundleID 对不上记录不接")
+            let notListed = AnchorStartCorrectionRecord(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier, anchorKey: key, correctionSecs: 0.42, writtenAtMs: 1)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: notListed, bundleID: PlaybackPlayer.lxMusic.bundleIdentifier, anchorKey: key), nil,
+                        "重启接回(lateStart): 名单外的播放器(洛雪暂未登记)不接")
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: nil, bundleID: neID, anchorKey: key), nil,
+                        "重启接回(lateStart): 没有记录不接")
+            let tooBig = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 1.2, writtenAtMs: 1)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: tooBig, bundleID: neID, anchorKey: key), nil,
+                        "重启接回(lateStart): 量超出 lateStartAnchorGapRange 上沿不接(1.2 在酷狗 0.05~1.5 内、却超出网易云 0.15~0.8)")
+            let tooSmall = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 0.1, writtenAtMs: 1)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: tooSmall, bundleID: neID, anchorKey: key), nil,
+                        "重启接回(lateStart): 量小于下沿不接")
+        }
+
         // ---- KKBOX 重发断档 = 卡在加载 ----
         // 真机(《自由的你》):4.700 那份锚点之后 7.44s 才来下一份 5.141,中间声音卡住;正常重发间隔 1.062s。
         do {
@@ -1046,7 +1088,7 @@ func runPlaybackPositionTests() {
             let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
                                       encoding: .utf8)) ?? ""
-            let body = sourceBody("private static func fetchRawMediaControlSnapshot(", in: client)
+            let body = sourceBody("public static func rawSnapshot(fromPayload", in: client)
             expectEqual(sourceHas(body, "let webStall = Self.webStallPosition(bundleID: raw.bundleIdentifier, playbackRate: raw.playbackRate, elapsedTime: raw.elapsedTime)"),
                         true, "网页卡住接线: 按系统报的 bundle id 判(网页应用的会话记在它自己名下)")
             expectEqual(sourceHas(body, "let anchorElapsed = webStall ?? Self.livePositionSeconds("), true,
@@ -1162,9 +1204,9 @@ func runPlaybackPositionTests() {
                                      encoding: .utf8)) ?? ""
             let observeBody = sourceBody("public func observe(reportedBundleID: String?, trackKey: String, anchorKey: String, playing: Bool, rate: Double?,", in: watch)
             expectEqual(sourceHas(observeBody, "if epoch != anchorKey { epoch = anchorKey state = State(offset: track == trackKey ? state.offset : nil) track = trackKey }")
-                        && sourceHas(observeBody, "guard playing, let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID), BrowserAutomationPermission.family(forBundleID: host) == .safari else { reset(now: now) return nil }"),
+                        && sourceHas(observeBody, "guard playing, let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID), BrowserAutomationPermission.family(forBundleID: host) == .safari else { reset() return nil }"),
                         true, "Safari 卡住接线: 只看 Safari、在放;换锚点从头记但留着同一首的 offset,换歌全清")
-            let readBody = sourceBody("private func read(request: String, epoch readEpoch: String, rate: Double?) {", in: watch)
+            let readBody = sourceBody("private func read(platformIDs: [String], epoch readEpoch: String, rate: Double?) {", in: watch)
             expectEqual(sourceHas(readBody, "guard epoch == readEpoch, let sample else {")
                         && sourceHas(readBody, "if after.frozen != before.frozen { handler?(after.frozen)"), true,
                         "Safari 卡住接线: 读数回来时锚点换过了就不用;停住 / 又走了才通知")
@@ -1199,12 +1241,6 @@ func runPlaybackPositionTests() {
             let pausedSp = SafariStallWatch.parseSample(run(SafariStallWatch.spotifyWebClockJS, prelude: spotifyPage(
                 "{ positionAsOfTimestamp: 45000, timestamp: 1, speed: 1, duration: 215000, isPaused: true, isBuffering: false, item: { uri: 'spotify:track:x' } }")))
             expectEqual(pausedSp?.paused == true && pausedSp?.clock == 45, true, "Safari 卡住: Spotify 暂停着")
-            // 常驻 osascript 的脚本:每个平台带上自己的网址特征和页面脚本,不把 Safari 拉起来。
-            let server = SafariStallWatch.serverScript
-            expectEqual(server.contains("\"music.youtube.com\"") && server.contains("\"open.spotify.com\"")
-                        && server.contains("runningApplicationsWithBundleIdentifier('com.apple.Safari')")
-                        && server.contains("return 'NOTRUNNING'"), true,
-                        "Safari 卡住: 常驻脚本按网址找页面、Safari 没开不拉起")
         }
         expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .noisyFloored, bundleID: nil), false,
                     "gapless 领先: 认不出播放器不校正")
@@ -2066,22 +2102,22 @@ func runPlaybackPositionTests() {
     // 只测这段纯解析——真正发 AppleScript 的部分依赖真实 Arc + 已打开的网页,没法在
     // CI/无 GUI 环境里稳定跑,端到端行为已手动验证过(见该文件头注)。
     do {
-        expectEqual(P.parseSeconds(fromOsascriptOutput: "\"168|0\""), 168,
+        expectEqual(P.parseSeconds(fromPageOutput: "\"168|0\""), 168,
                     "浏览器探针解析: 正常格式(带 osascript 外层引号)")
-        expectEqual(P.parseSeconds(fromOsascriptOutput: "168|0"), 168,
+        expectEqual(P.parseSeconds(fromPageOutput: "168|0"), 168,
                     "浏览器探针解析: 没有外层引号也能解析(防御性)")
-        expectEqual(P.parseSeconds(fromOsascriptOutput: "\"168|1\""), nil,
+        expectEqual(P.parseSeconds(fromPageOutput: "\"168|1\""), nil,
                     "浏览器探针解析: paused=1(暂停中)不采信")
-        expectEqual(P.parseSeconds(fromOsascriptOutput: "\"NOTFOUND\""), nil,
+        expectEqual(P.parseSeconds(fromPageOutput: "\"NOTFOUND\""), nil,
                     "浏览器探针解析: 脚本自己判定找不到播放进度元素")
-        expectEqual(P.parseSeconds(fromOsascriptOutput: "\"\""), nil, "浏览器探针解析: 空字符串")
-        expectEqual(P.parseSeconds(fromOsascriptOutput: ""), nil, "浏览器探针解析: 真空输入")
+        expectEqual(P.parseSeconds(fromPageOutput: "\"\""), nil, "浏览器探针解析: 空字符串")
+        expectEqual(P.parseSeconds(fromPageOutput: ""), nil, "浏览器探针解析: 真空输入")
         // 别让 JS 直接 return JSON.stringify(...):`execute … javascript` 会把返回
         // 字符串里已有的双引号**真的**转义成反斜杠字符(不是打印时的显示转义),等于整段
         // JSON 被二次转义,解析会静默出错而不是干脆地失败。固定住裸文本竖线分隔、不含任何
         // 引号的格式绝不会撞上这个坑,并且钉住一条"就算某处不小心传回带引号的 JSON 残留,
         // 也不能被误判成合法数据"的回归用例。
-        expectEqual(P.parseSeconds(fromOsascriptOutput: "\"{\\\"found\\\":true,\\\"seconds\\\":168}\""),
+        expectEqual(P.parseSeconds(fromPageOutput: "\"{\\\"found\\\":true,\\\"seconds\\\":168}\""),
                     nil, "浏览器探针解析: 万一混进 JSON 残留也不能误判成合法数据(2026-08-30 回归)")
     }
 
@@ -2089,18 +2125,18 @@ func runPlaybackPositionTests() {
     // 数据取自真机与接口实测(见 02 章决策 50)。
     do {
         let omv = P.VideoIdentity(videoID: "e-ORhEE9VVg", musicVideoType: "MUSIC_VIDEO_TYPE_OMV")
-        expectEqual(P.parseReading(fromOsascriptOutput: "57|0|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")?.video, omv,
+        expectEqual(P.parseReading(fromPageOutput: "57|0|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")?.video, omv,
                     "MV 探针: 第五段解析出 videoId 与类型")
-        let withPrecise = P.parseReading(fromOsascriptOutput: "57|0||@57.123,1790000000000|#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")
+        let withPrecise = P.parseReading(fromPageOutput: "57|0||@57.123,1790000000000|#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")
         expectEqual(withPrecise?.video, omv, "MV 探针: 带精确读数时第五段照样解析")
         expectEqual(withPrecise?.precise != nil, true, "MV 探针: 第五段不影响第四段")
-        expectEqual(P.parseReading(fromOsascriptOutput: "57|0||")?.video, nil, "MV 探针: 旧格式没有第五段")
-        expectEqual(P.parseReading(fromOsascriptOutput: "57|0|||")?.video, nil, "MV 探针: 第五段为空")
-        expectEqual(P.parseReading(fromOsascriptOutput: "57|0|||#short,MUSIC_VIDEO_TYPE_OMV")?.video, nil,
+        expectEqual(P.parseReading(fromPageOutput: "57|0||")?.video, nil, "MV 探针: 旧格式没有第五段")
+        expectEqual(P.parseReading(fromPageOutput: "57|0|||")?.video, nil, "MV 探针: 第五段为空")
+        expectEqual(P.parseReading(fromPageOutput: "57|0|||#short,MUSIC_VIDEO_TYPE_OMV")?.video, nil,
                     "MV 探针: videoId 不是 11 位就整段作废")
-        expectEqual(P.parseReading(fromOsascriptOutput: "57|0|||#e-ORhEE9VVg,")?.video?.musicVideoType, nil,
+        expectEqual(P.parseReading(fromPageOutput: "57|0|||#e-ORhEE9VVg,")?.video?.musicVideoType, nil,
                     "MV 探针: 类型读不到时为 nil")
-        expectEqual(P.parseReading(fromOsascriptOutput: "57|1|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV"), nil,
+        expectEqual(P.parseReading(fromPageOutput: "57|1|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV"), nil,
                     "MV 探针: 暂停中整条不采信")
 
         expectEqual(MusicVideoTimeline.isMusicVideoType("MUSIC_VIDEO_TYPE_OMV"), true, "MV 类型: 官方 MV")
@@ -2655,25 +2691,25 @@ func runPlaybackPositionTests() {
         expectEqual(BrowserPositionProbe.flooredMidpointBiasSecs, 0.5,
                     "探针读数: 页面是 floor,取区间中点才无偏(实测 elapsed=165.627 → 页面 165)")
         // YouTube Music 第四段:`currentTime,epochMs`。样本是 Safari 真机读数(文字 0:45、currentTime 45.810)。
-        let preciseReading = BrowserPositionProbe.parseReading(fromOsascriptOutput: "\"45|0||@45.810,1790235032042\"")
+        let preciseReading = BrowserPositionProbe.parseReading(fromPageOutput: "\"45|0||@45.810,1790235032042\"")
         expectEqual(preciseReading?.seconds, 45, "探针精确读数: 整秒段照旧")
         expectEqual(preciseReading?.precise?.seconds, 45.81, "探针精确读数: 第四段是 currentTime")
         expectEqual(preciseReading?.precise.map { abs($0.readAt.timeIntervalSince1970 - 1790235032.042) < 0.0005 }, true,
                     "探针精确读数: 读数时刻取 JS 的 Date.now(毫秒)")
-        expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "45|0||")?.precise, nil,
+        expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "45|0||")?.precise, nil,
                     "探针精确读数: 第四段为空(currentTime 对不上文字)时只有整秒读数")
-        expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "45|0||")?.seconds, 45,
+        expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "45|0||")?.seconds, 45,
                     "探针精确读数: 第四段为空时整秒读数仍成立")
-        expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "45|0||@45.8")?.precise, nil,
+        expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "45|0||@45.8")?.precise, nil,
                     "探针精确读数: 缺时间戳当没有")
-        expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "45|0||@x,y")?.precise, nil,
+        expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "45|0||@x,y")?.precise, nil,
                     "探针精确读数: 不是数字当没有")
-        expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "160|0||160.812,1790235032042")?.precise, nil,
+        expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "160|0||160.812,1790235032042")?.precise, nil,
                     "探针精确读数: 缺 @ 前缀当没有(AppleScript 会把 ||1… 误认成暂停)")
         // AppleScript 那层认暂停的判据是 `r does not contain "|1"`:以 1 开头的精确读数不能撞上它。
         expectEqual("160|0||@160.812,1790235032042".contains("|1"), false,
                     "探针精确读数: 播放中的输出不含 |1(真机撞过:160s 起的读数全被当成暂停)")
-        expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "45|1||@45.810,1790235032042") == nil, true,
+        expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "45|1||@45.810,1790235032042") == nil, true,
                     "探针精确读数: 暂停的读数整条不要")
         // currentTime 窗口:正常领先 < 1.05s(文字 floor + 渲染滞后 ≤0.05s),电台累计时间(516 对 243)远在窗口外。
         expectEqual(45.810 - 45 < BrowserPositionProbe.currentTimeSlackSecs, true, "探针精确读数: 真机样本落在窗口内")
@@ -2846,9 +2882,6 @@ func runPlaybackPositionTests() {
         let coordinatorSrc = src("lyrimuse/PlaybackCoordinator.swift")
         let panelSrc = src("lyrimuse/MenuBar/MenuBarPanel.swift")
         let menuModelSrc = src("lyrimuse/UI/LyricsMoreMenuModel.swift")
-        expectEqual(probeSrc.contains("set active tab index of window wi to ti")
-                    && probeSrc.contains("set current tab of window wi to tab ti of window wi"), true,
-                    "来源角标(契约): 翻标签页的两种方言(Chromium active tab index / Safari current tab)都在")
         expectEqual(coordinatorSrc.contains("revealPlayingTab(bundleID: id, platformID: platformID)")
                     && coordinatorSrc.contains("self?.openResolvedPlayerApp()"), true,
                     "来源角标(契约): 网页平台先翻标签页,翻不到退回整 App 激活")

@@ -4,8 +4,10 @@ import os
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// Audirvana(订阅版 Studio、买断版 Origin)的 AppleScript 读数。它不往系统 Now Playing 报,曲目、播放状态、位置都只能从它的脚本字典
-/// (`Audirvana.sdef`)读:系统那边没人在放时 `MediaControlClient.preferringPlayingAudirvana` 直接问它一次,读数合成一份快照。
+/// Audirvana(订阅版 Studio、买断版 Origin、旧版 3.5)的 AppleScript 读数。曲目、播放状态、位置都从它的脚本字典(`Audirvana.sdef`)读,
+/// 合成一份快照。Studio 3.4.1 及更旧、Origin 3.1.1 及更旧、3.5 从不往系统 Now Playing 报,只在系统那边没人在放时问它一次;
+/// Studio 3.5.0 / Origin 3.2.0 起它也往系统报(走系统媒体键),系统报的就是它(别名换过)时照样改用脚本那份,系统会话那份没有精确位置和
+/// 电台识别(`MediaControlClient.preferringAudirvana`)。
 ///
 /// 实测(放本地文件,只录它自己的声音对真值):
 /// - `player position` 带小数,比真实出声早 0.01~0.03 秒,开播、暂停恢复、跳转、自动连播都一样,按精确读数用。
@@ -16,38 +18,80 @@ import LyrimuseCoreLyrics
 /// - 把 `event types reported` 设成 TrackChanged 后,开播、恢复、暂停、换歌、放完都发 `noticeName` 这条分布式通知;
 ///   换歌那一条报的状态可能是 Paused(其实在放),播放中跳转、按上一首回到开头都不发。所以通知只当「马上读一次」的信号。
 ///
-/// Origin 跟 Studio 是同一个程序的两个版本:脚本字典逐字相同、发同一条通知,只是 bundle id 和进程名不同,两个不能同时开
-/// (共用数据目录,后开的那个起不来)。两个都认,读数一律记成 `bundleID`(Studio 那个,`PlaybackPlayer.audirvana`),
-/// 歌词缓存、设置勾选都按同一个播放器算;发脚本(读数、封面、控制)时按此刻在跑的那个(`runningBundleID`)。
+/// 三个版本是同一个程序:脚本字典逐字相同、发同一条通知,只是 bundle id 和进程名不同。都认,读数一律记成 `bundleID`
+/// (Studio 那个,`PlaybackPlayer.audirvana`),歌词缓存、设置勾选都按同一个播放器算;发脚本(读数、封面、控制)时按此刻认的
+/// 那个(`runningBundleID`)。Studio 跟 Origin 不能同时开(共用曲库,后开的那个起不来);3.5 用另一份曲库,只按 bundle id
+/// 找 Plus,不找这两个,所以同时开着几个版本时不能只看排在最前的那个(`MediaControlClient.readAudirvanaSnapshot`)。
 ///
 /// 见 02 章决策 254。
 public enum AudirvanaPlayerInfo {
     public static var bundleID: String { PlaybackPlayer.audirvana.bundleIdentifier }
-    /// 两个版本的 bundle id,Studio 在前(Origin 登记在 `PlayerBundleAliases`,找进程、判装没装、启动它时也都认)。
+    /// 各版本的 bundle id,Studio 在前(别的版本登记在 `PlayerBundleAliases`,找进程、判装没装、启动它时也都认)。
     public static let editionBundleIDs = PlayerBundleAliases.all(for: PlaybackPlayer.audirvana.bundleIdentifier)
 
-    /// 此刻在跑的那个版本;都没在跑为 nil。
+    /// 系统/脚本报的这个 bundle id 是不是某个 Audirvana 版本(别名换过,Studio、Origin、3.5 都认)。纯函数,selftest 覆盖。
+    public static func isAudirvanaBundle(_ id: String?) -> Bool {
+        guard let id else { return false }
+        return PlayerBundleAliases.canonical(id) == bundleID
+    }
+
+    /// 此刻认的那个版本:上次读到曲目的还在跑就是它,其次在跑的里排最前的;版本浮层里关掉的(`PlayerVariants.excluded`)不算。
+    /// 都没在跑为 nil。旧版、3.5 不进系统会话,`MediaControlClient.isTurnedOffVariant` 那道门挡不到它们,关掉的版本要在这里自己跳过
+    /// (新版进系统会话的那份已在 `isTurnedOffVariant` 挡下)。
     public static func runningBundleID() -> String? {
-        editionBundleIDs.first { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+        probeOrder(enabled: PlayerBundleAliases.enabled(editionBundleIDs), lastRead: lastReadEdition.withLock { $0 })
+            .first { MediaControlClient.runningPID($0) != nil }
+    }
+
+    /// 问的次序:上次读到曲目的那个版本(还认它的话)排前面,其余照原次序。纯函数,selftest 覆盖。
+    public static func probeOrder(enabled: [String], lastRead: String?) -> [String] {
+        guard let lastRead, enabled.contains(lastRead) else { return enabled }
+        return [lastRead] + enabled.filter { $0 != lastRead }
+    }
+
+    private static let lastReadEdition = OSAllocatedUnfairLock<String?>(initialState: nil)
+
+    /// 挨个问开着的版本,交回这一拍认的那份:第一个在放的;都没在放时是第一个有曲目的。`first` 是此刻认的那个版本,
+    /// 它在放就不再找别的版本在不在跑、不问别的版本。纯函数(读数、在不在跑由调用方给),selftest 覆盖。
+    static func pickReading(first: String, others: () -> [String],
+                            read: (String) -> Reading?) -> (edition: String, reading: Reading)? {
+        var fallback: (edition: String, reading: Reading)?
+        if let reading = read(first) {
+            if reading.snapshot.playing == true { return (first, reading) }
+            fallback = (first, reading)
+        }
+        for edition in others() where edition != first {
+            guard let reading = read(edition) else { continue }
+            if reading.snapshot.playing == true { return (edition, reading) }
+            if fallback == nil { fallback = (edition, reading) }
+        }
+        return fallback
+    }
+
+    /// 读一次开着的版本(`pickReading`),记下是哪个版本(封面、控制、控件都发给它)。`run` 按进程号跑一次脚本。
+    static func readRunningEdition(run: (pid_t) -> Reading?) -> Reading? {
+        guard let first = runningBundleID() else { return nil }
+        let picked = pickReading(first: first, others: {
+            PlayerBundleAliases.enabled(editionBundleIDs).filter { MediaControlClient.runningPID($0) != nil }
+        }, read: { MediaControlClient.runningPID($0).flatMap(run) })
+        guard let picked else { return nil }
+        lastReadEdition.withLock { $0 = picked.edition }
+        return picked.reading
     }
     /// 设了 TrackChanged 之后它发的分布式通知。
     public static let noticeName = "com.audirvana.audirvana-plus.playerStatus"
 
-    /// JXA 快照脚本:没在跑、停住、没有曲目时回 `null`,不会把它拉起来。每个 Audirvana 进程第一次读时把它的
-    /// `event types reported` 设成 TrackChanged(只影响它发不发上面那条通知)。位置放在最后读。
-    public static let script = """
+    /// JXA 快照脚本:读进程号 `pid`(JS 表达式)那个 Audirvana。进程不在了、停住、没有曲目时回 `null`,不会把它拉起来。
+    /// 每个 Audirvana 进程第一次读时把它的 `event types reported` 设成 TrackChanged(只影响它发不发上面那条通知)。位置放在最后读。
+    public static func script(pid: String) -> String { """
     (() => {
         if (!globalThis.lyrimuseAppKit) { ObjC.import('AppKit'); globalThis.lyrimuseAppKit = true; }
-        let ARunning = null;
-        for (const id of [\(editionBundleIDs.map { "\"\($0)\"" }.joined(separator: ", "))]) {
-            const found = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(id);
-            if (Number(found.count) > 0) { ARunning = found; break; }
-        }
-        if (ARunning === null) return JSON.stringify(null);
-        const pid = Number(ARunning.objectAtIndex(0).processIdentifier);
+        const pid = Number(\(pid));
+        if (!(pid > 0) || $.NSRunningApplication.runningApplicationWithProcessIdentifier(pid).isNil()) return JSON.stringify(null);
         const A = Application(pid);
-        if (globalThis.lyrimuseAudirvanaEvents !== pid) {
-            try { A.eventTypesReported = "TrackChanged"; globalThis.lyrimuseAudirvanaEvents = pid; } catch (e) {}
+        if (!globalThis.lyrimuseAudirvanaEvents) globalThis.lyrimuseAudirvanaEvents = {};
+        if (!globalThis.lyrimuseAudirvanaEvents[pid]) {
+            try { A.eventTypesReported = "TrackChanged"; globalThis.lyrimuseAudirvanaEvents[pid] = true; } catch (e) {}
         }
         try {
             const state = A.playerState();
@@ -68,7 +112,7 @@ public enum AudirvanaPlayerInfo {
             return JSON.stringify(null);
         }
     })()
-    """
+    """ }
 
     /// 脚本回的那一份。
     struct Raw: Decodable {

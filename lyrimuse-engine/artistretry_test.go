@@ -162,7 +162,7 @@ func TestRetryArtistIdentitiesFallsBackToQQ(t *testing.T) {
 // 标题反查轮顺利找到；这个测试锁定反过来(从"方大同"出发)也能靠通用查询换到
 // "Khalil Fong"，不依赖任何手工登记。命中 MusicBrainz 的真实数据、发起真实网络请求
 // (跟同文件里 TestRetryArtistIdentitiesUsesMusicBrainzName 等测试同一个前提)。
-func TestRetryArtistIdentitiesGenericMusicBrainzReverseDirection(t *testing.T) {
+func TestRetryArtistIdentitiesGenericMusicBrainzReverseDirectionRealNetwork(t *testing.T) {
 	skipLiveInShort(t)
 	withEnrichCache(t, nil)
 	const artist = "方大同"

@@ -1,6 +1,23 @@
 import CoreGraphics
 import LyrimuseCoreBase
 
+extension NotchIslandPlacement {
+    /// 两只耳朵各宽 `earWidth`、之间空出 `gap` 时卡片多宽。收起的宽度和没收起时的宽度下限都是它。
+    static func yieldingWidth(gap: CGFloat, earWidth: CGFloat, cardPadding: CGFloat) -> CGFloat {
+        gap + 2 * earWidth + 2 * cardPadding
+    }
+
+    /// 平时的卡片实际画多宽:`width`(设定宽过了耳朵下限)不够给系统灵动岛让位时抬宽,至少跟收起一样宽,也至少放得下
+    /// 两只 `minEarWidth` 宽的耳朵(按耳朵配置算的下限);展开宽跟着不会更窄。只管显示,不写回设置;宽度滑杆和读数仍报
+    /// `width`。不是岛屏时原样返回。见 05 章决策 222、226。
+    public func displayWidth(_ width: CGFloat, minEarWidth: CGFloat, contentTopInset: CGFloat, cardPadding: CGFloat) -> CGFloat {
+        guard isIsland else { return width }
+        return max(width, Self.yieldingWidth(
+            gap: earGap, earWidth: max(minEarWidth, NotchEarMetrics.collapsedEarWidth(contentTopInset: contentTopInset)),
+            cardPadding: cardPadding))
+    }
+}
+
 /// 灵动岛卡片此刻的形态:哪几块画不画、卡片多宽多高、收没收起。
 ///
 /// 真窗口(`NotchLyricsWindowController`)和设置页编辑台(`NotchPreviewChrome`)都经 App 侧 `NotchChromeSource` 的协议扩展
@@ -37,7 +54,7 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 收起态(`isCollapsed(...)` 的结果):卡片只留顶行那一条,宽度收到两只耳朵。
     public var isCollapsed: Bool
     public var isExpanded: Bool
-    /// 物理刘海的宽度,顶行中间给它让出空当。无刘海屏是 0。
+    /// 物理刘海(岛屏上是摄像头孔)的宽度,顶行中间给它让出空当(岛屏让得更宽,见 `islandEarGap`)。无刘海屏是 0。
     public var notchWidth: CGFloat
     /// 顶行高度(刘海高度,无刘海屏是菜单栏高度)。
     public var contentTopInset: CGFloat
@@ -84,6 +101,8 @@ public struct NotchCardLayout: Equatable, Sendable {
     public var topRowLyricsWidth: CGFloat
     /// 稳态卡片中心比刘海中心往右偏多少(`NotchEarSpan.offset`);0 = 卡片以刘海为中心。App 恒传 0(两只耳朵恒等宽,05 章决策 171)。
     public var steadyOffset: CGFloat
+    /// 岛屏上两只耳朵之间按这么宽留空(`NotchIslandPlacement.earGap`);0 = 按刘海宽留。
+    public var islandEarGap: CGFloat
 
     public init(metrics: Metrics, isCollapsed: Bool, isExpanded: Bool, notchWidth: CGFloat, contentTopInset: CGFloat,
                 steadyCardWidth: CGFloat, expandedCardWidth: CGFloat, lyricRowHeight: CGFloat,
@@ -94,8 +113,9 @@ public struct NotchCardLayout: Equatable, Sendable {
                 trackInfoShowsArtist: Bool, trackInfoShowsAlbum: Bool, expandedShowsQuickActions: Bool,
                 expandedQuickActionRows: Int = 1,
                 idlePanelHeight: CGFloat = NotchExpandedMetrics.idlePanelHeight(showsLastTrack: false, showsQuote: false),
-                topRowLyricsWidth: CGFloat = 0, steadyOffset: CGFloat = 0, quickEditHintHeight: CGFloat = 0) {
+                topRowLyricsWidth: CGFloat = 0, steadyOffset: CGFloat = 0, quickEditHintHeight: CGFloat = 0, islandEarGap: CGFloat = 0) {
         self.metrics = metrics
+        self.islandEarGap = islandEarGap
         self.isCollapsed = isCollapsed
         self.isExpanded = isExpanded
         self.notchWidth = notchWidth
@@ -187,6 +207,16 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 展开头部的四项曲目字段(封面 / 歌名 / 歌手 / 专辑)此刻能不能画:广告期间一律不画,头部只剩快捷操作。
     public var trackInfoShowsTrackFields: Bool { !isAdBreak }
 
+    /// 广告期间展开卡把状态文字(「广告中」、第几条、「跳过广告」)写在头部左边,歌词那一格整个不留。头部要靠快捷操作那排键撑着:
+    /// 关着快捷操作时没有头部,状态文字留在歌词那一格。
+    public var adStatusInHeader: Bool { hasTrack && isAdBreak && expandedShowsQuickActions }
+
+    /// 展开时歌词那一格多高:多行列表、一行歌词,或者状态文字进了头部时不留。卡片高度、展开区的位置、编辑台热区都读它。
+    public var expandedLyricCellHeight: CGFloat {
+        if adStatusInHeader { return 0 }
+        return showsExpandedLyricList ? expandedLyricListHeight : lyricRowHeight
+    }
+
     /// 展开头部画不画:有曲目,且五项(四项曲目字段 + 快捷操作)里至少一项此刻画得出来。
     public var showsExpandedTrackInfo: Bool {
         hasTrack
@@ -258,22 +288,29 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 卡片此刻中心比刘海中心往右偏多少:展开态 0(以刘海为中心),稳态 `steadyOffset`,收起态按两侧各自收起后算。
     /// 卡片宽度和这个偏移走同一条弹簧。
     public var cardOffset: CGFloat {
-        if isCollapsed { return steadyOffset == 0 ? 0 : collapsedSpan.offset }
+        if isCollapsed { return steadyOffset == 0 || islandEarGap > 0 ? 0 : collapsedSpan.offset }
         return isExpanded ? 0 : steadyOffset
     }
 
-    /// 顶行两只耳朵中间空出来的宽度:刘海,加上此刻画着的顶行歌词那段。
+    /// 顶行两只耳朵中间空出来的宽度:刘海,加上此刻画着的顶行歌词那段。岛屏上按系统灵动岛放歌时的宽度空
+    /// (`islandEarGap`;画着顶行歌词时 `NotchTopRowLyrics.lineGap`),耳朵里的内容和那一句都不会被它盖住。
     public var topRowGap: CGFloat {
-        notchWidth + (showsTopRowLyrics ? topRowLyricsWidth : 0)
+        showsTopRowLyrics ? NotchTopRowLyrics.lineGap(notchWidth: notchWidth, islandEarGap: islandEarGap) + topRowLyricsWidth
+            : max(notchWidth, islandEarGap)
     }
 
     /// 没有刘海的屏(外接屏)收起时,两只耳朵中间按这么宽的一块刘海留空,跟 MacBook 内建屏(刘海约 180pt)收起时一样大。
     /// 别按真实刘海宽 0 算:那样只剩两只耳朵、缩成 88pt 一小块。见 05 章决策 128。
     public static let collapsedGapWithoutNotch: CGFloat = 180
 
-    /// 卡片当前宽度:收起态收到刘海加两只耳朵(不比稳态宽),展开态取展开宽。
+    /// 卡片当前宽度:收起态收到刘海加两只耳朵(不比稳态宽),展开态取展开宽。岛屏收起时给系统灵动岛让位,稳态宽和展开宽的下限也是
+    /// 这个宽度(`NotchIslandPlacement.displayWidth`);窗口按展开宽留,这里仍以它为限。
     public var cardWidth: CGFloat {
         if isCollapsed {
+            if islandEarGap > 0 {
+                return min(expandedCardWidth, NotchIslandPlacement.yieldingWidth(
+                    gap: islandEarGap, earWidth: metrics.collapsedEarWidth, cardPadding: metrics.cardPadding))
+            }
             if steadyOffset != 0 { return collapsedSpan.cardWidth(notchWidth: notchWidth) }
             let gap = notchWidth > 0 ? notchWidth : Self.collapsedGapWithoutNotch
             return min(steadyCardWidth, gap + 2 * metrics.collapsedEarWidth + 2 * metrics.cardPadding)
@@ -301,7 +338,7 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 没展开 / 展开某一种形态下的卡片高度(不看收起态)。
     ///
     /// 没有曲目时展开只长出「空闲面板」那一块:那时歌词行和展开区的内容整个被 `hasTrack` 挡掉,照通式留「三键 + 进度条」
-    /// 就是一大块空黑。有曲目时 = 顶行 + 歌词那一格(稳态按「显示歌词」、展开总留;展开且开着多行歌词时换成列表高度;
+    /// 就是一大块空黑。有曲目时 = 顶行 + 歌词那一格(稳态按「显示歌词」、展开见 `expandedLyricCellHeight`;
     /// 关着歌词行时只给掉出来的歌名 / 横幅留一截)+ 关着歌词行时底边进度线那一截 + 展开区;就地编辑时至少放得下那句说明。
     public func cardHeight(expanded: Bool) -> CGFloat {
         if !hasTrack {
@@ -309,7 +346,7 @@ public struct NotchCardLayout: Equatable, Sendable {
         }
         let lyricCell: CGFloat
         if showsLyrics || expanded {
-            lyricCell = expanded && showsExpandedLyricList ? expandedLyricListHeight : lyricRowHeight
+            lyricCell = expanded ? expandedLyricCellHeight : lyricRowHeight
         } else {
             lyricCell = hasTrackDrop || transientBannerActive ? metrics.trackDropHeight : 0
         }

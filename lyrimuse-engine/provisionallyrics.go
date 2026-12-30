@@ -4,10 +4,12 @@ import (
 	"context"
 	"log"
 	"log/slog"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf8"
 )
 
 // 首轮先上屏:scoredLyricCandidatesStreaming 首轮检索完、接着要跑补查轮(别名 / 主唱变体 / 标题反查)
@@ -19,7 +21,7 @@ import (
 // 进到递归调用里拿到结果时,由递归那一层的补查轮入口回调。
 //
 // 正在播的这首还可能在首轮中途就先上屏一次(showEarly,见 earlylyrics.go)。那样的话首轮收齐时
-// 只有挑出来的那份上屏后看得出跟先上屏的不同(sameShownLyrics)才再回调,同一个 ctx 上合计至多两次。
+// 只有该换掉先上屏的那份(keepShownLyrics)、或者那份自己多了东西时才再回调,同一个 ctx 上合计至多两次。
 type provisionalLyricsKey struct{}
 
 type provisionalLyricsHook struct {
@@ -55,8 +57,8 @@ func (h *provisionalLyricsHook) showEarly(ctx context.Context, ne neteaseInfo, r
 }
 
 // notifyProvisionalLyrics 在每个补查轮的入口调用。没先上屏过时至多回调一次;首轮中途先上屏过时,
-// 第一次调用比一下挑出来的那份上屏后看不看得出跟先上屏的不同(sameShownLyrics,换了个源但内容一样不算),
-// 不同才回调,之后不再回调。见 09 章决策 203。
+// 第一次调用按最终定案同一套判据(keepShownLyrics)定用哪份,定下来的那份上屏后跟先上屏的看得出不同(sameShownLyrics)
+// 才回调,之后不再回调。见 09 章决策 203、559。
 func notifyProvisionalLyrics(ctx context.Context, ne neteaseInfo, results []scoredLyricCandidateResult) {
 	h, _ := ctx.Value(provisionalLyricsKey{}).(*provisionalLyricsHook)
 	if h == nil || ctx.Err() != nil || !hasUsableLyricCandidate(results) {
@@ -68,7 +70,7 @@ func notifyProvisionalLyrics(ctx context.Context, ne neteaseInfo, results []scor
 		h.fired = true
 	case h.early && !h.rechecked:
 		h.rechecked = true
-		if p := pickLyricCandidate(results); p == nil || sameShownLyrics(*p, h.shown) {
+		if p := keepShownLyrics(results, pickLyricCandidate(results), &h.shown); p == nil || sameShownLyrics(*p, h.shown) {
 			h.mu.Unlock()
 			return
 		}
@@ -101,9 +103,9 @@ func neteasePeripheralFields(ne neteaseInfo, durationSecs float64) enrichEntry {
 // shownFirst 是先上屏那份的源("" = 没有先上屏),跟最终胜者不同就带上 provisional_winner,开头几秒
 // 显示的是另一份歌词这件事照样看得到。
 //
-// onScreen 是最近一次提交上屏的那一份(nil = 没有)。最终定案挑出来的是别的源、上屏后却看不出差别时,
-// 留在屏上那个源(keepShownLyrics),日志带 kept_on_screen_over。
-func lyricsEntryFromScored(decisionPath, artist, title, album string, durationSecs float64, ne neteaseInfo,
+// onScreen 是最近一次提交上屏的那一份(nil = 没有)。挑出来的是别的源、换过去却没有好处时,留在屏上那个源
+// (keepShownLyrics),日志带 kept_on_screen_over。首轮收齐后的补提交和最终定案都这样判。
+func lyricsEntryFromScored(decisionPath, key, artist, title, album string, durationSecs float64, ne neteaseInfo,
 	scored []scoredLyricCandidateResult, skipped []string, queries []lyricQueryRecord,
 	provisional bool, shownFirst string, onScreen *scoredLyricCandidateResult) (enrichEntry, *scoredLyricCandidateResult) {
 	e := neteasePeripheralFields(ne, durationSecs)
@@ -115,14 +117,12 @@ func lyricsEntryFromScored(decisionPath, artist, title, album string, durationSe
 	e.LyricsSongwriters = songwritersFromScored(scored)
 	picked := pickLyricCandidate(scored)
 	var extra []any
-	if !provisional {
-		if kept := keepShownLyrics(scored, picked, onScreen); kept != picked {
-			extra = append(extra, "kept_on_screen_over", picked.Source)
-			picked = kept
-		}
+	if kept := keepShownLyrics(scored, picked, onScreen); kept != picked {
+		extra = append(extra, "kept_on_screen_over", picked.Source)
+		picked = kept
 	}
 	e.LyricsDecision = newLyricsDecision(
-		decisionPath, artist, title, album, durationSecs, scored, picked, picked != nil)
+		decisionPath, key, artist, title, album, durationSecs, scored, picked, picked != nil)
 	if !provisional && shownFirst != "" && (picked == nil || picked.Source != shownFirst) {
 		extra = append(extra, "provisional_winner", shownFirst)
 	}
@@ -180,10 +180,11 @@ func (l *earlyCommitLog) note(key, source string) {
 	}
 }
 
-// keepShownLyrics:picked 是另一个源、上屏后却跟 onScreen 看不出差别时,换成 scored 里 onScreen 那个源、
-// 内容也一样的那一条;找不到就照旧用 picked。见 09 章决策 203。
+// keepShownLyrics:picked 是另一个源、换过去却没有好处时,换成 scored 里 onScreen 那个源的那一条;找不到就照旧用 picked。
+// 没有好处分两种:上屏后跟 onScreen 看不出差别(sameShownLyrics);或者屏上那份在这一轮里(正文、逐字、背景人声没变)跟
+// picked 分数接近、内容和时间轴对得上、不缺东西(closeShownLyrics)。见 09 章决策 203、559。
 func keepShownLyrics(scored []scoredLyricCandidateResult, picked, onScreen *scoredLyricCandidateResult) *scoredLyricCandidateResult {
-	if picked == nil || onScreen == nil || picked.Source == onScreen.Source || !sameShownLyrics(*picked, *onScreen) {
+	if picked == nil || onScreen == nil || picked.Source == onScreen.Source {
 		return picked
 	}
 	// 屏上那份是不算一整家的来源(wholeSource)交的、挑中的算一整家:同一份歌词记在挑中的那个来源头上。
@@ -191,21 +192,87 @@ func keepShownLyrics(scored []scoredLyricCandidateResult, picked, onScreen *scor
 		return picked
 	}
 	usable := lyricCandidateUsable(scored)
+	same := sameShownLyrics(*picked, *onScreen)
 	for i := range scored {
-		if scored[i].Source == onScreen.Source && usable(scored[i]) && sameShownLyrics(scored[i], *onScreen) {
-			return &scored[i]
+		c := &scored[i]
+		if c.Source != onScreen.Source || !usable(*c) {
+			continue
+		}
+		if same && sameShownLyrics(*c, *onScreen) || sameShownBody(*c, *onScreen) && closeShownLyrics(*c, *picked) {
+			return c
 		}
 	}
 	return picked
 }
 
+// 屏上那份跟胜者算不算分不出高下(closeShownLyrics)的门槛。
+const (
+	// closeShownMaxOffsetMs:两份整首显示轴的中位差上限。
+	closeShownMaxOffsetMs = 300
+	// closeShownMinBodyShare:屏上那份的正文字数不到胜者的这个比例就算少了词。各家认不出的署名、语气词会差出几个百分点。
+	closeShownMinBodyShare = 0.9
+	// closeShownMinPartShare:屏上那份的逐字 / 译文 / 罗马音 / 背景人声盖住正文行的比例,不到胜者那个比例的这么多就算缺。
+	closeShownMinPartShare = 0.95
+)
+
+// closeShownLyrics:屏上那份 shown 跟这一轮的胜者 picked 分不出高下,换过去没有好处:胜者高不到 lyricsUpgradeMinGain 分;
+// 两份正文互证(同打分的门槛);整首显示轴对得上(中位差不超过 closeShownMaxOffsetMs,结尾也对得上);屏上那份不缺胜者有的
+// 东西(shownLyricsLacks)。两份的分要是同一轮打的。「顺序优先」不比分,一律不算;开着「优先用歌曲文件自带的歌词」时,
+// 胜者是文件自带的、屏上那份不是也不算。见 09 章决策 559。
+func closeShownLyrics(shown, picked scoredLyricCandidateResult) bool {
+	f := features()
+	if f.LyricsSourceMode == lyricsModePriority ||
+		f.PreferLocalFileLyrics && lyricSourceIsFileLyrics(picked.Source) && !lyricSourceIsFileLyrics(shown.Source) ||
+		picked.Score-shown.Score >= lyricsUpgradeMinGain || shownLyricsLacks(shown, picked) {
+		return false
+	}
+	offset, ok := durationTieOffsetMs(displayedTimeline(shown.Lyrics, shown.LyricsYRC), displayedTimeline(picked.Lyrics, picked.LyricsYRC))
+	return ok && offset <= closeShownMaxOffsetMs && -offset <= closeShownMaxOffsetMs &&
+		lyricsEndTogether(shown.Lyrics, picked.Lyrics) &&
+		lyricBodySimilarity(lyricConsensusBody(shown.Lyrics), lyricConsensusBody(picked.Lyrics)) >= lyricConsensusSimThreshold
+}
+
+// lyricsEndTogether:两份 LRC 的末句时刻相差不超过 durationTieWindowMs,或者唱到同一句结束(durationTieSameEnding)。
+func lyricsEndTogether(a, b string) bool {
+	x, okA := lastLRCTimestampSecs(a)
+	y, okB := lastLRCTimestampSecs(b)
+	if okA && okB && math.Abs(x-y)*1000 <= durationTieWindowMs {
+		return true
+	}
+	return durationTieSameEnding(timelineLines(a, 0, lyricSpeakerLabels(a)), timelineLines(b, 0, lyricSpeakerLabels(b)))
+}
+
+// shownLyricsLacks:屏上那份 shown 缺不缺胜者 picked 有的东西。正文按字数比(closeShownMinBodyShare);逐字、译文、罗马音、背景人声
+// 按盖住自己多少正文行比(closeShownMinPartShare),两家分行不同也能比,署名行不算正文行;译文语言不同也算缺。
+func shownLyricsLacks(shown, picked scoredLyricCandidateResult) bool {
+	runes := func(c scoredLyricCandidateResult) int { return utf8.RuneCountInString(lyricConsensusBody(c.Lyrics)) }
+	if float64(runes(shown)) < closeShownMinBodyShare*float64(runes(picked)) {
+		return true
+	}
+	shownLines, pickedLines := len(borrowLRCLines(shown.Lyrics)), len(borrowLRCLines(picked.Lyrics))
+	fewer := func(shownN, pickedN int) bool {
+		share := func(n, lines int) float64 { return min(1, float64(n)/float64(max(1, lines))) }
+		return share(shownN, shownLines) < closeShownMinPartShare*share(pickedN, pickedLines)
+	}
+	return fewer(len(yrcLineHeads(shown.LyricsYRC)), len(yrcLineHeads(picked.LyricsYRC))) ||
+		fewer(len(yrcLineHeads(shown.LyricsBG)), len(yrcLineHeads(picked.LyricsBG))) ||
+		fewer(timedNonEmptyLRCLines(shown.LyricsTr), timedNonEmptyLRCLines(picked.LyricsTr)) ||
+		fewer(timedNonEmptyLRCLines(shown.LyricsRoma), timedNonEmptyLRCLines(picked.LyricsRoma)) ||
+		picked.LyricsTr != "" && primaryLangTag(shown.LyricsTrLang) != primaryLangTag(picked.LyricsTrLang)
+}
+
 // sameShownLyrics:两份候选上屏后看不看得出差别。整行正文、逐字、译文、罗马音、背景人声逐一按 shownLyricsForm 比,
 // 任何一处不同(时间差 1 毫秒也算)都是不同。
 func sameShownLyrics(a, b scoredLyricCandidateResult) bool {
+	return sameShownBody(a, b) &&
+		slices.Equal(shownLyricsForm(a.LyricsTr), shownLyricsForm(b.LyricsTr)) &&
+		slices.Equal(shownLyricsForm(a.LyricsRoma), shownLyricsForm(b.LyricsRoma))
+}
+
+// sameShownBody:同 sameShownLyrics,只比整行正文、逐字和背景人声。译文、罗马音会在后面几轮里补上或借到,不影响这是不是同一份。
+func sameShownBody(a, b scoredLyricCandidateResult) bool {
 	return slices.Equal(shownLyricsForm(a.Lyrics), shownLyricsForm(b.Lyrics)) &&
 		slices.Equal(shownLyricsForm(a.LyricsYRC), shownLyricsForm(b.LyricsYRC)) &&
-		slices.Equal(shownLyricsForm(a.LyricsTr), shownLyricsForm(b.LyricsTr)) &&
-		slices.Equal(shownLyricsForm(a.LyricsRoma), shownLyricsForm(b.LyricsRoma)) &&
 		slices.Equal(shownLyricsForm(a.LyricsBG), shownLyricsForm(b.LyricsBG))
 }
 
@@ -223,10 +290,27 @@ func lyricsCandidateAddsNothingShown(e enrichEntry, c scoredLyricCandidateResult
 		covered(e.LyricsRoma.String(), c.LyricsRoma) && covered(e.LyricsBG.String(), c.LyricsBG)
 }
 
-// keepsShownLyricsOver:重评、升级重试的冠军跟条目现存这份原文不同,换上去屏上却看不出差别(lyricsCandidateAddsNothingShown)
-// 时留着现存这份。原文相同的不归这里管(补逐字、换源记账照旧)。见 09 章决策 203。
-func keepsShownLyricsOver(e enrichEntry, picked *scoredLyricCandidateResult) bool {
-	return picked != nil && !e.Lyrics.EqualString(picked.Lyrics) && lyricsCandidateAddsNothingShown(e, *picked)
+// keepsShownLyricsOver:重评、升级重试的冠军跟条目现存这份原文不同,换上去却没有好处时留着现存这份:屏上看不出差别
+// (lyricsCandidateAddsNothingShown),或者现存这份也在这一轮候选 scored 里、跟冠军分不出高下(entryCloseToPicked)。
+// 原文相同的不归这里管(补逐字、换源记账照旧)。见 09 章决策 203、559。
+func keepsShownLyricsOver(e enrichEntry, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult) bool {
+	return picked != nil && !e.Lyrics.EqualString(picked.Lyrics) &&
+		(lyricsCandidateAddsNothingShown(e, *picked) || entryCloseToPicked(e, scored, *picked))
+}
+
+// entryCloseToPicked:条目现存这份按这一轮的分(currentLyricsRoundScore)跟冠军比,是不是分不出高下(closeShownLyrics,跟先上屏
+// 之后留不留同一个判据)。这一轮没有它同源同文的候选时没有同一轮的分,不算。机翻的译文不算现存这份有译文。
+func entryCloseToPicked(e enrichEntry, scored []scoredLyricCandidateResult, picked scoredLyricCandidateResult) bool {
+	score, _, ok := currentLyricsRoundScore(e, scored, true)
+	if !ok || e.Lyrics.IsZero() {
+		return false
+	}
+	current := scoredLyricCandidateResult{Source: e.LyricsSource, Score: score, Lyrics: e.Lyrics.String(), LyricsYRC: e.LyricsYRC.String(),
+		LyricsBG: e.LyricsBG.String(), LyricsRoma: e.LyricsRoma.String()}
+	if e.LyricsTrSource != lyricsTrSourceMachine {
+		current.LyricsTr, current.LyricsTrLang = e.LyricsTr.String(), e.LyricsTrLang
+	}
+	return closeShownLyrics(current, picked)
 }
 
 // shownLyricsForm 把一份歌词换成只留上屏看得出的部分:LRC 行的时间标签换算成毫秒(`[00:01.5]` 与 `[00:01.500]` 相同),

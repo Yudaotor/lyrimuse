@@ -225,7 +225,7 @@ func runListenBrainzLinkChecks() {
                     "断开(契约): 走确认框")
         // 已连接的常态:没有「账号信息」卡,账号名、主页、「更改 Token…」「断开…」、提交开关和待补交都在页头那一块(12 章决策 159、169)。
         let chipAccount = sourceBody("private var labsChipAccount: (name: String, url: URL?, help: String)?", in: tab)
-        expectEqual(sourceHas(fields, #"SettingsCardHeader(title: L10n.t("账号信息")) SettingsRawRow(insetToText: true, icon: "key.fill") {"#)
+        expectEqual(sourceHas(fields, #"SettingsCardHeader(title: L10n.t("账号信息")) SettingsRawRow(insetToText: true, icon: "key.fill", centersIconOnFirstLine: true) {"#)
                     && sourceHas(page, "VStack(spacing: 14) { if listenBrainzFieldOpen { listenBrainzFields } listenBrainzSuggestionsGroup")
                     && sourceHas(sourceBody("private var accountHeaderControls: some View", in: tab),
                                  "case .listenBrainz: if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen {")

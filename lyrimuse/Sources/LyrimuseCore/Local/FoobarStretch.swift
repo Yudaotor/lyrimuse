@@ -12,7 +12,8 @@ import LyrimuseCoreLyrics
 /// `quickWindowSecs` 以上先粗量一次,只用来改方向:记着变速、粗量是 1 倍就放掉,记着 1 倍、粗量偏离 `quickDeviation`
 /// 以上就先用粗量的。同一份锚点下进度条往回跳(单曲循环绕回开头时它不发新锚点)、或离上一次读数隔了 `readGapSecs` 以上
 /// (焦点被别的 App 占着那段不读进度条)就从那里重新等、重新量,可能跨圈的两次读数不拿来算。
-/// 进度条读不到(没授「辅助功能」、主窗口没布局、`SourceKnockout` 关了 `foobar-slider`)时照记着的走。
+/// 进度条读不到(没授「辅助功能」、主窗口没布局、`SourceKnockout` 关了 `foobar-slider`)时照记着的走。没有界面在用位置时
+/// (`PlayheadSliderAudience`)每份锚点只量头 `awayMeasureSecs`,量出是 1 倍就不再读。
 /// 见 02 章决策 211、212。
 public enum FoobarStretch {
     /// 两次读数至少隔多久才算速度:进度条读数跟出声差 ±0.1 秒,隔 4 秒误差在 5% 以内。
@@ -29,6 +30,8 @@ public enum FoobarStretch {
     public static let rewindSlackSecs = 0.5
     /// 两次读数隔这么久以上算中断过(在放时每拍都读)。
     public static let readGapSecs: TimeInterval = 8
+    /// 没有界面在用位置时,一份锚点量这么久就停:减去 `settleSecs` 还有 20 秒以上的间隔,读数差 ±0.1 秒时误差在 1% 以内。
+    public static let awayMeasureSecs: TimeInterval = 25
 
     public struct Sample: Equatable, Sendable {
         public let value: Double
@@ -105,15 +108,33 @@ public enum FoobarStretch {
         return next
     }
 
+    /// 在放的这一拍要不要读进度条。`away`:没有界面在用位置,同一份锚点量满 `awayMeasureSecs`、记着的是 1 倍就不读;记着变速的
+    /// 照读(写给引擎的位置按它推,间隔越长越准)。纯函数,selftest 覆盖。
+    public static func wantsProgress(_ tracker: Tracker, anchorKey: String, now: Date, away: Bool) -> Bool {
+        guard away, tracker.anchorKey == anchorKey, tracker.rate == 1, let seenAt = tracker.anchorSeenAt else { return true }
+        return now.timeIntervalSince(seenAt) < awayMeasureSecs
+    }
+
     private static let tracker = OSAllocatedUnfairLock(initialState: Tracker())
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "foobar-stretch")
 
     /// 记着的速度,不读进度条:焦点被别的 App 占着那段单问的那份按它走(`MediaControlClient.foobarProbedSnapshot`)。
-    public static var rememberedRate: Double { tracker.withLock { $0.rate } }
+    /// 会话由 iPad 版报时固定 1 倍:它没有变速,记着的是 Mac 版的。
+    public static var rememberedRate: Double {
+        FoobarMobileNowPlaying.isReporting(PlaybackPlayer.foobar2000.bundleIdentifier) ? 1 : tracker.withLock { $0.rate }
+    }
+
+    /// 只给 selftest:直接记一个速度。
+    public static func remember(rate: Double) { tracker.withLock { $0.rate = rate } }
 
     /// 这一拍该按的速度。在放时读一次进度条,会阻塞跨进程调用,在轮询的后台线程上调。
     public static func rate(anchorKey: String, playing: Bool, duration: Double?, now: Date) -> Double {
-        let value = playing && !SourceKnockout.isOut(.foobarSlider) ? FoobarSliders.progress(duration: duration) : nil
+        guard !FoobarMobileNowPlaying.isReporting(PlaybackPlayer.foobar2000.bundleIdentifier) else { return 1 }
+        let away = PlayheadSliderAudience.isAway
+        let reads = playing && !SourceKnockout.isOut(.foobarSlider)
+            && tracker.withLock { wantsProgress($0, anchorKey: anchorKey, now: now, away: away) }
+        if reads { PlayheadSliderAudience.noteRead("foobar") }
+        let value = reads ? FoobarSliders.progress(duration: duration) : nil
         let sample = value.map { Sample(value: $0, at: Date()) }
         let (before, after) = tracker.withLock { state -> (Double, Tracker) in
             let before = state.rate

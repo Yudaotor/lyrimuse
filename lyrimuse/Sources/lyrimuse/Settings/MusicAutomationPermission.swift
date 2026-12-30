@@ -24,6 +24,14 @@ enum MusicAutomationPermissionStatus: Sendable {
     case notDetermined
 
     var isAuthorized: Bool { self == .authorized }
+
+    var grant: AutomationAlert.Grant {
+        switch self {
+        case .authorized: return .authorized
+        case .denied: return .denied
+        case .notDetermined: return .undetermined
+        }
+    }
 }
 
 enum MusicAutomationPermission {
@@ -50,6 +58,14 @@ enum MusicAutomationPermission {
             gate.run(key: CheckKey(bundleID: bundleID, askIfNeeded: askIfNeeded), timeout: timeout,
                      work: { check(bundleID: bundleID, askIfNeeded: askIfNeeded) },
                      completion: { continuation.resume(returning: $0) })
+        }
+    }
+
+    /// 请求等超时之后,接着等那次还没返回的系统调用:用户迟些才点对话框时靠它拿到结论。不发起新的请求,已经返回了就是 nil。
+    static func lateAnswer(bundleID: String) async -> MusicAutomationPermissionStatus? {
+        await withCheckedContinuation { continuation in
+            let joined = gate.join(key: CheckKey(bundleID: bundleID, askIfNeeded: true)) { continuation.resume(returning: $0) }
+            if !joined { continuation.resume(returning: nil) }
         }
     }
 

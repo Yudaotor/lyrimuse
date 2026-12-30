@@ -24,7 +24,7 @@ import (
 const (
 	sharedCooldownITunesSearch = "itunes.apple.com/search"
 	sharedCooldownLastfm       = "ws.audioscrobbler.com/2.0/"
-	// sharedCooldownMusicBrainz 是整个 MusicBrainz 接口共用的一个键(它按 IP 限速,不分端点):窗口截止时刻就是
+	// sharedCooldownMusicBrainz 是整个 MusicBrainz 接口共用的一个键(每个 IP 每秒 1 次的额度不分端点,全站限流也不分):窗口截止时刻就是
 	// 「下一个请求最早什么时候能发」,见 musicbrainzThrottle。
 	sharedCooldownMusicBrainz = "musicbrainz.org/ws/2/"
 	// sharedCooldownRereadEvery:读缓存的有效期,出站闸每个请求都会问一次,别每次都 stat。

@@ -34,6 +34,12 @@ enum DebugDeepLinks {
     static let menuBarPopoverNotification = Notification.Name("lyrimuse.debug.menuBarPopover")
     /// `debug/player-variants`:object 是播放器 rawValue(String,nil = 收起),设置「音乐 App」网格收到后打开那一格的版本浮层。
     static let playerVariantsNotification = Notification.Name("lyrimuse.debug.playerVariants")
+    /// `debug/player-version-popover` 的开合和翻页:object 是 bundle id(String,nil = 收起),userInfo 的 `action` 是 `open`(网格收)
+    /// 或 `feedback`(开着的浮层收)。
+    static let playerVersionPopoverNotification = Notification.Name("lyrimuse.debug.playerVersionPopover")
+    /// `debug/browser-popover`:object 是 bundle id(String,nil = 收起),userInfo 的 `platform` 是平台 id;带平台的由「网页版」卡接,
+    /// 不带的由「其他 App」卡接。
+    static let browserPopoverNotification = Notification.Name("lyrimuse.debug.browserPopover")
     /// `debug/notify-channel` 的渠道 id(空串 = 第一个),推送渠道卡收到后打开那个渠道的编辑弹窗。
     static let editNotifyChannelNotification = Notification.Name("lyrimuse.debug.editNotifyChannel")
     /// `debug/notify-preview`:object 是渠道 id(String,空串 = 第一个,nil = 收起),推送渠道卡收到后打开那一行的预览浮层。
@@ -159,7 +165,13 @@ enum DebugDeepLinks {
         case .checkpoint: checkpoint()
         case .restore: restore()
         case let .simulate(title, artist, album, duration, position, playing, ad, artworkPath, localFile, localFilePlayer, volume,
-                           playingDuration):
+                           playingDuration, rate, lyricsPath):
+            // 歌词文件限 1MB,读不到就照常从缓存找。
+            let lyrics = lyricsPath.flatMap { path -> String? in
+                let url = URL(fileURLWithPath: path)
+                guard let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size <= 1_000_000 else { return nil }
+                return FileIO.read(url).flatMap { String(data: $0, encoding: .utf8) }
+            }
             // 封面只读本机文件,限 20MB;读不到就当没有封面。
             let artwork = artworkPath.flatMap { path -> Data? in
                 let url = URL(fileURLWithPath: path)
@@ -168,7 +180,7 @@ enum DebugDeepLinks {
             }
             PlaybackSimulation.begin(PlaybackSimulation(
                 title: title, artist: artist, album: album, duration: duration, position: position, playing: playing, ad: ad,
-                artwork: artwork, volume: volume, playingDuration: playingDuration))
+                artwork: artwork, volume: volume, playingDuration: playingDuration, rate: rate ?? 1, lyrics: lyrics))
             NowPlayingLocalFileModel.shared.update(localFile.map {
                 NowPlayingLocalFile(player: localFilePlayer ?? PlaybackSimulation.bundleIdentifier, path: $0)
             })
@@ -212,8 +224,8 @@ enum DebugDeepLinks {
         case let .notchVolume(up):
             VolumeMonitor.adjustSystemVolume(by: up ? NotchScrollGesture.wheelStep : -NotchScrollGesture.wheelStep)
             logger.notice("debug notch volume \(up ? "up" : "down", privacy: .public)")
-        case let .settingsSearch(query):
-            NotificationCenter.default.post(name: settingsSearchNotification, object: query)
+        case let .settingsSearch(query, hold):
+            NotificationCenter.default.post(name: settingsSearchNotification, object: query, userInfo: hold.map { ["hold": $0] })
             logger.notice("debug settings search \(query, privacy: .public)")
         case let .hoverNote(query):
             hoverNoteQuery = query ?? ""
@@ -346,6 +358,54 @@ enum DebugDeepLinks {
             if let stroke { AppSettings.shared.textStrokeEnabled = stroke }
             if let strokeWidth { AppSettings.shared.textStrokeWidth = strokeWidth }
             logger.notice("debug overlay text opacity=\(opacity.map { String($0) } ?? "nil", privacy: .public) color=\(color ?? "nil", privacy: .public) stroke=\(stroke.map { String($0) } ?? "nil", privacy: .public) strokeWidth=\(strokeWidth?.rawValue ?? "nil", privacy: .public)")
+        case let .overlayControls(options):
+            if let follow = options.follow { AppSettings.shared.overlayToolbarFollowsTheme = follow }
+            if let theme = options.theme {
+                guard let preset = ColorTheme.builtInPresets.first(where: { $0.id == "builtin-" + theme }) else {
+                    logger.notice("debug overlay controls: no built-in theme named \(theme, privacy: .public)")
+                    return
+                }
+                preset.apply(to: AppSettings.shared)
+            }
+            if let backdrop = options.backdrop {
+                LyricsOverlayWindowController.debugBackdrop = backdrop == .off ? nil : backdrop == .light ? .white : .black
+            }
+            if let favorite = options.favorite { LyricsOverlayWindowController.debugFavorited.send(favorite == .auto ? nil : favorite == .on) }
+            // 关着时不碰 `.shared`:一读就会建出窗口。
+            if AppSettings.shared.classicOverlayEnabled {
+                let overlay = LyricsOverlayWindowController.shared
+                if options.backdrop != nil { overlay.applyDebugBackdrop() }
+                if options.hover != nil || options.show != nil {
+                    overlay.setDebugControls(options.hover != nil || options.show == true, hover: options.hover)
+                }
+                if let adjust = options.adjust {
+                    overlay.setAdjustingWidth(adjust)
+                    overlayAdjusting = adjust
+                }
+                if options.notice { overlay.showDebugPlacementNotice() }
+            }
+            logger.notice("debug overlay controls show=\(String(describing: options.show), privacy: .public) hover=\(options.hover?.rawValue ?? "nil", privacy: .public) adjust=\(String(describing: options.adjust), privacy: .public) backdrop=\(options.backdrop?.rawValue ?? "nil", privacy: .public) favorite=\(options.favorite?.rawValue ?? "nil", privacy: .public) follow=\(String(describing: options.follow), privacy: .public) theme=\(options.theme ?? "nil", privacy: .public)")
+        case let .overlayHover(spot, fade, opacity):
+            let settings = AppSettings.shared
+            if let opacity { settings.overlayHoverOpacity = OverlayHoverFade.clamped(opacity) }
+            // 跟设置页那颗开关同一条路(`OverlayBehaviorItem.fadeOnHover`)。
+            if let fade { OverlayBehaviorItem.fadeOnHover.binding.wrappedValue = fade }
+            // 没建出窗口时不碰 `.shared`:一读就会建出来。建过、此刻藏着的照放:验「摆出来时指针已经在卡片里」。
+            if let spot, settings.classicOverlayEnabled || LyricsOverlayWindowController.isCreated {
+                LyricsOverlayWindowController.shared.setDebugPointer(spot == .off ? nil : spot)
+            }
+            logger.notice("debug overlay hover at=\(spot?.rawValue ?? "nil", privacy: .public) fade=\(String(describing: fade), privacy: .public) opacity=\(opacity.map { String($0) } ?? "nil", privacy: .public)")
+        case let .overlayPlace(mode, nextScreen):
+            if AppSettings.shared.classicOverlayEnabled {
+                LyricsOverlayWindowController.shared.debugPlace(mode: mode, nextScreen: nextScreen)
+            } else if let mode {
+                AppSettings.shared.overlayPlacementMode = mode
+            }
+            logger.notice("debug overlay place mode=\(mode?.rawValue ?? "nil", privacy: .public) nextScreen=\(nextScreen, privacy: .public)")
+        case let .overlayDrag(step, dx, dy, movesPointer):
+            guard AppSettings.shared.classicOverlayEnabled else { return }
+            LyricsOverlayWindowController.shared.debugDrag(step, dx: dx, dy: dy, movesPointer: movesPointer)
+            logger.notice("debug overlay drag \(step.rawValue, privacy: .public) dx=\(dx, privacy: .public) dy=\(dy, privacy: .public) pointer=\(movesPointer, privacy: .public)")
         case let .notchStyle(style, expanded):
             if let style, let parsed = NotchCardStyle(rawValue: style) { AppSettings.shared.notchCardStyle = parsed }
             if let expanded {
@@ -565,9 +625,21 @@ enum DebugDeepLinks {
                                                               removing: removing.compactMap(LyricsWordFormat.init(rawValue:)))
             }
             logger.notice("debug word format switch state=\(state, privacy: .public)")
+        case let .notchIsland(simulation):
+            if simulation != NotchLyricsWindowController.simulatedIsland {
+                NotchLyricsWindowController.simulatedIsland = simulation
+                NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)
+            }
+            logger.notice("debug notch island \(simulation.map { "\($0.width)x\($0.height) menubar=\($0.menuBarHeight) drop=\($0.drop)" } ?? "off", privacy: .public)")
+        case let .notchLook(show, lyrics, width):
+            let shown = NotchLookTryout.show(show, lyrics: lyrics, width: width)
+            logger.notice("debug notch look show=\(show, privacy: .public) lyrics=\(lyrics?.rawValue ?? "-", privacy: .public) width=\(width ?? 0, privacy: .public) applied=\(shown, privacy: .public)")
         case let .notchPassThrough(x, y):
             NotchLyricsWindowController.shared.simulatePassThrough(at: CGPoint(x: x, y: y))
             logger.notice("debug notch pass-through x=\(x, privacy: .public) y=\(y, privacy: .public)")
+        case let .notchTap(x, y):
+            logger.notice("debug notch tap x=\(x, privacy: .public) y=\(y, privacy: .public)")
+            NotchLyricsWindowController.shared.simulateTap(at: CGPoint(x: x, y: y))
         case let .notchPointer(x, y):
             NotchLyricsWindowController.shared.simulatePointer(at: CGPoint(x: x, y: y))
             logger.notice("debug notch pointer x=\(x, privacy: .public) y=\(y, privacy: .public)")
@@ -682,6 +754,14 @@ enum DebugDeepLinks {
         case let .starPrompt(state):
             StarPromptCenter.shared.setDebug(state)
             logger.notice("debug star prompt \(state?.rawValue ?? "auto", privacy: .public)")
+        case let .fillSweep(state):
+            let now = Int64(Date().timeIntervalSince1970)
+            LyricsFillSweep.debugStatus = state.map {
+                .init(running: $0 == .running, manual: false, total: 40, done: $0 == .finished ? 40 : 12, filled: 5, current: nil,
+                      startedAt: now - 300, updatedAt: now, finishedAt: $0 == .running ? nil : now, cancelled: nil,
+                      pausedLowPower: $0 == .paused ? true : nil)
+            }
+            logger.notice("debug fill sweep \(state?.rawValue ?? "auto", privacy: .public)")
         case let .holdOpens(on):
             ExternalOpener.holding = on
             if on { ExternalOpener.held = [] }
@@ -709,8 +789,8 @@ enum DebugDeepLinks {
             let url = SoftwareUpdatePage.changelogURL(version: version, language: language ?? L10n.current)
             SoftwareUpdateNotesDebug.lastChangelogURL = url.absoluteString
             logger.notice("debug update notes changelog \(language ?? L10n.current, privacy: .public) \(url.absoluteString, privacy: .public)")
-        case let .scrobbleHold(minutes, id):
-            applyScrobbleHold(minutes: minutes, id: id)
+        case let .scrobbleHold(minutes, id, player):
+            applyScrobbleHold(minutes: minutes, id: id, player: player)
         case let .pushHold(minutes, id):
             applyPushHold(minutes: minutes, id: id)
         case let .scrobbleHoldParked(drop):
@@ -724,11 +804,14 @@ enum DebugDeepLinks {
             logger.notice("debug accessibility access \(snapshot.map(AccessibilityAccess.encode) ?? "off", privacy: .public)")
         case let .lyricsMiniPanel(on):
             LyricsMiniPanelDebug.set(on)
+        case let .positionHint(on):
+            MenuBarStatusItem.shared.setDebugPositionHint(on)
+            logger.notice("debug position hint \(on ? "on" : "off", privacy: .public)")
         case let .idlePreview(preview):
             IdlePreviewDebug.set(preview)
-        case let .menuBarOccupancy(on):
-            MenuBarOccupancy.shared.setDebugActive(on)
-            logger.notice("debug menubar occupancy \(on, privacy: .public)")
+        case let .menuBarOccupancy(on, frontIsSelf):
+            MenuBarOccupancy.shared.setDebugActive(on, frontIsSelf: frontIsSelf)
+            logger.notice("debug menubar occupancy \(on, privacy: .public) front self \(frontIsSelf, privacy: .public)")
         case let .menuBarCenter(center, ignoreNotch, screen, hover, click):
             if let ignoreNotch { MenuBarCenterLyrics.ignoresNotchForDebug = ignoreNotch }
             if let center { AppSettings.shared.menuBarLyricsPlacement = center ? .screenCenter : .statusItem }
@@ -751,6 +834,21 @@ enum DebugDeepLinks {
                 let value = BrowserExtensionStore.shared.run(bundleID: bundleID, host: host, action: action, args: sendable)
                 BrowserExtensionStore.shared.noteDebugCommand(action: action, value: value)
             }
+        case let .browserSelfTest(bundleID):
+            DispatchQueue.global(qos: .userInitiated).async {
+                let result = BrowserAutomationPermission.pageReadingFamily(forBundleID: bundleID)
+                    .map { String(describing: BrowserPositionProbe.selfTest(bundleID: bundleID, family: $0)) } ?? "no script interface"
+                logger.notice("browser self test browser=\(bundleID, privacy: .public) result=\(result, privacy: .public)")
+            }
+        case let .revealTab(bundleID, platformID):
+            DispatchQueue.global(qos: .userInitiated).async {
+                let ok = BrowserPositionProbe.revealPlayingTab(bundleID: bundleID, platformID: platformID)
+                logger.notice("debug reveal tab browser=\(bundleID, privacy: .public) platform=\(platformID, privacy: .public) ok=\(ok, privacy: .public)")
+            }
+        case let .browserPopover(bundleID, platformID):
+            NotificationCenter.default.post(name: browserPopoverNotification, object: bundleID,
+                                            userInfo: platformID.map { ["platform": $0] })
+            logger.notice("debug browser popover id=\(bundleID ?? "off", privacy: .public) platform=\(platformID ?? "-", privacy: .public)")
         case let .browserPair(bundleID, platformID, on, untrust):
             if on {
                 BrowserPairing.trustAndPair(bundleID, platformID: platformID)
@@ -762,11 +860,16 @@ enum DebugDeepLinks {
         case let .playerVariant(bundleID, on):
             FeatureSettingsStore.shared.setPlayerVariant(bundleID, on: on)
             logger.notice("debug player variant \(bundleID, privacy: .public) on=\(on, privacy: .public) off now=\(FeatureSettingsStore.shared.playerVariantsOff.sorted().joined(separator: ","), privacy: .public)")
+        case let .playerVersionOverride(id, version):
+            PlayerInstalledVersions.shared.applyOverride(id: id, version: version)
+            logger.notice("debug player version override id=\(id ?? "off", privacy: .public) version=\(version ?? "-", privacy: .public)")
+        case let .playerVersionPopover(id, action):
+            playerVersionPopover(id: id, action: action)
         case let .menuBarSlot(minWidth, room, reset, taller, raise):
             MenuBarStatusItem.shared.debugSlot(minWidth: minWidth, room: room, reset: reset, taller: taller, raise: raise)
             logger.notice("debug menubar slot minWidth=\(String(describing: minWidth), privacy: .public) room=\(String(describing: room), privacy: .public) reset=\(reset, privacy: .public) taller=\(String(describing: taller), privacy: .public) raise=\(String(describing: raise), privacy: .public)")
         case let .menuBarDisplay(artwork, content, iconSize, iconStyle, hoverControls, secondary, alignment, iconAnimates,
-                                 keepPaused, iconPosition, textColorHex):
+                                 keepPaused, iconPosition, textColorHex, widthMode):
             if let artwork { AppSettings.shared.menuBarIconShowsArtwork = artwork }
             if let iconAnimates { AppSettings.shared.menuBarIconAnimates = iconAnimates }
             if let value = content.flatMap(MenuBarLyricsContent.init(rawValue:)) { AppSettings.shared.menuBarLyricsContent = value }
@@ -783,7 +886,8 @@ enum DebugDeepLinks {
                 AppSettings.shared.menuBarLyricsIconPosition = value
             }
             if let textColorHex { AppSettings.shared.menuBarLyricsTextColorHex = textColorHex }
-            logger.notice("debug menubar display artwork=\(String(describing: artwork), privacy: .public) content=\(content ?? "-", privacy: .public) iconSize=\(iconSize ?? "-", privacy: .public) iconStyle=\(iconStyle ?? "-", privacy: .public) secondary=\(secondary ?? "-", privacy: .public) alignment=\(alignment ?? "-", privacy: .public) iconAnimates=\(String(describing: iconAnimates), privacy: .public) keepPaused=\(String(describing: keepPaused), privacy: .public) iconPosition=\(iconPosition ?? "-", privacy: .public) textColor=\(textColorHex ?? "-", privacy: .public)")
+            if let value = widthMode.flatMap(MenuBarLyricsWidthMode.init(rawValue:)) { AppSettings.shared.menuBarLyricsWidthMode = value }
+            logger.notice("debug menubar display artwork=\(String(describing: artwork), privacy: .public) content=\(content ?? "-", privacy: .public) iconSize=\(iconSize ?? "-", privacy: .public) iconStyle=\(iconStyle ?? "-", privacy: .public) secondary=\(secondary ?? "-", privacy: .public) alignment=\(alignment ?? "-", privacy: .public) iconAnimates=\(String(describing: iconAnimates), privacy: .public) keepPaused=\(String(describing: keepPaused), privacy: .public) iconPosition=\(iconPosition ?? "-", privacy: .public) textColor=\(textColorHex ?? "-", privacy: .public) widthMode=\(widthMode ?? "-", privacy: .public)")
         case let .japaneseReading(style):
             AppSettings.shared.japaneseReadingStyle = style
             LocalPlaybackSource.shared.japaneseReading = style
@@ -926,6 +1030,12 @@ enum DebugDeepLinks {
         case let .touchBarHideCollapseKey(on):
             AppSettings.shared.touchBarHidesCollapseKey = on
             logger.notice("debug touch bar hide collapse key=\(on, privacy: .public)")
+        case let .liveActivity(act):
+            LiveActivityController.shared.perform(debug: act)
+            logger.notice("debug live activity \(act.query.name, privacy: .public)=\(act.query.value, privacy: .public)")
+        case let .dockProgress(act):
+            DockProgressController.shared.perform(debug: act, outputDirectory: outputDir)
+            logger.notice("debug dock progress \(act.query.name, privacy: .public)=\(act.query.value, privacy: .public)")
         case let .touchBarPlaying(override):
             TouchBarLyricsController.shared.setPlayingOverride(override)
             logger.notice("debug touch bar playing override=\(override.map { String($0) } ?? "auto", privacy: .public)")
@@ -981,11 +1091,39 @@ enum DebugDeepLinks {
         case let .screenLock(locked):
             WindowSurfaceState.setDebugScreenLocked(locked)
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")
+        case let .transcriptFollow(on, download):
+            if let on { AppSettings.shared.podcastTranscriptFollowsAudio = on }
+            if download { PodcastTranscriptAligner.shared.downloadPack() }
+            logger.notice("debug transcript-follow on=\(String(describing: on), privacy: .public) download=\(download, privacy: .public)")
+        case .transcriptFollowReveal:
+            TranscriptFollowCard.reveal()
+            logger.notice("debug transcript-follow reveal")
+        case let .songAlign(act):
+            switch act {
+            case .auto(let on): AppSettings.shared.lyricsAutoAlign = on
+            case .listen: SongLyricsAligner.shared.request()
+            case .cancel: SongLyricsAligner.shared.cancel()
+            case .undo: SongLyricsAligner.shared.undo()
+            case .clear: SongLyricsAligner.shared.clearAll()
+            case .download: SongLyricsAligner.shared.downloadPack()
+            }
+            logger.notice("debug song-align \(act.queryValue, privacy: .public)")
+        case let .lockVeil(state, seconds):
+            ScreenLockVeil.shared.setDebug(locked: state.locked, seconds: seconds ?? 30)
+            logger.notice("debug lock-veil state=\(String(describing: state), privacy: .public) veiled=\(ScreenLockVeil.shared.isVeiled, privacy: .public)")
         case let .screenHidden(seconds):
             ScreenVisibility.shared.setDebugHidden(seconds: seconds)
             logger.notice("debug screen-hidden seconds=\(seconds ?? 0, privacy: .public)")
+        case let .screenVisible(seconds):
+            ScreenVisibility.shared.setDebugHidden(seconds: seconds, hidden: false)
+            logger.notice("debug screen-visible seconds=\(seconds, privacy: .public)")
         case let .notchLockScreen(state, session):
             NotchLockScreenPresenter.setDebug(state: state, session: session)
+        case .engineRestart:
+            Task {
+                let ok = await EngineRestartCoordinator.shared.requestRestart()
+                logger.notice("debug engine restart ok=\(ok, privacy: .public)")
+            }
         case let .engineAlive(override):
             LocalPlaybackSource.shared.setEngineDaemonPresenceOverride(override)
         case let .discordDesktop(waiting, delayMs, presence):
@@ -1020,6 +1158,12 @@ enum DebugDeepLinks {
         case let .listenBrainzLink(preview):
             ListenBrainzLinkPreviewStore.shared.set(preview)
             logger.notice("debug listenbrainz link preview=\(preview?.rawValue ?? "off", privacy: .public)")
+        case let .accountSave(preview):
+            AutosaveBarPreviewStore.shared.set(preview)
+            logger.notice("debug account save preview=\(preview?.rawValue ?? "off", privacy: .public)")
+        case let .applyStatus(retry):
+            if retry { Task { await EngineApplyStatusBar.retryFailed() } } else { EngineApplyStatusBar.dismiss() }
+            logger.notice("debug apply status \(retry ? "retry" : "dismiss", privacy: .public)")
         case let .translationService(preview):
             TranslationServiceModel.shared.setDebugPreview(preview)
             logger.notice("debug translation service preview=\(preview.map { "\($0.service.rawValue)/\($0.state.rawValue)" } ?? "off", privacy: .public)")
@@ -1474,6 +1618,8 @@ enum DebugDeepLinks {
                             "custom": AppSettings.shared.customNotchPresets.map { ["id": $0.id, "name": $0.name] },
                             "restorable": UnsavedNotchPresetSnapshot.restorable(AppSettings.shared) != nil] as [String: Any],
             "realAudio": RealAudioMeter.shared.debugState,
+            "transcriptAlign": PodcastTranscriptAligner.shared.debugState,
+            "songAlign": SongLyricsAligner.shared.debugState,
             // 辅助功能权限放行到哪一步、盯着的 App 里放行了哪些;`simulated` 是 `debug/accessibility-access` 注入的。
             "accessibility": ["scope": AccessibilityPermission.shared.snapshot.scope.rawValue,
                               "allowed": AccessibilityPermission.shared.snapshot.allowed.sorted(),
@@ -1581,6 +1727,16 @@ enum DebugDeepLinks {
                 } ?? NSNull(),
                 "snapshotFailure": MediaControlClient.lastSnapshotFailure?.rawValue ?? NSNull(),
             ] as [String: Any],
+            // 设置「播放器」页的版本落后判断:从各播放器 App 包真读到的版本和那份包的位置、`debug/player-version` 塞的假版本、
+            // 忽略到哪个大版本、此刻在提示的 bundle id(见 14 章决策 386)。那一页开过之后才有读数。
+            "playerVersions": [
+                "readAt": PlayerInstalledVersions.shared.readAt.map { ISO8601DateFormatter().string(from: $0) } ?? NSNull(),
+                "read": PlayerInstalledVersions.shared.versions,
+                "paths": PlayerInstalledVersions.shared.paths,
+                "overrides": PlayerInstalledVersions.shared.overrides,
+                "ignored": PlayerVersionIgnoreStore.shared.ignored,
+                "stale": PlayerVersionPrompt.staleByPlayer(features: .shared).values.flatMap { $0.map(\.bundleID) }.sorted(),
+            ] as [String: Any],
             // Firefox 系浏览器扩展通道:监听状态、连着的浏览器、各浏览器最近一次连上的时刻、各标签页最近一份报告(见 02 章决策 365)。
             "browserExtension": [
                 "server": String(describing: BrowserExtensionServer.shared.state),
@@ -1628,7 +1784,7 @@ enum DebugDeepLinks {
             ],
             "settings": [
                 "overlay": s.classicOverlayEnabled, "notch": s.notchOverlayEnabled, "menuBar": s.showLyricsInMenuBar,
-                "touchBar": s.showLyricsInTouchBar, "lockPosition": s.lockPosition,
+                "touchBar": s.showLyricsInTouchBar, "liveActivity": s.showLiveActivity, "lockPosition": s.lockPosition,
                 "overlayTranslation": s.overlayShowTranslation, "windowTranslation": s.showTranslation,
                 "overlayRomanization": s.overlayShowRomanization, "windowRomanization": s.showRomanization,
                 "lyricsWindowOpen": defaults.bool(forKey: LyricsWindowSession.openKey),
@@ -1641,8 +1797,16 @@ enum DebugDeepLinks {
                            "menuBarDark": MenuBarAppearanceStore.shared.isDark],
             "checkpoint": checkpointSaved != nil,
             "fullDiskAccess": FullDiskAccessPermission.shared.debugState,
+            // 设置窗口侧栏那条健康检查此刻的结论(没开着设置窗口为 null)和有没有引擎重启在走。
+            "playerHealth": PlayerHealthMonitor.visible?.debugState as Any? ?? NSNull(),
+            "engineRestarting": EngineRestartCoordinator.shared.isRestarting,
+            // 账号配置有没有没存进去的改动,和底部那条失败提示此刻写的什么(null = 没有提示)。
+            "configSave": ["dirty": ConfigStore.shared.isDirty, "error": ConfigStore.shared.lastError as Any? ?? NSNull()],
             "touchBarAvailability": TouchBarAvailability.shared.debugState,
             "touchBar": TouchBarLyricsController.shared.debugState,
+            "liveActivity": LiveActivityController.shared.debugState,
+            // Dock 图标上的播放进度:画到第几格、定时器还剩几秒(null = 没有定时)、重画和定时各几次、图块上此刻是什么。
+            "dockProgress": DockProgressController.shared.debugState,
             // Dock 右键菜单此刻有哪几条(只读标题,不弹菜单)。
             "dockMenu": DockMenuController().makeMenu().items.map(\.title),
             // 后台读的状态文件此刻发布出来的结论:Last.fm 镜像(`loaded` 为 false = 第一次还没读完)、引擎报的网络不通、
@@ -1724,9 +1888,9 @@ enum DebugDeepLinks {
 
     /// `debug/scrobble-hold`:改数据目录里的租约表(空了就删文件),再把改完的样子写进 debug 输出目录的 `scrobble-hold.json`,
     /// 脚本按它确认开关真的开上了。
-    private static func applyScrobbleHold(minutes: Int, id: String?) {
+    private static func applyScrobbleHold(minutes: Int, id: String?, player: String?) {
         let url = LyrimusePaths.configFile(ScrobbleHold.fileName)
-        let leases = ScrobbleHold.updated(ScrobbleHold.leases(from: FileIO.read(url)), minutes: minutes, id: id, now: Date())
+        let leases = ScrobbleHold.updated(ScrobbleHold.leases(from: FileIO.read(url)), minutes: minutes, id: id, player: player, now: Date())
         let saved: Bool
         if leases.isEmpty {
             saved = !FileManager.default.fileExists(atPath: url.path) || FileIO.remove(url)
@@ -1741,7 +1905,7 @@ enum DebugDeepLinks {
         if FileIO.createDirectory(outputDir) {
             _ = FileIO.write(report, to: outputDir.appendingPathComponent("scrobble-hold.json"))
         }
-        logger.notice("debug scrobble hold minutes=\(minutes, privacy: .public) id=\(id ?? "-", privacy: .public) saved=\(saved, privacy: .public) holds=\(leases.count, privacy: .public)")
+        logger.notice("debug scrobble hold minutes=\(minutes, privacy: .public) id=\(id ?? "-", privacy: .public) player=\(player ?? "-", privacy: .public) saved=\(saved, privacy: .public) holds=\(leases.count, privacy: .public)")
     }
 
     /// `debug/scrobble-hold-parked`:带 `drop` 时 App 两份(Discord、「上次在听」)当场放掉那个播放器停着的测试曲,引擎那份
@@ -1934,11 +2098,57 @@ enum DebugDeepLinks {
         let overlayKaraoke: Bool
         let nextLinePreview: Bool
         let overlayRowSpacing: (romanization: Double, translation: Double, nextLine: Double)
+        let overlayTheme: ColorTheme
+        let overlayGlassIntensity: OverlayGlassIntensity
+        let overlayToolbarFollowsTheme: Bool
+        let overlayHoverFade: (on: Bool, opacity: Double)
+        let overlayLayout: OverlayLayout
+        let stored: StoredKeySnapshot
         let lyricsWindow: DebugLyricsWindowForm?
         let lyricsWindowMini: Bool
     }
 
+    /// `debug/overlay-layout`、`overlay-text`、`overlay-place` 改的那几项。
+    private struct OverlayLayout: Equatable {
+        var width: Double
+        var lineChange: Bool
+        var nextLineScale: Double
+        var overflow: OverlayLineOverflow
+        var nextArrangement: OverlayNextLineArrangement
+        var textOpacity: Double
+        var strokeWidth: OverlayTextStrokeWidth
+        var placement: OverlayPlacementMode
+
+        @MainActor init(_ s: AppSettings) {
+            width = s.overlayWidth
+            lineChange = s.overlayLineChangeAnimation
+            nextLineScale = s.overlayNextLineScale
+            overflow = s.overlayLineOverflow
+            nextArrangement = s.overlayNextLineArrangement
+            textOpacity = s.overlayTextOpacity
+            strokeWidth = s.textStrokeWidth
+            placement = s.overlayPlacementMode
+        }
+
+        @MainActor func apply(to s: AppSettings) {
+            let now = OverlayLayout(s)
+            if now.width != width {
+                s.overlayWidth = width
+                if LyricsOverlayWindowController.isCreated { LyricsOverlayWindowController.shared.setWidth(width) }
+            }
+            if now.lineChange != lineChange { s.overlayLineChangeAnimation = lineChange }
+            if now.nextLineScale != nextLineScale { s.overlayNextLineScale = nextLineScale }
+            if now.overflow != overflow { s.overlayLineOverflow = overflow }
+            if now.nextArrangement != nextArrangement { s.overlayNextLineArrangement = nextArrangement }
+            if now.textOpacity != textOpacity { s.overlayTextOpacity = textOpacity }
+            if now.strokeWidth != strokeWidth { s.textStrokeWidth = strokeWidth }
+            if now.placement != placement { s.overlayPlacementMode = placement }
+        }
+    }
+
     private static var checkpointSaved: Checkpoint?
+    /// 「调整宽度」是 `debug/overlay-controls?adjust=1` 打开的;用户自己点开的不算,`restore` 不动它。
+    private static var overlayAdjusting = false
 
     /// 窗口里面积最大、文档比可见区高的那块滚动区(设置窗口里就是右侧那一页)。
     private static func largestVerticalScrollView(in window: NSWindow) -> NSScrollView? {
@@ -1974,6 +2184,50 @@ enum DebugDeepLinks {
         return found
     }
 
+    /// 记下 / 恢复管的那些键此刻存着的值。
+    private static func storedSettings() -> StoredKeySnapshot {
+        StoredKeySnapshot(keys: AppSettings.debugCheckpointKeys + LyricsOverlayWindowController.placementKeys, in: .standard)
+    }
+
+    /// 记过点之后各条深链写过的键(`restoreSettingsBeforeQuit`)。只在有记点时记。
+    private static var linkWrites = StoredKeyWrites()
+    /// 上一次拍的那份。悬浮歌词的位置要等窗口停稳才落盘,所以深链跑完一秒后再对一次。
+    private static var linkBaseline: StoredKeySnapshot?
+    private static var lateLinkNote: DispatchWorkItem?
+    private static let lateLinkNoteDelay: TimeInterval = 1
+
+    /// 路由每条深链(不只 `debug/*`,开关展示面的那条也会写设置)之前、之后各调一次。
+    static func linkWillRun() {
+        guard checkpointSaved != nil else { return }
+        if lateLinkNote != nil { noteLinkWrites() }
+        linkBaseline = storedSettings()
+    }
+
+    static func linkDidRun() {
+        guard checkpointSaved != nil, linkBaseline != nil else { return }
+        noteLinkWrites()
+        let work = DispatchWorkItem { noteLinkWrites() }
+        lateLinkNote = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + lateLinkNoteDelay, execute: work)
+    }
+
+    private static func noteLinkWrites() {
+        lateLinkNote?.cancel()
+        lateLinkNote = nil
+        guard checkpointSaved != nil, let before = linkBaseline else { return }
+        let now = storedSettings()
+        linkWrites.note(from: before, to: now)
+        linkBaseline = now
+    }
+
+    private static func forgetCheckpoint() {
+        lateLinkNote?.cancel()
+        lateLinkNote = nil
+        linkBaseline = nil
+        linkWrites = StoredKeyWrites()
+        checkpointSaved = nil
+    }
+
     private static func checkpoint() {
         let s = AppSettings.shared
         checkpointSaved = Checkpoint(
@@ -1987,6 +2241,11 @@ enum DebugDeepLinks {
             overlayKaraoke: s.overlayLyricsKaraoke,
             nextLinePreview: s.showNextLinePreview,
             overlayRowSpacing: (s.overlayRomanizationSpacing, s.overlayTranslationSpacing, s.overlayNextLineSpacing),
+            overlayTheme: ColorTheme.current(s), overlayGlassIntensity: s.overlayGlassIntensity,
+            overlayToolbarFollowsTheme: s.overlayToolbarFollowsTheme,
+            overlayHoverFade: (s.overlayFadeOnHover, s.overlayHoverOpacity),
+            overlayLayout: OverlayLayout(s),
+            stored: storedSettings(),
             lyricsWindow: lyricsWindowForm(),
             lyricsWindowMini: UserDefaults.standard.bool(forKey: LyricsWindowSession.miniModeKey))
         logger.notice("debug checkpoint saved")
@@ -2004,6 +2263,26 @@ enum DebugDeepLinks {
         NSApp.windows.first {
             $0.isVisible && !($0 is LyricsMiniPanel) && $0.identifier?.rawValue.hasPrefix("lyrics-window") == true
         }
+    }
+
+    /// 按钮那几个动作只对此刻在提示的版本做;会打开外部链接的两个要 `debug/hold-opens` 开着,免得真弹出邮件和浏览器。
+    private static func playerVersionPopover(id: String?, action: LyrimuseDeepLink.PlayerVersionPopoverAction) {
+        let variant = PlayerVersionPrompt.staleByPlayer(features: .shared).values.joined().first { $0.bundleID == id }
+        switch action {
+        case .open, .feedback:
+            NotificationCenter.default.post(name: playerVersionPopoverNotification, object: id, userInfo: ["action": action.rawValue])
+        case .ignore:
+            variant.map(PlayerVersionPrompt.ignore)
+        case .email where ExternalOpener.holding:
+            variant.map(PlayerVersionPrompt.sendEmail)
+        case .github where ExternalOpener.holding:
+            variant.map(PlayerVersionPrompt.openIssue)
+        case .email, .github:
+            logger.notice("debug player version popover \(action.rawValue, privacy: .public) refused: hold-opens is off")
+        case .unignore:
+            if let id { PlayerVersionIgnoreStore.shared.clear(bundleID: id) }
+        }
+        logger.notice("debug player version popover id=\(id ?? "off", privacy: .public) do=\(action.rawValue, privacy: .public) prompting=\(variant != nil, privacy: .public)")
     }
 
     /// 歌词窗口回到记下时的形态。切回 / 开回走「切换迷你」那条动作:开着就两扇交接,「开着」(`np:lyricsWindowOpen`)照旧记着;
@@ -2049,6 +2328,7 @@ enum DebugDeepLinks {
         SparkleUpdaterManager.shared.debugUpdateSource(.retryAfter(nil))
         SparkleUpdaterManager.shared.debugUpdateSource(.pretendOlder(false))
         SparkleUpdaterManager.shared.debugUpdateSource(.declineTakeover(false))
+        ScreenLockVeil.shared.setDebug(locked: nil)
         WindowSurfaceState.setDebugScreenLocked(false)
         ScreenVisibility.shared.setDebugHidden(seconds: nil)
         if NotchLockScreenPresenter.hasDebugOverride { NotchLockScreenPresenter.setDebug(state: .system, session: .system) }
@@ -2060,6 +2340,18 @@ enum DebugDeepLinks {
         }
         if LocalPlaybackSource.shared.hasPlaybackControlsWithheldOverride { LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(nil) }
         if LocalPlaybackSource.shared.hasBlockedCommandsOverride { LocalPlaybackSource.shared.setBlockedCommandsOverride(nil) }
+        if LyricsOverlayWindowController.debugFavorited.value != nil { LyricsOverlayWindowController.debugFavorited.send(nil) }
+        let hadBackdrop = LyricsOverlayWindowController.debugBackdrop != nil
+        LyricsOverlayWindowController.debugBackdrop = nil
+        if AppSettings.shared.classicOverlayEnabled {
+            // 记下时悬浮歌词关着、期间才打开的:先关掉再交还层级和底色,不然会在用户屏幕上露一下。
+            if hadBackdrop, checkpointSaved?.overlay == false { LyrimuseActionRunner.perform(.toggleOverlay, on: false) }
+            if hadBackdrop { LyricsOverlayWindowController.shared.applyDebugBackdrop() }
+            LyricsOverlayWindowController.shared.setDebugControls(false)
+            LyricsOverlayWindowController.shared.setDebugPointer(nil)
+            if overlayAdjusting { LyricsOverlayWindowController.shared.setAdjustingWidth(false) }
+        }
+        overlayAdjusting = false
         lyricsSearchGeneration += 1
         LyricsSearchService.setDebugMute(sources: [], hidesStored: false)
         LyricsSearchService.setDebugPad(count: 0, rowDiff: true)
@@ -2067,10 +2359,12 @@ enum DebugDeepLinks {
             AccessibilityAccess.simulate(nil)
             AccessibilityPermission.shared.refresh()
         }
-        if NotchLyricsWindowController.ignoresNotchForDebug {
+        if NotchLyricsWindowController.ignoresNotchForDebug || NotchLyricsWindowController.simulatedIsland != nil {
             NotchLyricsWindowController.ignoresNotchForDebug = false
+            NotchLyricsWindowController.simulatedIsland = nil
             NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)
         }
+        if NotchLookTryout.shown != nil { NotchLookTryout.show(NotchLookTryout.saved, lyrics: nil, width: nil) }
         if !hoverNoteQuery.isEmpty {
             hoverNoteQuery = ""
             NotificationCenter.default.post(name: hoverNoteNotification, object: hoverNoteQuery)
@@ -2088,6 +2382,7 @@ enum DebugDeepLinks {
         MenuBarPanelDebugState.appearance = nil
         PendingListenDeleteReveal.shared.on = false
         StarPromptCenter.shared.setDebug(nil)
+        LyricsFillSweep.debugStatus = nil
         guard let saved else {
             logger.notice("debug restore: no checkpoint")
             return
@@ -2096,6 +2391,26 @@ enum DebugDeepLinks {
         if MenuBarStatusItem.shared.isPanelOpen && !saved.panelOpen {
             MenuBarStatusItem.shared.togglePanelFromDeepLink()
         }
+        restoreSettings(saved)
+        forgetCheckpoint()
+        logger.notice("debug restore done")
+    }
+
+    /// 记过点、还没还原就要退出了(别的会话装机会重启 App):记点只在内存里,这时不还原,验证用的设置就留给用户了,
+    /// 悬浮歌词会照验证时的样子摆到屏幕上。窗口不用管,进程马上就没了。
+    /// 只退回深链写过、此刻还是那个值的键:记点忘了还原时,用户之后自己改的设置不能跟着冲回去(`StoredKeyWrites`)。
+    static func restoreSettingsBeforeQuit() {
+        guard checkpointSaved != nil else { return }
+        if lateLinkNote != nil { noteLinkWrites() }
+        let keys = linkWrites.undo(in: .standard)
+        if LyricsOverlayWindowController.isCreated, keys.contains(where: LyricsOverlayWindowController.placementKeys.contains) {
+            LyricsOverlayWindowController.shared.returnToSavedPlacement()
+        }
+        forgetCheckpoint()
+        logger.notice("debug restore: quitting with a checkpoint, link writes put back: \(keys.joined(separator: " "), privacy: .public)")
+    }
+
+    private static func restoreSettings(_ saved: Checkpoint) {
         let s = AppSettings.shared
         if s.classicOverlayEnabled != saved.overlay { LyrimuseActionRunner.perform(.toggleOverlay, on: saved.overlay) }
         if s.notchOverlayEnabled != saved.notch { LyrimuseActionRunner.perform(.toggleNotchOverlayHotkey, on: saved.notch) }
@@ -2114,12 +2429,25 @@ enum DebugDeepLinks {
         if s.perWordReadingPosition != saved.readingPosition { s.perWordReadingPosition = saved.readingPosition }
         if s.overlayLyricsKaraoke != saved.overlayKaraoke { s.overlayLyricsKaraoke = saved.overlayKaraoke }
         if s.showNextLinePreview != saved.nextLinePreview { s.showNextLinePreview = saved.nextLinePreview }
+        // `current` 每次给一个新 id,比之前换成记下的那个。
+        var theme = ColorTheme.current(s)
+        theme.id = saved.overlayTheme.id
+        if theme != saved.overlayTheme { saved.overlayTheme.apply(to: s) }
+        if s.overlayGlassIntensity != saved.overlayGlassIntensity { s.overlayGlassIntensity = saved.overlayGlassIntensity }
+        if s.overlayToolbarFollowsTheme != saved.overlayToolbarFollowsTheme { s.overlayToolbarFollowsTheme = saved.overlayToolbarFollowsTheme }
+        if s.overlayFadeOnHover != saved.overlayHoverFade.on {
+            OverlayBehaviorItem.fadeOnHover.binding.wrappedValue = saved.overlayHoverFade.on
+        }
+        if s.overlayHoverOpacity != saved.overlayHoverFade.opacity { s.overlayHoverOpacity = saved.overlayHoverFade.opacity }
         let gaps = saved.overlayRowSpacing
         if s.overlayRomanizationSpacing != gaps.romanization { s.overlayRomanizationSpacing = gaps.romanization }
         if s.overlayTranslationSpacing != gaps.translation { s.overlayTranslationSpacing = gaps.translation }
         if s.overlayNextLineSpacing != gaps.nextLine { s.overlayNextLineSpacing = gaps.nextLine }
-        checkpointSaved = nil
-        logger.notice("debug restore done")
+        saved.overlayLayout.apply(to: s)
+        // 上面把界面用的值设回去了,这里再把存着的值放回原样:原来没存过的删掉,窗口位置写回。
+        let keys = saved.stored.restore(in: .standard)
+        if LyricsOverlayWindowController.isCreated { LyricsOverlayWindowController.shared.returnToSavedPlacement() }
+        logger.notice("debug restore: stored keys put back: \(keys.joined(separator: " "), privacy: .public)")
     }
 }
 
@@ -2342,6 +2670,19 @@ enum DebugLaunchStall {
         Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "debug")
             .notice("debug launch stall seconds=\(seconds, privacy: .public)")
         MainThreadWatchdog.shared.simulateStall(seconds: seconds)
+    }
+}
+
+/// 启动参数 `--debug-launch-screen=locked,asleep,inactive`(任选,`none` 是都不成立):启动时当作问到的是这个状态,不锁屏就能验
+/// 「锁着屏时启动」。之后真的锁屏 / 解锁照样按通知走;没有别的收法,重启 App 复原。同样只在 `debug:deepLinks` 为真时生效。
+@MainActor
+enum DebugLaunchScreen {
+    static let argumentPrefix = "--debug-launch-screen="
+
+    static func requested(arguments: [String] = CommandLine.arguments) -> ScreenSnapshot? {
+        guard let arg = arguments.first(where: { $0.hasPrefix(argumentPrefix) }),
+              UserDefaults.standard.bool(forKey: DebugDeepLinks.enabledKey) else { return nil }
+        return ScreenSnapshot(debug: String(arg.dropFirst(argumentPrefix.count)))
     }
 }
 

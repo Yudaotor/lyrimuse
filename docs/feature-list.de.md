@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · [日本語](feature-list.ja.md) · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · Deutsch · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse ist eine Open-Source-App (GPL-3.0) für wortgenau synchronisierte Liedtexte auf dem Mac, für macOS 14 oder neuer auf Apple Silicon und Intel. Sie zeigt Liedtexte für Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, LX Music, Kaset, Pear Desktop, ytm-rs, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, Any Listen, VLC sowie YouTube Music oder Spotify Web im Browser: schwebend auf dem Schreibtisch, neben der Notch, in der Menüleiste, auf der Touch Bar oder in einem eigenen Liedtextfenster, mit Übersetzungen und Umschrift (Pinyin, kantonesisches Jyutping, Tâi-lô für Min Nan, japanisches Romaji, koreanische Umschrift). Sie scrobbelt zu Last.fm und ListenBrainz und kann auf Discord zeigen, was du hörst. Die Oberfläche gibt es auf Englisch, vereinfachtem Chinesisch, traditionellem Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch, Türkisch und Hindi.
+Lyrimuse ist eine Open-Source-App (GPL-3.0) für wortgenau synchronisierte Liedtexte auf dem Mac, für macOS 14 oder neuer auf Apple Silicon und Intel. Sie zeigt Liedtexte für Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, LX Music, Kaset, Pear Desktop, Aeri, Spotube, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, Any Listen, VLC sowie YouTube Music oder Spotify Web im Browser: schwebend auf dem Schreibtisch, neben der Notch, in der Menüleiste, auf der Touch Bar oder in einem eigenen Liedtextfenster, mit Übersetzungen und Umschrift (Pinyin, kantonesisches Jyutping, Tâi-lô für Min Nan, japanisches Romaji, koreanische Umschrift). Sie scrobbelt zu Last.fm und ListenBrainz und kann auf Discord zeigen, was du hörst. Die Oberfläche gibt es auf Englisch, vereinfachtem Chinesisch, traditionellem Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch, Türkisch und Hindi.
 
 Diese Liste führt jede Funktion von Lyrimuse auf: was sie macht, wo sie in den Einstellungen liegt und ob sie nach der Installation ein- oder ausgeschaltet ist; am Ende stehen alle Einstellungen des Einstellungsfensters. Sie wird mit dem Code gepflegt und bei jeder Änderung aktualisiert.
 
@@ -35,7 +35,10 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Manuell gewählte Texte sperren](#feature-lock-hand-picked) | Einstellungen › Liedtext › Quelle › Manuell gewählte Texte sperren |
 | [Übersetzen, wenn keine Übersetzung vorliegt](#feature-machine-translation) | Einstellungen › Liedtext › Sprache › Übersetzen, wenn keine vorhanden |
 | [Lange Zeilen teilen, kurze zusammenfassen](#feature-split-join-lines) | Einstellungen › Liedtext › Timing und Umbrüche › Lange Zeilen teilen |
+| [Transkripte folgen dem Ton, wenn eine Spotify-Episode Werbung enthält](#feature-transcript-follows-audio) | Einstellungen › Liedtext › Timing und Umbrüche › Podcast-Transkripte |
+| [Liedtext nach Gehör ausrichten](#feature-lyrics-align-by-listening) | Einstellungen › Liedtext › Timing und Umbrüche › Liedtexte |
 | [Liedtext an der Notch](#feature-notch-lyrics) | Einstellungen › Liedtext-Anzeige › Notch › Notch-Text |
+| [Live-Aktivitäten](#feature-live-activities) | Einstellungen › Liedtext-Anzeige › Live-Aktivitäten › Live-Aktivitäten |
 | [Liedtext in der Menüleiste](#feature-menu-bar-lyrics) | Einstellungen › Liedtext-Anzeige › Menüleiste › Menüleisten-Text |
 | [Liedtext auf der Touch Bar](#feature-touch-bar-lyrics) | Einstellungen › Liedtext-Anzeige › Touch Bar › Touch Bar-Liedtext |
 | [Touch Bar macht beim Tippen Platz](#feature-touch-bar-collapse-while-typing) | Einstellungen › Liedtext-Anzeige › Touch Bar › Verhalten › Beim Tippen einklappen |
@@ -64,6 +67,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Auf Discord zeigen, was du hörst](#feature-discord) | Einstellungen › Discord › Auf Discord anzeigen |
 | [Eine teilbare Webseite mit dem, was du hörst](#feature-now-playing-page) | Einstellungen › Labor › Web-Push › Verbindungsinfo |
 | [Tägliche, wöchentliche, monatliche und jährliche Hörrückblicke](#feature-digests) | Einstellungen › Push-Mitteilungen › Kanäle |
+| [Wiedergabefortschritt im Dock-Symbol](#feature-dock-progress) | Einstellungen › Allgemein › Dock › Wiedergabefortschritt im Symbol anzeigen |
 | [Still starten](#feature-silent-launch) | Einstellungen › Allgemein › Start & Mitteilungen › Still starten |
 | [Bei Titelwechsel mitteilen](#feature-song-notifications) | Einstellungen › Allgemein › Start & Mitteilungen › Bei Titelwechsel mitteilen |
 | [Beta-Updates](#feature-beta-updates) | Einstellungen › Softwareupdate › Update-Einstellungen › Beta-Updates |
@@ -139,7 +143,7 @@ Wenn eine Datei ein ganzes Album oder eine Sammlung enthält, prüft Lyrimuse zu
 
 ### Vom Player gespeicherte Liedtexte nutzen
 
-Liedtexte, die Apple Music, Spotify, Kugou, Kuwo, Bodian Music, KKBOX, Amazon Music, LX Music und Any Listen bereits auf diesem Mac gespeichert haben, lassen sich direkt nutzen: dieselbe Version, die der Player zeigt, und schneller (bei Apple Music und Spotify nur für Titel, deren Liedtext der Player schon angezeigt hat). QQ Music liest den wortgenauen Liedtext aus dem lokalen Cache des QQ-Clients. Bei NetEase Cloud Music wird der Titel anhand der lokalen Mediathek des Players erkannt, sodass genau diese Version ohne Suche geladen wird. Bei reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, MyGo Music, Audirvana, Serato DJ, IINA und VLC sowie bei Apple Music, LX Music oder Any Listen, wenn eine lokale Datei aus deiner Mediathek oder lokalen Liste läuft, wird der Liedtext in der laufenden Datei oder eine gleichnamige .lrc-Datei verwendet. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen dafür Festplattenvollzugriff für Lyrimuse in den Systemeinstellungen; ohne ihn werden Liedtexte weiterhin online gefunden.
+Liedtexte, die Apple Music, Spotify, Kugou, Kuwo, Bodian Music, KKBOX, Amazon Music, LX Music und Any Listen bereits auf diesem Mac gespeichert haben, lassen sich direkt nutzen: dieselbe Version, die der Player zeigt, und schneller (bei Apple Music und Spotify nur für Titel, deren Liedtext der Player schon angezeigt hat). QQ Music liest den wortgenauen Liedtext aus dem lokalen Cache des QQ-Clients. Bei NetEase Cloud Music wird der Titel anhand der lokalen Mediathek des Players erkannt, sodass genau diese Version ohne Suche geladen wird. Bei reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, MyGo Music, Audirvana, Serato DJ, IINA und VLC sowie bei Apple Music, LX Music, Any Listen oder Spotube, wenn eine lokale Datei aus deiner Mediathek oder lokalen Liste läuft, wird der Liedtext in der laufenden Datei oder eine gleichnamige .lrc-Datei verwendet. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen dafür Festplattenvollzugriff für Lyrimuse in den Systemeinstellungen; ohne ihn werden Liedtexte weiterhin online gefunden.
 
 - Standardmäßig aus
 - Einstellungen: Player › Berechtigungen & Dienste › Festplattenvollzugriff
@@ -298,6 +302,24 @@ Verschiebe alle Liedtexte nach vorn oder hinten, auf Wunsch nur für einen Playe
 - Einstellungen: Tastaturkurzbefehle › Text später
 - Einstellungen: Tastaturkurzbefehle › Liedtext-Versatz zurücksetzen
 
+<a id="feature-transcript-follows-audio"></a>
+
+### Transkripte folgen dem Ton, wenn eine Spotify-Episode Werbung enthält
+
+Spotify fügt in manche Podcast-Episoden Werbung ein, wodurch das Transkript zeitlich nicht mehr passt. Ist die Option aktiviert, hört Lyrimuse einige Sekunden des Player-Tons, erkennt die Sprache auf diesem Mac und findet die passende Stelle im Transkript; während der Werbung wird es ausgeblendet. Weder Ton noch erkannter Text werden gespeichert oder hochgeladen. Erfordert macOS 26 oder neuer; manche Sprachen müssen zuerst vom System geladen werden.
+
+- Standardmäßig aus
+- Einstellungen: Liedtext › Timing und Umbrüche › Podcast-Transkripte
+
+<a id="feature-lyrics-align-by-listening"></a>
+
+### Liedtext nach Gehör ausrichten
+
+Läuft der Liedtext zu früh oder zu spät, wähle im Menü „⋯“ des Liedtextfensters „Nach Gehör ausrichten“. Lyrimuse hört einige Sekunden bis eine Minute zu, berechnet die Abweichung und verschiebt den Liedtext; das lässt sich widerrufen. Wird nichts erkannt, bleibt alles unverändert. Ist die Einstellung aktiviert, geschieht das automatisch, wenn der Liedtext nicht zur Titellänge passt oder ein Musikvideo oder Radio läuft; von Hand angepasste Titel bleiben unberührt. Die Erkennung läuft auf diesem Mac, weder Ton noch erkannter Text werden gespeichert oder hochgeladen. Unterstützt Mandarin, Kantonesisch, Englisch und Japanisch. Erfordert macOS 26 oder neuer; manche Sprachen müssen zuerst vom System geladen werden.
+
+- Standardmäßig aus
+- Einstellungen: Liedtext › Timing und Umbrüche › Liedtexte
+
 <a id="section-display"></a>
 
 ## Wo Liedtexte erscheinen und wie sie aussehen
@@ -332,6 +354,15 @@ Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; 
 - Einstellungen: Tastaturkurzbefehle › Notch-Text ein-/ausblenden
 - Einstellungen: Tastaturkurzbefehle › Notch-Liedtext kurz einblenden
 - Einstellungen: Liedtext-Anzeige › Notch › Ausgeklappt › Schnellaktionen
+
+<a id="feature-live-activities"></a>
+
+### Live-Aktivitäten
+
+Cover und aktuelle Zeile erscheinen als Live-Aktivität von macOS: auf MacBook Pro-Modellen mit Dynamic Island in der Dynamic Island, auf anderen Macs als Kapsel in der Menüleiste. Die Wörter leuchten auf, während sie gesungen werden. Ein Klick öffnet eine Karte mit Titel, Künstler, aktueller Zeile und Wiedergabefortschritt. Nach 30 Sekunden Pause verschwindet sie. Erfordert macOS 27.3 oder neuer und einen Mac mit Apple Silicon.
+
+- Standardmäßig aus
+- Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Live-Aktivitäten
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -498,10 +529,11 @@ Der schwebende Text kann auch die nächste Zeile in voller Größe zeigen, eine 
 
 ### Abblenden, wenn der Zeiger darauf zeigt
 
-Der schwebende Text wird durchsichtig, solange der Zeiger darauf zeigt, und verdeckt so nie, was darunter liegt. Das Mini-Liedtextfenster hat einen eigenen Schalter und kann im abgeblendeten Zustand Klicks auch an das Fenster darunter durchlassen; halte ⌥ gedrückt, um das Mini-Fenster zu bedienen.
+Der schwebende Text wird durchsichtig, solange der Zeiger darauf zeigt, und verdeckt so nie, was darunter liegt. Mit Hintergrund zählt jede Stelle davon. „Deckkraft beim Überfahren“ legt fest, wie stark abgeblendet wird, bis hin zu völlig unsichtbar. Das Mini-Liedtextfenster hat einen eigenen Schalter und kann im abgeblendeten Zustand Klicks auch an das Fenster darunter durchlassen; halte ⌥ gedrückt, um das Mini-Fenster zu bedienen.
 
 - Standardmäßig aus
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Verhalten › Beim Überfahren abblenden
+- Einstellungen: Liedtext-Anzeige › Schwebender Text › Verhalten › Deckkraft beim Überfahren
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Verhalten › Beim Überfahren abblenden
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Verhalten › Verblasst durchklickbar
 
@@ -520,10 +552,11 @@ Sperre den schwebenden Text an seinem Platz oder verlange ein langes Drücken vo
 
 ### Steuerung beim Daraufzeigen
 
-Zeigst du auf den schwebenden Text, erscheint eine Reihe von Schnelltasten. Auch der Liedtext in der Menüleiste kann beim Daraufzeigen die Wiedergabesteuerung einblenden.
+Zeigst du auf den schwebenden Text, erscheint eine Reihe von Schnelltasten. Auch der Liedtext in der Menüleiste kann beim Daraufzeigen die Wiedergabesteuerung einblenden. Die Steuerung des schwebenden Textes kann die Farben des Designs übernehmen.
 
 - Standardmäßig ein
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Verhalten › Steuerung beim Überfahren zeigen
+- Einstellungen: Liedtext-Anzeige › Schwebender Text › Farbe › Steuerung an Design anpassen
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Verhalten › Steuerung beim Überfahren zeigen
 - Einstellungen: Liedtext-Anzeige › Menüleiste › Verhalten › Steuerung beim Überfahren zeigen
 
@@ -684,9 +717,9 @@ Liedtext im Webbrowser. „Web-Liedtext“ zeigt genau, was das Liedtextfenster 
 
 <a id="feature-players"></a>
 
-### 30 Player, mehrere wählbar oder automatisch erkannt
+### 31 Player, mehrere wählbar oder automatisch erkannt
 
-Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, Any Listen, KKBOX, StreetVoice, Amazon Music, reAMP im Winamp-Stil, der verlustfreie Hi-Res-Player VOX für lokale Dateien, der kostenlose lokale Player Pine Player, der fast jedes Format abspielt, der klassische lokale Player foobar2000, von Windows portiert, der Open-Source-Player Cog für lokale Dateien, der auch Chiptune- und Tracker-Formate abspielt, der lokale Player Swinsian für große Bibliotheken, Plexamp, der Musikplayer von Plex für den eigenen Server, der Open-Source-Player MyGo Music, der lokale Dateien abspielt und weitere Quellen über Plugins einbindet, der Hi-Res-Player Audirvana für Audiophile, die bei Profi-DJs beliebte DJ-Software Serato DJ, der Open-Source-Mediaplayer IINA auf Basis von mpv, der Open-Source-Mediaplayer VLC von VideoLAN, die YouTube Music-App Kaset, die Open-Source-Desktop-App Pear Desktop für YouTube Music, der native, in Rust geschriebene YouTube-Music-Client ytm-rs, WeRead für Hörbücher sowie das in macOS integrierte Apple Podcasts (Folgen gelten nicht als Songs, aber ist das Transkript einer Folge in Podcasts zwischengespeichert, erscheint es Wort für Wort). Wähle mehrere gleichzeitig oder lass die automatische Erkennung an, um dem zu folgen, was macOS unter „Jetzt läuft“ zeigt. Auch Radio in Apple Music funktioniert und zeigt Sendername und Logo, während moderiert wird. Podcast-Folgen in Spotify zeigen Folgentitel, Namen der Sendung und Cover, und hat Spotify ein synchronisiertes Transkript, erscheint es Wort für Wort.
+Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, Any Listen, KKBOX, StreetVoice, Amazon Music, reAMP im Winamp-Stil, der verlustfreie Hi-Res-Player VOX für lokale Dateien, der kostenlose lokale Player Pine Player, der fast jedes Format abspielt, der klassische lokale Player foobar2000, von Windows portiert, der Open-Source-Player Cog für lokale Dateien, der auch Chiptune- und Tracker-Formate abspielt, der lokale Player Swinsian für große Bibliotheken, Plexamp, der Musikplayer von Plex für den eigenen Server, der Open-Source-Player MyGo Music, der lokale Dateien abspielt und weitere Quellen über Plugins einbindet, der Hi-Res-Player Audirvana für Audiophile, die bei Profi-DJs beliebte DJ-Software Serato DJ, der Open-Source-Mediaplayer IINA auf Basis von mpv, der Open-Source-Mediaplayer VLC von VideoLAN, die YouTube Music-App Kaset, die Open-Source-Desktop-App Pear Desktop für YouTube Music, der native, in Rust geschriebene YouTube-Music-Client Aeri (früher ytm-rs), der Open-Source-Musikclient Spotube, dessen Katalog aus Plugins kommt, WeRead für Hörbücher sowie das in macOS integrierte Apple Podcasts (Folgen gelten nicht als Songs, aber ist das Transkript einer Folge in Podcasts zwischengespeichert, erscheint es Wort für Wort). Wähle mehrere gleichzeitig oder lass die automatische Erkennung an, um dem zu folgen, was macOS unter „Jetzt läuft“ zeigt. Auch Radio in Apple Music funktioniert und zeigt Sendername und Logo, während moderiert wird. Podcast-Folgen in Spotify zeigen Folgentitel, Namen der Sendung und Cover, und hat Spotify ein synchronisiertes Transkript, erscheint es Wort für Wort.
 
 - Einstellungen: Player › Musik-Apps
 - Einstellungen: Player › Musik-Apps › Wähle, welche Versionen erkannt werden
@@ -714,7 +747,7 @@ Bei YouTube Music im Browser oder in Pear Desktop wird Werbung übersprungen, so
 
 ### Weitere Player hinzufügen
 
-Player, die nicht in der Liste stehen, lassen sich aus dem Ordner „Programme“ zu deinen vertrauenswürdigen Playern hinzufügen, und Lyrimuse fragt nach, wenn es einen unbekannten Player bemerkt, der Musik abspielt.
+Player, die nicht in der Liste stehen, lassen sich aus dem Ordner „Programme“ hinzufügen, und Lyrimuse fragt nach, wenn es einen unbekannten Player bemerkt, der Musik abspielt.
 
 - Einstellungen: Player › Andere Apps
 - Einstellungen: Player › App hinzufügen …
@@ -724,19 +757,19 @@ Player, die nicht in der Liste stehen, lassen sich aus dem Ordner „Programme�
 
 ### Berechtigungen nur, wo nötig
 
-Apple Music, Spotify, Kaset, VOX, Swinsian und Audirvana brauchen die Berechtigung „Automation“, um zu lesen, was läuft. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen Festplattenvollzugriff für ihre gespeicherten Liedtexte und Warteschlangen, Soda Music, VOX und Cog für ihre Warteschlangen; Kuwo braucht ihn auch für Favoriten und lokale Cover. Apple Podcasts braucht ihn, um Episodentranskripte Wort für Wort anzuzeigen. StreetVoice nutzt ihn für Songlängen, Liedtexte und Songseiten. Die Fortschrittskalibrierung für Amazon Music, Pine Player, Cog und IINA, die Playlist von Pine Player, die Tasten für Zufallswiedergabe, Wiederholen und Favorit von QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen und IINA, die Lautstärke von foobar2000 und Cog sowie die Wiedergabetasten von QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen und IINA, während eine andere App „Jetzt läuft“ belegt, brauchen „Bedienungshilfen“. Web-Player brauchen „Automation“ für den Browser und dessen Option „JavaScript von Apple Events erlauben“. Firefox und Browser auf Firefox-Basis brauchen beides nicht, nur die Lyrimuse-Erweiterung. Serato DJ braucht beim ersten Mal Zugriff auf das „Lokale Netzwerk“. Wenn du in Pear Desktop den API-Server aktivierst und dort auf „Erlauben“ klickst, erkennt Lyrimuse Musikvideos und Podcasts und bereitet den Liedtext der nächsten Songs vor. Wenn du in den ytm-rs-Einstellungen unter „Verbindungen“ Stream Deck aktivierst, liest und steuert Lyrimuse Zufallswiedergabe, Wiederholen, Favorit und Lautstärke, und das Timing wird genauer. Die übrigen Player brauchen nichts. Die Einstellungen zeigen jeweils den aktuellen Stand. VLC braucht „Automation“ nur für die Lautstärke und für die Wiedergabetasten, solange eine andere App „Jetzt läuft“ belegt. Die Tasten für Zufallswiedergabe und Wiederholen bei VLC und das Auslesen seiner Wiedergabeliste für die nächsten Liedtexte gibt es nur, wenn Lyrimuse „Bedienungshilfen“ schon hat.
+Apple Music, Spotify, Kaset, VOX, Swinsian und Audirvana brauchen die Berechtigung „Automation“, um zu lesen, was läuft. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen Festplattenvollzugriff für ihre gespeicherten Liedtexte und Warteschlangen, Soda Music, VOX und Cog für ihre Warteschlangen; Kuwo braucht ihn auch für Favoriten und lokale Cover. Apple Podcasts braucht ihn, um Episodentranskripte Wort für Wort anzuzeigen. StreetVoice nutzt ihn für Songlängen, Liedtexte und Songseiten. Die Fortschrittskalibrierung für Amazon Music, Pine Player, Cog und IINA, die Playlist von Pine Player, die Tasten für Zufallswiedergabe, Wiederholen und Favorit von QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen und IINA, die Lautstärke von foobar2000 und Cog sowie die Wiedergabetasten von QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen und IINA, während eine andere App „Jetzt läuft“ belegt, brauchen „Bedienungshilfen“. Web-Player brauchen „Automation“ für den Browser und dessen Option „JavaScript von Apple Events erlauben“. Firefox und Browser auf Firefox-Basis brauchen beides nicht, nur die Lyrimuse-Erweiterung. Serato DJ braucht beim ersten Mal Zugriff auf das „Lokale Netzwerk“. Wenn du in Pear Desktop den API-Server aktivierst und dort auf „Erlauben“ klickst, erkennt Lyrimuse Musikvideos und Podcasts und bereitet den Liedtext der nächsten Songs vor. Wenn du in den Aeri-Einstellungen unter „Verbindungen“ Stream Deck aktivierst, liest und steuert Lyrimuse Zufallswiedergabe, Wiederholen, Favorit und Lautstärke, und das Timing wird genauer. Die übrigen Player brauchen nichts. Die Einstellungen zeigen jeweils den aktuellen Stand. VLC braucht „Automation“ nur für die Lautstärke und für die Wiedergabetasten, solange eine andere App „Jetzt läuft“ belegt. Die Tasten für Zufallswiedergabe und Wiederholen bei VLC und das Auslesen seiner Wiedergabeliste für die nächsten Liedtexte gibt es nur, wenn Lyrimuse „Bedienungshilfen“ schon hat.
 
 - Einstellungen: Player › Berechtigungen & Dienste › Automation-Berechtigung
 - Einstellungen: Player › Berechtigungen & Dienste › Festplattenvollzugriff
 - Einstellungen: Player › Berechtigungen & Dienste › Bedienungshilfen
 - Einstellungen: Player › Berechtigungen & Dienste › Pear Desktop-API
-- Einstellungen: Player › Berechtigungen & Dienste › ytm-rs-API
+- Einstellungen: Player › Berechtigungen & Dienste › Aeri-API
 
 <a id="feature-controls"></a>
 
 ### Wiedergabesteuerung und Spulen
 
-Wiedergabe, Pause, Titel überspringen und den Fortschrittsbalken ziehen – im Liedtextfenster oder in der ausgeklappten Notch. Zufallswiedergabe, Wiederholen, Favorit und Lautstärke hängen vom Player ab: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Bodian Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, ytm-rs, IINA, Any Listen, VLC und YouTube Music im Browser unterstützen jeweils einige oder alle davon, und NetEase Cloud Music, Kugou Music, Soda Music, LX Music und MyGo Music haben Favorit, LX Music zusätzlich Lautstärke, sobald „Open API“ in seinen Einstellungen aktiviert ist. Wiedergabe, Pause, Überspringen und Favorit können globale Tastaturkurzbefehle bekommen. Belegt etwa ein Browservideo „Jetzt läuft“, laufen Wiedergabe, Pause und Überspringen für QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen und IINA über deren eigene Menüs oder Wiedergabeleiste, und Spulen ist nicht möglich. Bei VLC laufen sie über sein AppleScript.
+Wiedergabe, Pause, Titel überspringen und den Fortschrittsbalken ziehen – im Liedtextfenster oder in der ausgeklappten Notch. Zufallswiedergabe, Wiederholen, Favorit und Lautstärke hängen vom Player ab: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Bodian Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, Aeri, IINA, Any Listen, VLC und YouTube Music im Browser unterstützen jeweils einige oder alle davon, und NetEase Cloud Music, Kugou Music, Soda Music, LX Music und MyGo Music haben Favorit, LX Music zusätzlich Lautstärke, sobald „Open API“ in seinen Einstellungen aktiviert ist. Wiedergabe, Pause, Überspringen und Favorit können globale Tastaturkurzbefehle bekommen. Belegt etwa ein Browservideo „Jetzt läuft“, laufen Wiedergabe, Pause und Überspringen für QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen und IINA über deren eigene Menüs oder Wiedergabeleiste, und Spulen ist nicht möglich. Bei VLC laufen sie über sein AppleScript.
 
 - Einstellungen: Liedtext-Anzeige › Notch › Ausgeklappt › Steuerung
 - Einstellungen: Tastaturkurzbefehle › Wiedergabe/Pause
@@ -954,11 +987,11 @@ Ein Klick auf das Menüleistensymbol öffnet ein Panel nach dem Vorbild des Kont
 12 Symbole in 3 Größen, die sich bei Wiedergabe mit der Musik bewegen, oder das farbige App-Symbol oder das Albumcover des laufenden Titels. Alltägliche Aktionen findest du in seinem Menü.
 
 - Standardmäßig ein
-- Einstellungen: Allgemein › Menüleiste & Dock › Menüleistensymbol
-- Einstellungen: Allgemein › Menüleiste & Dock › App-Symbol
-- Einstellungen: Allgemein › Menüleiste & Dock › Albumcover
-- Einstellungen: Allgemein › Menüleiste & Dock › Symbolgröße
-- Einstellungen: Allgemein › Menüleiste & Dock › Symbol animieren
+- Einstellungen: Allgemein › Menüleistensymbol › Menüleistensymbol
+- Einstellungen: Allgemein › Menüleistensymbol › App-Symbol
+- Einstellungen: Allgemein › Menüleistensymbol › Albumcover
+- Einstellungen: Allgemein › Menüleistensymbol › Symbolgröße
+- Einstellungen: Allgemein › Menüleistensymbol › Symbol animieren
 
 <a id="feature-dock-icon"></a>
 
@@ -967,7 +1000,16 @@ Ein Klick auf das Menüleistensymbol öffnet ein Panel nach dem Vorbild des Kont
 Schalte es aus, um nur das Menüleistensymbol zu behalten.
 
 - Standardmäßig ein
-- Einstellungen: Allgemein › Menüleiste & Dock › Im Dock zeigen
+- Einstellungen: Allgemein › Dock › Im Dock zeigen
+
+<a id="feature-dock-progress"></a>
+
+### Wiedergabefortschritt im Dock-Symbol
+
+Zeigt während der Wiedergabe unten im Dock-Symbol einen schmalen Fortschrittsbalken.
+
+- Standardmäßig aus
+- Einstellungen: Allgemein › Dock › Wiedergabefortschritt im Symbol anzeigen
 
 <a id="feature-launch-at-login"></a>
 
@@ -1053,7 +1095,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 408. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1083,6 +1125,8 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Lange Zeilen teilen**: Zu lange Zeilen werden geteilt und nacheinander angezeigt
 - **Kurze Zeilen zusammenfassen**: Benachbarte kurze Zeilen werden zusammengefasst, wenn sie in eine Zeile passen
 - **Timing-Versatz**: Positive Werte zeigen den Liedtext früher, negative später
+- **Podcast-Transkripte**: Bei Spotify-Episoden mit eingefügter Werbung wird das Transkript anhand des Tons ausgerichtet
+- **Liedtexte**: Passt der Liedtext nicht zur Titellänge oder läuft ein Musikvideo oder Radio, wird er anhand des Tons ausgerichtet
 
 ### Liedtext › Liedtext-Bibliothek
 
@@ -1094,7 +1138,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Wort-für-Wort-Format**
 - **Liedtext-Ordner importieren**: Ordnet die Liedtextdateien eines Ordners den Titeln deiner Bibliothek zu, mit Vorschau vor dem Import
 - **Ordner-Import**
-- **Überwachter Ordner**: Neue oder geänderte Liedtextdateien im Ordner werden automatisch importiert: Titel ohne Liedtext erhalten ihn sofort, Titel mit Liedtext bleiben unverändert
+- **Überwachter Ordner**: Importiert neue und geänderte Liedtextdateien; Titel mit Liedtext bleiben unverändert
 - **Import-Bibliothek**: Importierte Liedtexte ansehen und löschen
 
 ### Player
@@ -1120,7 +1164,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Bedienungshilfen**
 - **LX Music Open API**: Lyrimuse liest über diese API die Wiedergabeposition von LX Music und regelt seine Lautstärke
 - **Pear Desktop-API**: Lyrimuse liest über diese API ID und Typ des aktuellen Titels sowie die Warteschlange aus Pear Desktop
-- **ytm-rs-API**: Lyrimuse liest über diese API den Wiedergabestatus von ytm-rs und steuert Zufallswiedergabe, Wiederholen, Favorit und Lautstärke
+- **Aeri-API**
 - **Liedtext-Engine**: Liest den Wiedergabestatus und lädt Liedtext und Cover
 
 ### Player › Starten & Beenden
@@ -1137,7 +1181,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Design**
 - **Breite**
 - **Position**
-- **Standard**: Setzt nur Design, Schrift und Farben zurück
+- **Standard**: Setzt nur Design, Schrift, Farben und Deckkraft beim Überfahren zurück
 
 ### Liedtext-Anzeige › Schwebender Text › OBS
 
@@ -1176,6 +1220,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Hintergrundfarbe**
 - **Milchglas-Hintergrund**
 - **Glasdichte**
+- **Steuerung an Design anpassen**: Leiste und Symbole verwenden Hintergrund- und Textfarbe des Liedtexts
 
 ### Liedtext-Anzeige › Schwebender Text › Inhalt
 
@@ -1198,6 +1243,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Position sperren**
 - **Gedrückt halten zum Verschieben**
 - **Beim Überfahren abblenden**
+- **Deckkraft beim Überfahren**
 - **Steuerung beim Überfahren zeigen**
 - **In Bildschirmfotos ausblenden**
 - **Bei Pause ausblenden**
@@ -1330,6 +1376,10 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 ### Liedtext-Anzeige › Menüleiste › Panel
 
 - **Untere Leiste**
+
+### Liedtext-Anzeige › Live-Aktivitäten
+
+- **Live-Aktivitäten**: Der Liedtext erscheint in der Dynamic Island, auf Mac-Modellen ohne Dynamic Island in der Menüleiste
 
 ### Liedtext-Anzeige › Touch Bar
 
@@ -1503,14 +1553,18 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Zeile wiederholen**
 - **Aktuelle Zeile kopieren**
 
-### Allgemein › Menüleiste & Dock
+### Allgemein › Menüleistensymbol
 
 - **Menüleistensymbol**
 - **App-Symbol**
 - **Albumcover**
 - **Symbolgröße**
 - **Symbol animieren**
+
+### Allgemein › Dock
+
 - **Im Dock zeigen**
+- **Wiedergabefortschritt im Symbol anzeigen**
 
 ### Allgemein › Erscheinungsbild & Sprache
 
@@ -1607,7 +1661,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Titel**
 - **Künstler**
 - **Senden bei**
-- **Titel unter 30 Sekunden senden**: Wenn aktiv, werden diese Titel nach der Hälfte gesendet
+- **Titel unter 30 Sekunden senden**
 - **Player zum Senden**
 - **Von Last.fm synchronisieren**
 - **Automatisch synchronisieren**
@@ -1641,7 +1695,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Titel**
 - **Künstler**
 - **Scrobbeln bei**
-- **Titel unter 30 Sekunden scrobbeln**: Wenn aktiv, werden diese Titel nach der Hälfte gescrobbelt. Nach den offiziellen Last.fm-Regeln nicht
+- **Titel unter 30 Sekunden scrobbeln**
 - **Player zum Scrobbeln**
 - **Von ListenBrainz synchronisieren**
 - **Automatisch synchronisieren**

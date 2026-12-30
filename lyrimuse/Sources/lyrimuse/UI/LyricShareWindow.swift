@@ -73,6 +73,8 @@ struct LyricShareWindow: View {
             Divider()
             // 预览先用上一张(新的那张在下面的 .task 里画好就换),不然每勾一句都先闪一帧空白;拷贝 / 保存走 currentImage 取最新的。
             let image = selection.isEmpty ? nil : rendered?.image
+            let actions = LyricShareCard.Actions(selectionCount: selection.count,
+                                                 imageIsCurrent: rendered?.image != nil && rendered?.key == renderKey)
             VStack(spacing: 16) {
                 // 预览就是出图本身(句子多了图会变高),缩到放得下。
                 Group {
@@ -86,6 +88,15 @@ struct LyricShareWindow: View {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(Color.secondary.opacity(0.08))
                             .aspectRatio(LyricShareCardView.size, contentMode: .fit)
+                            .overlay {
+                                if selection.isEmpty {
+                                    Text(L10n.t("在左侧选择句子后，图片会显示在这里"))
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(.secondary)
+                                        .multilineTextAlignment(.center)
+                                        .padding(.horizontal, 24)
+                                }
+                            }
                     }
                 }
                 .frame(maxWidth: 360, maxHeight: .infinity)
@@ -99,17 +110,17 @@ struct LyricShareWindow: View {
                 .toggleStyle(.checkbox)
                 HStack(spacing: 10) {
                     Button(L10n.t("拷贝图片")) { copy(snapshot) }
+                        .disabled(!actions.canExport)
                     Button(L10n.t("保存图片…")) { save(snapshot) }
-                    // 分享只给跟当前选择对得上的那张,别把上一张旧图分出去。
-                    if let image, rendered?.key == renderKey {
-                        ShareLink(item: Image(nsImage: image),
-                                  preview: SharePreview(snapshot.title, image: Image(nsImage: image))) {
-                            Text(L10n.t("分享…"))
-                        }
+                        .disabled(!actions.canExport)
+                    // 点不了时留在原位变灰,别拿掉:拿掉的话另两颗跟着挪位。
+                    let shared = Image(nsImage: image ?? NSImage())
+                    ShareLink(item: shared, preview: SharePreview(snapshot.title, image: shared)) {
+                        Text(L10n.t("分享…"))
                     }
+                    .disabled(!actions.canShare)
                 }
                 .settingsGlassButtons()
-                .disabled(selection.isEmpty)
                 Text(feedback ?? " ")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -118,6 +129,8 @@ struct LyricShareWindow: View {
             .frame(maxWidth: .infinity)
         }
         .task(id: renderKey) { rendered = (renderKey, render(snapshot)) }
+        // 图变了(换句子、动开关、改注音位置),剪贴板里还是旧的那张,底下的「已拷贝」跟着清掉。
+        .onChange(of: renderKey) { feedback = nil }
     }
 
     /// 当前这份图(没出过或已经过期时现画一张)。
@@ -146,18 +159,23 @@ struct LyricShareWindow: View {
                     .padding(.horizontal, 8)
                     .padding(.bottom, 8)
                 }
-                .onAppear {
-                    if let first = selection.first { proxy.scrollTo(first, anchor: .center) }
+                .onAppear { scrollToSelection(proxy) }
+                // 窗口开着时再点一次「分享歌词…」会重取快照。等这一帧把新的行排好再滚,同一帧里滚用的是旧的行。
+                .onChange(of: snapshotGeneration) {
+                    DispatchQueue.main.async { scrollToSelection(proxy) }
                 }
             }
         }
+    }
+
+    private func scrollToSelection(_ proxy: ScrollViewProxy) {
+        if let first = selection.first { proxy.scrollTo(first, anchor: .center) }
     }
 
     private func lineRow(_ line: LyricShareCard.Line, in snapshot: Snapshot) -> some View {
         let on = selection.contains(line.id)
         return Button {
             selection = LyricShareCard.toggled(selection, line.id, order: snapshot.lines.map(\.id))
-            feedback = nil
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
@@ -177,6 +195,7 @@ struct LyricShareWindow: View {
             .background(RoundedRectangle(cornerRadius: 6).fill(on ? Color.accentColor.opacity(0.12) : .clear))
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func card(_ snapshot: Snapshot) -> LyricShareCardView.Card {

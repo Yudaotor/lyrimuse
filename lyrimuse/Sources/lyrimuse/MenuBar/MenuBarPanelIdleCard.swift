@@ -47,14 +47,17 @@ struct PanelIdleNowPlaying<Transport: View, Action: View>: View {
                 coverButton(track)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(TrackNameDisplay.cleaned(track.title))
+                        .modifier(TruncatedTextHelp(text: TrackNameDisplay.cleaned(track.title)))
                         .font(.system(size: 12, weight: .semibold))
                     if !track.artist.isEmpty {
                         Text(track.artist)
+                            .modifier(TruncatedTextHelp(text: track.artist))
                             .font(.system(size: 10.5))
                             .foregroundStyle(.secondary)
                     }
                     if !track.album.isEmpty {
                         Text(track.album)
+                            .modifier(TruncatedTextHelp(text: track.album))
                             .font(.system(size: 10.5))
                             .foregroundStyle(Color(nsColor: .tertiaryLabelColor))
                     }
@@ -115,9 +118,11 @@ struct PanelIdleNowPlaying<Transport: View, Action: View>: View {
             }
             Spacer(minLength: 4)
             Text(TrackNameDisplay.cleaned(track.title))
+                .modifier(TruncatedTextHelp(text: TrackNameDisplay.cleaned(track.title)))
                 .font(.system(size: 13, weight: .semibold))
                 .lineLimit(1)
             Text(track.artist.isEmpty ? playedAtText(track) : track.artist)
+                .modifier(TruncatedTextHelp(text: track.artist.isEmpty ? playedAtText(track) : track.artist))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)

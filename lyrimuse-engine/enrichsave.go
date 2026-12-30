@@ -377,7 +377,7 @@ func writeEnrichSnapshot(w io.Writer, snapshot map[string]enrichEntry) error {
 
 // staleSaveTempAge:保存用的临时文件(`<文件名>.tmp.<随机>`)超过这么久还在,就是保存中途被打断
 // (被强杀 / 断电 / 磁盘满)的残骸 —— 正常保存几秒内就改名成正式文件。一天远大于任何一次正常保存,
-// 不会误删另一个进程(命令行子命令)正在写的那一份。
+// 不会误删另一个进程(命令行子命令、App)正在写的那一份。主缓存和索引的不用等这么久,见 enrichSaveTempName。
 const staleSaveTempAge = 24 * time.Hour
 
 // migrationBackupAge:一次性迁移留在主缓存旁边的备份过了这么久就删(removeOldMigrationBackups)。
@@ -439,16 +439,46 @@ func removeOldMigrationBackups() {
 	}
 }
 
-// staleSaveTempName:引擎保存自己的数据文件时起的临时文件名:`lyrimuse-….tmp.<数字>`(writeFileAtomic、主缓存)和
-// `lyrimuse-….tmp<数字>`(sharedcooldown.go)。
-var staleSaveTempName = regexp.MustCompile(`^` + clientName + `-.+\.tmp\.?[0-9]+$`)
+// staleSaveTempName:引擎和 App 保存自己的数据文件时起的临时文件名:
+//   - `lyrimuse-….tmp.<数字>`(writeFileAtomic、主缓存)、`lyrimuse-….tmp<数字>`(sharedcooldown.go);
+//   - `lyrimuse-….tmp.link-<pid>-<纳秒>`(linkEnrichIndex 的硬链接);
+//   - `lyrimuse-listens.jsonl.tmp`(rewriteListenLogAt);
+//   - `lyrimuse-….sb-<8 位十六进制>-<6 位随机>`(App 的 `Data.write(options: .atomic)`);
+//   - `.config.json.<UUID>.tmp`、`.lyrimuse-….<UUID>.tmp`(App 的 `writeSecurely`,里面可能有凭据)。
+var staleSaveTempName = regexp.MustCompile(`^(?:` + clientName + `-.+\.(?:tmp\.?[0-9]+|tmp\.link-[0-9]+-[0-9]+|sb-[0-9a-f]{8}-[0-9A-Za-z]{6})` +
+	`|` + clientName + `-listens\.jsonl\.tmp` +
+	`|\.(?:config\.json|` + clientName + `-.+)\.[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\.tmp)$`)
 
-// removeStaleSaveTemps 删掉数据目录、缓存目录里超过 staleSaveTempAge 的保存残骸:进程在改名之前没了,临时文件就一直留着,主缓存的
-// 一份几十 MB。只看这两个目录自己这一层、只认 staleSaveTempName,别的文件(各次迁移前的备份 `backup-*` / `*.bak*`、用户的歌词)
-// 一概不碰。常驻进程启动时调一次。
+// enrichSaveTempName:主缓存和它的索引的临时文件。写这两份的进程都先拿到 collector.lock(常驻进程、`-apply` 的维护命令、
+// apply-enrich-edit),保存又都在 enrichSaveMu 里,所以持着这两把锁时目录里还有的一定是已经退出的进程留下的,不用看放了多久。
+// 新加会写主缓存的入口必须先拿 collector.lock。
+var enrichSaveTempName = regexp.MustCompile(`^` + clientName + `-enrich-(?:cache|index)\.json\.tmp\.(?:link-[0-9]+-)?[0-9]+$`)
+
+// holdsEnrichLock:本进程持着主缓存所在目录的 collector.lock。锁文件打不开时常驻进程不带锁照跑
+// (acquireSingleInstanceLock),锁文件被删掉重建后手里那把也不作数,这两种都是 false。
+func holdsEnrichLock() bool {
+	if singleInstanceLockFile == nil {
+		return false
+	}
+	held, err := singleInstanceLockFile.Stat()
+	if err != nil {
+		return false
+	}
+	onDisk, err := os.Stat(filepath.Join(filepath.Dir(enrichPath), "collector.lock"))
+	return err == nil && os.SameFile(held, onDisk)
+}
+
+// removeStaleSaveTemps 删掉数据目录、缓存目录里的保存残骸:进程在改名之前没了,临时文件就一直留着,主缓存的一份几十 MB。
+// 主缓存和索引的(enrichSaveTempName)确认没有进程在写就删,别的要超过 staleSaveTempAge。只看这两个目录自己这一层的普通文件、
+// 只认 staleSaveTempName,别的文件(各次迁移前的备份 `backup-*` / `*.bak*`、用户的歌词)一概不碰。常驻进程启动时调一次。
+// 见 15 章决策 215。
 func removeStaleSaveTemps() {
 	if enrichPath == "" {
 		return
+	}
+	noEnrichWriter := holdsEnrichLock() && enrichSaveMu.TryLock()
+	if noEnrichWriter {
+		defer enrichSaveMu.Unlock()
 	}
 	dirs := []string{filepath.Dir(enrichPath)}
 	if c := cacheDir(); c != "" && filepath.Clean(c) != filepath.Clean(dirs[0]) {
@@ -466,7 +496,14 @@ func removeStaleSaveTemps() {
 				continue
 			}
 			info, err := e.Info()
-			if err != nil || time.Since(info.ModTime()) < staleSaveTempAge || os.Remove(filepath.Join(dir, e.Name())) != nil {
+			if err != nil {
+				continue
+			}
+			orphaned := noEnrichWriter && dir == dirs[0] && enrichSaveTempName.MatchString(e.Name())
+			if !orphaned && time.Since(info.ModTime()) < staleSaveTempAge {
+				continue
+			}
+			if os.Remove(filepath.Join(dir, e.Name())) != nil {
 				continue
 			}
 			removed++

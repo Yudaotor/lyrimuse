@@ -217,7 +217,7 @@ public final class TelemetryFirstDay: @unchecked Sendable {
     public func noteSongs(day: String, lyrics: [String: Int]) {
         change { state in
             guard day == state.day else { return }
-            state.songsPlayed = lyrics.values.reduce(0, +)
+            state.songsPlayed = TelemetryLyricsResult.songCount(lyrics)
             state.songsNotFound = lyrics[TelemetryLyricsResult.none.rawValue] ?? 0
         }
     }

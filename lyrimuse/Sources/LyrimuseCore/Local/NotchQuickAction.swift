@@ -44,6 +44,9 @@ public enum NotchQuickAction: String, CaseIterable, Codable, Sendable {
 
     public var isDivider: Bool { self == .divider }
 
+    /// 画不出时仍占着那一格:「拷贝当前歌词」逐句有无(间奏没有字),跟着收放的话旁边的键一首歌里要来回挪好几次。
+    public var keepsPlaceWhenUnavailable: Bool { self == .copyLine }
+
     /// 设置里「可添加」那一栏分几组。
     public enum PaletteGroup: CaseIterable, Sendable {
         case playback, lyrics, surfaces, other
@@ -224,7 +227,8 @@ public struct NotchQuickSlots: Equatable, Sendable {
     }
 
     /// 灵动岛上这一行画什么,**从左往右**:看得见的那几格(`visibleSlots`,按宽度算)里,`available` 为假的键
-    /// (播放器没有「喜欢」、没连 Last.fm、广告期间的喜欢)当空格画,保住别的键的位置;左边起头的空格不画(不占宽)。
+    /// (播放器没有「喜欢」、没连 Last.fm、广告期间的喜欢)不占位置,左边的键往右补上;用户留的空格照样占一格,左边起头的不画。
+    /// 只管画,存着的格子不动:键又能用了还在原来那一格。
     public func visibleRow(_ row: Int, visibleSlots: Int, available: (NotchQuickAction) -> Bool) -> [NotchQuickAction?] {
         visibleCells(row, visibleSlots: visibleSlots, available: available).map(\.action)
     }
@@ -237,14 +241,33 @@ public struct NotchQuickSlots: Equatable, Sendable {
 
     /// 同 `visibleRow`,每格带上格号。左边起头那颗键时有时无(「拷贝当前歌词」进出间奏)时从左数的序号整排错位,
     /// 格号不变:画法拿它当这一格的身份,各键自己的悬停状态不会落到别的键上(05 章决策 186)。
+    ///
+    /// 少了键之后落单的分隔线(两条挨在一起,或者那一头没有键了)跟着收掉;键都在时用户怎么摆就怎么画。
     public func visibleCells(_ row: Int, visibleSlots: Int, available: (NotchQuickAction) -> Bool) -> [VisibleCell] {
         guard rows.indices.contains(row) else { return [] }
         let count = min(max(visibleSlots, 0), Self.slotsPerRow)
-        let cells = rows[row].prefix(count).enumerated().map { slot, action -> VisibleCell in
-            guard let action, action.isDivider || available(action) else { return VisibleCell(slot: slot, action: nil) }
-            return VisibleCell(slot: slot, action: action)
+        var out: [VisibleCell] = []
+        var skipped = false
+        for slot in (0..<count).reversed() {
+            guard let action = rows[row][slot] else {
+                if !out.isEmpty { out.append(VisibleCell(slot: slot, action: nil)) }
+                continue
+            }
+            if action.isDivider {
+                if skipped, out.last?.action?.isDivider ?? true { continue }
+            } else if !available(action) {
+                if action.keepsPlaceWhenUnavailable {
+                    if !out.isEmpty { out.append(VisibleCell(slot: slot, action: nil)) }
+                } else {
+                    skipped = true
+                }
+                continue
+            }
+            out.append(VisibleCell(slot: slot, action: action))
+            skipped = false
         }
-        return Array(cells.reversed().drop { $0.action == nil })
+        if skipped, out.last?.action?.isDivider == true { out.removeLast() }
+        return out
     }
 }
 

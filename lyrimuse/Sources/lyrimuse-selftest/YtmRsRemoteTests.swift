@@ -12,6 +12,86 @@ private extension YtmRsRemote.Reading {
     }
 }
 
+/// 0.5.0 起窗口看不见时的一段合成播放:它一秒才看一次位置、收到命令当场再看一次,位置本身 0.1 秒更新一次;这边照 `askAt` 问、照
+/// `overdueAt` 查逾期,每 0.05 秒读一次。先按 `from` 倍放 `turn` 秒,再按 `to` 倍放 40 秒。
+private struct YtmTickRun {
+    var clock = YtmRsRemote.Clock()
+    /// 调速之后读数比真值差的(排好序);最后 10 秒落后最多的。
+    var offs: [Double] = []
+    var settledLag = Double.infinity
+    /// 真是 1 倍时按速度算的读数有几拍;逾期了几回;问了几次。
+    var falseTempo = 0
+    var expirations = 0
+    var asks = 0
+    /// 调速后多久读数按的速度头一回跟新速度差不到一档。
+    var foundAfter: Double?
+
+    var lead: Double { offs.last ?? .infinity }
+    var lag: Double { offs.first ?? -.infinity }
+    var middle: Double { offs.isEmpty ? .infinity : offs[offs.count / 2] }
+
+    init(from: Double, to: Double, turn: Double = 20, hidden: Bool, answer: ClosedRange<Double> = 0.01...0.06, asking: Bool = true, seed: UInt64) {
+        var state = seed &* 7919 &+ 13
+        func random(_ range: ClosedRange<Double>) -> Double {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return range.lowerBound + (range.upperBound - range.lowerBound) * Double(state >> 40) / Double(1 << 24)
+        }
+        _ = random(0...1)
+        let base = 60 + random(0...0.99), phase = random(0...0.1), end = turn + 40
+        func truth(_ t: Double) -> Double { t <= turn ? base + from * t : base + from * turn + to * (t - turn) }
+        func shown(_ t: Double) -> Double { truth(max(0, ((t - phase) / 0.1).rounded(.down) * 0.1 + phase)) }
+        func frame(_ position: Double, playing: Bool = true) -> R.Frame { R.Frame(title: "Tick", artist: "Test", playing: playing, position: position, ticks: true) }
+        let song = frame(0).song
+        var clock = R.Clock()
+        _ = clock.handle(frame(base.rounded(.down), playing: false), at: -5)
+        var anchor = (start: -base, at: 0.0), looks = 0.0, pushed = -1.0, answers: [Double] = [], due: Double?, read = 0.0
+        func plan(_ now: Double, after floor: Double) {
+            let next = [asking ? clock.askAt : nil, clock.overdueAt.map { $0 + R.overdueMarginSecs }].compactMap { $0 }.filter { $0 > floor }.min()
+            due = next.map { max($0, now) + random(0...0.01) }
+        }
+        while true {
+            let t = min(looks, answers.min() ?? .infinity, due ?? .infinity, read)
+            if t > end { break }
+            if t == read {
+                read += 0.05
+                let reading = clock.reading(song: song, systemPlaying: true, systemStart: anchor.start, systemAt: anchor.at, now: t)
+                let position: Double, rate: Double
+                switch reading {
+                case .system: (position, rate) = (t - anchor.start, 1)
+                case .waiting(let p), .clock(let p): (position, rate) = (p, 1)
+                case .tempo(let p, let r): (position, rate) = (p, r)
+                }
+                if (t < turn ? from : to) == 1, t < turn || from == 1, clock.tempo.offUnit { falseTempo += 1 }
+                guard t >= turn else { continue }
+                offs.append(position - truth(t))
+                if t > end - 10 { settledLag = min(settledLag, position - truth(t)) }
+                if foundAfter == nil, clock.tempo.offUnit ? clock.tempo.rate != nil && abs(rate - to) < 0.051 : to == 1 { foundAfter = t - turn }
+            } else if t == due {
+                due = nil
+                if clock.expire(at: t) != nil {
+                    expirations += 1
+                } else if asking, let ask = clock.askAt, t >= ask {
+                    clock.asked(at: t)
+                    asks += 1
+                    answers.append(t + random(answer))
+                }
+                plan(t, after: t)
+            } else {
+                answers.removeAll { $0 <= t }
+                looks = t + (hidden ? 1 + random(0...0.07) : 0.1)
+                if abs(shown(t) - (t - anchor.start)) > 1 { anchor = (t - shown(t), t) }
+                let position = shown(t).rounded(.down)
+                guard position != pushed else { continue }
+                pushed = position
+                _ = clock.handle(frame(position), at: t)
+                plan(t, after: 0)
+            }
+        }
+        self.clock = clock
+        offs.sort()
+    }
+}
+
 /// 一段中途调速的合成播放跑下来的结果。
 private struct YtmShift {
     var clock = YtmRsRemote.Clock()
@@ -284,7 +364,7 @@ func checkYtmRsRemote() {
         var half = R.Clock()
         start(&half, from: 10, rate: 0.5, zero: 500)
         let halfRates = feed(&half, 11...24, rate: 0.5, zero: 500)
-        expectEqual([Array(halfRates.prefix(5)) == unmeasured, Set(halfRates.dropFirst(5)) == [0.5]], [true, true], "ytm-rs 倍速: 最慢的 0.5 倍 12 秒窗口里也攒得够格数")
+        expectEqual([Array(halfRates.prefix(6)) == unmeasured + [nil], Set(halfRates.dropFirst(6)) == [0.5]], [true, true], "ytm-rs 倍速: 最慢的 0.5 倍 12 秒窗口里也攒得够格数")
 
         events = []
         var double = R.Clock()
@@ -476,7 +556,7 @@ func checkYtmRsRemote() {
             return out
         }
         // 调慢:落到最慢一档之前的那一小段读数还按旧速度走(不越过下一格),之后不超前、步速不高过真值。
-        let slowdowns: [(from: Double, to: Double, within: Double)] = [(1.5, 0.75, 1.2), (1, 0.75, 1.8), (2, 1, 1), (1, 0.5, 1.6), (2, 0.5, 1), (1.5, 1, 1.2),
+        let slowdowns: [(from: Double, to: Double, within: Double)] = [(1.5, 0.75, 1.2), (1, 0.75, 2.2), (2, 1, 1), (1, 0.5, 1.6), (2, 0.5, 1), (1.5, 1, 1.2),
                                                                       (0.75, 0.5, 2.2), (1, 0.9, 4.2), (1, 0.95, 6.5)]
         for (from, to, within) in slowdowns {
             for switchAt in [30.02, 30.3, 30.62] {
@@ -532,14 +612,32 @@ func checkYtmRsRemote() {
         expectEqual(loose + [sparse.tempo.offUnit, sparse.settled, sparse.unitSince != nil], [true, false, false, true, true],
                     "ytm-rs 调速: 2 倍时上界不算夹准;回到 1 倍的那一格(这里隔一帧才到一帧,\(sparseSteps) 格;之前量出 \(fastRate))重夹并算夹准")
 
+        // 0.4.x 窗口看不见时每 0.25 秒看一次位置:头一格准、之后每格都晚出 0.30 秒,不当走慢;真调速照样认得出。
+        func polled(_ rate: Double) -> (kinds: Set<Bool>, clock: R.Clock) {
+            var clock = R.Clock(), kinds: Set<Bool> = []
+            _ = clock.handle(at(song, 0, playing: false), at: 95)
+            _ = clock.handle(at(song, 0), at: 100)
+            for p in 1...24 {
+                let now = 100 + Double(p) / rate + (rate == 1 && p < 3 ? 0.02 : 0.30)
+                if let due = clock.overdueAt, due + R.overdueMarginSecs < now { _ = clock.expire(at: due + R.overdueMarginSecs) }
+                _ = clock.handle(at(song, Double(p)), at: now)
+                kinds.insert(clock.tempo.offUnit)
+            }
+            return (kinds, clock)
+        }
+        let lateUnit = polled(1), lateSlow = polled(0.75), lateFast = polled(1.5)
+        expectEqual([lateUnit.kinds == [false], lateUnit.clock.startBound.map { near($0, 100) }, lateSlow.clock.tempo.rate == 0.75, lateFast.clock.tempo.rate == 1.5],
+                    [true, true, true, true],
+                    "ytm-rs 逾期: 帧稳定晚出 0.30 秒不当走慢;0.75、1.5 倍照样量得出(\(lateSlow.clock.tempo.rate ?? -1)、\(lateFast.clock.tempo.rate ?? -1))")
+
         // 逾期的时刻:当它是 1 倍时按上界算。
         var unit = R.Clock()
         _ = unit.handle(at(song, 0, playing: false), at: 95)
         _ = unit.handle(at(song, 0), at: 100)
         for p in 1...8 { _ = unit.handle(at(song, Double(p)), at: 100 + Double(p) + late[p % late.count]) }
         var early = unit, due = unit, stale = unit, held = unit
-        expectEqual([unit.overdueAt.map { near($0, 109.25) }, early.expire(at: 109.249) == nil, early == unit, due.expire(at: 109.25) == .rateChanged],
-                    [true, true, true, true], "ytm-rs 逾期: 1 倍时下一帧过了上界推出来的时刻 0.25 秒算逾期,没到不动")
+        expectEqual([unit.overdueAt.map { near($0, 109.35) }, early.expire(at: 109.349) == nil, early == unit, due.expire(at: 109.351) == .rateChanged],
+                    [true, true, true, true], "ytm-rs 逾期: 1 倍时下一帧过了上界推出来的时刻 0.35 秒算逾期,没到不动")
         expectEqual([due.tempo.offUnit, due.tempo.effective == 0.5, due.tempo.rate == nil, due.tempo.steps.isEmpty, due.overdueAt == nil, due.expire(at: 110) == nil],
                     [true, true, true, true, true, true], "ytm-rs 逾期: 逾期后进变速上下文、落到最慢一档、攒下的格清掉,不再逾期")
         func read(_ c: R.Clock, _ now: Double) -> R.Reading { c.reading(song: song.song, systemPlaying: true, systemStart: nil, now: now) }
@@ -602,16 +700,21 @@ func checkYtmRsRemote() {
             for step in steps { out.observe(position: step.position, at: step.at) }
             return out
         }
-        let onTime = tempo([(0, 0), (1, 1), (2, 2), (3.24, 3)]), lateStep = tempo([(0, 0), (1, 1), (2, 2), (3.26, 3)])
+        let onTime = tempo([(0, 0), (1, 1), (2, 2), (3.34, 3)]), overGrace = tempo([(0, 0), (1, 1), (2, 2), (3.36, 3)])
+        // 知道位置在哪一刻还没到的,不多容那 0.1 秒。
+        var lateStep = tempo([(0, 0), (1, 1), (2, 2)])
+        lateStep.observe(position: 3, at: 3.26, after: 3.16)
+        expectEqual([overGrace.offUnit, overGrace.effective == 0.5, overGrace.steps.count == 1], [true, true, true],
+                    "ytm-rs 步速: 帧准时的版本,1 倍时一格晚出 0.35 秒以上才进变速上下文")
         expectEqual([onTime.offUnit, onTime.steps.count == 3, lateStep.offUnit, lateStep.effective == 0.5, lateStep.steps.count == 1],
-                    [false, true, true, true, true], "ytm-rs 步速: 1 倍时一格晚出 0.25 秒以上就进变速上下文、落到最慢一档,只留这一格")
+                    [false, true, true, true, true], "ytm-rs 步速: 1 倍时一格晚出就进变速上下文、落到最慢一档,只留这一格(不知道何时没到的容 0.35 秒,知道的 0.25 秒)")
         var creep = T()
         var crept: [Int] = []
-        for p in 0...6 {
-            creep.observe(position: Double(p), at: Double(p) * 1.07)
+        for p in 0...7 {
+            creep.observe(position: Double(p), at: Double(p) * 1.08)
             if creep.offUnit { crept.append(p) }
         }
-        expectEqual(crept, [5, 6], "ytm-rs 步速: 每格只晚 0.07 秒,累计比窗口里最早的晚出 0.25 秒也算走慢了")
+        expectEqual(crept, [6, 7], "ytm-rs 步速: 每格只晚 0.08 秒,累计比窗口里最早的晚出 0.35 秒也算走慢了")
         func lagging(_ newest: Double) -> Bool { T.lags([T.Step(at: 0.2, position: 0), T.Step(at: 1, position: 1), T.Step(at: newest, position: 2)], rate: 1) }
         expectEqual([lagging(2.24), lagging(2.26)], [false, true], "ytm-rs 步速: 累计晚出跟窗口里折回最早的那一格比,不是跟头一格比")
         var measured = T()
@@ -686,6 +789,174 @@ func checkYtmRsRemote() {
                     "ytm-rs 遥控: 换模式只发差的那几条(随机只有切换命令),列表 / 随机只关单曲循环")
     }
 
+    // ---- 0.5.0 起窗口看不见时:帧晚近一秒,晚到不当走慢,到点没来先问 ----
+    do {
+        func frame(_ position: Double, playing: Bool = true, ticks: Bool = true) -> R.Frame {
+            R.Frame(title: "Tick", artist: "Test", playing: playing, position: position, ticks: ticks)
+        }
+        func raw(_ extra: String) -> Bool? {
+            R.frame(from: #"{"title":"a","artist":"b","playing":true,"position":1\#(extra)}"#)?.ticks
+        }
+        expectEqual([raw(""), raw(#","up_next":[]"#)], [false, true], "ytm-rs 帧: 带 up_next 的是 0.5.0 起的快照")
+
+        // 实录:0.5.0 窗口被挡住,1 倍速放着跳到 90 秒,没有人问它。帧的到达时刻(减去 257 秒)和整秒位置;真开播时刻 -89.081。
+        let recorded: [(at: Double, position: Double)] = [
+            (0.935, 90), (1.984, 91), (3.022, 92), (4.021, 93), (5.029, 94), (6.041, 95), (7.567, 96), (8.146, 97), (9.163, 98), (10.894, 99),
+            (11.357, 100), (12.325, 101), (13.331, 102), (14.322, 103), (15.342, 104), (16.357, 105), (17.358, 106), (18.372, 107), (19.396, 108),
+            (20.391, 109), (21.380, 110), (22.423, 111), (22.943, 112)]
+        func replay(ticks: Bool) -> (worst: Double, tempo: Int, late: Int) {
+            var clock = R.Clock()
+            _ = clock.handle(frame(29, ticks: ticks), at: 0.004)
+            _ = clock.handle(frame(30, ticks: ticks), at: 0.918)
+            var next = 0, out = (worst: 0.0, tempo: 0, late: 0)
+            for tick in 19...458 {
+                let t = Double(tick) * 0.05
+                while next < recorded.count, recorded[next].at <= t {
+                    _ = clock.handle(frame(recorded[next].position, ticks: ticks), at: recorded[next].at)
+                    next += 1
+                }
+                if clock.expire(at: t) != nil { out.late += 1 }
+                let position: Double
+                switch clock.reading(song: frame(0).song, systemPlaying: true, systemStart: -89.066, systemAt: 0.934, now: t) {
+                case .system: position = t + 89.066
+                case .waiting(let p), .clock(let p): position = p
+                case .tempo(let p, _): (position, out.tempo) = (p, out.tempo + 1)
+                }
+                out.worst = max(out.worst, abs(position - (t + 89.081)))
+            }
+            return out
+        }
+        let fixed = replay(ticks: true), before = replay(ticks: false)
+        expectEqual([fixed.worst < 0.05, fixed.tempo == 0, fixed.late == 0, before.worst > 0.9, before.tempo > 100], [true, true, true, true, true],
+                    "ytm-rs 晚到的帧: 0.5.0 看不见时的实录不当成走慢、一直贴着真值(最差 \(fixed.worst));按准时的帧算会落后(\(before))")
+
+        // 1 倍:看不看得见、答得快慢、问不问,都不进变速上下文、不超前、不落后。
+        for (hidden, answer, asking) in [(true, 0.01...0.06, true), (true, 0.02...0.2, true), (true, 0.01...0.06, false), (false, 0.01...0.06, true)] {
+            for seed in 0..<8 as Range<UInt64> {
+                let run = YtmTickRun(from: 1, to: 1, hidden: hidden, answer: answer, asking: asking, seed: seed)
+                expectEqual([run.falseTempo, run.expirations], [0, 0], "ytm-rs 晚到的帧: 1 倍不当成走慢(看不见 \(hidden)、答 \(answer)、问 \(asking)、\(seed))")
+                expectEqual([run.lead < 0.01, run.lag > -0.05, run.asks <= (!asking ? 0 : answer.upperBound > 0.1 ? 300 : 200)], [true, true, true],
+                            "ytm-rs 晚到的帧: 1 倍贴着真值、问得不密(\(run.lag)~\(run.lead),60 秒问 \(run.asks) 次,看不见 \(hidden)、\(seed))")
+            }
+        }
+        // 真调了速:看不看得见都认得出,超前不到一秒,量准后跟得住。
+        let shifts: [(from: Double, to: Double, lead: Double, within: Double)] = [
+            (1, 0.5, 0.9, 14), (1, 0.8, 0.65, 14), (1, 0.95, 0.6, 20), (1, 1.05, 0.05, 20), (1, 1.25, 0.05, 18), (1, 1.5, 0.05, 18), (1.5, 1, 0.6, 14)]
+        for (from, to, lead, within) in shifts {
+            for hidden in [true, false] {
+                for seed in 0..<4 as Range<UInt64> {
+                    let run = YtmTickRun(from: from, to: to, hidden: hidden, seed: seed)
+                    expectEqual([run.foundAfter.map { $0 <= within } ?? false, run.lead < lead, run.middle > -0.3, run.middle < 0.1, run.settledLag > -0.8],
+                                [true, true, true, true, true],
+                                "ytm-rs 晚到的帧: \(from)→\(to) 认得出(看不见 \(hidden)、\(seed):\(run.foundAfter ?? -1) 秒,最多超前 \(run.lead),中位 \(run.middle),最后落后 \(run.settledLag))")
+                }
+            }
+        }
+
+        // 什么时候问:没夹准一路问,夹准了等下一格晚了再问,每 4 格提前问一次;准时的老版本、暂停、断了太久不问。
+        func playing(_ last: Int, ticks: Bool = true) -> R.Clock {
+            var clock = R.Clock()
+            _ = clock.handle(frame(0, playing: false, ticks: ticks), at: 95)
+            for p in 0...last { _ = clock.handle(frame(Double(p), ticks: ticks), at: 100 + Double(p)) }
+            return clock
+        }
+        var pinned = playing(5)
+        var times: [Double] = []
+        while let ask = pinned.askAt, times.count < 8 {
+            times.append(((ask - 106) * 1000).rounded() / 1000)
+            pinned.asked(at: ask)
+        }
+        expectEqual(times, [0.05, 0.1, 0.15], "ytm-rs 问位置: 1 倍夹准时下一格晚了 0.05、0.1、0.15 秒各问一次")
+        expectEqual([playing(4).askAt.map { near($0, 104.85) }, playing(5, ticks: false).askAt == nil], [true, true],
+                    "ytm-rs 问位置: 每 4 格在下一格之前提前问一次;帧准时的版本不问")
+        expectEqual([playing(5).overdueAt.map { near($0, 107.3) }, pinned.overdueAt.map { $0 > 106.25 && $0 < 106.45 }, playing(5, ticks: false).overdueAt.map { near($0, 106.35) }],
+                    [true, true, true], "ytm-rs 问位置: 没问过的等满 1.3 秒才算逾期,问过两次没动的不用等;帧准时的版本 0.35 秒")
+        var resumed = playing(5)
+        _ = resumed.handle(frame(5, playing: false), at: 105.4)
+        let paused = resumed.askAt
+        _ = resumed.handle(frame(5), at: 200)
+        let first = resumed.askAt
+        for i in 1...4 { resumed.asked(at: 200 + Double(i) * 0.1) }
+        let loose = resumed.loose
+        _ = resumed.handle(frame(6), at: 200.45)
+        expectEqual([paused == nil, first.map { near($0, 200.1) } ?? false, loose, resumed.loose, resumed.settled, resumed.startBound.map { near($0, 194.45) } ?? false],
+                    [true, true, true, false, true, true], "ytm-rs 问位置: 暂停时不问;恢复后没夹准,隔 0.1 秒问到下一格来,那一格就夹准")
+        var silent = playing(5)
+        _ = silent.handle(frame(5, playing: false), at: 105.4)
+        _ = silent.handle(frame(5), at: 200)
+        silent.asked(at: 200 + R.Clock.staleSecs + 0.01)
+        expectEqual(silent.askAt, nil, "ytm-rs 问位置: 断了太久不再问")
+
+        // 逾期要该到之后问过两次、都过了应答的时间;应答多久按最近几格的来定,走慢了重新按最慢算。
+        var patient = playing(5)
+        patient.asked(at: 106.05)
+        patient.asked(at: 106.1)
+        let once = patient.overdueAt
+        patient.asked(at: 106.15)
+        expectEqual([once.map { near($0, 107.3) }, patient.overdueAt.map { near($0, 106.4) }], [true, true],
+                    "ytm-rs 问位置: 刚到点那一次不算数,算数的两次都没动才逾期")
+        var answered = playing(6)
+        answered.asked(at: 107.05)
+        _ = answered.handle(frame(7), at: 107.2)
+        var slowed = playing(6)
+        _ = slowed.expire(at: 108.4)
+        _ = slowed.handle(frame(6), at: 108.41)
+        expectEqual([playing(5).answerSecs, playing(6).answerSecs, answered.answerSecs, slowed.answerSecs].map { ($0 * 1000).rounded() / 1000 },
+                    [0.25, 0.1, 0.2, 0.25], "ytm-rs 问位置: 应答时间先按最慢,准时来的按最快,问出来的多留 0.05 秒;认成走慢后回到最慢")
+        expectEqual(answered.asks, [], "ytm-rs 问位置: 走到下一格,上一格问过的不留")
+
+        // 一格的到达时刻知道到多大范围:看过没动的那一刻、按时自己来的、没问过的。
+        var seen = playing(5)
+        _ = seen.handle(frame(5), at: 105.9)
+        _ = seen.handle(frame(6), at: 106.3)
+        expectEqual([seen, playing(6)].map { $0.tempo.steps.last.map { ($0.slack * 1000).rounded() / 1000 } }, [0.48, 0.33],
+                    "ytm-rs 晚到的帧: 中间看过没动的从那一刻算起;按 1 倍准时来的跟准时的帧一样看")
+        var unsure = playing(5)
+        _ = unsure.handle(frame(5, playing: false), at: 105.4)
+        _ = unsure.handle(frame(5), at: 200)
+        _ = unsure.handle(frame(6), at: 200.9)
+        expectEqual([unsure.settled, unsure.loose], [false, true], "ytm-rs 晚到的帧: 恢复后没问过的那一格可能晚到 0.9 秒,不算夹准")
+        var tardy = playing(6)
+        let tardyEvent = tardy.handle(frame(7), at: 108.15)
+        expectEqual([tardyEvent == nil, tardy.settled, tardy.startBound.map { near($0, 100) } ?? false], [true, true, true],
+                    "ytm-rs 晚到的帧: 晚到 1.15 秒的一格不当卡顿,上界不动")
+        var quick = playing(6)
+        let calm = quick.chase
+        _ = quick.handle(frame(7), at: 106.8)
+        expectEqual([calm, quick.chase], [0, R.Clock.chaseSteps - 1], "ytm-rs 晚到的帧: 一格比夹准时的上界早 0.2 秒,就是变快了,接着一路问")
+        expectEqual(resumed.reading(song: frame(0).song, systemPlaying: true, systemStart: 194.45 - 0.3, systemAt: 200, now: 201), .system,
+                    "ytm-rs 晚到的帧: 恢复后夹准的上界,系统锚点早 0.3 秒照旧采信")
+        var back = slowed
+        for p in 8...30 where back.tempo.offUnit {
+            back.asked(at: 100.2 + Double(p))
+            _ = back.handle(frame(Double(p)), at: 100.5 + Double(p))
+        }
+        expectEqual([back.tempo.offUnit, back.settled, back.loose], [false, true, false], "ytm-rs 晚到的帧: 确认回到 1 倍就算夹准,不再一路问")
+
+        // 量速度:晚多久说不准的格不拿来量 1 倍以外的速度,跳转和走慢都按那一格自己的范围判。
+        func tempo(_ steps: [(position: Double, at: Double, loose: Bool)]) -> R.Tempo {
+            var tempo = R.Tempo()
+            tempo.observe(position: 0, at: 0)
+            for step in steps { tempo.observe(position: step.position, at: step.at, after: step.loose ? step.at - 1 : nil) }
+            return tempo
+        }
+        func fast(_ last: Int, loose: Int) -> R.Tempo { tempo((1...last).map { (Double($0), Double($0) / 1.5, $0 <= loose) }) }
+        expectEqual([fast(6, loose: 6).rate == nil, fast(6, loose: 3).rate == nil, fast(8, loose: 3).rate == nil, fast(9, loose: 3).rate.map { $0 > 1.3 && $0 <= 1.5 } ?? false,
+                     fast(9, loose: 3).steps.count == 6], [true, true, true, true, true],
+                    "ytm-rs 晚到的帧: 1.5 倍要攒够 6 格准的才量,量出后不留前面的格")
+        expectEqual(tempo([(1, 1, false), (2, 2.9, true), (3, 3, false)]).steps.count, 3, "ytm-rs 晚到的帧: 上一格晚到,这一格紧跟着来,不当跳转")
+        let slower = tempo([(1, 1, false), (2, 3.3, true)])
+        expectEqual([slower.offUnit, slower.steps.count == 1], [true, true], "ytm-rs 晚到的帧: 晚出自己的范围才是走慢,不当卡顿清掉")
+
+        // 加载完翻成在放那一帧是当场推的:系统那份开播锚点早出 0.3 秒就不用;别处来的上界照旧放宽。
+        func opening(_ clock: R.Clock, early: Double) -> R.Reading {
+            clock.reading(song: frame(0).song, systemPlaying: true, systemStart: 100 - early, systemAt: 100 - early, now: 103.5)
+        }
+        expectEqual([opening(playing(3), early: 0.3) == .clock(position: 3.5), opening(playing(3), early: 0.1) == .system,
+                     opening(playing(3, ticks: false), early: 0.3) == .system], [true, true, true],
+                    "ytm-rs 晚到的帧: 开播那一段系统锚点早 0.3 秒不采信,免得超前;帧准时的版本不变")
+    }
+
     // ---- 名单与接线 ----
     do {
         expectEqual([MusicPlaybackController.supportsExtendedControls(.ytmRs), MusicPlaybackController.supportsRepeatOne(.ytmRs),
@@ -708,7 +979,7 @@ func checkYtmRsRemote() {
         let client = src("LyrimuseCore/Local/MediaControlClient.swift")
         expectEqual(sourceHas(sourceBody("private static func rawSnapshot(", in: client),
                               "YtmRsRemote.shared.keepAlive(wanted: (players.contains(.auto) || players.contains(.ytmRs))\n"
-                                  + "&& !NSRunningApplication.runningApplications(withBundleIdentifier: PlaybackPlayer.ytmRs.bundleIdentifier).isEmpty)"),
+                                  + "&& runningPID(PlaybackPlayer.ytmRs.bundleIdentifier) != nil)"),
                     true, "ytm-rs 接线: 每拍维持连接,没选它、它没开时断开")
         expectEqual(sourceHas(sourceBody("private static func adaptedSnapshot(", in: client),
                               "if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier { return ytmRsRemoteReading(mediaControl) }"), true,
@@ -744,12 +1015,21 @@ func checkYtmRsRemote() {
                         && sourceHas(remote, #"if let rate = clock.tempo.rate { out["tempoRate"] = rate }"#)
                         && sourceHas(remote, #"if let pace = clock.tempo.effective { out["tempoPace"] = pace }"#), true,
                     "ytm-rs 接线: 系统那份锚点的时刻交给读数;读数用的速度变了发事件;debug/state 带量出来的速度和读数用的速度")
-        let overdue = sourceBody("private func overdue(_ token: Int)", in: remote)
-        expectEqual(sourceHas(sourceBody("private func receive(_ task: URLSessionWebSocketTask)", in: remote), "self.scheduleOverdueLocked()")
-                        && sourceHas(sourceBody("private func scheduleOverdueLocked()", in: remote), "overdueToken &+= 1\nguard let due = clock.overdueAt else { return }")
-                        && sourceHas(overdue, "let event = token == overdueToken ? clock.expire(at: Date().timeIntervalSince1970) : nil")
-                        && sourceHas(sourceBody("private func resetLocked()", in: remote), "overdueToken &+= 1"), true,
+        let check = sourceBody("private func check(_ token: Int)", in: remote)
+        let schedule = sourceBody("private func scheduleCheckLocked(after floor: Double = 0)", in: remote)
+        expectEqual(sourceHas(sourceBody("private func receive(_ task: URLSessionWebSocketTask)", in: remote), "self.scheduleCheckLocked()")
+                        && sourceHas(schedule, "checkToken &+= 1\n")
+                        && sourceHas(schedule, "let overdue = clock.overdueAt.map { $0 + Self.overdueMarginSecs }")
+                        && sourceHas(check, "guard token == checkToken else {") && sourceHas(check, "let event = clock.expire(at: now)")
+                        && sourceHas(sourceBody("private func resetLocked()", in: remote), "checkToken &+= 1"), true,
                     "ytm-rs 接线: 每帧重排逾期检查,到点没有新帧才落到最慢一档;断开连接时作废")
+        expectEqual(sourceHas(schedule, "let ask = PlayheadSliderAudience.isAway && !clock.tempo.offUnit ? nil : clock.askAt")
+                        && sourceHas(schedule, ".filter({ $0 > floor }).min()") && sourceHas(check, "scheduleCheckLocked(after: now)")
+                        && sourceHas(check, "clock.asked(at: now)\naskCount += 1\ntask.send(.string(Self.askCommand)) { _ in }"), true,
+                    "ytm-rs 接线: 到点就问、问一次记一次;没有界面在用位置、又没在量速度时不问;检查续排只排之后的")
+        let ask = (try? JSONSerialization.jsonObject(with: Data(R.askCommand.utf8))) as? [String: Any]
+        expectEqual([ask?["cmd"] as? String == "remove", (ask?["value"] as? Int).map { $0 == Int(UInt32.max) } ?? false, ask?["id"] as? String == "lyrimuse"],
+                    [true, true, true], "ytm-rs 遥控: 问位置用的命令指着队列里不会有的一首,什么都不改")
         expectEqual(sourceHas(sourceBody("private func publishPlaybackState(", in: source),
                               "rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate, spotifyEpisode: spotifyEpisode)"), true,
                     "ytm-rs 接线: 量出来的速度写进播放状态带给引擎")

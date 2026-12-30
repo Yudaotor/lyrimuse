@@ -32,7 +32,7 @@ func withVibeInWesternPeers(t *testing.T) {
 func lyricSourceTestDays(spec map[int]map[string]lyricSourceDayCounts) map[string]*lyricSourceStatsDay {
 	days := map[string]*lyricSourceStatsDay{}
 	for ago, sources := range spec {
-		d := &lyricSourceStatsDay{Sources: map[string]*lyricSourceDayCounts{}}
+		d := &lyricSourceStatsDay{Played: true, Sources: map[string]*lyricSourceDayCounts{}}
 		for src, c := range sources {
 			c := c
 			d.Sources[src] = &c
@@ -208,9 +208,123 @@ func TestLyricSourceStatsCountsOnlyLiveLookups(t *testing.T) {
 		lyricsDecisionPathUpgrade:      true,
 	}
 	for _, p := range lyricsDecisionPaths() {
-		if got := lyricSourceStatsCountsPath(p); got != live[p] {
-			t.Errorf("lyricSourceStatsCountsPath(%q) = %v, want %v", p, got, live[p])
+		for _, playing := range []bool{true, false} {
+			want := live[p] && (playing || p != lyricsDecisionPathRefill)
+			if got := lyricSourceStatsCounts(p, playing); got != want {
+				t.Errorf("lyricSourceStatsCounts(%q, playing=%v) = %v, want %v", p, playing, got, want)
+			}
 		}
+	}
+}
+
+// 后台补空(不是在播那首的 refill)不进各源的计数和「连续没给」,只在源真给了词时记一次还活着;在播那首的照常计。
+func TestLyricSourceStatsSkipsBackgroundRefill(t *testing.T) {
+	prevFeatures := featuresSnapshot.Load()
+	t.Cleanup(func() { featuresSnapshot.Store(prevFeatures) })
+	setFeatures(featureFlags{})
+	prevKey := enrichPlayingKey.Load()
+	t.Cleanup(func() { enrichPlayingKey.Store(prevKey); lyricSourceStatsShared.Store(nil) })
+	now := lyricSourceStatsTestToday
+	s := loadLyricSourceStats(filepath.Join(t.TempDir(), "stats.json"), func() time.Time { return now })
+	lyricSourceStatsShared.Store(s)
+	key := enrichKey("Prince", "Kiss", "")
+	enrichPlayingKey.Store(&key)
+	refill := func(title string) {
+		noteLyricSourceDecision(&lyricsDecision{Path: lyricsDecisionPathRefill, entryKey: enrichKey("Prince", title, ""), QueryArtist: "Prince", QueryTitle: title,
+			statsAsked: []string{"qq", "kugou", "kuwo", "migu"}, SourcesResponded: []string{"qq", "kugou", "kuwo"},
+			Candidates: []lyricsDecisionCandidate{{Source: "qq", Score: 900}, {Source: "kugou", Score: 800}, {Source: "kuwo", Score: 700}}})
+	}
+	refill("Obscure")
+	if len(s.data.Days) != 0 || len(s.data.Recent["migu"]) != 0 {
+		t.Errorf("后台补空不计数、不给 migu 记一次没给: days=%v migu=%v", s.data.Days, s.data.Recent["migu"])
+	}
+	if r := s.data.Recent["qq"]; len(r) != 1 || !r[0].Hit {
+		t.Errorf("给了词的源记一次还活着: %v", r)
+	}
+	refill("Kiss")
+	if d := s.today(); d.Rounds != 1 || d.Sources["migu"].PeerRounds != 1 || len(s.data.Recent["migu"]) != 1 {
+		t.Errorf("在播那首的补空照常计: %+v", d)
+	}
+}
+
+// 「曲库里有这首、没有歌词」的占位不算给了候选:不进这个源的给出率,也不给别的源凑「另有两家给了」。
+func TestLyricSourceOutcomeIgnoresNoLyricsPlaceholder(t *testing.T) {
+	d := &lyricsDecision{
+		SourcesResponded: []string{"netease", "qq", "lrclib"},
+		statsAsked:       []string{"netease", "qq", "kugou", "lrclib"},
+		Candidates: []lyricsDecisionCandidate{
+			{Source: "netease", Score: -1, TrackFoundNoLyrics: true},
+			{Source: "qq", Score: 500}, {Source: "qq", Score: -1, TrackFoundNoLyrics: true},
+			{Source: "lrclib", Score: -1},
+		},
+	}
+	o := lyricSourceOutcomeFromDecision(d, allLyricSourcesOn, allLyricSourcesOn, nil)
+	if o.responded["netease"] || !o.responded["qq"] || !o.responded["lrclib"] || !slices.Contains(o.enabled, "netease") {
+		t.Errorf("responded = %v, enabled = %v", o.responded, o.enabled)
+	}
+	d.Candidates[1] = lyricsDecisionCandidate{Source: "qq", Score: -1, TrackFoundNoLyrics: true}
+	o = lyricSourceOutcomeFromDecision(d, allLyricSourcesOn, allLyricSourcesOn, nil)
+	if lyricSourcePeerRound(o, "kugou") {
+		t.Error("两家都只给了占位,不该算酷狗该给没给的一轮")
+	}
+	d.statsAsked = []string{"kugou"}
+	if o = lyricSourceOutcomeFromDecision(d, allLyricSourcesOn, allLyricSourcesOn, nil); !slices.Contains(o.enabled, "netease") {
+		t.Error("给了占位的源一定问过")
+	}
+}
+
+// 混着后台补空记的旧日子、旧逐轮记录不拿来判:换口径那几天既不沿用旧数据报异常,也不拿虚高的旧基线比新窗口。
+func TestLyricSourceStatsIgnoresPrePlayedData(t *testing.T) {
+	spec := map[int]map[string]lyricSourceDayCounts{}
+	lyricSourceTestRange(spec, 3, 16, "kugou", lyricSourceTestPeers(0, 0, 60, 54))
+	lyricSourceTestRange(spec, 0, 2, "kugou", lyricSourceTestPeers(0, 0, 100, 2))
+	quality := lyricSourceTestPeers(0, 0, 60, 54)
+	quality.QualityResponded, quality.QualityUsable = 60, 54
+	lyricSourceTestRange(spec, 3, 16, "qq", quality)
+	quality.QualityUsable = 3
+	lyricSourceTestRange(spec, 0, 2, "qq", quality)
+	alert := func(oldFrom int, src string) string {
+		days := lyricSourceTestClassDays(spec)
+		for ago := range spec {
+			d := days[lyricSourceStatsTestToday.AddDate(0, 0, -ago).Format(lyricSourceStatsDayLayout)]
+			d.ArtistCapped, d.Played = true, ago < oldFrom
+		}
+		return lyricSourceSummaryOf(t, summarizeLyricSourceStats(days, nil, lyricSourceStatsTestToday, allLyricSourcesOn), src).Alert
+	}
+	for src, want := range map[string]string{"kugou": lyricSourceAlertBarely, "qq": lyricSourceAlertDegraded} {
+		if got := alert(99, src); got != want {
+			t.Fatalf("全是新口径时 %s = %q, want %q", src, got, want)
+		}
+		if got := alert(0, src); got != "" {
+			t.Errorf("窗口里都是旧口径, %s = %q, want 无", src, got)
+		}
+	}
+	// 窗口是新口径、基线是旧口径:旧基线不能用来报「比平时少」。
+	lyricSourceTestRange(spec, 0, 2, "kugou", lyricSourceTestPeers(0, 0, 100, 40))
+	if got := alert(99, "kugou"); got != lyricSourceAlertBelowUsual {
+		t.Fatalf("全是新口径时 kugou = %q, want below_usual", got)
+	}
+	if got := alert(3, "kugou"); got != "" {
+		t.Errorf("基线是旧口径, kugou = %q, want 无", got)
+	}
+
+	streak := lyricSourceTestStreak(20, false, 100, "")
+	for i := range streak {
+		streak[i].At = int64(1000 + i)
+	}
+	recent := map[string][]lyricSourceRecentRound{"vibe": streak, "qq": streak[:3]}
+	got := playedLyricSourceRecent(recent, 1010)
+	if len(got["vibe"]) != 11 || got["vibe"][0].At != 1010 || got["qq"] != nil || len(recent["vibe"]) != 21 {
+		t.Errorf("只留换口径之后的: %d 条 %v", len(got["vibe"]), got["qq"])
+	}
+	path := filepath.Join(t.TempDir(), "stats.json")
+	now := lyricSourceStatsTestToday
+	s := loadLyricSourceStats(path, func() time.Time { return now })
+	since := now.Unix()
+	s.save()
+	now = now.Add(time.Hour)
+	if s = loadLyricSourceStats(path, func() time.Time { return now }); s.data.RecentSince != since {
+		t.Errorf("换口径的时刻只定一次: %d, want %d", s.data.RecentSince, since)
 	}
 }
 
@@ -1013,7 +1127,7 @@ func TestLyricSourceDegradedIgnoresSingleArtistBinge(t *testing.T) {
 	window := func(bingeOnly bool) map[string]*lyricSourceStatsDay {
 		days := map[string]*lyricSourceStatsDay{}
 		for ago := 0; ago <= 16; ago++ {
-			d := &lyricSourceStatsDay{ArtistCapped: true, Word: true}
+			d := &lyricSourceStatsDay{ArtistCapped: true, Word: true, Played: true}
 			for i := 0; i < 30; i++ {
 				lyricSourceTestQualityRound(d, fmt.Sprintf("artist %d", i), ago >= 3 || bingeOnly)
 			}

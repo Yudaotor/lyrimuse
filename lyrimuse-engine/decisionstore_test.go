@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -34,6 +35,7 @@ func fullDecision(path string, at int64, winner string) *lyricsDecision {
 			{Source: "lrclib", Score: 700, Artist: "prince"},
 		},
 		QueriesTried: []lyricQueryRecord{{Artist: "王子", Title: "Purple Rain"}},
+		SourcesEmpty: []string{"migu"}, SourcesUnanswered: []string{"qq"},
 	}
 }
 
@@ -60,7 +62,8 @@ func TestSaveSplitsDecisionDetails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(raw), "candidates") || strings.Contains(string(raw), "queries_tried") {
+	if strings.Contains(string(raw), "candidates") || strings.Contains(string(raw), "queries_tried") ||
+		strings.Contains(string(raw), "sources_empty") || strings.Contains(string(raw), "sources_unanswered") {
 		t.Fatalf("main cache must not carry candidate details: %s", raw)
 	}
 	var onDisk map[string]enrichEntry
@@ -83,6 +86,10 @@ func TestSaveSplitsDecisionDetails(t *testing.T) {
 	rec := readSidecarForTest(t, dir, "王子|Purple Rain|")
 	if rec.Latest == nil || len(rec.Latest.Candidates) != 2 || len(rec.Latest.QueriesTried) != 1 || !rec.AppliedSame || rec.Applied != nil {
 		t.Fatalf("sidecar = %+v", rec)
+	}
+	if back := withDecisionDetails("王子|Purple Rain|", mem.LyricsDecision); !slices.Equal(back.SourcesEmpty, d.SourcesEmpty) ||
+		!slices.Equal(back.SourcesUnanswered, d.SourcesUnanswered) {
+		t.Fatalf("no-candidate source lists must round-trip through the sidecar, got %+v", back)
 	}
 	if !got.LyricsDecision.DetailsExternal {
 		t.Fatal("stripped slot must be marked details_external")

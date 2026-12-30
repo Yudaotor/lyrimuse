@@ -45,6 +45,7 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
     @Published private(set) var currentTrackUsesTranscript = false
+    @Published private(set) var isAligningTranscript = false
     @Published private(set) var engineNetworkDown = false
     @Published private(set) var engineNotRunning = false
     @Published private(set) var isCurrentTrackAdBreak = false
@@ -87,10 +88,13 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var notchOverlayEnabled = false
     @Published private(set) var showLyricsInMenuBar = false
     @Published private(set) var showLyricsInTouchBar = false
+    @Published private(set) var showLiveActivity = false
     @Published private(set) var lyricsOffsetStepMs = 200
     // ---- 来自 TouchBarAvailability ----
     /// 这台 Mac 此刻有没有触控栏。第二排那一格「触控栏歌词」只在有的时候出现,模拟器开 / 关时面板开着也跟着变。
     @Published private(set) var touchBarPresent = false
+    /// 「实时活动」那一格画不画(`LiveActivityController.isOffered`)。
+    @Published private(set) var liveActivityOffered = false
     // ---- 网格布局和几种可添加的格子 ----
     /// 钮块网格放哪些格子、多大(面板底部「编辑」改的就是它)。
     @Published private(set) var panelLayout = MenuBarPanelLayout.default
@@ -140,6 +144,7 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
             p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
+            p.$isAligningTranscript.removeDuplicates().sink { [weak self] in self?.isAligningTranscript = $0 },
             p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },
             p.$engineNotRunning.removeDuplicates().sink { [weak self] in self?.engineNotRunning = $0 },
             p.$isCurrentTrackAdBreak.removeDuplicates().sink { [weak self] in self?.isCurrentTrackAdBreak = $0 },
@@ -164,6 +169,9 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
             s.$notchOverlayEnabled.removeDuplicates().sink { [weak self] in self?.notchOverlayEnabled = $0 },
             s.$showLyricsInMenuBar.removeDuplicates().sink { [weak self] in self?.showLyricsInMenuBar = $0 },
             s.$showLyricsInTouchBar.removeDuplicates().sink { [weak self] in self?.showLyricsInTouchBar = $0 },
+            s.$showLiveActivity.removeDuplicates().sink { [weak self] in self?.showLiveActivity = $0 },
+            LiveActivityController.shared.$isOffered.removeDuplicates()
+                .sink { [weak self] in self?.liveActivityOffered = $0 },
             s.$lyricsOffsetStepMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetStepMs = $0 },
             TouchBarAvailability.shared.$isPresent.removeDuplicates()
                 .sink { [weak self] in self?.touchBarPresent = $0 },
@@ -562,6 +570,8 @@ private final class MenuBarPanelWindow: NSPanel {
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, onKeyDown?(event) == true { return }
         if event.type == .scrollWheel, PanelVolumeScrollAnchor.route(event, in: self) { return }
+        // 失去 key 之后的第一下:网格滚动区里的视图不认 `acceptsFirstMouse`,交给系统的话那一下只用来当回 key、按不到东西也拖不动。
+        if event.type == .leftMouseDown, canBecomeKey, !isKeyWindow { makeKey() }
         super.sendEvent(event)
     }
 
@@ -604,7 +614,8 @@ private final class MenuBarPanelWindow: NSPanel {
     }
 }
 
-/// 面板内容的外壳:按理想尺寸排(窗口多大由宿主视图报给控制器,见 FirstMouseHostingView);旧系统的材质底再描一圈发丝边,
+/// 面板内容的外壳:按理想尺寸排(窗口多大由宿主视图报给控制器,见 FirstMouseHostingView),比屏幕可用区还高时照窗口的高度排
+/// (`PanelHeightFit`);旧系统的材质底再描一圈发丝边,
 /// macOS 26 起的玻璃底自带亮边,不描。
 ///
 /// 内容贴着窗口顶边摆:内容跟窗口一时对不上高度时,宿主视图默认把它上下居中,翻面那一下整块先往上 / 往下挪半个高度差、
@@ -614,8 +625,8 @@ private struct MenuBarPanelRoot<Content: View>: View {
     let content: Content
 
     var body: some View {
-        content
-            .fixedSize()
+        PanelHeightFit { content }
+            .fixedSize(horizontal: true, vertical: false)
             .overlay {
                 if #unavailable(macOS 26.0) {
                     RoundedRectangle(cornerRadius: MenuBarPanelWindow.cornerRadius, style: .continuous)
@@ -700,6 +711,45 @@ enum PanelPlaybackKeys {
     }
 }
 
+// MARK: - 「自动化权限未开启」横条
+
+/// 正在放的这家播放器自动化权限被拒或作废时面板顶上那一条,数据和点下去做什么跟右键菜单那一行同一份(`AutomationAlertMonitor`)。
+/// 权限开了自己消失,不给 ✕。名字长的语言折成两行。见 06 章决策 147。
+private struct AutomationAlertBanner: View {
+    let player: PlaybackPlayer
+    let open: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// 浅色底上系统橙的对比不到 2:1,字读着费劲,压深到 5:1。
+    private var actionColor: Color { colorScheme == .dark ? .orange : Color(red: 0.57, green: 0.27, blue: 0) }
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.orange)
+                    .accessibilityHidden(true)
+                Text(String(format: L10n.t("%@ 的自动化权限未开启"), player.displayName))
+                    .font(.system(size: 12.5, weight: .medium))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(L10n.t("前往开启"))
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(actionColor)
+                    .fixedSize()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.orange.opacity(0.16)))
+        .help(L10n.t("未授权时，播放进度可能不准确，歌词上的播放控制也无法使用"))
+    }
+}
+
 // MARK: - 「已更新」横条
 
 /// 升级后第一次打开面板时顶部那一条(`WhatsNewCenter.bannerVersion`):点它开「本次更新」卡片,点 ✕ 收起。
@@ -736,13 +786,17 @@ private struct WhatsNewBanner: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color.accentColor)
                 .accessibilityHidden(true)
+            // 德语两句合起来放不下一行:一起缩字,别截掉版本号、别折行。
             Text(String(format: L10n.t("已更新到 %@"), version))
                 .font(.system(size: 12.5, weight: .medium))
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             Text(L10n.t("看看新功能"))
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Color.accentColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .contentShape(Rectangle())
     }
@@ -854,16 +908,18 @@ private struct MenuBarPanelView: View {
     /// 点了歌名 / 歌手名 / 专辑名之后,面板下半部分换成那一类简介(`PanelEditorialPage`);nil = 没翻到简介。
     @State private var editorialKind: EditorialCard.Kind?
     @ObservedObject private var editorial = EditorialNotesStore.shared
+    /// 正在放的这家自动化权限没开(见 AutomationAlertBanner):开着面板时开了权限,那一条当场消失。
+    @ObservedObject private var automationAlert = AutomationAlertMonitor.shared
     /// 面板顶部「已更新到 X」(见 WhatsNewBanner):开面板那一刻取一次,这次开着期间一直在,✕ 收起。
     @State private var whatsNewVersion = WhatsNewCenter.shared.bannerVersion
     /// 面板顶部「改用这种语言」(见 LanguageOfferBanner):开面板那一刻取一次。
     @State private var languageOffer = WhatsNewCenter.shared.languageOffer
-    /// 面板顶部「点个 star」(见 StarPromptBanner):开面板那一刻定一次,上面两条有一条在就不出。
+    /// 面板顶部「点个 star」(见 StarPromptBanner):开面板那一刻定一次,「已更新」「改用这种语言」有一条在就不出。
     @State private var showsStarPrompt = StarPromptCenter.shared.showsInPanel
 
     /// 在编辑格子布局(底栏最右那颗进、「完成」出):钮块网格和底栏换成编辑版,见 `editingSection`。
     @State private var editing: Bool
-    /// 编辑时正拖着的格子(网格里的,或从「可添加」拖出来的)、它多大、指针位置(编辑页坐标)、按下点离格子左上角多远。
+    /// 编辑时正拖着的格子(网格里的,或从「可添加」拖出来的)、它多大、指针位置(页面坐标)、按下点离格子左上角多远。
     @State private var draggingTile: MenuBarPanelLayout.Tile?
     @State private var dragSize = MenuBarPanelLayout.Size.small
     @State private var dragPointer: CGPoint = .zero
@@ -885,8 +941,10 @@ private struct MenuBarPanelView: View {
 
     /// 这一份是编辑时旁边那块「可添加」面板(只画 `galleryBody`)。
     let gallery: Bool
-    /// 主面板编辑页里网格左上角在窗口里的位置(把左边拖过来的屏幕坐标换成网格坐标用)。
-    @State private var gridOrigin: CGPoint = .zero
+    /// 主面板编辑页左上角在窗口里的位置(把左边拖过来的屏幕坐标换成页面坐标用)。
+    @State private var editOrigin: CGPoint = .zero
+    /// 编辑页那块滚动区露出多高、滚到哪。指针和 `dragPointer` 都是页面坐标,算坑位前经它换成网格坐标。
+    @State private var editScroll = PanelGridScroll()
 
     init(close: @escaping () -> Void, initialQuickTarget: PanelQuickTarget? = nil, initialEditing: Bool = false,
          gallery: Bool = false) {
@@ -919,27 +977,7 @@ private struct MenuBarPanelView: View {
 
     private var mainBody: some View {
         VStack(spacing: 9) {
-            if let pack = languageOffer {
-                LanguageOfferBanner(pack: pack) { switchTo in
-                    WhatsNewCenter.shared.languageOfferHandled(switchTo: switchTo)
-                    languageOffer = nil
-                }
-            }
-            if let version = whatsNewVersion {
-                WhatsNewBanner(version: version, open: {
-                    close()
-                    AppActions.shared.openWhatsNew?()
-                }, dismiss: { whatsNewVersion = nil })
-            }
-            if showsStarPrompt {
-                StarPromptBanner(open: {
-                    close()
-                    StarPromptCenter.shared.openRepository()
-                }, dismiss: {
-                    StarPromptCenter.shared.dismiss()
-                    showsStarPrompt = false
-                })
-            }
+            topNotice
             // 正在播放卡平时是网格里的一格(`MenuBarPanelLayout.Tile.nowPlaying`,见 06 章决策 87);翻到简介或快捷设置时
             // 网格整块换掉,卡片单独留在上面 —— 它是这张面板的身份,连它一起换掉就像换了一扇窗(网格里移除了卡片就不摆)。
             if let card = shownEditorialCard {
@@ -955,7 +993,7 @@ private struct MenuBarPanelView: View {
             } else if editing {
                 editingSection
             } else {
-                if hasVisibleTiles { knobGrid }
+                if hasVisibleTiles { scrollingKnobGrid }
                 footer
             }
         }
@@ -986,6 +1024,8 @@ private struct MenuBarPanelView: View {
             // 走带两侧的喜欢、随机、循环平时只在换歌、歌词窗口出现这几个时机回读(见 PlaybackCoordinator.isFavorited);
             // 开面板也读一次,用户在播放器里自己改过的才对得上。
             PlaybackCoordinator.shared.refreshExtendedControls()
+            // 权限那一条同右键菜单:先按缓存摆,顺手查一次,结果变了当场跟着变。
+            AutomationAlertMonitor.shared.refresh()
             pendingUpdate = SparkleUpdaterManager.shared.availableUpdate
             PanelEditBridge.shared.playbackKeysEnabled = playbackKeysOn
             // 深链 quick=edit 打开就在编辑:等控制器把主面板摆好再开旁边那块。
@@ -1003,6 +1043,42 @@ private struct MenuBarPanelView: View {
                                                    lbInfo: ListenBrainzSubmitStatusWatcher.shared.info,
                                                    lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog,
                                                    lbSubmitting: FeatureSettingsStore.shared.listenBrainzSubmit)
+        }
+    }
+
+    /// 顶上那一条。几条都该出时按 `MenuBarPanelNotice` 的顺序只摆一条,前面的没了后面的当场补上。
+    @ViewBuilder private var topNotice: some View {
+        let notice = MenuBarPanelNotice.shown { notice in
+            switch notice {
+            case .automation: automationAlert.alert != nil
+            case .languageOffer: languageOffer != nil
+            case .whatsNew: whatsNewVersion != nil
+            case .starPrompt: showsStarPrompt
+            }
+        }
+        if notice == .automation, let alert = automationAlert.alert {
+            AutomationAlertBanner(player: alert.player) {
+                close()
+                AutomationAlertMonitor.shared.resolve()
+            }
+        } else if notice == .languageOffer, let pack = languageOffer {
+            LanguageOfferBanner(pack: pack) { switchTo in
+                WhatsNewCenter.shared.languageOfferHandled(switchTo: switchTo)
+                languageOffer = nil
+            }
+        } else if notice == .whatsNew, let version = whatsNewVersion {
+            WhatsNewBanner(version: version, open: {
+                close()
+                AppActions.shared.openWhatsNew?()
+            }, dismiss: { whatsNewVersion = nil })
+        } else if notice == .starPrompt {
+            StarPromptBanner(open: {
+                close()
+                StarPromptCenter.shared.openRepository()
+            }, dismiss: {
+                StarPromptCenter.shared.dismiss()
+                showsStarPrompt = false
+            })
         }
     }
 
@@ -1159,6 +1235,16 @@ private struct MenuBarPanelView: View {
         .panelTileTitlesAligned()
     }
 
+    /// 平时那一页的网格:放得下就原样摆,比屏幕可用区还高时进滚动区,底栏留在下面。
+    private var scrollingKnobGrid: some View {
+        ViewThatFits(in: .vertical) {
+            knobGrid
+            PanelGridScrollArea(contentHeight: Self.grid.height(rows: playback.panelLayout.rowCount(including: tileAvailable))) {
+                knobGrid
+            }
+        }
+    }
+
     /// 网格的几何:宽 316 对的是面板 336 减两边各 10 的内边距(`body` 里那两处),行高让大号是正方形,见 `PanelGridGeometry.menuBarPanel`。
     private static let grid = PanelGridGeometry.menuBarPanel
 
@@ -1174,6 +1260,7 @@ private struct MenuBarPanelView: View {
     private func tileAvailable(_ tile: MenuBarPanelLayout.Tile) -> Bool {
         switch tile {
         case .touchBar: return playback.touchBarPresent
+        case .liveActivity: return playback.liveActivityOffered
         case .todayListening: return ListeningStatsHub.shared.source != nil
         default: return true
         }
@@ -1207,6 +1294,11 @@ private struct MenuBarPanelView: View {
                      title: PanelQuickTarget.touchBar.panelTitle,
                      on: PanelQuickTarget.touchBar.isEnabled, quick: .touchBar,
                      action: toggleTouchBarAction)
+        case .liveActivity:
+            // 同设置页那张开关卡。没有可调项,所以没有背面。
+            knobTile(symbol: LiveActivitySurface.symbolName, title: tile.panelTitle, on: playback.showLiveActivity) {
+                AppSettings.shared.showLiveActivity.toggle()
+            }
         case .lyricsManager:
             // 「歌词管理」(统计入口在设置窗口的 Last.fm 账号页),底栏不另放一条「歌词管理…」,不留双入口。
             // 短按开窗,长按 / 右键翻到背面:正在放的这首的几个动作(PanelLyricsManagerRows)。
@@ -1408,6 +1500,7 @@ private struct MenuBarPanelView: View {
                 EditorialLinkText(text: displayTitle, available: titleOpensSongNotes,
                                   restColor: .primary, hoverColor: .primary,
                                   hint: EditorialCard.Kind.song.openHint) { toggleEditorial(.song) }
+                    .modifier(TruncatedTextHelp(text: displayTitle))
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                 // 这一行只有歌手一个 Text,没有额外包装的空壳容器。
@@ -1418,6 +1511,7 @@ private struct MenuBarPanelView: View {
                 EditorialLinkText(text: displayArtist, available: !displayArtist.isEmpty && editorial.artist != nil,
                                   restColor: .secondary, hoverColor: .primary,
                                   hint: EditorialCard.Kind.artist.openHint) { toggleEditorial(.artist) }
+                    .modifier(TruncatedTextHelp(text: displayArtist))
                     .font(.system(size: 10.5))
                     .lineLimit(1)
                 // 专辑行。只在真有专辑名时才渲染 —— Spotify 常常
@@ -1429,6 +1523,7 @@ private struct MenuBarPanelView: View {
                     EditorialLinkText(text: displayAlbum, available: editorial.album != nil,
                                       restColor: Color(nsColor: .tertiaryLabelColor), hoverColor: .primary,
                                       hint: EditorialCard.Kind.album.openHint) { toggleEditorial(.album) }
+                        .modifier(TruncatedTextHelp(text: displayAlbum))
                         .font(.system(size: 10.5))
                         .lineLimit(1)
                 }
@@ -1529,9 +1624,11 @@ private struct MenuBarPanelView: View {
             }
             Spacer(minLength: 4)
             Text(displayTitle)
+                .modifier(TruncatedTextHelp(text: displayTitle))
                 .font(.system(size: 13, weight: .semibold))
                 .lineLimit(1)
             Text(displayArtist)
+                .modifier(TruncatedTextHelp(text: displayArtist))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -1594,6 +1691,7 @@ private struct MenuBarPanelView: View {
                     pausedPositionMs: playback.pausedPositionMs,
                     durationMs: playback.currentDurationMs,
                     seekable: PlaybackCoordinator.shared.acceptsSeek,
+                    showsOffsetControls: lyricDisplay.offersTimelineControls,
                     trackLyricsOffsetMs: playback.trackLyricsOffsetMs,
                     lyricsOffsetStepMs: playback.lyricsOffsetStepMs)
                 transportRow
@@ -1744,6 +1842,13 @@ private struct MenuBarPanelView: View {
         Group {
             if let credit = playback.lineCredit {
                 LyricsCreditView(credit: credit, alignment: .center).lineLimit(1)
+            } else if lyricDisplay.offersSearch(usesTranscript: playback.currentTrackUsesTranscript) {
+                lyricStatus(actionTitle: L10n.t("搜索歌词…")) { AppActions.shared.openLyricsQuickSearch?() }
+            } else if lyricDisplay == .engineNotRunning {
+                // 歌词引擎那一行(没在跑时有「启用」)在「权限与服务」。同歌词窗口空状态那颗「打开设置」。
+                lyricStatus(actionTitle: L10n.t("打开设置…")) {
+                    AppActions.shared.openSettings(path: SettingsDeepLink.engineServicePath)
+                }
             } else if lyricDisplay == .words {
                 layerKaraokeLine(playback.compactLine?.words ?? [])
             } else {
@@ -1756,6 +1861,27 @@ private struct MenuBarPanelView: View {
         .font(.system(size: 11.5, weight: .medium))
         // MarqueeText 内层是 GeometryReader,没有固有高度,必须由这里给死。
         .frame(height: 16)
+    }
+
+    /// 灰字状态后面接一颗蓝字按钮,点了先收面板:「暂无歌词」「网络连接失败」接「搜索歌词…」(悬浮歌词 ⚙ 那扇搜索小窗),
+    /// 「歌词引擎未运行」接「打开设置…」。摆在跑马灯外面,滚动的内容里点不准。
+    private func lyricStatus(actionTitle: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 2) {
+            // 俄语、西语这类长的先缩字,各语言缩到八成都放得下(selftest 按译文量)。
+            lyricContent.minimumScaleFactor(0.8)
+            ChipButton(tint: .accentColor) {
+                close()
+                action()
+            } label: {
+                Text(actionTitle)
+                    .foregroundStyle(Color.accentColor)
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+                    .frame(height: 16)
+            }
+            .fixedSize()
+            Spacer(minLength: 0)
+        }
     }
 
     /// 判定链(以及那三处"必须排在谁前面"的坑)在 LyrimuseCore.LyricsLineDisplay 里,selftest 钉着;这里只负责把结果画出来。
@@ -1790,17 +1916,9 @@ private struct MenuBarPanelView: View {
         case .instrumental:
             statusText(L10n.t("纯音乐"))
         case .noLyrics:
-            statusText(NoLyricsStatusText.text(usesTranscript: playback.currentTrackUsesTranscript))
+            statusText(NoLyricsStatusText.text(usesTranscript: playback.currentTrackUsesTranscript, aligning: playback.isAligningTranscript))
         case .engineNotRunning:
-            // 点一下收面板、翻到设置的播放器页(歌词引擎那一行有「启用」),同歌词窗口空状态那颗「打开设置」。
-            Button {
-                close()
-                AppActions.shared.requestSettings(.tab(.player))
-                AppActions.shared.openSettings?()
-            } label: {
-                statusText(L10n.t("歌词引擎未运行"))
-            }
-            .buttonStyle(.plain)
+            statusText(L10n.t("歌词引擎未运行"))
         case .networkDown:
             statusText(L10n.t("网络连接失败"))
         case .searching:
@@ -2041,8 +2159,9 @@ private struct MenuBarPanelView: View {
         @ViewBuilder private var content: some View {
             switch size {
             case .small, .medium, .bar:
+                let diameter = PanelTileIcon.diameter(titleHeight: titleHeight)
                 VStack(spacing: 5) {
-                    iconCircle(36, glyph: 16)
+                    iconCircle(diameter, glyph: PanelTileIcon.glyph(16, diameter: diameter))
                     // 报自己排出来的高、按同一片里最高的那个留高(`panelTileTitlesAligned`),名字贴上沿。
                     titleText(size: 11, lines: 2)
                         .background {
@@ -2116,38 +2235,52 @@ private struct MenuBarPanelView: View {
         let layout = dragPreview ?? editLayout
         let rows = MenuBarPanelLayout.editingRows(shown: layout, base: dragBase ?? editLayout)
         return VStack(spacing: 9) {
-            ZStack(alignment: .topLeading) {
-                ForEach(layout.emptySlots(rows: rows).map { $0.row * MenuBarPanelLayout.columns + $0.column }, id: \.self) { key in
-                    // 一个空着的单格一块(一排 6 块):小号盖住 2 块、中号 3 块,看得出格子能落在哪。
-                    let frame = CGRect(x: CGFloat(key % MenuBarPanelLayout.columns) * Self.grid.columnStride,
-                                       y: CGFloat(key / MenuBarPanelLayout.columns) * Self.grid.rowStride,
-                                       width: Self.grid.column, height: Self.grid.rowHeight)
-                    PanelEmptyCell()
-                        .frame(width: frame.width, height: frame.height)
-                        .offset(x: frame.minX, y: frame.minY)
+            // 编辑时一直在滚动区里,放得下时也是:拖动中多出一排才变成放不下,那时再换结构的话手上的拖动会被中途丢掉。
+            PanelGridScrollArea(contentHeight: Self.grid.height(rows: rows), scroll: editScroll) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(layout.emptySlots(rows: rows).map { $0.row * MenuBarPanelLayout.columns + $0.column }, id: \.self) { key in
+                        // 一个空着的单格一块(一排 6 块):小号盖住 2 块、中号 3 块,看得出格子能落在哪。
+                        let frame = CGRect(x: CGFloat(key % MenuBarPanelLayout.columns) * Self.grid.columnStride,
+                                           y: CGFloat(key / MenuBarPanelLayout.columns) * Self.grid.rowStride,
+                                           width: Self.grid.column, height: Self.grid.rowHeight)
+                        PanelEmptyCell()
+                            .frame(width: frame.width, height: frame.height)
+                            .offset(x: frame.minX, y: frame.minY)
+                    }
+                    ForEach(layout.placements, id: \.tile) { p in
+                        editableTile(p)
+                    }
                 }
-                ForEach(layout.placements, id: \.tile) { p in
-                    editableTile(p)
-                }
-            }
-            .frame(width: Self.grid.width, height: Self.grid.height(rows: rows), alignment: .topLeading)
-            .simultaneousGesture(gridResizeGesture)
-            .background {
-                GeometryReader { proxy in
-                    let origin = proxy.frame(in: .global).origin
-                    Color.clear
-                        .onAppear { gridOrigin = origin }
-                        .onChange(of: origin) { _, now in gridOrigin = now }
-                }
+                .frame(width: Self.grid.width, height: Self.grid.height(rows: rows), alignment: .topLeading)
+                .simultaneousGesture(gridResizeGesture)
             }
             footerEditor
         }
-        // 网格是这一列的第一块,编辑页坐标就是网格坐标。
-        .coordinateSpace(name: Self.editGridSpace)
+        .background {
+            GeometryReader { proxy in
+                let origin = proxy.frame(in: .global).origin
+                Color.clear
+                    .onAppear { editOrigin = origin }
+                    .onChange(of: origin) { _, now in editOrigin = now }
+            }
+        }
+        // 网格是这一列的第一块:没滚时页面坐标就是网格坐标,滚过之后差滚过去的那一段(`editScroll.viewport.gridPoint`)。
+        .coordinateSpace(name: Self.editPageSpace)
         .overlay(alignment: .topLeading) { draggedTileCopy }
         .panelTileTitlesAligned()
+        // 点「可添加」加的格子可能落在露出来那一段的下面,滚过去让人看见。等布局按新的排数排完再滚。
+        .onChange(of: playback.panelLayout) { old, new in
+            guard draggingTile == nil, resizingTile == nil,
+                  let added = new.placements.first(where: { !old.contains($0.tile) }) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                editScroll.reveal(Self.grid.frame(added), animated: !reduceMotion)
+            }
+        }
         .onAppear { PanelEditBridge.shared.galleryDrag = { tile, screen in handleGalleryDrag(tile, screen) } }
-        .onDisappear { PanelEditBridge.shared.galleryDrag = nil }
+        .onDisappear {
+            PanelEditBridge.shared.galleryDrag = nil
+            editScroll.stop()
+        }
     }
 
     /// 编辑用的布局:此刻用不了的格子(`tileAvailable`:没有触控栏时的「触控栏歌词」、没连 Last.fm 时的「今日收听」)拿掉,
@@ -2156,20 +2289,19 @@ private struct MenuBarPanelView: View {
         playback.panelLayout.splittingUnavailable(available: tileAvailable).layout
     }
 
-    /// 旁边「可添加」那块拖着一格:屏幕坐标换成网格坐标,跟本面板里拖格子走同一套挤位;nil = 松手。
+    /// 旁边「可添加」那块拖着一格:屏幕坐标换成页面坐标,跟本面板里拖格子走同一套挤位;nil = 松手。
     private func handleGalleryDrag(_ tile: MenuBarPanelLayout.Tile, _ screen: CGPoint?) {
         guard let screen, let window = PanelEditBridge.shared.mainWindow else {
             endDrag()
             return
         }
-        let point = CGPoint(x: screen.x - window.frame.minX - gridOrigin.x, y: window.frame.maxY - screen.y - gridOrigin.y)
+        let point = CGPoint(x: screen.x - window.frame.minX - editOrigin.x, y: window.frame.maxY - screen.y - editOrigin.y)
         if draggingTile != tile {
             let size = tile.fitting(.small)
             let frame = Self.grid.size(size)
             beginDrag(tile, size: size, grab: CGSize(width: frame.width / 2, height: frame.height / 2))
         }
-        dragPointer = point
-        updateDragPreview(swap: false)
+        moveDrag(to: point, swap: false)
     }
 
     /// 编辑时旁边那块「可添加」面板:按显示方式分组(`MenuBarPanelLayout.TileGroup`),点一格放进第一个放得下的空位,
@@ -2255,7 +2387,7 @@ private struct MenuBarPanelView: View {
         }
     }
 
-    private static let editGridSpace = "panel-edit-grid"
+    private static let editPageSpace = "panel-edit-page"
 
     private func editableTile(_ p: MenuBarPanelLayout.Placement) -> some View {
         let frame = Self.grid.frame(p)
@@ -2287,16 +2419,15 @@ private struct MenuBarPanelView: View {
 
     /// 拖网格里的格子:跟着指针的是一份拷贝;对准的坑位压到别的格子就让它们当场让开(同尺寸对齐的两格互换),松手落定。
     private func tileDragGesture(_ p: MenuBarPanelLayout.Placement) -> some Gesture {
-        DragGesture(minimumDistance: 3, coordinateSpace: .named(Self.editGridSpace))
+        DragGesture(minimumDistance: 3, coordinateSpace: .named(Self.editPageSpace))
             .onChanged { value in
                 guard resizingTile == nil else { return }
                 if draggingTile != p.tile {
                     let frame = Self.grid.frame(p)
-                    beginDrag(p.tile, size: p.size,
-                              grab: CGSize(width: value.startLocation.x - frame.minX, height: value.startLocation.y - frame.minY))
+                    let start = editScroll.viewport.gridPoint(value.startLocation)
+                    beginDrag(p.tile, size: p.size, grab: CGSize(width: start.x - frame.minX, height: start.y - frame.minY))
                 }
-                dragPointer = value.location
-                updateDragPreview(swap: true)
+                moveDrag(to: value.location, swap: true)
             }
             .onEnded { _ in endDrag() }
     }
@@ -2326,12 +2457,19 @@ private struct MenuBarPanelView: View {
         dragCell = []
     }
 
+    /// 指针到了 `page`(页面坐标):重排,停在滚动区上下边时接着滚,滚一步重排一次。
+    private func moveDrag(to page: CGPoint, swap: Bool) {
+        dragPointer = page
+        updateDragPreview(swap: swap)
+        let limit = Self.grid.height(rows: MenuBarPanelLayout.editingRows(shown: dragBase ?? editLayout, base: dragBase ?? editLayout))
+        editScroll.follow(pointer: page, limit: limit) { updateDragPreview(swap: swap) }
+    }
+
     /// 指针对准的坑位变了才重算一遍挤好的样子(同一格里晃不重排)。拖到网格下面去了:网格里的格子弹回原位,新格子不加。
     private func updateDragPreview(swap: Bool) {
         guard let tile = draggingTile, let base = dragBase else { return }
-        let origin = CGPoint(x: dragPointer.x - dragGrab.width, y: dragPointer.y - dragGrab.height)
-        // 指针出了网格左右(还在旁边「可添加」那块上)、或拖到下面去了,都算在网格外面(nil)。
-        let cell = Self.grid.dragCell(base: base, size: dragSize, origin: origin, pointer: dragPointer)
+        // 指针出了网格左右(还在旁边「可添加」那块上)、或拖到下面去了(滚得动时是底栏上),都算在网格外面(nil)。
+        let cell = Self.grid.dragCell(base: base, size: dragSize, page: dragPointer, grab: dragGrab, viewport: editScroll.viewport)
         let key = cell.map { [$0.column, $0.row] } ?? [-1]
         guard key != dragCell else { return }
         dragCell = key
@@ -2342,6 +2480,7 @@ private struct MenuBarPanelView: View {
     }
 
     private func endDrag() {
+        editScroll.stop()
         if let preview = dragPreview, preview != editLayout {
             updateLayout { $0 = preview }
         }
@@ -2356,10 +2495,10 @@ private struct MenuBarPanelView: View {
     /// 挂在整块网格上、按按下的位置认是哪一格的拉手,别挂回拉手自己身上:格子换档时里面换了一种画法(小中号 ↔ 大号、
     /// 加宽卡片 ↔ 大号卡片),拉手上的拖动手势会被中途丢掉、连「结束」都不报,一次只能换一档。见 06 章决策 86。
     private var gridResizeGesture: some Gesture {
-        DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.editGridSpace))
+        DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.editPageSpace))
             .onChanged { value in
                 if resizingTile == nil {
-                    guard !resizeMissed, let hit = resizeHandleTile(at: value.startLocation) else {
+                    guard !resizeMissed, let hit = resizeHandleTile(at: editScroll.viewport.gridPoint(value.startLocation)) else {
                         resizeMissed = true
                         return
                     }
@@ -2368,7 +2507,8 @@ private struct MenuBarPanelView: View {
                     resizeStored = AppSettings.shared.menuBarPanelLayout
                 }
                 guard let tile = resizingTile, let base = resizeBase, let start = base.placement(of: tile) else { return }
-                let target = Self.grid.resizedSize(origin: Self.grid.frame(start).origin, pointer: value.location,
+                let target = Self.grid.resizedSize(origin: Self.grid.frame(start).origin,
+                                                   pointer: editScroll.viewport.gridPoint(value.location),
                                                    allowed: tile.sizes)
                 var resized = base
                 resized.resize(tile, to: target)
@@ -2384,7 +2524,7 @@ private struct MenuBarPanelView: View {
             }
     }
 
-    /// 按在哪一格的拉手上(格子右下角 `PanelResizeCorner.side` 见方那一块),没有返回 nil。
+    /// 按在哪一格的拉手上(格子右下角 `PanelResizeCorner.side` 见方那一块,`point` 是网格坐标),没有返回 nil。
     private func resizeHandleTile(at point: CGPoint) -> MenuBarPanelLayout.Tile? {
         Self.grid.resizeHandleTile(at: point, in: editLayout, side: PanelResizeCorner.side)
     }
@@ -2444,6 +2584,7 @@ private struct MenuBarPanelView: View {
                     .keyboardShortcut(.defaultAction)
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
             .controlSize(.small)
             .padding(.horizontal, 4)
             .padding(.top, 2)
@@ -2551,6 +2692,7 @@ private struct MenuBarPanelView: View {
     private func setEditing(_ on: Bool) {
         if on { setQuickTarget(nil) }
         editing = on
+        editScroll.stop()
         // 视图被移走时 SwiftUI 不报拖动结束(按着拉手时按回车「完成」),拖动、换尺寸的中间状态都在这里清掉。
         draggingTile = nil
         dragBase = nil
@@ -2917,6 +3059,8 @@ private struct PanelProgressSection: View {
     let durationMs: Int?
     /// 能不能拖(`PlaybackCoordinator.acceptsSeek`)。由父视图算好传进来,广告开始、结束那一拍这里跟着重算。
     let seekable: Bool
+    /// 中间那组「− 歌词 0.0s +」画不画(`LyricsLineDisplay.offersTimelineControls`)。只管画,快捷键、↑ ↓、面板格子不归它管(没有歌词时那几个入口按了本来就不起作用)。
+    let showsOffsetControls: Bool
     let trackLyricsOffsetMs: Int
     let lyricsOffsetStepMs: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -2992,7 +3136,8 @@ private struct PanelProgressSection: View {
             HStack {
                 Text(Self.mmss(currentMs))
                 Spacer()
-                offsetControls
+                // 不画时照样占着原来那么大:这一行的行高是它撑起来的,拿掉卡片会变矮。
+                if showsOffsetControls { offsetControls } else { offsetControls.hidden() }
                 Spacer()
                 Text("-" + Self.mmss(max(0, durationMs - currentMs)))
             }
@@ -3032,7 +3177,10 @@ private struct PanelProgressSection: View {
             // 定宽 64pt:实测最宽的形态是英文两位数负值 "Lyrics -12.5s" = 60.9pt(9.5pt
             // 等宽数字)。不定宽的话两颗按钮会随数值长短左右跳。
             // 调过就换强调色:这首被单独调过,一眼看得出来。
+            // 「歌词」这个词在有的语言里长(印地语、越南语),放不下时缩字,别截掉后面的数值。
             Text(offsetText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(trackLyricsOffsetMs != 0 ? AnyShapeStyle(Color.accentColor)
                                                           : AnyShapeStyle(HierarchicalShapeStyle.secondary))
                 .frame(width: 64)

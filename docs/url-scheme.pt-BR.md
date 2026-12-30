@@ -37,7 +37,7 @@ Os mais comuns podem ser copiados em **Deep links**, no fim de Ajustes › Atalh
 |---|---|---|
 | `/lyrics` | Letra | `/fetch` ou `/sources` Origem, `/translation` ou `/language` Idioma, `/display` ou `/timing` Sincronia, `/manage` ou `/library` Biblioteca de letras |
 | `/player` | Player | `/players` Player, `/linkage` Abrir e encerrar, `/permissions` Permissões e serviços |
-| `/appearance` | Exibição da letra | `/overlay` Letra flutuante, `/notch` Notch, `/menu-bar` Barra de menus, `/touch-bar` Touch Bar, `/lyrics-window` Janela da letra |
+| `/appearance` | Exibição da letra | `/overlay` Letra flutuante, `/notch` Notch, `/live-activity` Atividades ao Vivo, `/menu-bar` Barra de menus, `/touch-bar` Touch Bar, `/lyrics-window` Janela da letra |
 | `/shortcuts` | Atalhos de teclado | — |
 | `/general` | Geral | — |
 | `/about` | Sobre | — |

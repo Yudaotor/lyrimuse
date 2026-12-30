@@ -347,7 +347,9 @@
             "kind": "timelineOffset",
             "points": -600
           }
-        ]
+        ],
+        "has_translation": true,
+        "translation_lang": "zh"
       },
       {
         "source": "lyricfind",

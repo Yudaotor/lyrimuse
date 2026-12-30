@@ -50,7 +50,7 @@ func TestUpcomingLocalFilePrefetchRoundReadsFileLyrics(t *testing.T) {
 
 // 名单只放实测过、待播带文件路径的播放器;待播带路径但没实测的(Swinsian、reAMP)、不带路径的(洛雪)和在线播放器不交。
 func TestReadsUpcomingLocalFileLyricsList(t *testing.T) {
-	for _, p := range []string{playerAnyListen, playerVox, playerCog, playerPinePlayer, playerSeratoDJ, playerFoobar2000, playerIINA} {
+	for _, p := range []string{playerAnyListen, playerVox, playerCog, playerPinePlayer, playerSeratoDJ, playerFoobar2000, playerIINA, playerSpotube} {
 		if !readsUpcomingLocalFileLyrics(p) {
 			t.Errorf("%s 待播那一轮读文件歌词", p)
 		}

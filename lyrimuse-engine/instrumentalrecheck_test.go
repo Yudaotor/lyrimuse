@@ -192,7 +192,7 @@ func TestFirstResolveMarksOneSourceInstrumental(t *testing.T) {
 		title string
 		want  bool
 	}{{"First Song", true}, {"First Song (Instrumental)", false}} {
-		e := resolveTrackEnrichment(context.Background(), rescoreTestArtist, c.title, "Some Album", 180, "", nil, lyricsDecisionPathFirstResolve)
+		e := resolveTrackEnrichment(context.Background(), "", rescoreTestArtist, c.title, "Some Album", 180, "", nil, lyricsDecisionPathFirstResolve)
 		if !e.Instrumental || e.InstrumentalOneSource != c.want {
 			t.Errorf("%s:instrumental=%v lrclibOnly=%v,期望 lrclibOnly=%v", c.title, e.Instrumental, e.InstrumentalOneSource, c.want)
 		}

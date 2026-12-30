@@ -12,14 +12,20 @@ import SwiftUI
 /// 里面的 AppKit 列表收不到点击和悬停,所以列表本身 `interactive: false`,滚轮照旧归触控板手势。不做景深模糊:13pt 的字
 /// 一模糊就糊成一片。所在那一层看不见时(没展开、窗口藏着)按 `notchCardLayerActive` 停表。
 ///
+/// 瞬态横幅(`NotchTransientCenter`)只占最下面一行,别的行照画、不重排(`bottomCover`,05 章决策 235)。展开且显示列表时别处都接不住
+/// 横幅,这一格必须接。
+///
 /// 订阅挂在自己的 `NotchLyricListFeed` 上:换句只失效这一块,不打醒整卡(同 `NotchPlayback` 那条纪律)。
 struct NotchExpandedLyricList: View {
     let tint: Color
+    /// 横幅的颜色:跟别处的横幅同一个(强调色),不跟歌词字的自定义颜色。
+    let bannerTint: Color
     @StateObject private var feed: NotchLyricListFeed
 
     /// `settings` 同 `NotchPlayback`:不给读 `AppSettings.shared`,给了跟着它发的那份(编辑台预览)。
-    init(tint: Color, settings: AnyPublisher<AppSettings, Never>? = nil) {
+    init(tint: Color, bannerTint: Color, settings: AnyPublisher<AppSettings, Never>? = nil) {
         self.tint = tint
+        self.bannerTint = bannerTint
         _feed = StateObject(wrappedValue: NotchLyricListFeed(settings: settings))
     }
     @State private var listHandle = LyricsLayerListHandle()
@@ -39,6 +45,7 @@ struct NotchExpandedLyricList: View {
                 interactive: false,
                 minimumEdgePadding: 0,
                 placement: placement(height: proxy.size.height),
+                bottomCover: feed.bannerShowing ? bannerRow(height: proxy.size.height).cover : 0,
                 handle: listHandle)
         }
         .overlay {
@@ -65,7 +72,21 @@ struct NotchExpandedLyricList: View {
                     .accessibilityHidden(true)
             }
         }
+        .overlay {
+            GeometryReader { proxy in
+                let row = bannerRow(height: proxy.size.height)
+                NotchTransientBannerLayer(tint: bannerTint, inset: NotchMetrics.lyricRowInset(expanded: true))
+                    .frame(width: proxy.size.width, height: row.rowHeight)
+                    .padding(.bottom, row.bottomInset)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .allowsHitTesting(false)
+        }
         .accessibilityElement(children: .contain)
+    }
+
+    private func bannerRow(height: CGFloat) -> NotchExpandedMetrics.LyricListBannerRow {
+        NotchExpandedMetrics.lyricListBannerRow(height: height, secondaryRow: feed.showsSecondaryRow)
     }
 
     private func seek(toLine index: Int) {
@@ -83,7 +104,7 @@ struct NotchExpandedLyricList: View {
         return LyricsLayerListPlacement(activeAnchor: p.activeAnchor, topClear: p.topClear, topOpaque: p.topOpaque,
                                         bottomOpaque: p.bottomOpaque, bottomClear: p.bottomClear,
                                         introAnchor: p.activeAnchor, anchorsIntroWithoutMarker: true,
-                                        gapRowHeight: p.gapRowHeight)
+                                        gapRowHeight: p.gapRowHeight, hidesCutLines: true)
     }
 
     private func spec(width: CGFloat) -> LyricsLayerList.Spec {
@@ -145,6 +166,8 @@ private final class NotchLyricListFeed: ObservableObject {
     @Published private(set) var alignment = AppSettings.shared.notchLyricsAlignment
     /// 这首歌每句下面真有那行小字(`LyricSecondaryLine.showsLyricListSecondary(in:)`),摆法按它算行距。
     @Published private(set) var showsSecondaryRow = false
+    /// 此刻有没有瞬态横幅。横幅的内容由 `NotchTransientBannerLayer` 自己订阅,音量连调不重算列表。
+    @Published private(set) var bannerShowing = false
     /// 播放器标成不可用的指令。变了就重算能不能点句子跳转(`acceptsSeek` 自己不发布)。
     @Published private(set) var blockedCommands: Set<PlayerCommand> = []
     private var subs: [AnyCancellable] = []
@@ -175,6 +198,7 @@ private final class NotchLyricListFeed: ObservableObject {
                 .sink { [weak self] in self?.timingEpoch = $0 },
             p.$anchor.map { $0?.rate ?? 1 }.removeDuplicates().sink { [weak self] in self?.rate = $0 },
             p.$blockedCommands.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 },
+            NotchTransientCenter.shared.$banner.map { $0 != nil }.removeDuplicates().sink { [weak self] in self?.bannerShowing = $0 },
         ]
         if let settings {
             settingsSource = settings.sink { [weak self] in self?.bindSettings($0) }

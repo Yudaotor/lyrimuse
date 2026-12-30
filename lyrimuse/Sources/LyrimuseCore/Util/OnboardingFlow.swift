@@ -150,6 +150,28 @@ public enum OnboardingFlow {
         overlay || notch || menuBar || (touchBar && touchBarPresent)
     }
 
+    // MARK: - 权限行
+
+    /// 引导里一行权限画成什么样。「没开过」和「被拒绝」分开:没开过的只是还没轮到,画成中性的,不当成出错。
+    public enum PermissionLook: Equatable, Sendable {
+        case granted, notAsked, refused
+    }
+
+    /// `refused` 只在确实知道被拒时为真:系统框点了不允许、授权过又失效、重启引擎后仍读不到。
+    public static func permissionLook(granted: Bool, refused: Bool) -> PermissionLook {
+        if granted { return .granted }
+        return refused ? .refused : .notAsked
+    }
+
+    /// 那一行下面要不要写操作步骤。没开过的等用户点了「请求权限」/「打开系统设置」再写,被拒绝的直接写。
+    public static func showsPermissionSteps(_ look: PermissionLook, asked: Bool) -> Bool {
+        switch look {
+        case .granted: return false
+        case .refused: return true
+        case .notAsked: return asked
+        }
+    }
+
     // MARK: - 收尾页体检清单
 
     /// 清单里的一项是什么。标题文案由视图层按它取。
@@ -198,6 +220,26 @@ public enum OnboardingFlow {
     /// 必需项都好了没有(决定收尾页标题是「一切就绪」还是「还差一点」)。推荐项不算在内。
     public static func requiredReady(_ items: [ReadinessItem]) -> Bool {
         items.allSatisfy { $0.ok || $0.isOptional }
+    }
+
+    /// 收尾页「要处理的」那张卡:没好的必需项逐条列;没开的推荐权限合成一行,只说还有几项。
+    public struct Pending: Equatable {
+        public var required: [ReadinessItem]
+        public var optional: [ReadinessItem]
+
+        public var isEmpty: Bool { required.isEmpty && optional.isEmpty }
+    }
+
+    public static func pending(_ items: [ReadinessItem]) -> Pending {
+        let missing = items.filter { !$0.ok }
+        return Pending(required: missing.filter { !$0.isOptional }, optional: missing.filter(\.isOptional))
+    }
+
+    /// 收尾页此刻要不要撒花。必需项都好了才撒;引擎在不在跑要等进这一页后重新查过(`engineChecked`)才算数;
+    /// 每次走到这一页最多一次,进来时没好、停在这一页期间处理好了也撒。
+    public static func celebrates(at step: OnboardingStep, requiredReady: Bool, engineChecked: Bool,
+                                  alreadyCelebrated: Bool) -> Bool {
+        step == .done && requiredReady && engineChecked && !alreadyCelebrated
     }
 
     /// 生成清单要的运行期事实。可选项为 nil = 本轮没有那一步,清单里也不列。
@@ -294,6 +336,21 @@ public enum OnboardingFlow {
         if input.noLyrics { return .noLyrics }
         if input.networkDown { return .offline }
         return .searching
+    }
+
+    /// 「请播放一首歌曲」下面最多给几家的打开按钮。
+    public static let maximumLaunchers = 2
+
+    /// 给哪几家打开按钮:选了具体播放器就从选的里面取,选着自动识别时从装了的里面取,都按 `displayOrder`。
+    /// 自动识别时不给放视频、播客、书的那几家;自己选了它们的照给。一家都没装就是空的。
+    public static func launchers(players: Set<PlaybackPlayer>, displayOrder: [PlaybackPlayer],
+                                 isInstalled: (PlaybackPlayer) -> Bool) -> [PlaybackPlayer] {
+        let notForSongs: Set<PlaybackPlayer> = [.applePodcasts, .weread, .seratoDJ, .iina, .vlc]
+        let autoDetect = players.contains(.auto)
+        return Array(displayOrder.lazy
+            .filter { $0 != .auto && (autoDetect ? !notForSongs.contains($0) : players.contains($0)) }
+            .filter(isInstalled)
+            .prefix(maximumLaunchers))
     }
 
     // MARK: - 收尾页「你选的播放器」

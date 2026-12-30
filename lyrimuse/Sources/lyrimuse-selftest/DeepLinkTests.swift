@@ -283,9 +283,11 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/config-save"), .debug(.saveConfig), "debug: 账号配置原样保存一次")
         expectEqual(link("lyrimuse://debug/release-closed-windows"), .debug(.releaseClosedWindows), "debug: 当作锁屏,拆掉关着的窗口内容")
         expectEqual([link("lyrimuse://debug/menubar-occupancy?on=1"), link("lyrimuse://debug/menubar-occupancy?on=0"),
-                     link("lyrimuse://debug/menubar-occupancy")],
-                    [.debug(.menuBarOccupancy(on: true)), .debug(.menuBarOccupancy(on: false)), nil],
-                    "debug: 菜单栏两侧占用当作有人要读、撤掉;没带 on 不认")
+                     link("lyrimuse://debug/menubar-occupancy"), link("lyrimuse://debug/menubar-occupancy?on=1&front=self"),
+                     link("lyrimuse://debug/menubar-occupancy?on=1&front=cmux"), link("lyrimuse://debug/menubar-occupancy?on=0&front=self")],
+                    [.debug(.menuBarOccupancy(on: true)), .debug(.menuBarOccupancy(on: false)), nil,
+                     .debug(.menuBarOccupancy(on: true, frontIsSelf: true)), nil, nil],
+                    "debug: 菜单栏两侧占用当作有人要读、撤掉、当作前台是自己;没带 on、front 写别的不认")
         expectEqual(link("lyrimuse://debug/panel-layout"), .debug(.panelLayout(json: nil)), "debug: 面板布局不带 json 恢复默认")
         expectEqual(link("lyrimuse://debug/panel-pin?on=1"), .debug(.panelPin(on: true)), "debug: 面板不自动收起")
         expectEqual(link("lyrimuse://debug/panel-pin") == nil, true, "debug: 面板钉住没给 on 不认")
@@ -301,6 +303,11 @@ func runDeepLinkTests() {
                     [.debug(.starPrompt(.due)), .debug(.starPrompt(.withUpdate)), .debug(.starPrompt(nil))], "debug: 面板「点个 star」当作该出 / 交还")
         expectEqual([link("lyrimuse://debug/star-prompt"), link("lyrimuse://debug/star-prompt?state=maybe")].map { $0 == nil }, [true, true],
                     "debug: 面板「点个 star」没给 state、认不出都不认")
+        expectEqual(["paused", "running", "finished", "auto"].map { link("lyrimuse://debug/fill-sweep?state=\($0)") },
+                    [.debug(.fillSweep(.paused)), .debug(.fillSweep(.running)), .debug(.fillSweep(.finished)), .debug(.fillSweep(nil))],
+                    "debug: 自动匹配的进度当作在这一步 / 交还")
+        expectEqual([link("lyrimuse://debug/fill-sweep"), link("lyrimuse://debug/fill-sweep?state=stuck")].map { $0 == nil }, [true, true],
+                    "debug: 自动匹配的进度没给 state、认不出都不认")
         expectEqual(link("lyrimuse://debug/hold-opens?on=1"), .debug(.holdOpens(on: true)), "debug: 外部链接只记下不打开")
         expectEqual(link("lyrimuse://debug/hold-opens") == nil, true, "debug: 外部链接只记下没给 on 不认")
         expectEqual(link("lyrimuse://debug/panel-drag?from=205,436&to=350.5,436"),
@@ -357,9 +364,19 @@ func runDeepLinkTests() {
                     "debug: 接回一条来源,名字大小写不敏感")
         expectEqual(link("lyrimuse://debug/knockout?leg=nope&on=0") == nil && link("lyrimuse://debug/knockout?leg=vox-script") == nil,
                     true, "debug: 认不出的来源、没带 on 都不认")
-        expectEqual(link("lyrimuse://debug/scrobble-hold?minutes=45&id=pe-1"), .debug(.scrobbleHold(minutes: 45, id: "pe-1")),
-                    "debug: 测试期开关开 45 分钟")
-        expectEqual(link("lyrimuse://debug/scrobble-hold"), .debug(.scrobbleHold(minutes: 30, id: nil)), "debug: 测试期开关不带分钟按默认")
+        expectEqual([link("lyrimuse://debug/scrobble-hold?minutes=45&id=pe-1&player=com.apple.Music"),
+                     link("lyrimuse://debug/scrobble-hold?minutes=120&player=com.apple.Music"),
+                     link("lyrimuse://debug/scrobble-hold?minutes=121&player=com.apple.Music"),
+                     link("lyrimuse://debug/scrobble-hold?player=com.apple.Music")],
+                    [.debug(.scrobbleHold(minutes: 45, id: "pe-1", player: "com.apple.Music")),
+                     .debug(.scrobbleHold(minutes: 120, id: nil, player: "com.apple.Music")), nil,
+                     .debug(.scrobbleHold(minutes: 30, id: nil, player: "com.apple.Music"))],
+                    "debug: 带播放器的测试期开关封顶 120 分钟,不带分钟按默认 30")
+        expectEqual([link("lyrimuse://debug/scrobble-hold?minutes=10&id=pe-1"), link("lyrimuse://debug/scrobble-hold?minutes=11"),
+                     link("lyrimuse://debug/scrobble-hold")],
+                    [.debug(.scrobbleHold(minutes: 10, id: "pe-1", player: nil)), nil,
+                     .debug(.scrobbleHold(minutes: 10, id: nil, player: nil))],
+                    "debug: 不带播放器的测试期开关封顶 10 分钟,超了不认,不带分钟按默认收到 10")
         expectEqual([link("lyrimuse://debug/scrobble-hold-parked"), link("lyrimuse://debug/scrobble-hold-parked?drop=com.apple.Music"),
                      link("lyrimuse://debug/scrobble-hold-parked?drop=")],
                     [.debug(.scrobbleHoldParked(drop: nil)), .debug(.scrobbleHoldParked(drop: "com.apple.Music")),
@@ -394,6 +411,11 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/lyrics-mini?on=maybe")],
                     [.debug(.lyricsMiniPanel(on: true)), .debug(.lyricsMiniPanel(on: false)), .debug(.lyricsMiniPanel(on: true)), nil, nil],
                     "debug: 另开迷你面板认 on=1 / 0,带 invisible 照认,没带 on、认不出的值不认")
+        expectEqual([link("lyrimuse://debug/position-hint"), link("lyrimuse://debug/position-hint?invisible=1"),
+                     link("lyrimuse://debug/position-hint?off=1"), link("lyrimuse://debug/position-hint?off=0")],
+                    [.debug(.positionHint(on: true)), .debug(.positionHint(on: true)),
+                     .debug(.positionHint(on: false)), .debug(.positionHint(on: true))],
+                    "debug: 菜单栏图标位置提示不带参数就弹,off=1 收起,带 invisible 照认")
         expectEqual([link("lyrimuse://debug/idle-preview?on=1"), link("lyrimuse://debug/idle-preview?on=0"),
                      link("lyrimuse://debug/idle-preview?on=1&w=860&h=600&appearance=dark&recent=list&artists=0&invisible=1"),
                      link("lyrimuse://debug/idle-preview"), link("lyrimuse://debug/idle-preview?on=1&w=200"),
@@ -415,9 +437,12 @@ func runDeepLinkTests() {
                     [.debug(.fullScreenHide(overlay: true, notch: false, mini: true)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: false)),
                      nil, nil],
                     "debug: 三处全屏时隐藏一起设或只设一处,一个都没带、取值认不出都不认")
-        expectEqual(link("lyrimuse://debug/scrobble-hold?off=1&id=pe-1"), .debug(.scrobbleHold(minutes: 0, id: "pe-1")),
-                    "debug: 收掉一条测试期开关")
-        expectEqual(link("lyrimuse://debug/scrobble-hold?off=1"), .debug(.scrobbleHold(minutes: 0, id: nil)), "debug: 收掉全部测试期开关")
+        expectEqual([link("lyrimuse://debug/scrobble-hold?off=1&id=pe-1"), link("lyrimuse://debug/scrobble-hold?off=1&id=pe-1&player=com.apple.Music"),
+                     link("lyrimuse://debug/scrobble-hold?off=1")],
+                    [.debug(.scrobbleHold(minutes: 0, id: "pe-1", player: nil)),
+                     .debug(.scrobbleHold(minutes: 0, id: "pe-1", player: "com.apple.Music")),
+                     .debug(.scrobbleHold(minutes: 0, id: nil, player: nil))],
+                    "debug: 收掉一条 / 带播放器那条 / 全部测试期开关")
         expectEqual(link("lyrimuse://debug/update-autoinstall?simulate=wake"), .debug(.updateAutoInstall(.simulate(.wake))),
                     "debug: 已下好的更新模拟刚唤醒")
         expectEqual(link("lyrimuse://debug/update-autoinstall?simulate=OFF"), .debug(.updateAutoInstall(.simulate(nil))),
@@ -531,6 +556,20 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/player-variant?id=com.kugou.kgyouth"), link("lyrimuse://debug/player-variant?on=1")],
                     [.debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: false)), nil, nil],
                     "debug: 拨一个版本的开关,id 和 on 缺一个都不认")
+        expectEqual([link("lyrimuse://debug/player-version?id=ru.alexfreud.ReAmp&version=2.1.0"),
+                     link("lyrimuse://debug/player-version?off=1"), link("lyrimuse://debug/player-version"),
+                     link("lyrimuse://debug/player-version?id=ru.alexfreud.ReAmp")],
+                    [.debug(.playerVersionOverride(id: "ru.alexfreud.ReAmp", version: "2.1.0")),
+                     .debug(.playerVersionOverride(id: nil, version: nil)), nil, nil],
+                    "debug: 给版本落后判断塞假版本,off 清空,id 和 version 缺一个都不认")
+        expectEqual([link("lyrimuse://debug/player-version-popover?id=ru.alexfreud.ReAmp"),
+                     link("lyrimuse://debug/player-version-popover?id=ru.alexfreud.ReAmp&do=feedback"),
+                     link("lyrimuse://debug/player-version-popover?off=1"), link("lyrimuse://debug/player-version-popover"),
+                     link("lyrimuse://debug/player-version-popover?id=ru.alexfreud.ReAmp&do=close")],
+                    [.debug(.playerVersionPopover(id: "ru.alexfreud.ReAmp", action: .open)),
+                     .debug(.playerVersionPopover(id: "ru.alexfreud.ReAmp", action: .feedback)),
+                     .debug(.playerVersionPopover(id: nil, action: .open)), nil, nil],
+                    "debug: 打开版本落后标记的浮层、翻到反馈页、收起,没带 id 或动作认不出都不认")
         expectEqual([link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic"),
                      link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic&off=1"),
                      link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox"), link("lyrimuse://debug/browser-pair?platform=youtubeMusic"),
@@ -541,6 +580,12 @@ func runDeepLinkTests() {
                      .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: false, untrust: true)),
                      .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: true))],
                     "debug: 配对 / 取消配对浏览器(取消时带 untrust=1 连信任一起撤),id 和 platform 缺一个都不认")
+        expectEqual([link("lyrimuse://debug/browser-popover?id=com.apple.Safari&platform=youtubeMusic"),
+                     link("lyrimuse://debug/browser-popover?id=com.apple.Safari"), link("lyrimuse://debug/browser-popover?off=1"),
+                     link("lyrimuse://debug/browser-popover?platform=youtubeMusic")],
+                    [.debug(.browserPopover(bundleID: "com.apple.Safari", platformID: "youtubeMusic")),
+                     .debug(.browserPopover(bundleID: "com.apple.Safari")), .debug(.browserPopover(bundleID: nil)), nil],
+                    "debug: 打开 / 收起浏览器的气泡,没带 id 不认")
         expectEqual(link("lyrimuse://debug/menubar-slot?min-width=900"), .debug(.menuBarSlot(minWidth: 900, room: nil, reset: false)),
                     "debug: 状态栏那一格撑宽")
         expectEqual(link("lyrimuse://debug/menubar-slot?room=600&reset=1"), .debug(.menuBarSlot(minWidth: nil, room: 600, reset: true)),
@@ -565,12 +610,14 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/menubar-display?icon-style=vinyl"),
                     .debug(.menuBarDisplay(artwork: nil, content: nil, iconStyle: "vinyl")), "debug: 只改菜单栏图标款式")
         expectEqual(link("lyrimuse://debug/menubar-display?hover-controls=1"),
-                    .debug(.menuBarDisplay(artwork: nil, content: nil, hoverControls: true)), "debug: 只开悬停显示播放控制")
+                    .debug(.menuBarDisplay(artwork: nil, content: nil, hoverControls: true)), "debug: 只开悬停时显示播放控制")
         expectEqual(link("lyrimuse://debug/menubar-display?secondary=translationInline"),
                     .debug(.menuBarDisplay(artwork: nil, content: nil, secondary: "translationInline")),
                     "debug: 只改菜单栏副行")
         expectEqual(link("lyrimuse://debug/menubar-display?alignment=trailing"),
                     .debug(.menuBarDisplay(artwork: nil, content: nil, alignment: "trailing")), "debug: 只改菜单栏对齐方式")
+        expectEqual(link("lyrimuse://debug/menubar-display?width-mode=fixed"),
+                    .debug(.menuBarDisplay(artwork: nil, content: nil, widthMode: "fixed")), "debug: 只改菜单栏宽度模式")
         expectEqual(link("lyrimuse://debug/menubar-display?icon-animates=0"),
                     .debug(.menuBarDisplay(artwork: nil, content: nil, iconAnimates: false)), "debug: 只关图标动画")
         expectEqual(link("lyrimuse://debug/menubar-display?keep-paused=1"),
@@ -629,6 +676,30 @@ func runDeepLinkTests() {
                      .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, quickActions: true)), nil],
                     "debug: 「快捷操作」开关单带也认,不是布尔不认")
         expectEqual(link("lyrimuse://debug/notch-pass-through?off=1"), .debug(.notchPassThroughOff), "debug: 灵动岛结束模拟指针")
+        expectEqual([link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45"),
+                     link("lyrimuse://debug/notch-island?width=44.25&height=30&menubar=35&screen=abc"),
+                     link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45&float=0"),
+                     link("lyrimuse://debug/notch-island?off=1")],
+                    [.debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45))),
+                     .debug(.notchIsland(NotchIslandSimulation(width: 44.25, height: 30, menuBarHeight: 35, screenID: "abc"))),
+                     .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45, floats: false))),
+                     .debug(.notchIsland(nil))], "debug: 灵动岛假装岛屏,可指定屏幕、可还原")
+        expectEqual([link("lyrimuse://debug/notch-island"), link("lyrimuse://debug/notch-island?width=59&height=40"),
+                     link("lyrimuse://debug/notch-island?width=0&height=40&menubar=45")], [nil, nil, nil],
+                    "debug: 灵动岛假装岛屏缺项、不是正数不认")
+        expectEqual([link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45&drop=39"),
+                     link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45&drop=0"),
+                     link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45&drop=x")],
+                    [.debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45, drop: 39))),
+                     .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45))),
+                     .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45)))],
+                    "debug: 灵动岛假装岛屏带 drop 往下挪,不带、0、不是数字都不挪")
+        expectEqual([link("lyrimuse://debug/notch-look?show=saved"), link("lyrimuse://debug/notch-look?show=builtin-default&lyrics=topRow&width=480"),
+                     link("lyrimuse://debug/notch-look"), link("lyrimuse://debug/notch-look?show=saved&lyrics=middle"),
+                     link("lyrimuse://debug/notch-look?show=saved&width=0")],
+                    [.debug(.notchLook(show: "saved", lyrics: nil, width: nil)),
+                     .debug(.notchLook(show: "builtin-default", lyrics: .topRow, width: 480)), nil, nil, nil],
+                    "debug: 灵动岛临时换布局,缺 show、认不出的位置、不是正数的宽度不认")
         expectEqual(link("lyrimuse://debug/notch-pass-through?x=200"), nil, "debug: 灵动岛模拟指针缺 y 不认")
         expectEqual([link("lyrimuse://debug/notch-occlusion?state=hidden"), link("lyrimuse://debug/notch-occlusion?state=Visible"),
                      link("lyrimuse://debug/notch-occlusion?state=auto"), link("lyrimuse://debug/notch-occlusion?state=on"),
@@ -644,6 +715,8 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/notch-pointer?x=200&y=20"), .debug(.notchPointer(x: 200, y: 20)),
                     "debug: 灵动岛一直当作指针停在卡片一点上")
         expectEqual(link("lyrimuse://debug/notch-pointer?y=20"), nil, "debug: 灵动岛常驻模拟指针缺 x 不认")
+        expectEqual(link("lyrimuse://debug/notch-tap?x=20&y=12"), .debug(.notchTap(x: 20, y: 12)), "debug: 灵动岛卡片上点一下")
+        expectEqual(link("lyrimuse://debug/notch-tap?x=20"), nil, "debug: 灵动岛点一下缺 y 不认")
         expectEqual(link("lyrimuse://debug/notch-hover?path=-150,10;40.5,12"),
                     .debug(.notchHover(path: [CGPoint(x: -150, y: 10), CGPoint(x: 40.5, y: 12)], stepSecs: 0.03)),
                     "debug: 灵动岛模拟指针走一串点,步长缺省")
@@ -1112,6 +1185,38 @@ func runDeepLinkTests() {
         expectEqual(badStroke?.url(scheme: scheme)?.absoluteString, "\(scheme)://debug/overlay-text?stroke-width=thin",
                     "debug: 忽略掉的描边开关往返时不再出现")
         expectEqual(link("lyrimuse://debug/overlay-text?stroke=abc"), nil, "debug: 只带一个不认的描边开关,等于什么都没带")
+        expectEqual([link("lyrimuse://debug/overlay-controls?show=1"), link("lyrimuse://debug/overlay-controls?hover=playPause&adjust=0"),
+                     link("lyrimuse://debug/overlay-controls?favorite=On&notice=1"), link("lyrimuse://debug/overlay-controls?follow=1&theme=Paper-Card"),
+                     link("lyrimuse://debug/overlay-controls?backdrop=Dark")],
+                    [.debug(.overlayControls(.init(show: true))), .debug(.overlayControls(.init(hover: .playPause, adjust: false))),
+                     .debug(.overlayControls(.init(favorite: .on, notice: true))), .debug(.overlayControls(.init(follow: true, theme: "paper-card"))),
+                     .debug(.overlayControls(.init(backdrop: .dark)))],
+                    "debug: 播放控制排当作悬停、点亮、弹提示,切跟随主题和内置主题")
+        expectEqual([link("lyrimuse://debug/overlay-controls"), link("lyrimuse://debug/overlay-controls?hover=nope&show=1"),
+                     link("lyrimuse://debug/overlay-controls?favorite=red"), link("lyrimuse://debug/overlay-controls?notice=0"),
+                     link("lyrimuse://debug/overlay-controls?backdrop=blue&show=1")],
+                    [nil, nil, nil, nil, nil], "debug: 播放控制排什么都没带、按钮或喜欢状态不认的不认")
+        expectEqual([link("lyrimuse://debug/overlay-hover?at=Left"), link("lyrimuse://debug/overlay-hover?at=off&fade=1"),
+                     link("lyrimuse://debug/overlay-hover?opacity=0")],
+                    [.debug(.overlayHover(at: .left)), .debug(.overlayHover(at: .off, fade: true)), .debug(.overlayHover(at: nil, opacity: 0))],
+                    "debug: 当作指针停在悬浮歌词的留白上、开悬停淡化;不透明度 0 有效")
+        expectEqual([link("lyrimuse://debug/overlay-hover"), link("lyrimuse://debug/overlay-hover?at=middle&fade=1"),
+                     link("lyrimuse://debug/overlay-hover?opacity=-1"), link("lyrimuse://debug/overlay-hover?opacity=nan")],
+                    [nil, nil, nil, nil], "debug: 悬停淡化什么都没带、位置不认、不透明度是负数或不是数的不认")
+        expectEqual([link("lyrimuse://debug/overlay-place?mode=bottomcenter"), link("lyrimuse://debug/overlay-place?screen=Next"),
+                     link("lyrimuse://debug/overlay-place?mode=free&screen=next")],
+                    [.debug(.overlayPlace(mode: .bottomCenter)), .debug(.overlayPlace(mode: nil, nextScreen: true)),
+                     .debug(.overlayPlace(mode: .free, nextScreen: true))], "debug: 悬浮歌词换位置模式、搬到另一块屏")
+        expectEqual([link("lyrimuse://debug/overlay-place"), link("lyrimuse://debug/overlay-place?mode=left"),
+                     link("lyrimuse://debug/overlay-place?mode=free&screen=2")],
+                    [nil, nil, nil], "debug: 换位置什么都没带、模式或屏幕不认的不认")
+        expectEqual([link("lyrimuse://debug/overlay-drag?state=Begin"), link("lyrimuse://debug/overlay-drag?state=move&dx=12&dy=-40.5"),
+                     link("lyrimuse://debug/overlay-drag?state=drop&dy=-90&pointer=0")],
+                    [.debug(.overlayDrag(.begin)), .debug(.overlayDrag(.move, dx: 12, dy: -40.5)),
+                     .debug(.overlayDrag(.drop, dy: -90, movesPointer: false))], "debug: 悬浮歌词当作正被拖着:开始、挪、松手")
+        expectEqual([link("lyrimuse://debug/overlay-drag"), link("lyrimuse://debug/overlay-drag?state=hold"),
+                     link("lyrimuse://debug/overlay-drag?state=move&dx=nan"), link("lyrimuse://debug/overlay-drag?state=move&dy=a")],
+                    [nil, nil, nil, nil], "debug: 拖动没带哪一步、步子不认、位移不是数的不认")
         expectEqual(link("lyrimuse://debug/touchbar-display?color=Rainbow"), .debug(.touchBarDisplay(color: .rainbow)),
                     "debug: 触控栏歌词颜色切彩虹(大小写不敏感)")
         expectEqual(link("lyrimuse://debug/notch-lyrics-color?color=Custom&hex=ff8000"),
@@ -1139,6 +1244,25 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/touchbar-pause-collapse"), link("lyrimuse://debug/touchbar-pause-collapse?delay=15"),
                      link("lyrimuse://debug/touchbar-pause-collapse?delay=abc&on=1"), link("lyrimuse://debug/touchbar-pause-collapse?on=maybe")],
                     [nil, nil, nil, nil], "debug: 暂停多久收起两项都没带、秒数不在档里或认不出都不认")
+        expectEqual(["offer=on", "offer=OFF", "offer=auto", "on=1", "on=0", "act=dismiss", "act=again", "notice=system-off",
+                     "notice=dismissed", "notice=needs-window", "notice=overlap", "notice=auto"]
+                        .map { link("lyrimuse://debug/live-activity?" + $0) },
+                    [.debug(.liveActivity(.offer(true))), .debug(.liveActivity(.offer(false))), .debug(.liveActivity(.offer(nil))),
+                     .debug(.liveActivity(.enabled(true))), .debug(.liveActivity(.enabled(false))), .debug(.liveActivity(.dismiss)),
+                     .debug(.liveActivity(.showAgain)), .debug(.liveActivity(.notice(.systemOff))), .debug(.liveActivity(.notice(.dismissed))),
+                     .debug(.liveActivity(.notice(.needsWindow))), .debug(.liveActivity(.notice(.overlap))),
+                     .debug(.liveActivity(.notice(nil)))], "debug: 实时活动给不给用、开关、手动关掉、重新显示、固定提示")
+        expectEqual(["", "?offer=maybe", "?on=yes", "?act=start", "?notice=none", "?offer=on&on=1"]
+                        .map { link("lyrimuse://debug/live-activity" + $0) }.allSatisfy { $0 == nil }, true,
+                    "debug: 实时活动没带、认不出、一次带两项都不认")
+        expectEqual(["on=1", "on=0", "dock=1", "dock=0", "low-power=on", "low-power=OFF", "low-power=auto", "render=1"]
+                        .map { link("lyrimuse://debug/dock-progress?" + $0) },
+                    [.debug(.dockProgress(.enabled(true))), .debug(.dockProgress(.enabled(false))), .debug(.dockProgress(.showInDock(true))),
+                     .debug(.dockProgress(.showInDock(false))), .debug(.dockProgress(.lowPower(true))), .debug(.dockProgress(.lowPower(false))),
+                     .debug(.dockProgress(.lowPower(nil))), .debug(.dockProgress(.render))], "debug: Dock 图标播放进度的开关、Dock 显示、低电量、画成图")
+        expectEqual(["", "?on=yes", "?dock=2", "?low-power=maybe", "?render=0", "?on=1&dock=1"]
+                        .map { link("lyrimuse://debug/dock-progress" + $0) }.allSatisfy { $0 == nil }, true,
+                    "debug: Dock 图标播放进度没带、认不出、一次带两项都不认")
         expectEqual([link("lyrimuse://debug/touchbar-playing?state=on"), link("lyrimuse://debug/touchbar-playing?state=OFF"),
                      link("lyrimuse://debug/touchbar-playing?state=auto"), link("lyrimuse://debug/touchbar-playing"),
                      link("lyrimuse://debug/touchbar-playing?state=paused")],
@@ -1169,10 +1293,26 @@ func runDeepLinkTests() {
                     [.debug(.screenLock(locked: true)), .debug(.screenLock(locked: false))], "debug: 验证窗口当作锁屏 / 解锁")
         expectEqual([link("lyrimuse://debug/screen-lock?state=auto"), link("lyrimuse://debug/screen-lock")], [nil, nil],
                     "debug: 锁屏模拟认不出的、没带都不认")
+        expectEqual(["on=1", "on=0", "download=1", "reveal=1", "", "on=x", "reveal=0"].map { link("lyrimuse://debug/transcript-follow?" + $0) },
+                    [.debug(.transcriptFollow(on: true, download: false)), .debug(.transcriptFollow(on: false, download: false)),
+                     .debug(.transcriptFollow(on: nil, download: true)), .debug(.transcriptFollowReveal), nil, nil, nil], "debug: 文字稿跟随声音")
+        expectEqual(["act=listen", "act=Undo", "act=auto-on", "act=auto-off", "act=auto", ""].map { link("lyrimuse://debug/song-align?" + $0) },
+                    [.debug(.songAlign(.listen)), .debug(.songAlign(.undo)), .debug(.songAlign(.auto(true))), .debug(.songAlign(.auto(false))), nil, nil],
+                    "debug: 听声音对齐歌词")
+        expectEqual(["state=locked", "state=Locked&seconds=5", "state=unlocked", "state=auto"].map { link("lyrimuse://debug/lock-veil?" + $0) },
+                    [.debug(.lockVeil(.locked, seconds: nil)), .debug(.lockVeil(.locked, seconds: 5)), .debug(.lockVeil(.unlocked, seconds: nil)),
+                     .debug(.lockVeil(.system, seconds: nil))], "debug: 悬浮歌词、灵动岛当作锁屏盖住 / 掀开、交还")
+        expectEqual(["", "state=real", "state=locked&seconds=0", "state=locked&seconds=121", "state=locked&seconds=x", "state=unlocked&seconds=5",
+                     "state=auto&seconds=5"].map { link("lyrimuse://debug/lock-veil?" + $0) }.allSatisfy { $0 == nil }, true,
+                    "debug: 锁屏盖住没带状态、认不出、秒数越界、掀开和交还还带秒数都不认")
         expectEqual([link("lyrimuse://debug/screen-hidden?state=hidden&seconds=20"), link("lyrimuse://debug/screen-hidden?state=Hidden"),
                      link("lyrimuse://debug/screen-hidden?state=auto")],
                     [.debug(.screenHidden(seconds: 20)), .debug(.screenHidden(seconds: 60)), .debug(.screenHidden(seconds: nil))],
                     "debug: 整个 App 当作屏幕看不见,不带秒数是 60 秒;交还")
+        expectEqual([link("lyrimuse://debug/screen-hidden?state=visible&seconds=20"), link("lyrimuse://debug/screen-hidden?state=Visible"),
+                     link("lyrimuse://debug/screen-hidden?state=visible&seconds=601"), link("lyrimuse://debug/screen-hidden?state=visible&seconds=x")],
+                    [.debug(.screenVisible(seconds: 20)), .debug(.screenVisible(seconds: 60)), nil, nil],
+                    "debug: 锁着屏当作看得见,秒数规则跟当作看不见一样,一定会到点")
         expectEqual(["state=hidden&seconds=0", "state=hidden&seconds=601", "state=hidden&seconds=x", "state=auto&seconds=5", "state=locked", "seconds=5"]
                         .map { link("lyrimuse://debug/screen-hidden?" + $0) }.allSatisfy { $0 == nil }, true,
                     "debug: 当作看不见:秒数越界 / 不是整数、交还还带秒数、状态认不出或没带都不认")
@@ -1191,7 +1331,7 @@ func runDeepLinkTests() {
         let debugLinks = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(debugLinks, "WindowSurfaceState.setDebugScreenLocked(locked)")
-                    && sourceHas(sourceBody("private static func restore()", in: debugLinks), "WindowSurfaceState.setDebugScreenLocked(false)\nScreenVisibility.shared.setDebugHidden(seconds: nil)")
+                    && sourceHas(sourceBody("private static func restore()", in: debugLinks), "ScreenLockVeil.shared.setDebug(locked: nil)\nWindowSurfaceState.setDebugScreenLocked(false)\nScreenVisibility.shared.setDebugHidden(seconds: nil)")
                     && sourceHas(sourceBody("private static func restore()", in: debugLinks),
                                  "if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }")
                     && sourceHas(debugLinks, "\"previews\": LyricsPreviewDebugState.snapshot,"), true,
@@ -1204,6 +1344,9 @@ func runDeepLinkTests() {
                     && sourceHas(sourceBody("static var debugState: [String: Any] {", in: presenterSource),
                                  "[\"presenting\": isPresenting, \"shownScreenID\": shownScreenID ?? NSNull(), \"unlockPolling\": unlockPoll != nil,\n \"readInFlight\": sessionReads.isInFlight,"),
                     true, "debug: 灵动岛锁屏模拟交给 presenter、restore 交还;debug/state 带 notchLockScreen(露没露、轮询、后台读在不在飞)")
+        expectEqual(sourceHas(debugLinks, "PlayerInstalledVersions.shared.applyOverride(id: id, version: version)")
+                    && !debugLinks.contains("playerVersionOverrideNotification"), true,
+                    "debug: player-version 直接调单例,页面没开过也生效(不再靠通知)")
         expectEqual(link("lyrimuse://debug/manager-instrumental?key=a%7Cb%7Cc&on=1"), .debug(.managerInstrumental(key: "a|b|c", on: true)),
                     "debug: 歌词管理把一条标成纯音乐")
         expectEqual(link("lyrimuse://debug/manager-instrumental?on=1") == nil && link("lyrimuse://debug/manager-instrumental?key=a%7Cb%7Cc") == nil,
@@ -1311,6 +1454,9 @@ func runDeepLinkTests() {
                     && link("lyrimuse://debug/discord-desktop?as=not-running&delay-ms=10001") == nil
                     && link("lyrimuse://debug/discord-desktop?as=not-running&presence=maybe") == nil
                     && link("lyrimuse://debug/discord-desktop") == nil, true, "debug: Discord 桌面版认不出的档、延迟越界、开关认不出、什么都没带都不认")
+        expectEqual(link("lyrimuse://debug/engine-restart"), .debug(.engineRestart), "debug: 重启歌词引擎")
+        expectEqual([link("lyrimuse://debug/apply-status?do=retry"), link("lyrimuse://debug/apply-status?do=Dismiss"), link("lyrimuse://debug/apply-status")],
+                    [.debug(.applyStatus(retry: true)), .debug(.applyStatus(retry: false)), nil], "debug: 保存失败提示的重试 / 关闭,没带动作不认")
         expectEqual(link("lyrimuse://debug/engine-alive?state=down") == nil
                     && link("lyrimuse://debug/engine-alive") == nil, true, "debug: 引擎在不在认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/controls-withheld?state=on"), link("lyrimuse://debug/controls-withheld?state=OFF"),
@@ -1381,6 +1527,12 @@ func runDeepLinkTests() {
                     "debug: ListenBrainz 页当作已存的 Token 判无效 / 连不上 / 点了「更改 Token…」")
         expectEqual(link("lyrimuse://debug/listenbrainz-link?state=connected") == nil
                     && link("lyrimuse://debug/listenbrainz-link") == nil, true, "debug: ListenBrainz 页状态认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/account-save?state=saving"), link("lyrimuse://debug/account-save?state=Failed"),
+                     link("lyrimuse://debug/account-save?state=saved"), link("lyrimuse://debug/account-save?state=off")],
+                    [.debug(.accountSave(.saving)), .debug(.accountSave(.failed)), .debug(.accountSave(.saved)), .debug(.accountSave(nil))],
+                    "debug: 账号页底部保存状态当作正在保存 / 失败 / 刚保存完 / 交还")
+        expectEqual(link("lyrimuse://debug/account-save") == nil && link("lyrimuse://debug/account-save?state=done") == nil, true,
+                    "debug: 保存状态没带、认不出的都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-stats?state=empty"), link("lyrimuse://debug/listenbrainz-stats?state=Stale"),
                      link("lyrimuse://debug/listenbrainz-stats?state=failed"), link("lyrimuse://debug/listenbrainz-stats?state=ratelimited"),
                      link("lyrimuse://debug/listenbrainz-stats?state=computing"), link("lyrimuse://debug/listenbrainz-stats?state=auto")],
@@ -1735,15 +1887,21 @@ func runDeepLinkTests() {
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true, volume: 40)),
                     "模拟播放: 带音量当成能调音量的播放器")
         expectEqual([link("lyrimuse://debug/simulate?title=x&duration=420&playing-duration=430.853"),
-                     link("lyrimuse://debug/simulate?title=x&playing-duration=0")],
+                     link("lyrimuse://debug/simulate?title=x&playing-duration=0"),
+                     link("lyrimuse://debug/simulate?title=x&rate=1.5"), link("lyrimuse://debug/simulate?title=x&rate=9")],
                     [.debug(.simulate(title: "x", artist: "", album: "", duration: 420, position: 0, playing: true, playingDuration: 430.853)),
+                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true)),
+                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true, rate: 1.5)),
                      .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true))],
-                    "模拟播放: 带在放那一版的时长,0 当没带")
+                    "模拟播放: 带在放那一版的时长、倍速,0 和离谱的倍速当没带")
         expectEqual(link("lyrimuse://debug/simulate?title=x&volume=101"),
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true)),
                     "模拟播放: 音量出了 0…100 当没带")
         expectEqual(link("lyrimuse://debug/favorite"), .debug(.toggleFavorite()), "debug: 翻转喜欢")
         expectEqual(link("lyrimuse://debug/open-player"), .debug(.openPlayer), "debug: 把正在放的播放器带到台前")
+        expectEqual([link("lyrimuse://debug/reveal-tab?id=com.google.Chrome&platform=youtubeMusic"), link("lyrimuse://debug/reveal-tab?id=com.google.Chrome"),
+                     link("lyrimuse://debug/reveal-tab?platform=youtubeMusic")],
+                    [.debug(.revealTab(bundleID: "com.google.Chrome", platformID: "youtubeMusic")), nil, nil], "debug: 翻指定浏览器的标签页,缺一样就不认")
         expectEqual([link("lyrimuse://debug/favorite?expect=vlc"), link("lyrimuse://debug/favorite?expect=")],
                     [.debug(.toggleFavorite(expect: "vlc")), .debug(.toggleFavorite())], "debug: 翻转喜欢带 expect,空值当没带")
         expectEqual([link("lyrimuse://debug/seek?seconds=12&expect=vlc"), link("lyrimuse://debug/volume?percent=100&expect=apple_music")],
@@ -1817,6 +1975,8 @@ func runDeepLinkTests() {
                     "debug: 强制悬停淡底,样式名不分大小写,off=1 收回,没带或认不出的样式不认")
         expectEqual(link("lyrimuse://debug/settings-search?q=%E7%BD%91%E9%A1%B5%E6%AD%8C%E8%AF%8D"),
                     .debug(.settingsSearch(query: "网页歌词")), "debug: 设置搜索,搜索词原样(不转小写)")
+        expectEqual([link("lyrimuse://debug/settings-search?q=a&hold=20"), link("lyrimuse://debug/settings-search?q=a&hold=0"), link("lyrimuse://debug/settings-search?q=a&hold=x")],
+                    [.debug(.settingsSearch(query: "a", hold: 20)), nil, nil], "debug: 设置搜索,高亮留几秒")
         expectEqual(link("lyrimuse://debug/settings-search") == nil && link("lyrimuse://debug/settings-search?q=%20") == nil, true,
                     "debug: 设置搜索没带词、只有空白都认不出")
         expectEqual(link("lyrimuse://debug/import-lyrics?path=/tmp/a%20b.lrc&path=rel.lrc&PATH=/tmp/a.tr.lrc"),
@@ -1918,6 +2078,10 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/simulate?title=x&file=rel.mp3"),
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true)),
                     "debug: 模拟播放的本地文件不是绝对路径就不认")
+        expectEqual([link("lyrimuse://debug/simulate?title=x&lyrics=/tmp/a%20b.lrc"), link("lyrimuse://debug/simulate?title=x&lyrics=a.lrc")],
+                    [.debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true, lyricsPath: "/tmp/a b.lrc")),
+                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true))],
+                    "debug: 模拟播放自带歌词文件,不是绝对路径就不认")
         expectEqual(link("lyrimuse://debug/lyrics-search") == nil && link("lyrimuse://debug/lyrics-search?key=") == nil, true,
                     "debug: 搜索歌词窗口没带写法键认不出")
         expectEqual(link("lyrimuse://debug/import-watch") == nil && link("lyrimuse://debug/import-watch?path=rel") == nil, true,
@@ -1961,6 +2125,70 @@ func runDeepLinkTests() {
                     && sourceHas(surfaced, "if scene == \"lyrics-window\", UserDefaults.standard.bool(forKey: LyricsWindowSession.miniModeKey) { return nil }")
                     && !sourceHas(surfaceRouter, "if background, let scene = sceneID(for: link)"), true,
                     "后台开窗: 歌词窗口这一下之后是迷你就不摆完整那扇(切回迷你、开成迷你时不会冒出两扇)")
+        // debug/restore 把存着的值放回原样:改过的写回,原来没存过的删掉,没动过的不写。
+        do {
+            let d = InMemoryUserDefaults.make()!
+            d.set(true, forKey: "follows"); d.set("#FFFFFFFF", forKey: "stroke"); d.set(1270.0, forKey: "width")
+            let snapshot = StoredKeySnapshot(keys: ["follows", "stroke", "width", "rainbow", "opacity"], in: d)
+            d.set(false, forKey: "follows"); d.set("#000000A6", forKey: "stroke"); d.set(false, forKey: "rainbow")
+            d.set(0.0, forKey: "opacity"); d.set(1, forKey: "other")
+            expectEqual(snapshot.restore(in: d), ["follows", "stroke", "rainbow", "opacity"], "debug/restore: 只动变了的键")
+            expectEqual([d.object(forKey: "follows") as? Bool == true, d.string(forKey: "stroke") == "#FFFFFFFF", d.double(forKey: "width") == 1270,
+                         d.object(forKey: "rainbow") == nil, d.object(forKey: "opacity") == nil, d.integer(forKey: "other") == 1],
+                        [true, true, true, true, true, true], "debug/restore: 改过的写回原值,原来没存过的变回没存过,别的键不碰")
+            expectEqual(snapshot.restore(in: d), [], "debug/restore: 已经是原样就什么都不写")
+        }
+        // 记点忘了还原就退出:只退回深链写过、此刻还是那个值的(14 章决策 378)。
+        do {
+            let d = InMemoryUserDefaults.make()!, keys = ["theme", "width", "opacity", "notch", "fade", "line"]
+            func shot() -> StoredKeySnapshot { StoredKeySnapshot(keys: keys, in: d) }
+            var writes = StoredKeyWrites()
+            func link(_ change: () -> Void) { let before = shot(); change(); writes.note(from: before, to: shot()) }
+            d.set("red", forKey: "theme"); d.set(1270.0, forKey: "width"); d.set(true, forKey: "notch"); d.set(1.0, forKey: "line")
+            link { d.set("blue", forKey: "theme"); d.set(800.0, forKey: "width"); d.set(0.5, forKey: "opacity"); d.set(true, forKey: "fade") }
+            link { d.set("green", forKey: "theme") }
+            // 用户自己:改宽度(深链写过)、关灵动岛(深链没碰过)、改行距,之后深链又写了一次行距。
+            d.set(1000.0, forKey: "width"); d.set(false, forKey: "notch"); d.set(2.0, forKey: "line")
+            link { d.set(3.0, forKey: "line") }
+            link { d.removeObject(forKey: "fade") }
+            expectEqual(writes.undo(in: d), ["line", "opacity", "theme"], "debug/restore(退出): 只动深链写过、没再被改的键")
+            expectEqual([d.string(forKey: "theme") == "red", d.double(forKey: "width") == 1000, d.object(forKey: "opacity") == nil,
+                         d.object(forKey: "notch") as? Bool == false, d.object(forKey: "fade") == nil, d.double(forKey: "line") == 2],
+                        [true, true, true, true, true, true], "debug/restore(退出): 深链连写两次回到头一次之前,用户改过的留着,原来没存过的删掉")
+            expectEqual(writes.undo(in: d), [], "debug/restore(退出): 退回过一次就不再动")
+        }
+        do {
+            let settings = source("lyrimuse/Settings/AppSettings.swift"), links = source("lyrimuse/Settings/DebugDeepLinks.swift")
+            let keys = sourceBody("static let debugCheckpointKeys = [", in: settings)
+            let theme = sourceBody("func apply(to settings: AppSettings) {", in: source("lyrimuse/Settings/ColorTheme.swift"))
+                .components(separatedBy: "settings.").dropFirst().map { String($0.prefix { $0.isLetter }) }
+            let layout = sourceBody("@MainActor init(_ s: AppSettings) {", in: links)
+                .components(separatedBy: "= s.").dropFirst().map { String($0.prefix { $0.isLetter }) }
+            expectEqual([theme.count >= 11, layout.count >= 8], [true, true], "debug/restore: 读得到主题和排版各写哪些设置")
+            // 退出时只认这份键单,`restoreSettings` 单独设回去的开关也要在里面。
+            let typed = sourceBody("private static func restoreSettings(_ saved: Checkpoint) {", in: links)
+                .components(separatedBy: "if s.").dropFirst().map { String($0.prefix { $0.isLetter }) }
+            expectEqual([typed.count >= 15, typed.filter { !keys.contains("Keys.\($0),") } == []], [true, true],
+                        "debug/restore: 还原时设回去的每个开关,退出时那份键单里都有")
+            expectEqual((theme + layout + ["overlayFadeOnHover", "overlayHoverOpacity", "classicOverlayEnabled"])
+                            .filter { !keys.contains("Keys.\($0),") }, [],
+                        "debug/restore: 换主题、改排版、开淡化写的每个键都连存没存过一起记下")
+            let quit = sourceBody("func applicationShouldTerminate(_ sender: NSApplication)", in: source("lyrimuse/AppDelegate.swift"))
+            let put = quit.range(of: "DebugDeepLinks.restoreSettingsBeforeQuit()"), mirror = quit.range(of: "AppSettingsMirror.write()")
+            expectEqual(put != nil && mirror != nil && put!.lowerBound < mirror!.lowerBound, true,
+                        "debug/restore: 记过点、没还原就退出(别的会话装机重启 App)时先把设置放回去,赶在写镜像之前")
+            expectEqual(sourceHas(sourceBody("private static func restoreSettings(_ saved: Checkpoint) {", in: links),
+                                  "saved.overlayLayout.apply(to: s)")
+                        && sourceHas(sourceBody("private static func restoreSettings(_ saved: Checkpoint) {", in: links),
+                                     "let keys = saved.stored.restore(in: .standard)"), true,
+                        "debug/restore: 排版那几项跟着还原,最后把存着的值放回原样")
+            let router = source("lyrimuse/Settings/DeepLinkRouter.swift")
+            let beforeQuit = sourceBody("static func restoreSettingsBeforeQuit() {", in: links)
+            expectEqual([sourceHas(router, "DebugDeepLinks.linkWillRun()\ndefer { DebugDeepLinks.linkDidRun() }"),
+                         sourceHas(beforeQuit, "let keys = linkWrites.undo(in: .standard)"), sourceBytes(beforeQuit, contain: "restoreSettings(saved)"),
+                         sourceHas(sourceBody("private static func noteLinkWrites() {", in: links), "linkWrites.note(from: before, to: now)\nlinkBaseline = now")],
+                        [true, true, false, true], "debug/restore(退出): 每条深链前后各拍一份,退出时只退深链写的,不整份还原")
+        }
         // debug/restore 对歌词窗口:按记下时的形态回去,迷你面板也算开着;切回、开回都不关窗(关窗把「开着」记成没开)。
         let plan = DebugLyricsWindowRestore.plan
         expectEqual([plan(.mini, .full), plan(.full, .mini), plan(.mini, nil), plan(.full, nil)],
@@ -2067,6 +2295,16 @@ func runDeepLinkTests() {
                                "endSimulation() LyricsMiniPanelDebug.set(false)")],
                     [true, true, true, true],
                     "debug/lyrics-mini: 隐身时压下、已有面板不开、收掉后还原键和绑定、debug/restore 一并收掉")
+        // `debug/position-hint`:隐身时压下、收起时放掉,不碰「已经看过」的记录。
+        let hint = source("lyrimuse/MenuBar/MenuBarPositionHint.swift")
+        let hintDebug = sourceBody("func setDebugPositionHint(_ on: Bool) {", in: source("lyrimuse/MenuBar/MenuBarStatusItem.swift"))
+        expectEqual([sourceHas(sourceBody("private static func invisibleScenes(", in: invisibleRouter),
+                               "if case .debug(.positionHint(on: true)) = link { scenes.insert(MenuBarPositionHintController.invisibleScene) }"),
+                     sourceHas(sourceBody("func show(relativeTo button: NSStatusBarButton) {", in: hint), "WindowActivation.hideOwned(window)"),
+                     sourceHas(sourceBody("private func teardown() {", in: hint), "WindowActivation.releaseOwned(hiddenWindow)"),
+                     hintDebug.contains("positionHintController.show(") && !hintDebug.contains("hasShownMenuBarPositionHint")],
+                    [true, true, true, true],
+                    "debug/position-hint: 隐身时压下、收起时放掉,不改「已经看过」的记录")
         // `debug/idle-preview`:隐身时上屏前压下,窗口 identifier 跟场景同名;外观只设在这扇窗、摆法走 environment 不写偏好,
         // `debug/restore` 一并收掉。
         let idlePreview = source("lyrimuse/UI/IdleStandbyPreview.swift")
@@ -2175,6 +2413,13 @@ func runDeepLinkTests() {
                      longer.isPlaying(at: t0.addingTimeInterval(5)) ? 1 : 0],
                     [11, 12.5, 10, 1, 0],
                     "模拟播放: 带在放那一版的时长时位置走过快照时长、停在在放那一版的头上,快照照报 duration")
+        let doubled = PlaybackSimulation(title: "a", artist: "b", album: "", duration: 10, position: 2, playing: true, rate: 2, anchoredAt: t0)
+        expectEqual([doubled.elapsed(at: t0.addingTimeInterval(3)), doubled.snapshot(at: t0)?.playbackRate,
+                     doubled.isPlaying(at: t0.addingTimeInterval(4)) ? 1 : 0], [8, 2, 0], "模拟播放: 倍速时位置按倍速走,快照照报倍速")
+        let own = PlaybackSimulation(title: "a", artist: "b", album: "", duration: 10, position: 2, playing: true,
+                                     lyrics: "[00:02.00]مرحبا\n[2000,1000](2000,1000,0)مرحبا", anchoredAt: t0).ownLyrics
+        expectEqual([own?.lyrics, own?.lyricsYRC, sim.ownLyrics?.lyrics], ["[00:02.00]مرحبا", "[2000,1000](2000,1000,0)مرحبا", nil],
+                    "模拟播放: 自带的歌词分成 LRC 和逐字两份,没带就去缓存找")
         expectEqual(sim.snapshot(at: t0)?.isAd == nil
                         && PlaybackSimulation(title: "a", artist: "", album: "", duration: 30, position: 0, playing: true, ad: true)
                             .snapshot(at: t0)?.isAd == true, true,
@@ -2267,7 +2512,7 @@ func runDeepLinkTests() {
             .debug(.openPlayer), .debug(.toggleFavorite()), .debug(.toggleFavorite(expect: "vlc")), .debug(.idleResume(expect: "vlc")), .debug(.idleResume(expect: nil)), .debug(.seek(seconds: 99.7)), .debug(.seek(seconds: 0)),
             .debug(.seek(seconds: 61.4, expect: "vlc")), .debug(.volume(percent: 50, expect: "apple_music")),
             .debug(.knockout(leg: .appleMusicScript, on: false)), .debug(.knockout(leg: .spotifyScript, on: true)),
-            .debug(.knockout(leg: .kasetScript, on: false)), .debug(.saveConfig), .debug(.releaseClosedWindows), .debug(.menuBarOccupancy(on: true)), .debug(.menuBarOccupancy(on: false)), .debug(.panelLayout(json: nil)), .debug(.panelPin(on: true)), .debug(.panelPin(on: false)), .debug(.panelLook(unavailable: true, appearance: "dark")), .debug(.panelLook(unavailable: false, appearance: nil)), .debug(.panelLook(unavailable: nil, appearance: "auto")), .debug(.holdOpens(on: true)), .debug(.holdOpens(on: false)), .debug(.starPrompt(.due)), .debug(.starPrompt(.withUpdate)), .debug(.starPrompt(nil)), .debug(.panelDrag(from: CGPoint(x: 1.5, y: 2), to: CGPoint(x: 300, y: 400))), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), via: [CGPoint(x: 5, y: 6)])), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), inGallery: true)), .debug(.panelClick(at: CGPoint(x: 1, y: 2))), .debug(.panelClick(at: CGPoint(x: 1, y: 2), inGallery: true)), .debug(.windowClick(window: "lyrics-window", at: CGPoint(x: 1.5, y: 2))), .debug(.windowKey(window: "lyrics-search", key: "down", command: false)), .debug(.windowKey(window: "lyrics-search", key: "r", command: true)), .debug(.panelScroll(at: CGPoint(x: 1.5, y: 2), dy: 1)), .debug(.panelScroll(at: CGPoint(x: 1, y: 2), dy: -2.5, trackpad: true, steps: 20)),
+            .debug(.knockout(leg: .kasetScript, on: false)), .debug(.saveConfig), .debug(.releaseClosedWindows), .debug(.menuBarOccupancy(on: true)), .debug(.menuBarOccupancy(on: true, frontIsSelf: true)), .debug(.menuBarOccupancy(on: false)), .debug(.panelLayout(json: nil)), .debug(.panelPin(on: true)), .debug(.panelPin(on: false)), .debug(.panelLook(unavailable: true, appearance: "dark")), .debug(.panelLook(unavailable: false, appearance: nil)), .debug(.panelLook(unavailable: nil, appearance: "auto")), .debug(.holdOpens(on: true)), .debug(.holdOpens(on: false)), .debug(.starPrompt(.due)), .debug(.starPrompt(.withUpdate)), .debug(.starPrompt(nil)), .debug(.fillSweep(.paused)), .debug(.fillSweep(.running)), .debug(.fillSweep(.finished)), .debug(.fillSweep(nil)), .debug(.panelDrag(from: CGPoint(x: 1.5, y: 2), to: CGPoint(x: 300, y: 400))), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), via: [CGPoint(x: 5, y: 6)])), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), inGallery: true)), .debug(.panelClick(at: CGPoint(x: 1, y: 2))), .debug(.panelClick(at: CGPoint(x: 1, y: 2), inGallery: true)), .debug(.windowClick(window: "lyrics-window", at: CGPoint(x: 1.5, y: 2))), .debug(.windowKey(window: "lyrics-search", key: "down", command: false)), .debug(.windowKey(window: "lyrics-search", key: "r", command: true)), .debug(.panelScroll(at: CGPoint(x: 1.5, y: 2), dy: 1)), .debug(.panelScroll(at: CGPoint(x: 1, y: 2), dy: -2.5, trackpad: true, steps: 20)),
             .debug(.panelLayout(json: MenuBarPanelLayout(placements: [.init(tile: .translation, size: .large, column: 0, row: 0)], footer: [.version]).encoded())), .debug(.volume(percent: 0)), .debug(.volume(percent: 100)),
             .debug(.stall(ms: 1)), .debug(.stall(ms: 2000)), .debug(.milestonePreview),
             .debug(.notchBehavior(collapseWhenPaused: true, hideWhenNotPlaying: nil)),
@@ -2346,7 +2591,12 @@ func runDeepLinkTests() {
             .debug(.overlayLayout(width: nil, lineChange: nil, nextArrangement: .below)),
             .debug(.overlayLayout(width: nil, lineChange: nil, showNext: false)),
             .debug(.overlayLayout(width: nil, lineChange: nil, romanizationGap: -4, translationGap: -8, nextGap: 6.5)),
+            .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45))), .debug(.notchIsland(nil)),
+            .debug(.notchIsland(NotchIslandSimulation(width: 44.25, height: 30, menuBarHeight: 35.5, screenID: "abc", floats: false))),
+            .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45, drop: 38.5))),
+            .debug(.notchLook(show: "saved", lyrics: nil, width: nil)), .debug(.notchLook(show: "我的 & 预设", lyrics: .topRow, width: 480)),
             .debug(.notchPassThrough(x: 120.5, y: 48)), .debug(.notchPassThroughOff), .debug(.notchPointer(x: 30, y: 12.5)),
+            .debug(.notchTap(x: 20.5, y: 12)),
             .debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)), .debug(.notchOcclusion(visible: nil)),
             .debug(.spaceRecover(force: false)), .debug(.spaceRecover(force: true)),
             .debug(.notchHover(path: [CGPoint(x: -150, y: 10), CGPoint(x: 220.25, y: 0)], stepSecs: 0.05)), .debug(.notchHoverOff),
@@ -2378,12 +2628,25 @@ func runDeepLinkTests() {
             .debug(.playerVariants(open: "kugou_music")), .debug(.playerVariants(open: nil)),
             .debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: false)),
             .debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: true)),
+            .debug(.playerVersionOverride(id: "ru.alexfreud.ReAmp", version: "2.1.0")),
+            .debug(.playerVersionOverride(id: nil, version: nil)),
+            .debug(.playerVersionPopover(id: nil, action: .open)),
+            .debug(.playerVersionPopover(id: "com.foobar2000.mac", action: .open)),
+            .debug(.playerVersionPopover(id: "com.foobar2000.mac", action: .feedback)),
+            .debug(.playerVersionPopover(id: "com.foobar2000.mac", action: .ignore)),
+            .debug(.playerVersionPopover(id: "com.foobar2000.mac", action: .email)),
+            .debug(.playerVersionPopover(id: "com.foobar2000.mac", action: .github)),
+            .debug(.playerVersionPopover(id: "com.foobar2000.mac", action: .unignore)),
             .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: true)),
             .debug(.browserPair(bundleID: "app.zen-browser.zen", platformID: "youtubeMusic", on: false)),
             .debug(.browserPair(bundleID: "app.zen-browser.zen", platformID: "youtubeMusic", on: false, untrust: true)),
             .debug(.browserExtensionCommand(bundleID: "org.mozilla.firefox", host: "music.youtube.com", action: "ytmRead",
                                             args: #"{"title":"A & B"}"#)),
             .debug(.browserExtensionCommand(bundleID: "app.zen-browser.zen", host: "open.spotify.com", action: "spotifyAd", args: "")),
+            .debug(.browserSelfTest(bundleID: "com.apple.Safari")),
+            .debug(.revealTab(bundleID: "com.google.Chrome", platformID: "youtubeMusic")),
+            .debug(.browserPopover(bundleID: "com.apple.Safari", platformID: "spotifyWeb")),
+            .debug(.browserPopover(bundleID: "com.apple.Safari")), .debug(.browserPopover(bundleID: nil)),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),
             .debug(.readingPosition(.above)), .debug(.readingPosition(.below)),
             .debug(.overlayKaraoke(false)), .debug(.overlayKaraoke(true)),
@@ -2426,6 +2689,12 @@ func runDeepLinkTests() {
             .debug(.touchBarPauseCollapse(on: false, delaySecs: nil)),
             .debug(.touchBarHideCollapseKey(on: true)), .debug(.touchBarHideCollapseKey(on: false)),
             .debug(.touchBarPlaying(override: true)), .debug(.touchBarPlaying(override: false)), .debug(.touchBarPlaying(override: nil)),
+            .debug(.liveActivity(.offer(true))), .debug(.liveActivity(.offer(false))), .debug(.liveActivity(.offer(nil))),
+            .debug(.liveActivity(.enabled(true))), .debug(.liveActivity(.enabled(false))), .debug(.liveActivity(.dismiss)),
+            .debug(.liveActivity(.showAgain)), .debug(.liveActivity(.notice(.systemOff))), .debug(.liveActivity(.notice(nil))),
+            .debug(.dockProgress(.enabled(true))), .debug(.dockProgress(.enabled(false))), .debug(.dockProgress(.showInDock(true))),
+            .debug(.dockProgress(.showInDock(false))), .debug(.dockProgress(.lowPower(true))), .debug(.dockProgress(.lowPower(false))),
+            .debug(.dockProgress(.lowPower(nil))), .debug(.dockProgress(.render)),
             .debug(.touchBarMorePage(open: true, allItems: true)), .debug(.touchBarMorePage(open: true, allItems: false)),
             .debug(.touchBarMorePage(open: false, allItems: false)),
             .debug(.touchBarMoreLayout(widths: [621])), .debug(.touchBarMoreLayout(widths: [621, 940.5])),
@@ -2443,10 +2712,16 @@ func runDeepLinkTests() {
             .debug(.seasonalFestival(override: .festival(.valentine))), .debug(.seasonalFestival(override: .festival(.halloween))),
             .debug(.seasonalFestival(override: .festival(.aprilFools))),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),
+            .debug(.transcriptFollow(on: true, download: false)), .debug(.transcriptFollow(on: nil, download: true)),
+            .debug(.lockVeil(.locked, seconds: nil)), .debug(.lockVeil(.locked, seconds: 120)), .debug(.lockVeil(.unlocked, seconds: nil)),
+            .debug(.lockVeil(.system, seconds: nil)),
             .debug(.screenHidden(seconds: 60)), .debug(.screenHidden(seconds: 1)), .debug(.screenHidden(seconds: nil)),
+            .debug(.screenVisible(seconds: 300)), .debug(.transcriptFollowReveal),
+            .debug(.songAlign(.auto(true))), .debug(.songAlign(.auto(false))), .debug(.songAlign(.listen)), .debug(.songAlign(.cancel)),
+            .debug(.songAlign(.undo)), .debug(.songAlign(.clear)), .debug(.songAlign(.download)),
             .debug(.notchLockScreen(state: .locked, session: .locked)), .debug(.notchLockScreen(state: nil, session: .unlocked)),
             .debug(.notchLockScreen(state: .system, session: .system)), .debug(.notchLockScreen(state: .unlocked, session: nil)),
-            .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)),
+            .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)), .debug(.engineRestart),
             .debug(.discordDesktop(as: .notInstalled, delayMs: 3000, presence: true)), .debug(.discordDesktop(as: .notRunning)),
             .debug(.discordDesktop(as: nil, presence: false)), .debug(.discordDesktop(as: nil)),
             .debug(.controlsWithheld(override: true)), .debug(.controlsWithheld(override: false)),
@@ -2467,6 +2742,7 @@ func runDeepLinkTests() {
             .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),
             .debug(.listenBrainzLink(.validated)), .debug(.listenBrainzLink(.savedInvalid)), .debug(.listenBrainzLink(.savedUnreachable)),
             .debug(.listenBrainzLink(.change)),
+            .debug(.applyStatus(retry: true)), .debug(.applyStatus(retry: false)), .debug(.accountSave(nil)), .debug(.accountSave(.saving)), .debug(.accountSave(.failed)), .debug(.accountSave(.saved)),
             .debug(.translationService(nil)), .debug(.translationService(.init(service: .deepl, state: .empty))),
             .debug(.translationService(.init(service: .microsoft, state: .failed(.auth)))),
             .debug(.translationService(.init(service: .niutrans, state: .failed(.authOrQuota), endpoint: "http://127.0.0.1:8899/x"))),
@@ -2567,6 +2843,12 @@ func runDeepLinkTests() {
             .debug(.overlayText(opacity: nil, color: "rainbow")),
             .debug(.overlayText(opacity: nil, color: nil, stroke: false, strokeWidth: nil)),
             .debug(.overlayText(opacity: 0.5, color: "custom", stroke: true, strokeWidth: .standard)),
+            .debug(.overlayControls(.init(show: false, adjust: true))),
+            .debug(.overlayHover(at: .controls)), .debug(.overlayHover(at: .outside, fade: false, opacity: 0)),
+            .debug(.overlayPlace(mode: .topCenter)), .debug(.overlayPlace(mode: nil, nextScreen: true)),
+            .debug(.overlayDrag(.begin)), .debug(.overlayDrag(.move, dx: -3.5, dy: 20)),
+            .debug(.overlayDrag(.drop, dx: 1, movesPointer: false)),
+            .debug(.overlayControls(.init(hover: .unlockPill, favorite: .auto, notice: true, follow: false, theme: "karaoke", backdrop: .off))),
             .debug(.menuBarDisplay(artwork: true, content: nil)), .debug(.menuBarDisplay(artwork: nil, content: "title")),
             .debug(.menuBarDisplay(artwork: false, content: "lyrics")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, iconSize: "small")),
@@ -2574,11 +2856,12 @@ func runDeepLinkTests() {
             .debug(.menuBarDisplay(artwork: nil, content: nil, hoverControls: false)),
             .debug(.menuBarDisplay(artwork: nil, content: "translation", secondary: "off")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, alignment: "center")),
+            .debug(.menuBarDisplay(artwork: nil, content: nil, widthMode: "adaptive")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, iconAnimates: true)),
             .debug(.menuBarDisplay(artwork: nil, content: nil, iconPosition: "trailing", textColorHex: "#FF6A0080")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, textColorHex: "")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, keepsLyricsWhenPaused: false)),
-            .debug(.settingsSearch(query: "OBS 输出")),
+            .debug(.settingsSearch(query: "OBS 输出")), .debug(.settingsSearch(query: "OBS 输出", hold: 20)),
             .debug(.hoverNote(query: "越南 VNG")), .debug(.hoverNote(query: nil)),
             .debug(.forceHover(style: .glassRow)), .debug(.forceHover(style: .glassListRow)),
             .debug(.forceHover(style: .glassIcon)), .debug(.forceHover(style: nil)),
@@ -2599,8 +2882,8 @@ func runDeepLinkTests() {
             .debug(.notifyPreview(id: "", kind: .daily)), .debug(.notifyPreview(id: "Legacy-1", kind: .weekly)),
             .debug(.notifyPreview(id: nil, kind: nil)),
             .debug(.notifyTestResult(id: "t 1")), .debug(.notifyTestResult(id: nil)),
-            .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
-            .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),
+            .debug(.scrobbleHold(minutes: 45, id: "pe 1", player: "com.apple.Music")), .debug(.scrobbleHold(minutes: 9, id: nil, player: nil)),
+            .debug(.scrobbleHold(minutes: 0, id: "pe-1", player: "com.apple.Music")), .debug(.scrobbleHold(minutes: 0, id: nil, player: nil)),
             .debug(.pushHold(minutes: 60, id: "b1")), .debug(.pushHold(minutes: 0, id: nil)),
             .debug(.scrobbleHoldParked(drop: nil)), .debug(.scrobbleHoldParked(drop: "io.github.grapedjuice.ytm-rs")),
             .debug(.updateAutoInstall(.simulate(.locked))), .debug(.updateAutoInstall(.simulate(.idle))),
@@ -2624,13 +2907,14 @@ func runDeepLinkTests() {
             .debug(.updateSource(.declineTakeover(true))), .debug(.updateSource(.declineTakeover(false))),
             .debug(.updateSource(.failList(true))), .debug(.updateSource(.failList(false))),
             .debug(.simulate(title: "长 版", artist: "Lyrimuse测试", album: "", duration: 420, position: 410, playing: true,
-                             playingDuration: 430.853)),
+                             playingDuration: 430.853, rate: 1.5, lyricsPath: "/tmp/a b.lrc")),
             .debug(.fullScreenGame(layer: 26, quiet: false)), .debug(.fullScreenGame(layer: nil, quiet: false)),
             .debug(.fullScreenGame(layer: 26, quiet: true)), .debug(.fullScreenGame(layer: nil, quiet: true)),
             .debug(.accessibilityAccess(nil)), .debug(.accessibilityAccess(.init(scope: .none))),
             .debug(.accessibilityAccess(.init(scope: .partial))), .debug(.accessibilityAccess(.init(scope: .full))),
             .debug(.accessibilityAccess(.init(scope: .partial, allowed: ["com.amazon.music", "com.soda.music"]))),
             .debug(.lyricsMiniPanel(on: true)), .debug(.lyricsMiniPanel(on: false)),
+            .debug(.positionHint(on: true)), .debug(.positionHint(on: false)),
             .debug(.idlePreview(nil)), .debug(.idlePreview(LyrimuseDeepLink.IdlePreview())),
             .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(width: 1288, height: 740, appearance: "light", recent: "albums", artists: false))),
             .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(title: "They Don't Care About Us", artist: "Michael Jackson",
@@ -2685,7 +2969,7 @@ func runDeepLinkTests() {
         let declared: [String: Bool] = [
             "lyrics": settingsView.contains("case fetch, translation, display, manage"),
             "player": settingsView.contains("case players, linkage, permissions"),
-            "appearance": settingsView.contains("case overlay, notch, menuBar, touchBar, lyricsWindow\n"),
+            "appearance": settingsView.contains("case overlay, notch, liveActivity, menuBar, touchBar, lyricsWindow\n"),
             "account/lastfm": accounts.contains("case stats, chart, onThisDay") && accounts.contains("        case settings\n"),
             "account/discord": accounts.contains("case display, buttons, privacy"),
             "account/listenbrainz": accounts.contains("case stats, chart, footprint, settings\n"),

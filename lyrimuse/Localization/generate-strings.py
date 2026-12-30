@@ -72,7 +72,7 @@ OUT_DIR = os.path.join(ROOT, "..", "Sources", "lyrimuse", "Resources")
 FILES_USAGE = "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹"
 INFO_PLIST_KEYS = {
     "NSAppleEventsUsageDescription": "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。",
-    "NSAudioCaptureUsageDescription": "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音",
+    "NSAudioCaptureUsageDescription": "Lyrimuse 读取播放器的声音，用于灵动岛音浪、歌词和播客文字稿对时，不保存声音",
     "NSLocalNetworkUsageDescription": "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度",
     "NSDesktopFolderUsageDescription": FILES_USAGE,
     "NSDocumentsFolderUsageDescription": FILES_USAGE,
@@ -390,6 +390,8 @@ def _typo_de(t):
         bad.append("„ 没有配对的 “")
     if re.search(r"[ \u00a0][:;?!]", t):
         bad.append(": ; ? ! 前不留空格")
+    if re.search(r"[^\W\d_]…| …$", t):
+        bad.append("… 前空一格,写不换行空格 U+00A0")
     return bad
 
 
@@ -875,6 +877,10 @@ def selftest() -> int:
         "%lld 首": {"localizations": {"fr": localization({"one": f"%lld morceau{nb}?", "other": "%lld morceaux ?"}),
                                      "tr": localization("%lld’den fazla"), "ko": localization("%lld곡이에요")}},
         "灵动岛样式": {"localizations": {"tr": localization("Dynamic Island tarzı")}},
+        "导出…": {"localizations": {"de": localization("Exportieren…"), "fr": localization("Exporter…")}},
+        "加载中…": {"localizations": {"de": localization("Wird geladen …")}},
+        "选择…": {"localizations": {"de": localization(f"Auswählen{nb}…")}},
+        "形如 123:AAH…": {"localizations": {"de": localization("z. B. 123:AAH…")}},
         "%@ 上没有记录": {"localizations": {"tr": localization("%@’de kayıt yok"), "uk": localization("Немає записів у %@"),
                                      "ko": localization("안녕하세요, 좋아요 %@개")}},
         "外框为示意。": {"localizations": {"hi": localization("फ़्रेम सिर्फ़ उदाहरण के लिए है। "),
@@ -891,11 +897,11 @@ def selftest() -> int:
                                           [(" " + f, unit_value(u)) for f, u in loc["variations"]["plural"].items()])
                       if typography_issues(lang, value, key)})
     check("排版规则:各语言违规的拒绝,URL、代码、键里原样出现的词、拼接的前半句放行",
-          flagged == [("%@ 上没有记录", "tr"), ("%lld 首", "fr other"), ("%lld 首", "ko"), ("%lld 首", "tr"), ("外框为示意。", "ko"),
-                      ("已暂停", "hi"), ("已暂停", "it"), ("已暂停", "ko"), ("已暂停", "ru"), ("已暂停", "uk"), ("暂停：%@", "fr")],
+          flagged == [("%@ 上没有记录", "tr"), ("%lld 首", "fr other"), ("%lld 首", "ko"), ("%lld 首", "tr"), ("加载中…", "de"), ("外框为示意。", "ko"),
+                      ("导出…", "de"), ("已暂停", "hi"), ("已暂停", "it"), ("已暂停", "ko"), ("已暂停", "ru"), ("已暂停", "uk"), ("暂停：%@", "fr")],
           repr(typo_found))
     check("排版规则:catalog 检查每条写明键、语言和 plural 类别",
-          len(typo_found) == 11 and any(p.startswith("%lld 首:fr other ") for p in typo_found), repr(typo_found))
+          len(typo_found) == 13 and any(p.startswith("%lld 首:fr other ") for p in typo_found), repr(typo_found))
     check("排版规则:韩语语尾报错写明改法",
           any(p.startswith("已暂停:ko ") and "십시오" in p for p in typo_found)
           and any(p.startswith("外框为示意。:ko ") and "겠습니까?" in p for p in typo_found), repr(typo_found))

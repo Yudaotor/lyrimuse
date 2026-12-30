@@ -318,3 +318,112 @@ func TestBorrowedTranslationKeepsSpeakerLabelledLines(t *testing.T) {
 		t.Fatalf("对唱标签不该让整句被当成署名摘掉: ok=%v\n%s", ok, got)
 	}
 }
+
+// looseLine:这一份的一行、供体那一行(晚 shiftMs 毫秒,译文就是 tr)。
+type looseLine struct {
+	own, donor string
+	shiftMs    int
+	tr         string
+}
+
+func looseLyrics(lines []looseLine) (own, donor, donorTr string) {
+	var o, d, tr strings.Builder
+	for i, l := range lines {
+		ms := 10000 + i*4000
+		if l.own != "" {
+			o.WriteString(formatLRCTime(ms) + l.own + "\n")
+		}
+		if l.donor != "" {
+			d.WriteString(formatLRCTime(ms+l.shiftMs) + l.donor + "\n")
+			tr.WriteString(formatLRCTime(ms+l.shiftMs) + l.tr + "\n")
+		}
+	}
+	return o.String(), d.String(), tr.String()
+}
+
+// 供体整体晚 2 秒;四行逐字相同,够定整体时差,另外几行各家写法不同。
+var looseSpanish = []looseLine{
+	{"Yo te quería", "Yo te quería", 2000, "一"},
+	{"Pero ya no", "Pero ya no", 2000, "二"},
+	{"Tú me gustaba', pero ya no", "Tú me gustabas pero ya no", 2000, "三"},
+	{"Quiere que la perdone", "Quiere que la perdone", 2000, "四"},
+	{"Que la llame y olvide lo que pasó", "Que la llame y olvide to' lo que pasó", 2900, "五"},
+	{"Hoy salí pa' la calle", "Hoy salí para la calle", 1100, "六"},
+	{"Y no me acordé de ti", "Y no me acordé de ti", 2000, "七"},
+	{"Baby, fue tu culpa", "Baby ya no me llames", 2000, "八"},
+}
+
+// 外语歌各家的缩写、语气词写法不同:扣掉整体时差后时刻对得上、写法很接近的也算同一句,译文照样挂在自己的时间戳下。
+func TestBorrowedTranslationToleratesSpelling(t *testing.T) {
+	own, donor, tr := looseLyrics(looseSpanish)
+	got, ok := borrowedTranslation(own, donor, tr)
+	if !ok {
+		t.Fatal("八行里七行是同一句,应借到")
+	}
+	want := ""
+	for i, l := range looseSpanish[:7] {
+		want += "\n" + formatLRCTime(10000+i*4000) + l.tr
+	}
+	if got != want[1:] {
+		t.Fatalf("得到:\n%s\n想要:%s", got, want)
+	}
+	if _, ok := borrowedRoma(own, donor, tr); ok {
+		t.Error("读音描述的是供体那一行的每个字,写法不同的不搬")
+	}
+}
+
+func TestBorrowLooseMatchLimits(t *testing.T) {
+	groups := func(lines []looseLine) int {
+		own, donor, _ := looseLyrics(lines)
+		o, d := borrowLRCLines(own), borrowLRCLines(donor)
+		return len(borrowLooseGroups(o, d, borrowLineGroups(o, d)))
+	}
+	with := func(l looseLine) []looseLine {
+		return append(append([]looseLine{}, looseSpanish[0], looseSpanish[1], looseSpanish[3], looseSpanish[6]), l)
+	}
+	for name, c := range map[string]struct {
+		line looseLine
+		want int
+	}{
+		"时刻差 1 秒整":  {looseLine{"Hoy salí pa' la calle", "Hoy salí para la calle", 3000, "x"}, 5},
+		"早 1 秒整":    {looseLine{"Hoy salí pa' la calle", "Hoy salí para la calle", 1000, "x"}, 5},
+		"时刻差超过 1 秒": {looseLine{"Hoy salí pa' la calle", "Hoy salí para la calle", 3010, "x"}, 4},
+		"早超过 1 秒":   {looseLine{"Hoy salí pa' la calle", "Hoy salí para la calle", 990, "x"}, 4},
+		"写法差太多":     {looseLine{"Baby, fue tu culpa", "Baby ya no me llames", 2000, "x"}, 4},
+		"西里尔字母":     {looseLine{"Я тебя никогда не забуду", "Я тебя никогда не забыл", 2000, "x"}, 5},
+		"日文差一个字":    {looseLine{"君の名前を呼んだ夜の歌", "君の名前を呼んだ朝の歌", 2000, "x"}, 4},
+		"中文差一个字":    {looseLine{"我们一起走过那条长街", "我们一起走过这条长街", 2000, "x"}, 4},
+		"韩文差一个字":    {looseLine{"너의 이름을 부르던 그 밤", "너의 이름을 부르던 그 날", 2000, "x"}, 4},
+		"夹着汉字的英文行":  {looseLine{"I love you baby 宝贝", "I love you babe 宝贝", 2000, "x"}, 4},
+		"没有字母":      {looseLine{"1234567890", "123456789", 2000, "x"}, 4},
+	} {
+		if got := groups(with(c.line)); got != c.want {
+			t.Errorf("%s:配上 %d 组,想要 %d", name, got, c.want)
+		}
+	}
+	// 逐字相同的不到四行:整体时差不可信,不放宽。
+	if got := groups([]looseLine{looseSpanish[0], looseSpanish[1], looseSpanish[3], looseSpanish[5]}); got != 3 {
+		t.Errorf("只有三行逐字相同时不放宽,得到 %d 组", got)
+	}
+}
+
+// 副歌重复、每遍只差一个词:一行只配一行、先后不乱,几种配法里取最像的。
+func TestBorrowLooseKeepsOrder(t *testing.T) {
+	line := func(ms int, s string) borrowLine { return borrowLine{ms: ms, norm: normTimelineText(s), text: s} }
+	anchors := func(at int) []borrowLine {
+		return []borrowLine{line(at, "first line"), line(at+3000, "second line"), line(at+6000, "third line"), line(at+9000, "fourth line")}
+	}
+	own := append(anchors(0), line(12000, "oh I'm trapped behind these bars"), line(12800, "oh I'm trapped inside these bars now"))
+	donor := append(anchors(0), line(12100, "I'm trapped behind these bars"), line(12700, "I'm trapped inside these bars now"), line(13200, "oh trapped inside these bars now"))
+	got := borrowLooseGroups(own, donor, borrowLineGroups(own, donor))
+	want := []borrowGroup{{0, 1, 0, 1}, {1, 2, 1, 2}, {2, 3, 2, 3}, {3, 4, 3, 4}, {4, 5, 4, 5}, {5, 6, 5, 6}}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("得到 %v,想要 %v", got, want)
+	}
+	// 靠前那行够格、靠后那行更像:配更像的。
+	own = append(anchors(0), line(12000, "oh I'm trapped inside these bars now"))
+	donor = append(anchors(0), line(11800, "I'm trapped inside the bar now"), line(12300, "I'm trapped inside these bars now"))
+	if got := borrowLooseGroups(own, donor, borrowLineGroups(own, donor)); len(got) != 5 || got[4] != (borrowGroup{4, 5, 5, 6}) {
+		t.Fatalf("该配更像的那行,得到 %v", got)
+	}
+}

@@ -15,6 +15,8 @@ import Foundation
 // 跟 contracts 组一样是纯文本扫描,注释里若出现 `SettingsRow(title: L10n.t("…"))` 这种完整写法会被当成
 // 调用点;真要在注释里提,别写全。
 
+private typealias SearchRow = (title: String, path: [String], keywords: [String], page: String)
+
 @MainActor
 func runSettingsSearchTests() {
     let entries = SettingsSearchCatalog.entries
@@ -92,12 +94,12 @@ func runSettingsSearchTests() {
         guard let structRange = settingsView.range(of: "struct AppearanceSettingsTab") else { return [] }
         return enumCaseNames(after: "private enum Section:", in: String(settingsView[structRange.upperBound...]))
     }()
-    // 前三段跟 LyricsSurface 一一对应;第四段「触控栏」、第五段「歌词窗口」都不是 LyricsSurface
-    // (触控栏不按宽度断句,歌词窗口没有常驻开关),取值只在目录那边各有一份常量。
+    // 「实时活动」「触控栏」「歌词窗口」都不是 LyricsSurface,取值只在目录那边各有一份常量;其余几段跟 LyricsSurface 一一对应。
     expectEqual(appearanceSectionCases,
-                LyricsSurface.allCases.map(\.appearanceSectionRawValue)
-                    + [SettingsSearchCatalog.touchBarSectionValue, SettingsSearchCatalog.lyricsWindowSectionValue],
-                "设置搜索: 「歌词显示」页前三段跟 LyricsSurface 一一对应,第四段是触控栏、第五段是歌词窗口")
+                [LyricsSurface.overlay.appearanceSectionRawValue, LyricsSurface.notch.appearanceSectionRawValue,
+                 SettingsSearchCatalog.liveActivitySectionValue, LyricsSurface.menuBar.appearanceSectionRawValue,
+                 SettingsSearchCatalog.touchBarSectionValue, SettingsSearchCatalog.lyricsWindowSectionValue],
+                "设置搜索: 「歌词显示」页各段的取值和顺序")
     expectEqual(SettingsSearchCatalog.lyricsSectionDefault, lyricsSectionCases.first,
                 "设置搜索: 「歌词」页默认分段 = 枚举第一个 case")
     expectEqual(SettingsSearchCatalog.lastfmSectionDefault, lastfmSectionCases.first,
@@ -196,16 +198,17 @@ func runSettingsSearchTests() {
         // 「封面」同「背景」:迷你「顶部信息」里有一行真的叫这个名字、已登记在目录里,
         // 所以完整尺寸那张同名卡头顺带被目录覆盖,不能再留在白名单里(两者必须不相交)。
         "顶部信息", "布局", "景深",                               // 歌词显示 › 歌词窗口 的卡头
-        "断句",                                                   // 歌词 › 时间与断句 的卡头
+        "断句", "跟随声音", "未读到声音，请在系统设置中允许 Lyrimuse 录制系统音频",                                          // 歌词 › 时间与断句 的卡头
         "繁简",                                                   // 歌词 › 语言 的卡头(「读音」卡头跟悬浮歌词「内容」里那一行同名,已登记)
         "批量匹配", "存储",                                 // 歌词 › 歌词库 的卡头
         "选定之后", "高级",                                 // 歌词 › 来源 的卡头(歌词 › 语言 的「译文」卡头跟悬浮歌词「内容」里那一行同名,已登记)
         "其他文字",                                         // 歌词 › 语言:读音语言收起来的那一行,语言名在「标注读音的语言」的关键词里
         "全部播放器",                                       // 歌词 › 时间与断句「时间轴偏移」卡里的第一行,卡头已登记
         "权限与服务",                                       // 播放器 › 权限与服务 的卡头(跟分段同名,分段本身已可搜到这一页)
+        "需要处理",                                         // 同一段最上面那张卡,有要处理的权限才出现
         "歌词行", "展开时",                                 // 歌词显示 › 灵动岛「全部设置」抽屉的卡头(跟工具栏入口同名)
         "图标样式",                                         // 菜单栏「歌词旁的图标」下面那行跳转链接,搜它落到通用页「菜单栏图标」(关键词)
-        "菜单栏与 Dock", "外观与语言", "启动与通知", "网络", "备份与迁移", // 通用页卡头
+        "Dock", "外观与语言", "启动与通知", "网络", "备份与迁移", // 通用页卡头
         "更新与帮助", "诊断与数据",                                   // 关于页卡头
         "更新设置",                                                   // 软件更新页的卡头
         "已改用自定义位置",                                           // 歌词文件夹的状态子行
@@ -223,7 +226,7 @@ func runSettingsSearchTests() {
         "UI/OverlayStyleSettingsRows.swift", "UI/OverlayBehaviorSettingsRows.swift", "UI/AutoHideSettingsRows.swift",
         "UI/OverlayAllSettingsDrawer.swift", "UI/TouchBarSettingsRows.swift",
         "Settings/LanguagePackRow.swift", "Settings/PlayerLinkageRow.swift", "Settings/LyricsLibraryStats.swift",
-        "Settings/SoftwareUpdatePage.swift",
+        "Settings/SoftwareUpdatePage.swift", "Settings/TranscriptFollowCard.swift",
     ]
     let titlePattern = #/title:\s*L10n\.t\("((?:[^"\\]|\\.)*)"\)/#
     var scannedTitles: [String: [String]] = [:]   // 标题 → 出现的文件
@@ -373,6 +376,42 @@ func runSettingsSearchTests() {
         [("字体", ["背景"]), ("毛玻璃背景", [String]()), ("背景颜色", [String]())],
         query: "背景", title: { $0.0 }, secondary: { $0.1 })
     expectEqual(ranked.map(\.0), ["背景颜色", "毛玻璃背景", "字体"], "匹配: 排序按等级,同级保持原顺序")
+    // 侧栏结果按页归拢:页的先后看各自最靠前的那一条,组名对得上的排在只有关键词沾边的前面。
+    func byPage(_ items: [SearchRow], _ query: String) -> [String] {
+        SettingsSearchMatcher.rankedByPage(items, query: query, title: { $0.title }, path: { $0.path }, secondary: { $0.keywords + $0.path }, page: { $0.page })
+            .map { $0.page + "/" + $0.title }
+    }
+    expectEqual(byPage([("位置", ["显示"], ["Dock"], "显示"), ("图标", ["通用", "菜单栏"], ["Dock"], "通用"),
+                        ("在 Dock 中显示", ["通用", "Dock"], [], "通用"), ("播放进度", ["通用", "Dock"], [], "通用")], "dock"),
+                ["通用/在 Dock 中显示", "通用/播放进度", "通用/图标", "显示/位置"], "按页排: 同一页在一起,标题 > 组名 > 关键词")
+    expectEqual(byPage([("甲", ["一"], ["字"], "一"), ("大字", ["一"], [], "一"), ("字号", ["二"], [], "二"), ("乙", ["三"], ["字"], "三"), ("字体", ["一"], [], "一")], "字"),
+                ["二/字号", "一/字体", "一/大字", "一/甲", "三/乙"], "按页排: 两页一样靠前时看目录顺序,页内按等级")
+    expectEqual(byPage([("甲", ["一"], ["字"], "一"), ("字号", ["二"], [], "二")], "字"), ["二/字号", "一/甲"], "按页排: 最相关的那一页排前面,不按目录顺序")
+    expectEqual(byPage([("从 A 同步", ["B"], [], "B"), ("记到 A", ["A"], [], "A")], "a"), ["A/记到 A", "B/从 A 同步"], "按页排: 一样靠前时页名对得上的先排")
+    expectEqual(byPage([("A 同步", ["B"], [], "B"), ("记到 A", ["A"], [], "A")], "a"), ["B/A 同步", "A/记到 A"], "按页排: 标题命中更好的那一页仍在前,页名不越级")
+    expectEqual([byPage([("甲", ["一"], [], "一")], ""), byPage([("甲", ["一"], [], "一")], "乙")], [[], []], "按页排: 空查询、不命中零结果")
+    func catalogByPage(_ query: String) -> [SettingsSearchEntry] {
+        SettingsSearchMatcher.rankedByPage(entries, query: query, title: { $0.titleKey }, path: { $0.pathKeys }, secondary: { $0.keywords + $0.pathKeys },
+                                           page: { $0.destination })
+    }
+    expectEqual(catalogByPage("Last.fm").first?.destination, .account("lastfm"), "目录: 搜「Last.fm」先出 Last.fm 页")
+    let dockHits = catalogByPage("Dock")
+    expectEqual(dockHits.prefix(2).map(\.titleKey), ["在 Dock 中显示", "在图标上显示播放进度"], "目录: 搜「Dock」时 Dock 那一组的两条挨着排最前")
+    for query in ["Dock", "对齐方式", "字号", "歌词", "Last.fm"] {
+        let pages = catalogByPage(query).map(\.destination)
+        let runs = zip(pages, pages.dropFirst()).filter { $0 != $1 }.count + (pages.isEmpty ? 0 : 1)
+        expectEqual(runs, Set(pages).count, "目录: 搜「\(query)」每一页只占连着的一段")
+        expectEqual(Set(catalogByPage(query).map(\.id)),
+                    Set(SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys }).map(\.id)),
+                    "目录: 搜「\(query)」按页排不多不少")
+    }
+    let resultsSource = source("Settings/SettingsSearch.swift")
+    expectEqual(sourceHas(resultsSource, "SettingsSearchMatcher.rankedByPage(all, query: query, title: { $0.title }, path: { $0.path }")
+                    && sourceHas(resultsSource, "page: { $0.entry.destination })"), true, "设置搜索(契约): 侧栏结果按页排")
+    let resultRow = sourceBody("struct SettingsSearchResultRow: View {", in: resultsSource)
+    expectEqual(sourceHas(resultRow, "SettingsSearchPageIcon(destination: hit.entry.destination) .accessibilityHidden(true)")
+                    && sourceHas(resultRow, ".accessibilityLabel(hit.title) .accessibilityValue(hit.breadcrumb)") && sourceCount(resultRow, ".lineLimit(2)") == 2, true,
+                "设置搜索(契约): 每行有那一页的图标、旁白不念图标,长标题折两行")
     expectEqual(SettingsSearchMatcher.ranked([("a", [String]())], query: "", title: { $0.0 }, secondary: { $0.1 }).count, 0,
                 "匹配: 空查询零结果")
 
@@ -442,6 +481,13 @@ func runSettingsSearchTests() {
         let hits = SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
         expectEqual(hits.contains { $0.titleKey == "标注读音的语言" }, true, "目录: 搜「\(query)」能落到「标注读音的语言」")
     }
+    // 通用页最前两张卡各管一件事:菜单栏图标、Dock。播放进度那一行的名字里没有「Dock」,带着「Dock」搜也要搜得到。
+    expectEqual(["菜单栏图标", "Dock"].map { group in entries.filter { $0.pathKeys == ["通用", group] }.map(\.titleKey) },
+                [["菜单栏图标", "App 图标", "专辑封面", "图标大小", "图标动画"],
+                 ["在 Dock 中显示", SettingsSearchCatalog.dockProgressTitleKey]], "目录: 菜单栏图标和 Dock 各成一组")
+    expectEqual(["Dock 进度", "Dock 播放进度", "程序坞 进度条", "Dock 图标 进度"].map { query in
+        SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys }).map(\.titleKey)
+    }, Array(repeating: [SettingsSearchCatalog.dockProgressTitleKey], count: 4), "目录: 带着「Dock」「程序坞」搜播放进度,落到 Dock 卡那一行")
     // 用户嫌歌词不准时多半照抱怨的原话搜,不会搜「时间轴偏移」。
     for query in ["歌词太快", "太慢", "不同步", "out of sync"] {
         let hits = SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
@@ -498,7 +544,7 @@ func runSettingsSearchTests() {
                     .allSatisfy { !fullBranch.contains($0) }, true,
                 "歌词窗口尺寸: 完整尺寸那一支外观行不传迷你独有的那几样绑定")
     // 跳转那一段:写完分段键、翻面板之前,把预览切到这一行所在的尺寸。
-    let jump = block(from: "    private func openSettingsSearchHit(_ hit: SettingsSearchHit) {", to: "        searchRouter.reveal(hit)")
+    let jump = block(from: "    private func openSettingsSearchHit(_ hit: SettingsSearchHit, highlightFor", to: "        searchRouter.reveal(hit, for: duration)")
     expectEqual(sourceHas(jump, "if let mini = entry.lyricsWindowMini {\n            UserDefaults.standard.set(mini, forKey: LyricsWindowPreviewStage.showsMiniStorageKey)\n        }\n        switch entry.destination {"),
                 true, "歌词窗口尺寸: 命中时先切预览尺寸,再翻面板")
 
@@ -544,6 +590,11 @@ func runSettingsSearchTests() {
                         && sourceHas(source("Settings/SettingsSearch.swift"), "let showsFollowsAudio = RealAudioMeter.isSupported")
                         && SettingsSearchCatalog.entries.contains { $0.titleKey == SettingsSearchCatalog.notchFollowsAudioTitleKey }, true,
                     "搜索(契约): macOS 14.2 以下没有「跟随音乐跳动」按钮,这一条不进搜索结果(05 章决策 152)")
+        expectEqual(sourceHas(sourceBody("func search(_ query: String) -> [SettingsSearchHit] {", in: source("Settings/SettingsSearch.swift")),
+                              "&& (showsFollowAudioCard || ($0.entry.titleKey != SettingsSearchCatalog.transcriptFollowTitleKey && $0.entry.titleKey != SettingsSearchCatalog.songAlignTitleKey))")
+                        && sourceHas(source("SettingsView.swift"), "if PodcastTranscriptAligner.isSupported")
+                        && [SettingsSearchCatalog.transcriptFollowTitleKey, SettingsSearchCatalog.songAlignTitleKey].allSatisfy { key in SettingsSearchCatalog.entries.contains { $0.titleKey == key } }, true,
+                    "搜索(契约): 系统没有本机识别时没有「跟随声音」这张卡,两行都不进搜索结果")
         let searchSrc = source("Settings/SettingsSearch.swift")
         expectEqual([sourceHas(searchSrc, "case \"notch.showLyrics\": return s.notchLyricsLocation != .hidden"),
                      sourceHas(searchSrc, "case \"notch.lyricLineShown\": return s.notchLyricsLocation == .lyricRow || s.notchLyricsLocation == .topRow"),
@@ -579,18 +630,45 @@ func runSettingsSearchTests() {
                     true, "搜索门(契约): 账号页、歌词窗口页这几个门跟那几行自己的显隐同一个判据")
         let window = ["歌词显示", "歌词窗口"]
         let overlay = ["歌词显示", "悬浮歌词"]
-        for title in ["访问链接", "备用链接（IP 地址）", "重置访问密钥"] {
-            expectEqual(gate(window, title, false: ["web.lan"]), "允许局域网访问", "搜索门: 网页歌词「\(title)」落到「允许局域网访问」")
-            expectEqual(gate(overlay, title, false: ["obs.lan"]), "允许局域网访问", "搜索门: OBS「\(title)」落到「允许局域网访问」")
+        // 八种状态逐个过:行在页面上就不改落点;不在就落到此刻在页面上的那一行,服务没开、没起来时是服务自己那一行。
+        for (path, name, service) in [(window, "web", "网页歌词"), (overlay, "obs", "OBS 输出")] {
+            for state in 0..<8 {
+                let enabled = state & 1 != 0, failed = state & 2 != 0, lan = state & 4 != 0
+                let rows = WebLyricsSettingsRows(enabled: enabled, failed: failed, allowsLAN: lan)
+                let off = Set((rows.offersCopy ? [] : [name + ".running"]) + (lan ? [] : [name + ".lan"]))
+                let landing: String? = rows.showsRemoteAccess ? nil : enabled && !failed ? "允许局域网访问" : service
+                expectEqual(["访问链接", "备用链接（IP 地址）", "重置访问密钥"].map { gate(path, $0, false: off) }, [landing, landing, landing],
+                            "搜索门: \(service) 开 \(enabled) 没起来 \(failed) 局域网 \(lan) 时局域网链接几行的落点")
+                expectEqual(gate(path, "备用链接（IP 地址）", false: off.union([name + ".ipLink"])), landing ?? "访问链接",
+                            "搜索门: \(service) 只有一个地址时备用链接落到「访问链接」")
+            }
+            expectEqual(["端口", "允许局域网访问", service].map { gate(path, $0, false: [name + ".running", name + ".lan"]) }, [nil, nil, nil],
+                        "搜索门: \(service) 一直在页面上的几行不改落点")
         }
+        expectEqual([gate(window, "本机地址", false: ["web.running", "web.lan"]), gate(overlay, "浏览器源地址", false: ["obs.running", "obs.lan"]),
+                     gate(overlay, "歌名卡", false: ["obs.running", "obs.lan"])], [nil, nil, nil], "搜索门: 地址、歌名卡没开服务也在页面上")
+        // 「允许远程控制」只看允许局域网访问。
+        expectEqual([gate(window, "允许远程控制", false: ["web.lan"]), gate(window, "允许远程控制", false: ["web.running"])], ["允许局域网访问", nil],
+                    "搜索门: 「允许远程控制」只跟着「允许局域网访问」")
+        expectEqual([sourceHas(searchGates, "case \"web.running\":\nreturn WebLyricsSettingsRows(enabled: s.webLyricsEnabled, failed: WebLyricsServer.screen.failedToStart,\nallowsLAN: s.webLyricsAllowLAN).offersCopy"),
+                     sourceHas(searchGates, "case \"obs.running\":\nreturn WebLyricsSettingsRows(enabled: s.obsLyricsEnabled, failed: WebLyricsServer.obs.failedToStart,\nallowsLAN: s.obsLyricsAllowLAN).offersCopy"),
+                     sourceHas(searchGates, "case \"web.ipLink\": return WebLyricsLANLinks(WebLyricsServer.screen).ip != nil"),
+                     sourceHas(searchGates, "case \"obs.ipLink\": return WebLyricsLANLinks(WebLyricsServer.obs).ip != nil")],
+                    [true, true, true, true], "搜索门(契约): 局域网链接那几行的门跟卡片里那几行同一判据")
+        // 卡片里跟着条件走的行就这几处;多一处、少一处都要回来核上面的门。
+        let webCard = source("Settings/WebLyricsSettingsCard.swift")
+        expectEqual([sourceCount(sourceBody("struct LyricsWindowWebSettingsRows: View {", in: webCard), "if rows.showsRemoteAccess {"),
+                     sourceCount(sourceBody("struct LyricsWindowWebSettingsRows: View {", in: webCard), "if settings.webLyricsAllowLAN {"),
+                     sourceCount(sourceBody("struct OverlayObsSettingsRows: View {", in: webCard), "if rows.showsRemoteAccess {"),
+                     sourceCount(sourceBody("private struct WebLyricsLANLinkRows: View {", in: webCard), "if let ip = links.ip {")],
+                    [4, 1, 3, 1], "搜索门(守卫): 网页歌词、OBS 两组里跟着条件出现的行没有增减")
         expectEqual(gate(["歌词", "语言"], "翻译语言包", false: ["translation.machine"]), "无译文时自动翻译",
                     "搜索门: 语言包落到「无译文时自动翻译」")
         expectEqual([gate(["歌词", "语言"], "翻译来源", false: ["translation.machine"]),
-                     gate(["歌词", "语言"], "Bergamot 翻译模型", false: ["translation.machine", "translation.bergamot"])],
+                     gate(["歌词", "语言"], "Bergamot 翻译模型", false: ["translation.machine"])],
                     ["无译文时自动翻译", "无译文时自动翻译"], "搜索门: 翻译来源、Bergamot 模型落到「无译文时自动翻译」")
-        expectEqual([gate(["歌词", "语言"], "翻译语言包", false: ["translation.apple"]),
-                     gate(["歌词", "语言"], "Bergamot 翻译模型", false: ["translation.bergamot"])],
-                    ["翻译来源", "翻译来源"], "搜索门: 那一家在列表里关着时落到「翻译来源」")
+        expectEqual([gate(["歌词", "语言"], "翻译语言包", false: []), gate(["歌词", "语言"], "Bergamot 翻译模型", false: [])],
+                    [nil, nil], "搜索门: 那一家关着也在「未启用的来源」里,照样能展开,不落到别的行")
         let menuBarColor = ["歌词显示", "菜单栏", "颜色"]
         expectEqual(gate(menuBarColor, "文字颜色", false: ["menuBar.colorRowsShown"]), "彩虹",
                     "搜索门: 彩虹且没开图标时菜单栏文字颜色落到「彩虹」")
@@ -611,7 +689,7 @@ func runSettingsSearchTests() {
                     && sourceHas(stage, "CardDivider()\nMenuBarAlignmentRow()")
                     && !stage.contains("if settings.menuBarLyricsWidthMode == .fixed")
                     && sourceHas(stage, "if settings.menuBarLyricsKaraoke || settings.menuBarLyricsIconPosition != .off {")
-                    && sourceHas(stage, "if settings.menuBarLyricsContent == .lyrics {\nMenuBarSecondaryLineRow()")
+                    && sourceHas(stage, "if settings.menuBarLyricsContent == .lyrics {\nCardDivider()\nMenuBarSecondaryLineRow()")
                     && sourceHas(search, "case \"menuBar.showsLyrics\": return s.menuBarLyricsContent == .lyrics")
                     && sourceHas(search, "case \"menuBar.centerSelected\": return s.menuBarLyricsPlacement == .screenCenter")
                     && sourceHas(search, "case \"menuBar.centerIdle\": return !MenuBarPlacementRow.centerInUse(s)")
@@ -645,8 +723,8 @@ func runSettingsSearchTests() {
     let featureStore = source("Settings/FeatureSettingsStore.swift")
     expectEqual(sourceHas(featureStore, "let chineseUI = UILanguage.isChineseFamilyTag(L10n.current)")
                 && sourceHas(featureStore, "return translationEngines.compactMap(\\.engine).filter(listed.contains)")
-                && sourceHas(featureStore, "TranslationEngineList.moved(translationEngines, visible: listedTranslationEngines, from: from, to: to)"),
-                true, "歌词语言页: 翻译来源列表和拖动排序都按界面语言收起小牛")
+                && sourceHas(featureStore, "TranslationEngineList.disabled(listed: listedTranslationEngines, enabled: enabledTranslationEngines)"),
+                true, "歌词语言页: 翻译来源的两截都按界面语言收起小牛")
     let searchSource = source("Settings/SettingsSearch.swift")
     expectEqual(sourceHas(searchSource, "let showsNiuTrans = FeatureSettingsStore.shared.listedTranslationEngines.contains(.niutrans)")
                 && sourceHas(searchSource, "showsNiuTrans ? hit.secondary : hit.secondary.filter { $0 != SettingsSearchCatalog.niuTransKeyword }")

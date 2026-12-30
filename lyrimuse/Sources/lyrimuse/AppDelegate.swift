@@ -196,6 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task.detached(priority: .utility) { LyricPluginScratch.sweep() }
         // App 图标在后台预热(主线程上第一次取要等 iconservicesagent,见 AppIconCache)。
         Task.detached(priority: .utility) {
+            YtmRsEdition.refresh()
             let bundleIDs = AppIconCache.prefetchBundleIDs()
             await AppIconCache.shared.prefetch(bundleIDs: bundleIDs)
         }
@@ -209,8 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSSound.beep()
             if reason == .accessibilityPermissionRequired {
                 AccessibilityPermission.shared.refresh()
-                AppActions.shared.requestSettings(.tab(.player))
-                AppActions.shared.openSettings?()
+                AppActions.shared.openSettings(path: SettingsDeepLink.permissionsPath)
             }
         }
         // 两项授权在生效时就记下「授权成功过」(PermissionGrantMemory),之后失效才说得出「授权已失效」;
@@ -273,6 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(settings.showInDock ? .regular : .accessory)
         // 节日里换程序坞图标,要排在上一句后面(见 FestivalDockIconController)。
         FestivalDockIconController.shared.start()
+        DockProgressController.shared.start()
         // LocalPlaybackSource 自己不读 UserDefaults(它在 LyrimuseCore 里,够不到 AppSettings),下面这几项
         // 启动时不推一次的话它会一直用默认值,用户的选择要等到下次在设置页里改动才生效。
         LocalPlaybackSource.shared.chineseVariant = settings.lyricsChineseVariant
@@ -396,8 +397,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // media-control 私有通道的一次性自检。只做归因、不做降级 —— 见 MediaControlHealth。
         MediaControlHealth.shared.checkInBackground()
+        startLiftingLockVeil()
         startObservingScreenLock()
         PositionAudience.start()
+        LyricsAudience.start()
+        PodcastTranscriptAligner.shared.start()
+        SongLyricsAligner.shared.start()
         installScrollForwardMonitor()
         startObservingVolumeBannerPreference()
         // 只 start(),不在这里判断开关 —— 判断在管理器内部,因为"关着"这条路径必须
@@ -408,6 +413,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchLockScreenPresenter.start()
         // 触控栏歌词(默认关,设置 › 歌词显示 › 触控栏)。开着就把图标放进功能栏。
         TouchBarLyricsController.shared.start()
+        // 实时活动(默认关,macOS 27.3 起)。上次没来得及结束的那条也在这里接管。
+        LiveActivityController.shared.start()
         // PlaybackCoordinator.shared.start() / MenuBarStatusItem.shared.start() 在上面 BrowserAutomationPermission
         // .manuallyAddedFamilies 那一行之后(状态栏项的创建时机要尽量靠前,见那边的注释)。
         // 「发现新播放器」的系统通知。
@@ -593,7 +600,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Cmd+Q / 菜单"退出 Lyrimuse"的正常退出路径。账号设置里的文本字段(Token/API Key 等)是防抖自动保存的,
     // 用户刚打完字就立刻 Cmd+Q 的话,防抖计时器根本没机会触发,那次编辑会随着进程退出彻底丢失;SwiftUI 的
     // .onDisappear 也不保证在进程被终止时对每个视图都执行一遍。所以真正退出前先同步检查 ConfigStore 是否还有
-    // 没保存的改动(isDirty)、遥测记账有没有没落盘的(攒着延后写的布局上限次数,14 章决策 209):都没有就直接放行,
+    // 没保存的改动(isDirty)、遥测记账有没有没落盘的(攒着延后写的布局上限次数,14 章决策 209)、有没有实时活动要结束:都没有就直接放行,
     // 不拖慢正常退出;有就用 .terminateLater 暂缓退出,遥测写盘(最多等 1 秒)、异步存盘完成后再
     // reply(toApplicationShouldTerminate:) 放行——不管存盘成功与否都放行,避免磁盘写入异常时把 Cmd+Q 卡死。
     // 遥测写盘只能异步等:它在后台队列写 UserDefaults,要等主线程上的观察者(14 章决策 214)。
@@ -601,6 +608,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 退出原因日志:所有退出路径的汇合点,在这里打、只打一次。原因由 AppExit.request
         // 登记,没登记的按信号推断(Sparkle 正在装更新 → sparkle_install,否则 external_request)。
         AppExit.logTermination(sparkleInstalling: SparkleUpdaterManager.shared.isInstallingUpdate)
+        // 赶在下面写镜像之前:验证用的设置不该进镜像。
+        DebugDeepLinks.restoreSettingsBeforeQuit()
         // 告诉引擎 App 要走了:它据此不再按这份播放状态计时、推送(见 PlaybackStatePublisher)。
         // 「移到应用程序文件夹」提示还开着时退出的不写:这份还没发布过,状态文件是别的实例的(15 章决策 128)。
         if !AppLocationPrompt.quittingWhileAsking { PlaybackStatePublisher.shared.markExiting() }
@@ -613,11 +622,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 新装机器装机当天第一次退出:当天小结按 quit 发一次,最多等 2 秒(14 章决策 310)。
         let firstDay = QuitGate()
         let sendingFirstDay = TelemetryService.shared.sendFirstDayAtQuit { firstDay.finish() }
-        guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay else { return .terminateNow }
+        // 实时活动归系统显示,App 走了它还在:退出前结束掉,最多等 0.5 秒。
+        let liveActivity = QuitGate()
+        let endingLiveActivity = LiveActivityController.shared.endAtQuit { liveActivity.finish() }
+        guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay || endingLiveActivity
+        else { return .terminateNow }
         TelemetryActivity.shared.flushPendingWrites(timeout: 1) {
             Task { @MainActor in
                 if saveConfig { _ = await ConfigStore.shared.save() }
                 if sendingFirstDay { await firstDay.wait() }
+                if endingLiveActivity { await liveActivity.wait() }
                 NSApp.reply(toApplicationShouldTerminate: true)
             }
         }
@@ -770,12 +784,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LocalPlaybackSource.shared.setScreenLocked(hidden && !lockScreenShowsLyrics)
         ScreenVisibility.shared.setHidden(hidden, lockScreenShowsNotch: lockScreenShowsLyrics)
         ScreenLockState.shared.noteDisplay(asleep: screensAreAsleep)
+        ScreenLockVeil.shared.setLocked(screenIsLocked)
+    }
+
+    /// 掀开锁屏时盖住的显示面(`ScreenLockVeil`)。`shieldWindowLowered` 比 `screenIsUnlocked` 早到最多零点几秒,也早于桌面露出来,
+    /// 先按它掀。两个通知都没收到时,解锁后换前台 App 那一下在后台问一次会话锁没锁。
+    private func startLiftingLockVeil() {
+        let veil = ScreenLockVeil.shared
+        veil.willLift = { LocalPlaybackSource.shared.catchUpLines() }
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.shieldWindowLowered"), object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { ScreenLockVeil.shared.lift() }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            let isLoginWindow = app?.bundleIdentifier == "com.apple.loginwindow"
+            MainActor.assumeIsolated {
+                guard ScreenLockVeil.shared.isVeiled, !isLoginWindow else { return }
+                Task {
+                    let locked = await Task.detached(priority: .userInitiated) { MainThreadThrottle.screenIsLocked() }.value
+                    if !locked { ScreenLockVeil.shared.lift() }
+                }
+            }
+        }
     }
 
     /// 屏幕熄 / 亮的通知来过几次,`rereadDisplayAfterWake` 用它认出读的那会儿状态又变了。
     private var displayEvents = 0
 
-    /// 系统醒来后重读一次屏幕真的熄没熄:漏收了亮屏通知时不至于一直当作看不见。只往亮着纠正。读在后台
+    /// 系统醒来、解锁、切回这个用户后重读一次屏幕真的熄没熄:漏收了亮屏通知时不至于一直当作看不见。只往亮着纠正。读在后台
     ///(跟 WindowServer 的往返),读的期间又来了熄屏 / 亮屏通知就不用这次的结果。
     private func rereadDisplayAfterWake() {
         guard screensAreAsleep else { return }
@@ -802,6 +842,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated {
                     self?.screenIsLocked = locked
                     self?.applyScreenHidden()
+                    if !locked { self?.rereadDisplayAfterWake() }
                 }
             }
         }
@@ -812,7 +853,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             (NSWorkspace.willSleepNotification, { $0.systemIsAsleep = true }),
             (NSWorkspace.didWakeNotification, { $0.systemIsAsleep = false; $0.rereadDisplayAfterWake() }),
             (NSWorkspace.sessionDidResignActiveNotification, { $0.sessionIsInactive = true }),
-            (NSWorkspace.sessionDidBecomeActiveNotification, { $0.sessionIsInactive = false }),
+            (NSWorkspace.sessionDidBecomeActiveNotification, { $0.sessionIsInactive = false; $0.rereadDisplayAfterWake() }),
         ]
         for (name, update) in workspaceEvents {
             workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -823,6 +864,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        adoptScreenAtLaunch()
+    }
+
+    /// 上面那些通知只报变化,锁着屏、熄着屏时启动一条都收不到,所以先问一次现状(不在台前不算,见 `ScreenSnapshot`)。必须在登记完通知之后问:
+    /// 反过来的话,问完到登记之间的变化会漏掉。
+    private func adoptScreenAtLaunch() {
+        let screen = DebugLaunchScreen.requested() ?? ScreenSnapshot.read()
+        ScreenVisibility.shared.atLaunch = screen
+        guard screen.isHidden else { return }
+        screenIsLocked = screen.locked
+        screensAreAsleep = screen.displayAsleep
+        applyScreenHidden()
     }
 
 

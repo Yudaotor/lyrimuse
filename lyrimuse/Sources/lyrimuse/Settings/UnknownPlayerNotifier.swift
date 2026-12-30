@@ -63,7 +63,12 @@ final class UnknownPlayerNotifier: NSObject {
     private var pendingSince: Date?
     private var pendingHits = 0
 
-    private lazy var poller = HiddenAwarePoller(.unknownPlayer, tolerance: 1) { [weak self] in self?.tick() }
+    /// 手上那个播放器还没攒够稳定次数:这几拍不放慢,不然提示要晚十几秒。
+    private var settling = false
+
+    private lazy var poller = HiddenAwarePoller(.unknownPlayer, tolerance: 1, busy: { [weak self] in self?.settling == true }) { [weak self] in
+        self?.tick()
+    }
     private var askedAuthorization = false
 
     // MARK: - 启动
@@ -80,7 +85,7 @@ final class UnknownPlayerNotifier: NSObject {
         // 一样能关掉 —— 去掉它零功能损失,换来按钮直接可见。
         // 想再加第二个动作之前先想清楚:那会把这个按钮重新折进「选项」里。
         let trust = UNNotificationAction(
-            identifier: Self.trustActionID, title: L10n.t("加入信任列表"),
+            identifier: Self.trustActionID, title: L10n.t("添加为播放器"),
             options: [.authenticationRequired])
         let category = UNNotificationCategory(
             identifier: Self.categoryID, actions: [trust],
@@ -98,10 +103,10 @@ final class UnknownPlayerNotifier: NSObject {
 
     private var languageSink: AnyCancellable?
 
-    /// 开始盯。5 秒一拍 —— 只是**读**一个已经被主轮询填好的静态变量,不起子进程
+    /// 开始盯。只是**读**一个已经被主轮询填好的静态变量,不起子进程
     /// (记录那一笔挂在 LocalPlaybackSource 既有的 media-control 调用上)。
-    /// 不用 2 秒:未知播放器被闸挡掉时 App 自身是空闲态、主轮询本来就退到 10 秒一拍,
-    /// 这里跟得再紧也没有更新的数据。屏幕看不见时 60 秒一拍,攒够稳定次数要两三分钟(`HiddenAwarePoller`)。
+    /// 没在放歌时 10 秒一拍:未知播放器被闸挡掉时 App 自身是空闲态、主轮询本来就退到 10 秒一拍,
+    /// 这里跟得再紧也没有更新的数据;看到一个够格的之后回到 5 秒,攒够稳定次数为止(`settling`)。屏幕看不见时 60 秒一拍,攒够稳定次数要两三分钟(`HiddenAwarePoller`)。
     func start() {
         poller.start()
     }
@@ -134,6 +139,7 @@ final class UnknownPlayerNotifier: NSObject {
         }
         pendingHits += 1
         let stableFor = pendingSince.map { Date().timeIntervalSince($0) } ?? 0
+        settling = !UnknownPlayerAlert.isStable(stableFor: stableFor, stableHits: pendingHits)
         let displayName = FeatureSettingsStore.appDisplayName(forBundleID: seen.bundleID)
 
         // 灵动岛的被动提示:过了 ⑤⑥⑦(静音名单 / 反查得到 App 名 / 稳定性)就挂上,不看 ⑧ 次数
@@ -175,6 +181,7 @@ final class UnknownPlayerNotifier: NSObject {
         pendingBundleID = nil
         pendingSince = nil
         pendingHits = 0
+        settling = false
     }
 
     // MARK: - 投递
@@ -380,7 +387,7 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
         if category == MediaChannelNotifier.categoryID {
             if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
                 await MainActor.run {
-                    AppActions.shared.requestSettings(.tab(.player))
+                    AppActions.shared.requestSettings(path: SettingsDeepLink.playersPath)
                     NSApp.activate(ignoringOtherApps: true)
                     AppActions.shared.openSettings?()
                 }
@@ -430,7 +437,7 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
             // NSApp.activate 也要:通知点击时 App 可能还不是活跃状态,而 .accessory 策略下
             // (用户关了「在 Dock 中显示」)不先激活就"点了没反应"。
             await MainActor.run {
-                AppActions.shared.requestSettings(.tab(.player))
+                AppActions.shared.requestSettings(path: SettingsDeepLink.playersPath)
                 NSApp.activate(ignoringOtherApps: true)
                 AppActions.shared.openSettings?()
             }
@@ -439,7 +446,7 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
         }
     }
 
-    /// 通知上那颗「加入信任列表」、灵动岛上那颗(`NotchUnknownPlayerPrompt.trust`)和设置页「其他 App」发现卡共用的写入路。
+    /// 通知上那颗「添加为播放器」、灵动岛上那颗(`NotchUnknownPlayerPrompt.trust`)和设置页「其他 App」发现卡共用的写入路。
     static func trust(_ bundleID: String) async {
         // 已经信任了,通知中心里那条也该撤:撤在查重之前。
         await MainActor.run { UnknownPlayerNotifier.shared.dismissDelivered(bundleID: bundleID) }

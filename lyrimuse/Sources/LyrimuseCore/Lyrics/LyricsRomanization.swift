@@ -38,7 +38,10 @@ public enum LyricsRomanization {
     /// 少任何一步,有预生成结果的歌在播放时就跟现算的对不上(引擎优先用预生成的)。
     ///
     /// `kanaDonor`:引擎从别的源借来的假名标注(`lyrics_kana`),正文自己不带 `[kana:]` 时用,原样传缓存里那份。
-    public static func romanizeLRC(_ lyrics: String, kanaDonor: String = "") -> String? {
+    /// `mandarin`:逐字转写只用来认早先生成的那份(见 `refreshedGeneratedRomanization`),别拿它的结果存或显示。
+    public static func romanizeLRC(
+        _ lyrics: String, kanaDonor: String = "", mandarin: MandarinReading.Style = .byWord
+    ) -> String? {
         guard !lyrics.isEmpty else { return nil }
         let prepared = readingRows(lyrics, kanaDonor: kanaDonor)
         var out: [String] = []
@@ -49,7 +52,9 @@ public enum LyricsRomanization {
                 songScript: prepared.songScript,
                 segments: Romanizer.japaneseSegments(
                     body, marks: prepared.annotation?.marks(forLine: body) ?? [],
-                    songLooksJapanese: prepared.songLooksJapanese)),
+                    songLooksJapanese: prepared.songLooksJapanese,
+                    hanRuns: mandarin == .byWord ? .latin : .latinPerCharacter),
+                mandarin: mandarin),
                 !reading.isEmpty, reading != body
             else { continue }
             out.append(tags + reading)
@@ -64,10 +69,12 @@ public enum LyricsRomanization {
     /// 不带预生成读音,两边口径要一样(见 11 章决策 104)。两边先按行贴好标点再比(`attachingPunctuationByLine`)。
     public static func sourceProvidedRomanization(_ roma: String, lyrics: String, kanaDonor: String = "") -> String {
         guard !roma.isEmpty else { return "" }
-        guard let fresh = romanizeLRC(lyrics, kanaDonor: kanaDonor),
-              attachingPunctuationByLine(fresh) == attachingPunctuationByLine(roma)
-        else { return roma }
-        return ""
+        let stored = attachingPunctuationByLine(roma)
+        // 还没重算到的存量是逐字转写的,一样是我们生成的。
+        let generated = [MandarinReading.Style.byWord, .perCharacter].contains { style in
+            romanizeLRC(lyrics, kanaDonor: kanaDonor, mandarin: style).map(attachingPunctuationByLine) == stored
+        }
+        return generated ? "" : roma
     }
 
     /// 读音 LRC 逐行贴好标点(`Romanizer.attachingPunctuation`,时间标签原样)。判「是不是我们生成的」时两边都先过它:
@@ -109,7 +116,8 @@ public enum LyricsRomanization {
     /// 再比(`attachingPunctuationByLine`),只差标点两边空格的不算过时、也不算对不上。
     /// 改了读音算法(`Romanizer`、这里的预处理)之后,引擎那边的迁移版本号加一,存量就会按新算法重算一遍。
     /// 带 `kanaDonor` 时现算的是用上借来标注的那份;借来的标注可能改掉很多行,所以「是不是我们生成的」跟
-    /// 不用借来标注的现算也比一次,取对上多的那边。
+    /// 不用借来标注的现算也比一次,取对上多的那边。普通话读音从逐字转写改成按词读,一首歌会变掉一两成到一半的行,
+    /// 所以还跟逐字转写的旧读法比一次。
     /// 返回空串:现在整首不该有读音,而 `roma` 是早先给「拉丁字母夹形近字母」的行生成的(见 `storedReadsLookalikeLines`),
     /// 该清掉。见 10 章决策 65。
     public static func refreshedGeneratedRomanization(_ roma: String, lyrics: String, kanaDonor: String = "") -> String? {
@@ -131,8 +139,32 @@ public enum LyricsRomanization {
             let current = taggedLines(attachingPunctuationByLine(lrc))
             return judged.filter { current[$0.key] == $0.value }.count
         }
-        let matched = max(same(fresh), kanaDonor.isEmpty ? 0 : same(romanizeLRC(lyrics)))
-        return matched * 5 >= judged.count * 4 ? fresh : nil
+        let generated = same(fresh) * 5 >= judged.count * 4
+            || (!kanaDonor.isEmpty && same(romanizeLRC(lyrics)) * 5 >= judged.count * 4)
+            || matchesPerCharacter(judged, lyrics: lyrics, bodies: bodies, kanaDonor: kanaDonor)
+        return generated ? fresh : nil
+    }
+
+    /// 存着的行有八成以上跟逐字转写的旧读法一字不差。同一时间标签的那一行对不上时,再看它是不是正文里某一句中文的逐字转写:
+    /// 早先署名行、对唱署名也照原文转写,正文后来换过时间戳的读音还挂在旧时间上。带声调、一字一音节的整句一字不差,不会是
+    /// 歌词源碰巧给的。日文、韩文行只按时间标签比。
+    private static func matchesPerCharacter(
+        _ stored: [String: String], lyrics: String, bodies: [String: String], kanaDonor: String
+    ) -> Bool {
+        let old = romanizeLRC(lyrics, kanaDonor: kanaDonor, mandarin: .perCharacter)
+            .map { taggedLines(attachingPunctuationByLine($0)) } ?? [:]
+        let unmatched = stored.filter { old[$0.key] != $0.value }
+        guard unmatched.count * 5 > stored.count else { return true }
+        var mandarin = Set<String>()
+        for (tags, raw) in bodies {
+            let body = raw.trimmingCharacters(in: .whitespaces)
+            guard Romanizer.containsHan(body), !Romanizer.looksJapanese(body), !Romanizer.containsHangul(body) else { continue }
+            if let reading = old[tags] { mandarin.insert(reading) }
+            if let reading = Romanizer.lineReading(body, songLooksJapanese: false, segments: [], mandarin: .perCharacter) {
+                mandarin.insert(Romanizer.attachingPunctuation(reading))
+            }
+        }
+        return unmatched.values.filter { !mandarin.contains($0) }.count * 5 <= stored.count
     }
 
     /// `roma` 的行有八成以上落在「拉丁字母夹形近字母」的歌词行上(`Romanizer.isLatinWithLookalikes`):那是只把形近字母换回

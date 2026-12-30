@@ -296,7 +296,7 @@ var (
 )
 
 // streetVoiceFirstAmbiguous:这对歌名歌手对上多首时该不该记日志,同一对连着问只记第一次。会话还没有曲长时每一拍都会问到
-// streetVoicePlayingSong(streetVoiceSessionDurationSecs),不去重的话整首歌每拍一行。
+// streetVoicePlayingSong(missingSessionDurationSecs),不去重的话整首歌每拍一行。
 func streetVoiceFirstAmbiguous(want string) bool {
 	streetVoiceAmbiguousMu.Lock()
 	defer streetVoiceAmbiguousMu.Unlock()

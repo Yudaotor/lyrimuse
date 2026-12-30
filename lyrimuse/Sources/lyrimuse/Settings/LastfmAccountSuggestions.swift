@@ -103,7 +103,7 @@ extension LastfmAccountAlert {
         case .relogin: return L10n.t("需重新登录，Scrobble 已暂停")
         case .builtinKeyRejected: return L10n.t("内置 API Key 未开通 Pro，Scrobble 已暂停")
         case .scrobbleBacklog(let count):
-            return String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: count), "\(count)")
+            return String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: count), count.formatted())
         case .listenSyncPaused(let problem): return problem.sidebarText
         case .readsNeedPro: return L10n.t("统计类功能已暂停，Scrobble 照常")
         }

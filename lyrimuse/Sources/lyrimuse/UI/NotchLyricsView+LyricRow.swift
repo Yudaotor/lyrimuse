@@ -84,11 +84,11 @@ extension NotchLyricsView {
         // NotchTransientCenter 的订阅下沉在 NotchTransientHost 子视图里 —— 横幅出现/
         // 消失(音量连调时每档一次)只失效歌词行,不打醒整卡 body。
         NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: expanded)) {
-            lyricRowContent(reportsWidth: reportsWidth, inset: NotchMetrics.lyricRowInset(expanded: expanded))
+            lyricRowContent(reportsWidth: reportsWidth, expanded: expanded)
         }
     }
 
-    private func lyricRowContent(reportsWidth: Bool, inset: CGFloat) -> some View {
+    private func lyricRowContent(reportsWidth: Bool, expanded: Bool) -> some View {
         HStack(spacing: NotchMetrics.artworkLyricSpacing) {
             // 封面贴左还是贴右可配(`notchLyricRowShowsArtwork` / `notchLyricRowArtworkPosition`,见 NotchPlayback 的注释),默认贴右、
             // 默认开:升级上来的人不能发现封面凭空挪位或消失。
@@ -108,7 +108,7 @@ extension NotchLyricsView {
             // 「广告中」分支里,因为倒计时和跳过键要占满这一格的宽度,而那个分支只是一段文字。
             Group {
                 if playback.isCurrentTrackAdBreak {
-                    adStatusColumn
+                    adStatusColumn(showsRemaining: !expanded || !scrubberShowsAdRemaining)
                 } else {
                     lyricTextColumn
                 }
@@ -122,7 +122,7 @@ extension NotchLyricsView {
             }
             if playback.lyricRowArtworkPosition == .right { lyricRowArtwork }
         }
-        .padding(.horizontal, inset)
+        .padding(.horizontal, NotchMetrics.lyricRowInset(expanded: expanded))
         // 封面在场性的变化必须是瞬时的,不能落进任何补间,否则歌词会被封面挡住一截。
         //
         // 机制:封面是这个 HStack 的**条件兄弟**。它从不在场变在场时,SwiftUI 把它当结构性
@@ -164,37 +164,100 @@ extension NotchLyricsView {
     /// * 右边那颗「跳过广告」只在 `playback.canSkipAd` 时出现:广告中且这是 YT Music 网页广告(`YouTubeMusicAdSkipper.isYouTubeMusicAd`,
     ///   探针强信号)且页面此刻真的放出了跳过键(`adSkipAvailable`,不可跳过的广告上不挂键)。Spotify 的广告没有可点的东西,不给键。
     ///   点了去点页面自己的跳过按钮(`NotchPlayback.skipAd`,不做拖到结尾那种绕过),结果用瞬态横幅回报。
-    /// * 头部在广告期间只剩快捷操作那排键(`trackInfoShowsTrackFields`),状态文字只在这一行出现。广告期间全 App 四个封面位都让位
-    ///   给同一枚 `megaphone.fill`(`adBreakArtworkTile` 等,清单见 05 章「广告态」⑦);这一列自己不画封面。
-    private var adStatusColumn: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                // 这一格**不画喇叭**:广告期间左耳那枚(`adBreakEarIcon`)是无条件画的
-                // (`isAdBreakNow` 那条分支不看配置、不看原本有没有内容),两枚并排在同一张卡上
-                // 就是把同一件事说了两遍。留文字这一路 —— 它带着计数和倒计时,是这一态唯一有信息量的东西。
-                //
-                // 字体跟歌词主行同一份派生值:这一格就是歌词那一格换了内容,用户换了字体后它不该
-                // 突然变回系统字体。倒计时那截同字号、细一档(`mainDetailFont`),保住 semibold / medium 的主次。
-                Text(L10n.t("广告中"))
-                    .font(playback.mainFont)
-                adSlotText
-                    .font(playback.mainDetailFont)
-                adCountdown
-                    .font(playback.mainDetailFont)
+    /// * 展开时这些写在头部左边(`adHeaderStatus`),这一行不画;只有关着快捷操作、没有头部时展开卡才用这一行。广告期间全 App 四个
+    ///   封面位都让位给同一枚 `megaphone.fill`(`adBreakArtworkTile` 等,清单见 05 章「广告态」⑦);这一列自己不画封面。
+    /// * 放不下时按 `NotchAdStatusDensity` 一档一档收,剩余时间不折成省略号。
+    private func adStatusColumn(showsRemaining: Bool) -> some View {
+        let hasRemaining = showsRemaining && adRemainingKnown
+        return NotchAdStatusRow(hasRemaining: hasRemaining, canSkip: playback.canSkipAd) { density in
+            adStatusText(showsTitle: density.showsTitle(hasRemaining: hasRemaining), showsSlot: density.showsSlot,
+                         showsRemaining: hasRemaining, showsRemainingWord: density.showsRemainingWord)
+        } skip: { density in
+            if density.skipIsIcon { adSkipIconButton } else { adSkipButton }
+        }
+    }
+
+    /// `adCountdown` 此刻画不画得出数。
+    private var adRemainingKnown: Bool {
+        switch playback.adCountdown {
+        case .own: return true
+        case .unknown: return false
+        case .track: return (playback.currentDurationMs ?? 0) > 0 && (playback.anchor != nil || playback.pausedPositionMs != nil)
+        }
+    }
+
+    /// 展开卡进度条右边的「−0:21」就是这条广告的剩余时间,状态文字里不再写一遍。广告跟下一首歌共用身份的播放器
+    /// (`AdCountdown.own`)不算:它的进度条是那首歌的。
+    private var scrubberShowsAdRemaining: Bool {
+        controller.expandedShowsScrubber && playback.adCountdown == .track
+    }
+
+    /// 广告期间展开卡头部左边那块:「广告中 · 1/2   [跳过广告]」,右边是快捷操作那排键。放不下时先去掉第几条,再把「跳过广告」
+    /// 收成图标。横幅(跳过的结果、音量、快捷键回声)也盖在这一块上:这时没有歌词那一格接它,盖住整个头部又会挡掉右边的键。
+    var adHeaderStatus: some View {
+        let showsRemaining = !scrubberShowsAdRemaining
+        return NotchTransientHost(tint: accentOrWhite, inset: 0, compact: true) {
+            ViewThatFits(in: .horizontal) {
+                adHeaderRow(showsSlot: true, showsRemaining: showsRemaining, iconOnly: false)
+                adHeaderRow(showsSlot: false, showsRemaining: showsRemaining, iconOnly: false)
+                adHeaderRow(showsSlot: false, showsRemaining: showsRemaining, iconOnly: true)
             }
-            .foregroundStyle(accentOrWhite.opacity(0.7))
-            .notchTextShadow()
-            .lineLimit(1)
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
+    }
+
+    private func adHeaderRow(showsSlot: Bool, showsRemaining: Bool, iconOnly: Bool) -> some View {
+        HStack(spacing: 10) {
+            adStatusText(showsSlot: showsSlot, showsRemaining: showsRemaining)
             if playback.canSkipAd {
-                NotchPillButton(systemName: "forward.end.fill", title: L10n.t("跳过广告"), tint: accentOrWhite) {
-                    playback.skipAd()
-                }
-                // 正在跑(点 + 复核)时压淡、不接第二下,理由见 `NotchPlayback.skipAdInFlight`。
-                .opacity(playback.skipAdInFlight ? 0.45 : 1)
-                .disabled(playback.skipAdInFlight)
+                if iconOnly { adSkipIconButton } else { adSkipButton }
             }
         }
+    }
+
+    /// 「广告中 · 1/2 · 还剩 0:21」。不写「广告中」时剩余时间打头,前面不带「·」。
+    /// 倒计时数字等宽:宽度跟着每秒的数变的话,卡在边上时会在两档之间来回跳。
+    private func adStatusText(showsTitle: Bool = true, showsSlot: Bool, showsRemaining: Bool, showsRemainingWord: Bool = true) -> some View {
+        HStack(spacing: 6) {
+            // 这一格**不画喇叭**:广告期间左耳那枚(`adBreakEarIcon`)是无条件画的
+            // (`isAdBreakNow` 那条分支不看配置、不看原本有没有内容),两枚并排在同一张卡上
+            // 就是把同一件事说了两遍。留文字这一路 —— 它带着计数和倒计时,是这一态唯一有信息量的东西。
+            //
+            // 字体跟歌词主行同一份派生值:这一格就是歌词那一格换了内容,用户换了字体后它不该
+            // 突然变回系统字体。倒计时那截同字号、细一档(`mainDetailFont`),保住 semibold / medium 的主次。
+            if showsTitle {
+                Text(L10n.t("广告中"))
+                    .font(playback.mainFont)
+            }
+            if showsSlot {
+                adSlotText
+                    .font(playback.mainDetailFont)
+            }
+            if showsRemaining {
+                adCountdown(leadingDot: showsTitle, word: showsRemainingWord)
+                    .font(playback.mainDetailFont)
+                    .monospacedDigit()
+            }
+        }
+        .foregroundStyle(accentOrWhite.opacity(0.7))
+        .notchTextShadow()
+        .lineLimit(1)
+    }
+
+    private var adSkipIconButton: some View {
+        NotchIconButton(systemName: "forward.end.fill", glyphSize: 11, hitSize: NotchExpandedMetrics.trackInfoActionsHeight,
+                        tint: accentOrWhite, glyphOpacity: 0.85, restingLevel: 0.12) { playback.skipAd() }
+            .accessibilityLabel(L10n.t("跳过广告"))
+            .modifier(AdSkipBusy(busy: playback.skipAdInFlight))
+    }
+
+    private var adSkipButton: some View {
+        NotchPillButton(systemName: "forward.end.fill", title: L10n.t("跳过广告"), tint: accentOrWhite) {
+            playback.skipAd()
+        }
+        .modifier(AdSkipBusy(busy: playback.skipAdInFlight))
     }
 
     /// 「· 还剩 0:21」。来源见 `playback.adCountdown`:广告本身就是一首曲目的(Spotify、YouTube Music 网页版)按曲目算,
@@ -202,8 +265,12 @@ extension NotchLyricsView {
     /// 自己的那只表(`AdBreakClock`,内嵌网页报的时长与进度)算;拿不到时长就整个不画(不为拿不到的数据编占位)。
     /// TimelineView 只在这一层可见(层内读的 `notchCardLayerActive`)时才排表 —— 收起态 / 编辑台预览都不该有一张每秒空转的表
     /// (理由同 `earContent` 时间模块那条)。采样用 `Date()` 而不是 `context.date`,理由见 `earContent` 头注第 ③ 条。
-    private var adCountdown: some View {
-        NotchLayerActiveReader { active in
+    private func adCountdown(leadingDot: Bool, word: Bool) -> some View {
+        func adRemainingText(total: Int, position: Int) -> String {
+            let clock = NotchTimeFormat.mmss(ms: max(0, total - position))
+            return (leadingDot ? "· " : "") + (word ? String(format: L10n.t("还剩 %@"), clock) : clock)
+        }
+        return NotchLayerActiveReader { active in
             switch playback.adCountdown {
             case .own(let clock):
                 // 暂停时停在取样那一刻:这只表纯按墙钟外推、每次轮询重建,暂停着照推的话每秒减 1、每次轮询又跳回去。
@@ -233,10 +300,6 @@ extension NotchLyricsView {
         }
     }
 
-    private func adRemainingText(total: Int, position: Int) -> String {
-        "· " + String(format: L10n.t("还剩 %@"), NotchTimeFormat.mmss(ms: max(0, total - position)))
-    }
-
     /// 「这是插播里的第几条」,排在「广告中」和倒计时之间,连起来读是「广告中 · 1/2 · 还剩 0:20」。
     ///
     /// 字号跟倒计时同一档(`mainDetailFont`,主行同字号细一档),两段都是"广告中"这句话的补充说明,不该有各自的字重。
@@ -261,9 +324,12 @@ extension NotchLyricsView {
     /// 仍在 44 里、上下各余 ≥ 4pt —— 字号范围就是按这条倒推的,Core 有 selftest 钉着。
     /// 排一行还是两行看这首实际用的那一档(`shownSecondaryLine`):整首没有译文 / 读音、选了只显示歌词时只排主行,
     /// 行高仍按设置,主行在里面竖直居中。副行是读音、「注音位置」选上方时两行对调,读音在上(同悬浮歌词的整行读音)。
+    ///
+    /// 整首只有一行状态文字(暂无歌词、搜索歌词中、纯音乐……)时没有第二行可放,同样按单行居中。判据是「此刻画的是状态文字」,
+    /// 不是「副行是空的」:最后一句没有下一句时仍按两行排,主行不跳。
     @ViewBuilder
     private var lyricTextColumn: some View {
-        if playback.shownSecondaryLine.showsSecondaryRow {
+        if playback.shownSecondaryLine.showsSecondaryRow, !showsStatusTextOnly {
             let readingOnTop = playback.shownSecondaryLine.readingSitsAboveMain(readingAbove: playback.readingAbove)
             VStack(alignment: .leading, spacing: NotchLyricRowMetrics.lineSpacing) {
                 if readingOnTop {
@@ -283,11 +349,15 @@ extension NotchLyricsView {
         }
     }
 
+    private var showsStatusTextOnly: Bool {
+        playback.displayLine == nil && topRowStatusText != nil
+    }
+
     /// 单行歌词:当前句(逐字填色 / 跑马灯、各种状态占位,同歌词行的主行)。宽度由调用方给,字体跟歌词行主行同一份。
     /// 顶行歌词用它画当前句;耳朵里有句子时走 `earLyricRow`,没有时(占位、状态文字)也落到这里。
-    /// `restingAlignment` 是句子放得下时停在哪,nil = 跟「对齐方式」设置。
-    func singleLyricLine(restingAlignment: Alignment? = nil) -> some View {
-        mainLyricLine(restingAlignment: restingAlignment ?? playback.mainLyricAlignment)
+    /// `restingAlignment` 是句子放得下时停在哪,nil = 跟「对齐方式」设置。`followAnchorX` 见 `LyricLayerRowSpec.followAnchorX`。
+    func singleLyricLine(restingAlignment: Alignment? = nil, followAnchorX: CGFloat? = nil) -> some View {
+        mainLyricLine(restingAlignment: restingAlignment ?? playback.mainLyricAlignment, followAnchorX: followAnchorX)
     }
 
     /// 耳朵里的一句歌词(当前句或等着的那句),走图层行(`OverlayScrollingLyricRow`)。怎么动由 `NotchEarLyricLines.motion` 定:
@@ -362,10 +432,10 @@ extension NotchLyricsView {
     /// 状态文字、占位和算不出显示窗口的句子走图层跑马灯(`LayerMarquee`),只按窗口可见性停、不按所在那一层停:稳态 / 展开两份
     /// 靠透明度轮流显示,按层停会让长句在悬停展开时跳回开头;藏着那份的图层动画不占主线程。它的内容不继承这里的环境,字体要在
     /// 里面再写一次(05 章决策 99)。
-    private func mainLyricLine(restingAlignment: Alignment) -> some View {
+    private func mainLyricLine(restingAlignment: Alignment, followAnchorX: CGFloat? = nil) -> some View {
         NotchLayerActiveReader { layerActive in
             if let words = playback.displayLine?.words, !words.isEmpty {
-                layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment)
+                layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment, followAnchorX: followAnchorX)
             } else if let spec = pacedMainLine(restingAlignment: restingAlignment, layerActive: layerActive) {
                 earLyricRowView(spec)
             } else {
@@ -418,33 +488,34 @@ extension NotchLyricsView {
     /// `WordKaraokeGradient.dimOpacity`、整行阴影(黑 0.45 / 半径 2 / 下移 1,同 `lyricContent` 里那条 `.compositingGroup().shadow`)、
     /// 溢出时尾部渐隐(`lyricEdgeFadeWidth`)、装得下时按「对齐方式」静置、停表判据(同 `lyricFollow`)。不同的一处:已唱 / 未唱的
     /// 交界是硬边(悬浮歌词滚动模式、菜单栏同款),没有 SwiftUI 版那条 `wordEdgeSoftenBand` 软过渡。
-    private func layerKaraokeLine(words: [SyncedLyricWord], layerActive: Bool, restingAlignment: Alignment) -> some View {
+    private func layerKaraokeLine(words: [SyncedLyricWord], layerActive: Bool, restingAlignment: Alignment,
+                                  followAnchorX: CGFloat? = nil) -> some View {
         let fg = NSColor(lyricInk)
-        return OverlayScrollingLyricRow(
-            spec: .init(
-                lineKey: playback.displayLine?.plainText ?? "",
-                words: words,
-                groups: nil,
-                font: playback.mainNSFont,
-                romaFont: playback.mainNSFont,
-                baseColor: karaokeUnsungColor(fg),
-                fillColor: fg,
-                romaBaseColor: fg,
-                romaFillColor: fg,
-                stroke: nil,
-                alignment: Self.lyricSide(restingAlignment),
-                paused: !playback.lyricsClockRunning || playback.currentLineFillSettled || !layerActive,
-                shadow: .init(color: NSColor.black.withAlphaComponent(0.45), radius: 2, offsetY: 1),
-                edgeFadeWidth: NotchMetrics.lyricEdgeFadeWidth,
-                timingEpoch: LyricsTimingEpoch.of(anchor: playback.anchor, pausedPositionMs: playback.pausedPositionMs,
-                                                  offsetMs: playback.lyricsOffsetMs),
-                rate: playback.playbackRate,
-                rainbow: lyricsRainbow,
-                rainbowPaused: !playback.lyricsClockRunning || !layerActive),
-            nowMs: Self.lyricsNowMs)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: playback.displayLine?.plainText ?? ""))
+        var spec = OverlayScrollingLyricRow.Spec(
+            lineKey: playback.displayLine?.plainText ?? "",
+            words: words,
+            groups: nil,
+            font: playback.mainNSFont,
+            romaFont: playback.mainNSFont,
+            baseColor: karaokeUnsungColor(fg),
+            fillColor: fg,
+            romaBaseColor: fg,
+            romaFillColor: fg,
+            stroke: nil,
+            alignment: Self.lyricSide(restingAlignment),
+            paused: !playback.lyricsClockRunning || playback.currentLineFillSettled || !layerActive,
+            shadow: .init(color: NSColor.black.withAlphaComponent(0.45), radius: 2, offsetY: 1),
+            edgeFadeWidth: NotchMetrics.lyricEdgeFadeWidth,
+            timingEpoch: LyricsTimingEpoch.of(anchor: playback.anchor, pausedPositionMs: playback.pausedPositionMs,
+                                              offsetMs: playback.lyricsOffsetMs),
+            rate: playback.playbackRate,
+            rainbow: lyricsRainbow,
+            rainbowPaused: !playback.lyricsClockRunning || !layerActive)
+        spec.followAnchorX = followAnchorX
+        return OverlayScrollingLyricRow(spec: spec, nowMs: Self.lyricsNowMs)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: playback.displayLine?.plainText ?? ""))
     }
 
     /// 歌词读的播放位置,图层行、间奏三点、音浪振幅共用这一份:锚点外推 ?? 暂停冻结位置 ?? `fallbackMs`,再叠歌词时间轴偏移。
@@ -558,7 +629,7 @@ extension NotchLyricsView {
             } else if playback.currentTrackHasNoLyrics {
                 // 搜完了、确实一句都没有,同 LyricsOverlayView.mainLine 的同名分支——
                 // 必须排在下面那个"搜索歌词中…"前面。
-                Text(NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript))
+                Text(NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript, aligning: playback.isAligningTranscript))
                     .foregroundStyle(accentOrWhite.opacity(0.7))
                     .notchTextShadow()
             } else if playback.engineNotRunning && playback.isPlayingNow && !playback.hasLyricsContent {
@@ -631,7 +702,7 @@ extension NotchLyricsView {
         if playback.isRadioTalkBreak { return L10n.t("口白") }
         if playback.isCurrentTrackInstrumental { return L10n.t("纯音乐") }
         if playback.currentTrackHasNoLyrics {
-            return NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript)
+            return NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript, aligning: playback.isAligningTranscript)
         }
         if playback.engineNotRunning && playback.isPlayingNow && !playback.hasLyricsContent { return L10n.t("歌词引擎未运行") }
         if playback.engineNetworkDown && !playback.hasLyricsContent { return L10n.t("网络连接失败") }

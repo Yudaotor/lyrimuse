@@ -21,7 +21,7 @@ struct NotchEarPlayCount: View {
                 HStack(spacing: 2) {
                     Image(systemName: "headphones")
                         .font(.system(size: 9.5, weight: .semibold))
-                    Text("\(count)")
+                    Text(count.formatted())
                         .font(.system(size: 11.5, weight: .medium).monospacedDigit())
                 }
                 .foregroundStyle(tint.opacity(0.6))

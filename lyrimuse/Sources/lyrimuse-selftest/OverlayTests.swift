@@ -17,6 +17,8 @@ func runOverlayTests() {
     checkSongWidthDemand()
     checkOverlayFullScreenHide()
     checkOverlayNoLyricsTitle()
+    checkToolbarPalette()
+    checkOverlayHoverFade()
     // ---- 下一句上下交替:当前句按下标奇偶占上下两行,前奏 / 间奏 / 最后一句也按奇偶摆,对唱也交替(04 章决策 89、96、97) ----
     do {
         func place(_ arrangement: A = .alternate, shows: Bool = true, index: Int? = 0, hasLine: Bool = true,
@@ -1531,6 +1533,21 @@ func runOverlayTests() {
             expectEqual(startsRightOfArabic(text, prefixed: false), false,
                         "整行段落方向(\(tag)): 不加时句首在左边(样例真能测出来)")
         }
+        // 反过来:以阿拉伯文开头、拉丁字母占多数的行加 LRM,阿拉伯词留在最左边。
+        let arabicFirst = "\u{0627}\u{0644}\u{0639}\u{064A}\u{0646} (oh yeah)"
+        func startsLeftOfLatin(_ prefix: String) -> Bool {
+            let shown = (prefix + arabicFirst) as NSString
+            let xs = glyphXs(shown as String)
+            let arabic = xs.filter { (0x0600...0x06FF).contains(Int(shown.character(at: $0.key))) }.map(\.value)
+            let latin = xs.filter { (0x61...0x7A).contains(Int(shown.character(at: $0.key))) }.map(\.value)
+            guard let a = arabic.max(), let l = latin.min() else { return false }
+            return a < l
+        }
+        expectEqual(LyricTextDirection.paragraphPrefix(arabicFirst), LyricTextDirection.leftToRightMark, "整行段落方向(阿拉伯词开头、拉丁占多数): 加 LRM")
+        expectEqual([startsLeftOfLatin(LyricTextDirection.paragraphPrefix(arabicFirst)), startsLeftOfLatin("")], [true, false],
+                    "整行段落方向(阿拉伯词开头、拉丁占多数): 加了 LRM 阿拉伯词在最左边,不加时在右边(样例真能测出来)")
+        expectEqual([arabicFirst, "Hello \u{0627}", "abc", "\u{0661} a"].map(LyricTextDirection.startsRightToLeft), [true, false, false, false],
+                    "文字方向: 第一个有方向的字母是不是从右往左,数字、标点跳过")
         // 只有一种方向的行:从左往右的字不加,本来就从右往左的字加了 RLM 字形位置逐位不变。
         for text in ["Take me home to the place I belong", "\u{6211}\u{4EEC}\u{4E00}\u{8D77}\u{770B}\u{6D77}",
                      "\u{3042}\u{306A}\u{305F}\u{306E}\u{3053}\u{3068}\u{3092}"] {
@@ -1763,6 +1780,20 @@ func runOverlayTests() {
                     "译文颜色: 切到自定义先填此刻跟随出来的颜色,关着译文时这一格置灰")
     }
 
+    // ---- 控制胶囊的底和「喜欢」的红心 ----
+    do {
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let overlay = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/LyricsOverlayView.swift"), encoding: .utf8)) ?? ""
+        let capsule = sourceBody("func overlayCapsuleBackground(", in: overlay)
+        expectEqual([capsule.isEmpty, sourceHas(capsule, ".tint("),
+                     sourceHas(capsule, "background(palette?.plateColor ?? overlayCapsuleShade, in: shape)\n .glassEffect(.regular, in: shape)")],
+                    [false, false, true], "控制胶囊: 深色靠叠在玻璃上的一层黑,不靠玻璃 tint(悬浮窗不是激活外观,系统不画 tint)")
+        let button = sourceBody("private func iconButton(", in: overlay)
+        expectEqual([sourceHas(button, ".foregroundStyle(tint ?? toolbarInk)"),
+                     sourceHas(overlay, "iconButton(.favorite, favorited ? \"heart.fill\" : \"heart\", tint: favorited ? playback.toolbarPalette?.heartColor ?? overlayHeartRed : nil)")],
+                    [true, true], "控制胶囊: 点亮的「喜欢」把红色传进按钮里,外层再套颜色会被图标自己的盖掉")
+    }
+
     // ---- 描边粗细:三档,默认档 σ 1.2,两条描边路和按描边预留算的排版读同一档 ----
     do {
         expectEqual([W.default == .standard, W.standard.points == 1.2, W.standard.inset == 2.4], [true, true, true],
@@ -1884,7 +1915,7 @@ func runOverlayTests() {
         let colorAt = strokeOn.range(of: "L10n.t(\"描边颜色\")")?.lowerBound
         let widthAt = strokeOn.range(of: "L10n.t(\"描边粗细\")")?.lowerBound
         expectEqual([colorAt != nil, widthAt != nil, colorAt.flatMap { c in widthAt.map { c < $0 } } ?? false,
-                     sourceHas(strokeOn, "SettingsGlassTabPicker(\n selection: $settings.textStrokeWidth,")],
+                     sourceHas(strokeOn, "SettingsCellTabPicker(\n selection: $settings.textStrokeWidth,")],
                     [true, true, true, true], "描边粗细接线: 玻璃分段在「颜色」组、开着描边时紧跟在描边颜色后面")
         expectEqual(sourceHas(rows, "settings.textStrokeWidth = .default"), true, "描边粗细接线: 「恢复默认」带上它")
         let page = src("lyrimuse/WebLyrics/WebLyricsPages.swift")
@@ -3020,9 +3051,11 @@ func runOverlayTests() {
                     true, "悬浮接线: 「自由」模式控制排翻不翻按卡片位置判")
         expectEqual(controller.contains("guard !isDragArmed, animatingTargetFrame == nil,"), true,
                     "悬浮接线: 拖动中不翻面,卡片全程跟手")
-        let preDrag = controller.range(of: "if placementMode == .free, !controlsBelowCard {\n            setControlsBelowCard(true, keepingCardIn: window)")
+        let preDrag = controller.range(of: "if enterDrag(window) {")
         let dragCall = controller.range(of: "window.performDrag(with: syntheticDown)")
-        expectEqual(preDrag != nil && dragCall != nil && preDrag!.lowerBound < dragCall!.lowerBound, true,
+        expectEqual(preDrag != nil && dragCall != nil && preDrag!.lowerBound < dragCall!.lowerBound
+                    && sourceHas(sourceBody("private func enterDrag(_ window: NSWindow) -> Bool {", in: controller),
+                                 "guard placementMode == .free, !controlsBelowCard else { return false } setControlsBelowCard(true, keepingCardIn: window) return true"), true,
                     "悬浮接线: 开始拖之前控制排换到卡片下方,卡片能一路贴到菜单栏")
         expectEqual(view.contains("adjustingWidth: overlayController.isAdjustingWidth) && !overlayController.isDragArmed"), true,
                     "悬浮接线: 拖动中不显示控制排")
@@ -3052,7 +3085,7 @@ func runOverlayTests() {
         ] {
             expectEqual(sourceHas(controller, site), true, "悬浮接线: \(what)时先作废松手护位,不被当成系统挪动挪回去")
         }
-        expectEqual(sourceHas(controller, "setControlsBelowCard(true, keepingCardIn: window)\n            let timer = Timer(timeInterval: dragStartRenderDelay, repeats: false)"),
+        expectEqual(sourceHas(controller, "if enterDrag(window) {\n            let timer = Timer(timeInterval: dragStartRenderDelay, repeats: false)"),
                     true, "悬浮接线: 开拖前换了布局就等它画出来、窗口位置落到系统那边再拖")
         expectEqual(sourceHas(controller, "if let pending = dragStartTimer {\n            pending.invalidate()"), true,
                     "悬浮接线: 等着开拖时被取消,作废这次拖动并放回控制排")
@@ -3102,8 +3135,8 @@ func runOverlayTests() {
                     "调字号: 锁定时一并放掉,按着 ⌘ 还在字上由轮询重新接住")
         expectEqual(controller.contains("next = AppSettings.steppedOverlayFontSize(from: next, direction: steps > 0 ? 1 : -1)"), true,
                     "调字号: 跟 ⚙ 菜单、快捷键同一个步长和范围")
-        expectEqual(sourceHas(controller, "clearControlsHoverState()\n        stopFontZoom()\n    }")
-                    && sourceHas(controller, "if isHoveringLyrics { isHoveringLyrics = false }\n            }\n            stopFontZoom()"),
+        expectEqual(sourceBody("private func removeMouseMonitors() {", in: controller).contains("stopFontZoom()")
+                    && sourceHas(controller, "if isHoveringFadeZone { isHoveringFadeZone = false }\n            }\n            stopFontZoom()"),
                     true, "调字号: 卸监听器、窗口隐藏时停掉轮询、放掉接管")
         overlayFontZoomChecks()
         // 按在歌词上拖出一段才开拖,没拖就松手算单击、补发给下层(04 章决策 55)。
@@ -3133,7 +3166,7 @@ func runOverlayTests() {
                     "悬浮接线: 开拖前先把窗口挪过指针已经走出的那一段,卡片不落后")
         overlayClickReplayChecks()
         let karaokeRows = src("WrappedKaraokeRows.swift")
-        expectEqual(karaokeRows.contains("nsView.sizedWidth = proposal.width")
+        expectEqual(sourceHas(karaokeRows, "if let width = WrapLayoutMath.usableWidth(proposal.width) { nsView.sizedWidth = width")
                     && karaokeRows.contains("var geo = geometry(spec: spec, width: WrapLayoutMath.drawWidth(sized: sizedWidth, bounds: bounds.width))"),
                     true, "悬浮接线: 逐字折行按定高度时的提议宽度画,行数跟留出的高度一致")
     }

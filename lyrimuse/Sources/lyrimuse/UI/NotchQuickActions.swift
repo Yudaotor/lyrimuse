@@ -4,10 +4,11 @@ import Combine
 import LyrimuseCore
 import os
 
-/// 灵动岛展开卡那排播放键:播放控制被拦下时悬停弹那句说明(自绘气泡,见 `QuickActionTooltipOverlay`)。key 为 nil 不挂。
-struct WithheldControlHint: ViewModifier {
+/// 展开区里一处控件的悬停说明(自绘气泡,见 `QuickActionTooltipOverlay`):播放键被拦下时说原因,时间行中间那组说各自是干什么的。
+/// `key` 为 nil 不挂,`text` 为 nil 此刻没有要说的。
+struct NotchControlHint: ViewModifier {
     let key: String?
-    let reason: String?
+    let text: String?
     @Binding var hovered: QuickActionHint?
 
     func body(content: Content) -> some View {
@@ -15,17 +16,26 @@ struct WithheldControlHint: ViewModifier {
             content
                 // 离开时只在记着的还是自己时才清,理由同 `quickActionButton`。
                 .onHover { inside in
-                    if inside, let reason {
-                        hovered = QuickActionHint(key: key, text: reason)
+                    if inside, let text {
+                        hovered = QuickActionHint(key: key, text: text)
                     } else if hovered?.key == key {
                         hovered = nil
                     }
                 }
-                .onChange(of: reason) { _, newReason in
+                .onChange(of: text) { _, newText in
                     guard hovered?.key == key else { return }
-                    hovered = newReason.map { QuickActionHint(key: key, text: $0) }
+                    hovered = newText.map { QuickActionHint(key: key, text: $0) }
                 }
+                // 这一处悬停着就整个收走(换到没有歌词可调的歌)时收不到「离开」。
+                .onDisappear { if hovered?.key == key { hovered = nil } }
                 .anchorPreference(key: QuickActionAnchorKey.self, value: .bounds) { [key: $0] }
+                .onReceive(NotchDebugHover.hintKeys) { asked in
+                    if asked == key, let text {
+                        hovered = QuickActionHint(key: key, text: text)
+                    } else if hovered?.key == key {
+                        hovered = nil
+                    }
+                }
         } else {
             content
         }
@@ -76,7 +86,8 @@ enum NotchQuickEditHint {
 /// `text` 是要弹的那句 —— 「显示 / 隐藏歌词」那颗的文案会跟着开关翻,所以两者得分开存:靠 key 认人,
 /// 靠 text 显示(见 `quickActionButton` 里那条 `onChange`)。
 struct QuickActionHint: Equatable {
-    /// 播放控制那三颗键(`WithheldControlHint`)的 `key` 开头。
+    /// 展开区里那几处(播放控制三颗、时间行中间那组,`NotchControlHint`)的 `key` 开头。它们的气泡往上弹、画在展开区那一层,
+    /// 不用把头部抬到歌词上面。
     static let transportKeyPrefix = "transport."
     let key: String
     let text: String
@@ -87,7 +98,7 @@ struct QuickActionHint: Equatable {
 enum NotchDebugHover {
     /// 卡片的悬停事件,`NotchWindowRoot` 跟真指针走同一个处理。
     static let phases = PassthroughSubject<HoverPhase, Never>()
-    /// 当作指针停在这颗快捷键上(`quickActionButton` 认键的名字);nil = 收起。
+    /// 当作指针停在这颗快捷键上(`quickActionButton`、`NotchControlHint` 认键的名字);nil = 收起。
     static let hintKeys = PassthroughSubject<String?, Never>()
 }
 

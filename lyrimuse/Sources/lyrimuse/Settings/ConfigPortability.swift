@@ -123,8 +123,15 @@ enum ConfigPortability {
         "np:pauseJumpHistory",
         // 各播放器上次运行时查到的自动化授权结论(AutomationLastStatusMemory),同上一条。
         "np:automationLastStatus",
+        // 「播放器大版本比实测新」提示里,各播放器被忽略到哪个大版本(PlayerVersionIgnoreStore)。
+        // 装的版本、忽略的决定都是这台机器的事,带去新机器会把那边没装的版本也当成已忽略。
+        "np:playerUpdateIgnoredMajors",
         // 音浪「跟随音乐跳动」:开着就要这台机器给过「仅系统录音」授权,带去新机器会在第一次播放时突然弹框。
         "np:notchEqualizerFollowsAudio",
+        // 「文字稿跟随声音」:同上一条,另要这台机器装过识别用的语言包。
+        "np:podcastTranscriptFollowsAudio",
+        // 「歌词自动对齐」:同上一条。听出来的那些值(`np:lyricsAutoAlignJSON`)跟着歌走,照样带。
+        "np:lyricsAutoAlign",
         // 「完全磁盘访问」「辅助功能」在这台机器上授权成功过没有(PermissionGrantMemory),同上一条。
         "np:fullDiskAccessEverGranted",
         "np:accessibilityEverGranted",

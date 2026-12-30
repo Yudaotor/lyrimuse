@@ -24,6 +24,11 @@ struct PlayerPicker<Trailing: View>: View {
     @State private var showsMore = false
     /// 开着版本浮层的那一格(`PlayerVariantsLine`),只在设置页的方块格上有。
     @State private var variantsOpen: PlaybackPlayer?
+    /// 开着版本说明浮层(`PlayerVersionMarker` 自己弹的那个)的那一格,只有单版本播放器用;多版本的标记开的是 `variantsOpen`。
+    @State private var markerOpen: PlaybackPlayer?
+    /// 装的大版本比实测新时,格子右上角出标记。只在设置页方块格上用。
+    @ObservedObject private var installedVersions = PlayerInstalledVersions.shared
+    @ObservedObject private var ignoreStore = PlayerVersionIgnoreStore.shared
 
     init(features: FeatureSettingsStore, compact: Bool = false, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.features = features
@@ -40,10 +45,21 @@ struct PlayerPicker<Trailing: View>: View {
         Group {
             if compact { compactGrid(tiles) } else { regularGrid(tiles) }
         }
-        .onAppear(perform: refreshInstalled)
+        .onAppear {
+            refreshInstalled()
+            if compact {
+                installedVersions.refresh()
+                installedVersions.watchInstalls {
+                    refreshInstalled()
+                    installedVersions.refresh()
+                }
+            }
+        }
+        .onDisappear { if compact { installedVersions.stopWatchingInstalls() } }
         // 设置页开着的时候用户去装了一个播放器,切回来就该出现在网格里。
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshInstalled()
+            if compact { installedVersions.refresh() }
         }
     }
 
@@ -83,30 +99,19 @@ struct PlayerPicker<Trailing: View>: View {
     /// 「更多播放器」那一格按紧跟在 `main` 后面算行号:设置页不传 `trailing`。
     private func compactGrid(_ tiles: PlayerPickerLayout.Tiles) -> some View {
         let rows = PlayerPickerLayout.sublineRows(main: tiles.main, columns: Self.compactColumnCount)
+        let staleByPlayer = PlayerVersionPrompt.staleByPlayer(features: features)
         return LazyVGrid(columns: Self.compactColumns, spacing: 8) {
             ForEach(Array(tiles.main.enumerated()), id: \.element) { index, player in
                 let isSelected = features.players.contains(player)
-                let tile = PlayerCompactTile(player: player,
-                                             isSelected: isSelected,
-                                             isCoveredByAuto: isAutoDetect && !isSelected,
-                                             isInstalled: installed.contains(player),
-                                             reservesSubline: rows.contains(index / Self.compactColumnCount)) {
+                CompactPlayerTileCell(
+                    features: features, player: player, isSelected: isSelected,
+                    isCoveredByAuto: isAutoDetect && !isSelected,
+                    isInstalled: installed.contains(player),
+                    reservesSubline: rows.contains(index / Self.compactColumnCount),
+                    staleVariants: staleByPlayer[player.rawValue] ?? [],
+                    variantsOpen: $variantsOpen,
+                    markerOpen: $markerOpen) {
                     toggle(player)
-                }
-                tile.overlayPreferenceValue(CompactTileSubline.AnchorKey.self) { anchor in
-                    if let anchor, !PlayerVariants.variants(of: player).isEmpty {
-                        GeometryReader { proxy in
-                            let rect = proxy[anchor]
-                            PlayerVariantsLine(player: player, features: features, faded: tile.faded,
-                                               isPresented: Binding(
-                                                   get: { variantsOpen == player },
-                                                   set: { open in
-                                                       if open { variantsOpen = player } else if variantsOpen == player { variantsOpen = nil }
-                                                   }))
-                                .frame(maxWidth: rect.width + 2 * CompactTileSubline.overhang)
-                                .position(x: rect.midX, y: rect.midY)
-                        }
-                    }
                 }
             }
             trailing()
@@ -132,6 +137,16 @@ struct PlayerPicker<Trailing: View>: View {
         .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.playerVariantsNotification)) { note in
             let open = (note.object as? String).flatMap(PlaybackPlayer.init(rawValue:))
             variantsOpen = open.flatMap { PlayerVariants.variants(of: $0).isEmpty ? nil : $0 }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.playerVersionPopoverNotification)) { note in
+            guard let id = note.object as? String else {
+                (markerOpen, variantsOpen) = (nil, nil)
+                return
+            }
+            guard note.userInfo?["action"] as? String == LyrimuseDeepLink.PlayerVersionPopoverAction.open.rawValue,
+                  let player = PlayerTestedVersions.byBundleID[id].flatMap({ PlaybackPlayer(rawValue: $0.player) }),
+                  staleByPlayer[player.rawValue]?.contains(where: { $0.bundleID == id }) == true else { return }
+            if PlayerVariants.variants(of: player).isEmpty { markerOpen = player } else { variantsOpen = player }
         }
     }
 
@@ -235,6 +250,58 @@ enum InstalledPlayersCache {
         value = now
         at = Date()
         return now
+    }
+}
+
+/// 设置页方块格一个格子:格子本体 + 名字下的版本行浮层 + 右上角版本落后标记。标记悬停时压住格子自己的说明。
+/// 有几个版本的格子,标记和版本行开的是同一个版本浮层。
+/// markerHovered 住在这里(每格一份),传给格子的 `suppressNote`。
+private struct CompactPlayerTileCell: View {
+    @ObservedObject var features: FeatureSettingsStore
+    let player: PlaybackPlayer
+    let isSelected: Bool
+    let isCoveredByAuto: Bool
+    let isInstalled: Bool
+    let reservesSubline: Bool
+    let staleVariants: [StalePlayerVariant]
+    @Binding var variantsOpen: PlaybackPlayer?
+    @Binding var markerOpen: PlaybackPlayer?
+    let onSelect: () -> Void
+
+    @State private var markerHovered = false
+
+    private func isOpen(_ open: Binding<PlaybackPlayer?>) -> Binding<Bool> {
+        Binding(get: { open.wrappedValue == player },
+                set: { shown in
+                    if shown { open.wrappedValue = player } else if open.wrappedValue == player { open.wrappedValue = nil }
+                })
+    }
+
+    var body: some View {
+        let hasVariants = !PlayerVariants.variants(of: player).isEmpty
+        let tile = PlayerCompactTile(player: player, isSelected: isSelected, isCoveredByAuto: isCoveredByAuto,
+                                     isInstalled: isInstalled, reservesSubline: reservesSubline,
+                                     suppressNote: markerHovered, onSelect: onSelect)
+        tile
+            .overlayPreferenceValue(CompactTileSubline.AnchorKey.self) { anchor in
+                if let anchor, hasVariants {
+                    GeometryReader { proxy in
+                        let rect = proxy[anchor]
+                        PlayerVariantsLine(player: player, features: features, stale: staleVariants, faded: tile.faded,
+                                           isPresented: isOpen($variantsOpen))
+                            .frame(maxWidth: rect.width + 2 * CompactTileSubline.overhang)
+                            .position(x: rect.midX, y: rect.midY)
+                    }
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if !staleVariants.isEmpty {
+                    PlayerVersionMarker(player: player, variants: staleVariants, presentsPopover: !hasVariants,
+                                        isOpen: isOpen(hasVariants ? $variantsOpen : $markerOpen), hovered: $markerHovered)
+                        .padding(.top, 3)
+                        .padding(.trailing, 3)
+                }
+            }
     }
 }
 

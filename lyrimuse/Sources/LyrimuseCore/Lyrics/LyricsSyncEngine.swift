@@ -200,6 +200,8 @@ public final class LyricsSyncEngine {
     /// 行头声明的行长盖住了越过下一行的词、归一化照原样保留的那些行的行头时间(见 LyricTimelineNormalizer)。
     /// 只有一行位置的展示面换行时对这些行再套一次规则 3(buildLine)。
     private var keptOverlapLineTimes: Set<Int> = []
+    /// 逐字时间轴归一化了几行要不要记日志。只为画一份预览而载入时关掉。
+    var logsTimelineSummary = true
     /// 跟 wordLines 逐下标对应:这一行跟下一行真重叠时唱到哪一刻,不重叠是 nil(见 overlapHoldEnds)。
     private var overlapHoldEndMs: [Int?] = []
     /// 单行展示面按宽度重新断句(见 surfaceTick):每个展示面的宽度预算与断句进度。
@@ -224,6 +226,9 @@ public final class LyricsSyncEngine {
     }
     /// 行级歌词里只有时间戳、没有文字的那些行的时间(升序,见 LRCParser.parseEndMarks)。逐字模式不用。
     private var baseEndMarks: [Int] = []
+    /// 最后一句说完之后还有一段没有文字的内容(播客的片尾广告),到这一刻为止:当成虚拟的下一句,那一段跟间奏一样处理。
+    /// 歌曲不给,最后一句照旧亮到曲终。
+    private var silentUntilMs: Int?
     private var usingWords = false
 
     /// 内容匹配用的"歌词原文 → 译文/罗马音"字典。见 load() 里构建它
@@ -1850,6 +1855,7 @@ public final class LyricsSyncEngine {
         let lineBreaks: LineBreakOptions
         let creditLine: String
         let spokenText: Bool
+        let silentUntilMs: Int?
     }
     private var loadedFingerprint: LoadFingerprint?
 
@@ -1867,14 +1873,15 @@ public final class LyricsSyncEngine {
         romanizationScripts: RomanizationScripts = .default, japaneseReading: JapaneseReadingStyle = .romaji,
         songIsCantonese: Bool = false,
         songIsHokkien: Bool = false, lineBreaks: LineBreakOptions = .off, creditLine: String = "",
-        spokenText: Bool = false
+        spokenText: Bool = false, silentUntilMs: Int? = nil
     ) -> Bool {
         let fingerprint = LoadFingerprint(
             lyrics: lyrics, lyricsTr: lyricsTr, lyricsRoma: lyricsRoma, lyricsYRC: lyricsYRC, lyricsBG: lyricsBG,
             kanaDonor: kanaDonor, kanaUser: kanaUser, romaUser: romaUser,
             trackTitle: trackTitle, trackArtist: trackArtist, headerAliases: headerAliases,
             romanizationScripts: romanizationScripts, japaneseReading: japaneseReading, songIsCantonese: songIsCantonese,
-            songIsHokkien: songIsHokkien, lineBreaks: lineBreaks, creditLine: creditLine, spokenText: spokenText)
+            songIsHokkien: songIsHokkien, lineBreaks: lineBreaks, creditLine: creditLine, spokenText: spokenText,
+            silentUntilMs: silentUntilMs)
         if fingerprint == loadedFingerprint { return false }
         loadedFingerprint = fingerprint
         self.romanizationScripts = romanizationScripts
@@ -1882,6 +1889,7 @@ public final class LyricsSyncEngine {
         self.songIsHokkien = songIsHokkien
         self.lineBreaks = lineBreaks
         self.creditLine = creditLine
+        self.silentUntilMs = silentUntilMs
         // 逐字时间轴先过一遍合法性归一化(LyricTimelineNormalizer):字起点早于行首 /
         // 落在下一行开始之后的小偏差夹回来,乱序或偏差太大的行退化成均匀扫过。放在署名过滤之前——
         // 归一化要看相邻行的时间戳,得在完整的行列表上做。每次加载只记一行汇总日志。
@@ -1890,7 +1898,7 @@ public final class LyricsSyncEngine {
         let normalizedYRC = LyricTimelineNormalizer.normalize(YRCParser.parse(lyricsYRC))
         let yrc = Self.splittingHanWords(LyricWordClusters.mergingLineStarts(LyricWordClusters.merging(normalizedYRC.lines)))
         keptOverlapLineTimes = normalizedYRC.keptOverlapLineTimes
-        LyricTimelineNormalizer.logSummary(normalizedYRC.report, track: trackTitle)
+        if logsTimelineSummary { LyricTimelineNormalizer.logSummary(normalizedYRC.report, track: trackTitle) }
         // 过滤前先把整份的文本取出来判一次(结构化规则是整份粒度的,见
         // shouldApplyStructuralCreditFilter),不能逐行独立 filter。
         //
@@ -2213,6 +2221,19 @@ public final class LyricsSyncEngine {
     public var hasContent: Bool { usingWords ? !wordLines.isEmpty : !baseLines.isEmpty }
     /// 现在显示的是逐字时间轴。
     public var showsWordTiming: Bool { usingWords && !wordLines.isEmpty }
+    /// 对着声音听要的那几样:显示着的行、逐字时间(没有逐字时空的)、判语言用的文字种类和样本。时间是歌词自己的,没加任何偏移。
+    public struct AlignmentLyrics: Sendable {
+        public let lines: [LyricLine]
+        public let words: [LyricLineWords]
+        public let script: LyricScript
+        public let isHokkien: Bool
+        public let sample: String
+    }
+
+    public var alignmentLyrics: AlignmentLyrics {
+        AlignmentLyrics(lines: baseLines, words: usingWords ? wordLines : [], script: songScript, isHokkien: songIsHokkien, sample: songTextSample)
+    }
+
     /// 这首歌的语言(遥测用),没有能显示的歌词时为 nil。拉丁字母这类要系统认语言,慢,别在主线程上调。
     public var telemetryLanguage: TelemetrySongLanguage? {
         telemetryLanguageSample.map { TelemetrySongLanguage(script: $0.script, text: $0.text) }
@@ -3237,7 +3258,9 @@ public final class LyricsSyncEngine {
     /// 播放位置时间轴);nil = 往后再也不会变。歌词那一拍按它排下一拍(见 08 章决策 47)。只会早不会晚:两边判据
     /// 用到的时刻全列在这里,取第一个晚于此刻的 —— 列早了只是白醒一次,漏列一个,那一样就要等别的原因醒来才变。
     /// 两边的判据加了新的时刻,这里要跟着加(selftest 沿时间轴细扫核对)。
-    public func nextChangeMs(afterRaw rawPosMs: Int, trackEndMs: Int? = nil) -> Int? {
+    /// `surfaces`:只看这几个面。
+    public func nextChangeMs(afterRaw rawPosMs: Int, trackEndMs: Int? = nil,
+                             surfaces: [LineBreakSurface] = LineBreakSurface.allCases) -> Int? {
         let posMs = rawPosMs + effectiveOffsetMs
         var best = Int.max
         func consider(_ t: Int?) {
@@ -3263,7 +3286,7 @@ public final class LyricsSyncEngine {
         for j in max(0, idx - 3) ..< max(0, idx) where overlapHoldEndMs.indices.contains(j) {
             consider(overlapHoldEndMs[j])
         }
-        for surface in LineBreakSurface.allCases where surfaceBreaks[surface]?.budget != nil {
+        for surface in surfaces where surfaceBreaks[surface]?.budget != nil {
             extendSegments(surface, coveringMs: posMs)
             guard let starts = surfaceBreaks[surface]?.starts, !starts.isEmpty else { continue }
             let k = Self.segmentIndex(starts: starts, atOrBefore: posMs)
@@ -3432,6 +3455,7 @@ public final class LyricsSyncEngine {
     private var gapLineCount: Int { usingWords ? wordLines.count : baseLines.count }
 
     private func gapLineStartMs(at index: Int) -> Int? {
+        if index > 0, index == gapLineCount { return silentUntilMs }
         if usingWords {
             return wordLines.indices.contains(index) ? wordLines[index].timeMs : nil
         }
@@ -3653,10 +3677,15 @@ public final class LyricsSyncEngine {
         return ln.words.map { SyncedLyricWord(text: $0.text, startMs: $0.startMs, durationMs: $0.durationMs) }
     }
 
+    /// 实时活动的胶囊不能滚动,放不下的长句一律拆,不跟「长句拆开」走。
+    private func breakOptions(for surface: LineBreakSurface) -> LineBreakOptions {
+        surface == .liveActivity ? LineBreakOptions(splitsLongLines: true, mergesShortLines: false) : lineBreaks
+    }
+
     private func rebuildSegments(for surface: LineBreakSurface) {
         let n = displayLineCount
         var breaks = SurfaceBreaks()
-        if lineBreaks.isActive, let budget = layoutBudgets[surface], budget.main.maxWidth > 0, n > 0 {
+        if breakOptions(for: surface).isActive, let budget = layoutBudgets[surface], budget.main.maxWidth > 0, n > 0 {
             breaks.budget = budget.memoized()
         } else {
             breaks.segments = LyricsSegmenter.identity(lineCount: n)
@@ -3707,10 +3736,13 @@ public final class LyricsSyncEngine {
         while let next = surfaceBreaks[surface]?.nextLine, next < n {
             if let posMs, let count = surfaceBreaks[surface]?.starts.count, count >= 2,
                let secondLast = surfaceBreaks[surface]?.starts[count - 2], secondLast > posMs { return }
-            let segs = LyricsSegmenter.step(from: next, line: { [unowned self] k in
+            var segs = LyricsSegmenter.step(from: next, line: { [unowned self] k in
                 segmenterLine(surface, k, budget: budget)
-            }, budget: budget, options: lineBreaks)
+            }, budget: budget, options: breakOptions(for: surface))
             guard let last = segs.last else { return }
+            if surface == .liveActivity {
+                segs = LiveActivityText.paced(segs, endMs: gapLineEndMs(at: last.lastLine) ?? gapLineStartMs(at: last.lastLine + 1))
+            }
             surfaceBreaks[surface]?.segments += segs
             surfaceBreaks[surface]?.starts += segs.map(segmentStartMs)
             surfaceBreaks[surface]?.nextLine = last.lastLine + 1
@@ -3737,6 +3769,8 @@ public final class LyricsSyncEngine {
         guard let segs = surfaceBreaks[surface]?.segments, segs.indices.contains(k) else { return nil }
         let seg = segs[k]
         if let part = seg.part, part.index + 1 < part.count {
+            // 实时活动每段有最短显示时长,前几段停到下一段的起点,不唱完就换。
+            if surface == .liveActivity { return nil }
             guard !part.estimated, let w = part.words.last else { return nil }
             return w.startMs + w.durationMs
         }
@@ -3744,8 +3778,11 @@ public final class LyricsSyncEngine {
     }
 
     private func segmentStart(_ surface: LineBreakSurface, _ k: Int) -> Int? {
-        guard let starts = surfaceBreaks[surface]?.starts, starts.indices.contains(k) else { return nil }
-        return starts[k]
+        guard let breaks = surfaceBreaks[surface] else { return nil }
+        if breaks.starts.indices.contains(k) { return breaks.starts[k] }
+        // 断到最后一行了才有虚拟的下一句。
+        guard k > 0, k == breaks.starts.count, let last = breaks.segments.last, last.lastLine == gapLineCount - 1 else { return nil }
+        return silentUntilMs
     }
 
     /// 第 k 段要显示的那一句(按展示面缓存)。
@@ -4097,7 +4134,7 @@ public final class LyricsSyncEngine {
         if let w = gapWindow(after: -1) {
             out.append(LyricsGapMarker(index: -1, startMs: w.start, endMs: w.end))
         }
-        for i in 0 ..< max(0, gapLineCount - 1) {
+        for i in 0 ..< max(0, silentUntilMs == nil ? gapLineCount - 1 : gapLineCount) {
             if let w = gapWindow(after: i) {
                 out.append(LyricsGapMarker(index: i, startMs: w.start, endMs: w.end))
             }

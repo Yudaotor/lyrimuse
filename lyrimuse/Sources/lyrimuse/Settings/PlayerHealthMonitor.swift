@@ -33,6 +33,17 @@ final class PlayerHealthMonitor: ObservableObject {
     @Published private(set) var accessibilityMissingPlayers: [PlaybackPlayer] = []
     /// 最近一次读到的引擎服务状态;nil = 还没读过。播放器页那张卡片直接用它。
     @Published private(set) var engineState: LaunchdJobState?
+    /// 最近一次读到的「没在跑」是 App 自己重启引擎造成的,不算要处理。跟 `engineState` 同一次读数,先于它更新。
+    private(set) var engineExcused = false
+    /// 权限卡此刻把引擎那一行放在「需要处理」里没有(页面没开过为 nil)。只给 `debug/state` 看。
+    var engineShownAsProblem: Bool?
+    /// 正在显示的设置窗口那一个。只给 `debug/state` 看。
+    private(set) static weak var visible: PlayerHealthMonitor?
+
+    var debugState: [String: Any] {
+        ["engineState": engineState.map { String(describing: $0) as Any } ?? NSNull(), "engineExcused": engineExcused,
+         "engineShownAsProblem": engineShownAsProblem.map { $0 as Any } ?? NSNull(), "warnings": warnings.map { String(describing: $0) }]
+    }
 
     /// 徽标的悬停说明;没有警告时为 nil(侧栏据此决定画不画徽标)。
     var warningText: String? {
@@ -50,6 +61,7 @@ final class PlayerHealthMonitor: ObservableObject {
     static let launchdRecheckSeconds: TimeInterval = 60
 
     func start() {
+        Self.visible = self
         guard timer == nil else { return }
         refresh()
         timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
@@ -132,6 +144,7 @@ final class PlayerHealthMonitor: ObservableObject {
         let lastState = engineState
         let lastQueryAt = lastLaunchdQueryAt
         let maxAge = Self.launchdRecheckSeconds
+        let askedAt = ProcessInfo.processInfo.systemUptime
         Task { [weak self] in
             let (engine, queriedAt) = await Task.detached(priority: .utility) { () -> (LaunchdJobState, TimeInterval?) in
                 let now = ProcessInfo.processInfo.systemUptime
@@ -149,6 +162,7 @@ final class PlayerHealthMonitor: ObservableObject {
             guard let self else { return }
             self.refreshInFlight = false
             if let queriedAt { self.lastLaunchdQueryAt = queriedAt }
+            self.engineExcused = EngineRestartCoordinator.shared.excusesDowntime(running: engine.isRunning, askedAt: askedAt)
             if engine != self.engineState { self.engineState = engine }
             let missingPlayers = targets.filter { missing.contains($0) }
             if missingPlayers != self.automationMissingPlayers { self.automationMissingPlayers = missingPlayers }
@@ -156,7 +170,7 @@ final class PlayerHealthMonitor: ObservableObject {
             if accessibilityMissing != self.accessibilityMissingPlayers { self.accessibilityMissingPlayers = accessibilityMissing }
             let latest = PlayerHealth.warnings(.init(
                 automationMissingPlayers: missingPlayers,
-                engineServiceEnabled: engineEnabled, engineRunning: engine.isRunning,
+                engineServiceEnabled: engineEnabled, engineRunning: engine.isRunning || self.engineExcused,
                 fullDiskAccessDeniedPlayers: fullDiskDenied, accessibilityMissingPlayers: accessibilityMissing))
             if latest != self.warnings { self.warnings = latest }
         }
@@ -165,80 +179,98 @@ final class PlayerHealthMonitor: ObservableObject {
     func description(_ warning: PlayerHealth.Warning) -> String {
         switch warning {
         case .automationMissing:
-            return String(format: L10n.t("%@ 的自动化权限未开启，播放状态可能不准确"), names(automationMissingPlayers))
+            return String(format: L10n.t("%@ 的自动化权限未开启，播放状态可能不准确"), Self.names(automationMissingPlayers))
         case .engineNotRunning: return L10n.t("歌词引擎未运行，歌词不会更新")
-        case .fullDiskAccessDenied:
-            // 按用途分开说(`fullDiskAccessUse`):读歌词缓存的那几家读不到本机歌词,只读队列的那几家读不到播放队列。
-            var parts: [String] = []
-            let lyrics = fullDiskAccessDeniedPlayers.filter { $0.fullDiskAccessUse == .readsLyricsAndQueue }
-            if !lyrics.isEmpty {
-                parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的本机歌词"), names(lyrics)))
-            }
-            let library = fullDiskAccessDeniedPlayers.filter { $0.fullDiskAccessUse == .readsLyricsQueueFavoritesAndCovers }
-            if !library.isEmpty {
-                parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的本机歌词、封面和喜欢列表"), names(library)))
-            }
-            let queue = fullDiskAccessDeniedPlayers.filter { $0.fullDiskAccessUse == .readsQueue }
-            if !queue.isEmpty {
-                parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的播放队列"), names(queue)))
-            }
-            let transcripts = fullDiskAccessDeniedPlayers.filter { $0.fullDiskAccessUse == .readsTranscripts }
-            if !transcripts.isEmpty {
-                parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的单集文字稿"), names(transcripts)))
-            }
-            let songCache = fullDiskAccessDeniedPlayers.filter { $0.fullDiskAccessUse == .readsSongCache }
-            if !songCache.isEmpty {
-                parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长、歌词和歌曲页"), names(songCache)))
-            }
-            return parts.joined(separator: L10n.t("；"))
-        case .accessibilityMissing:
-            // 按用途分开说(`accessibilityUse`):读进度的那几家校准不了,按菜单项的那几家不显示随机、循环、喜欢键,只按喜欢的那几家没有喜欢键,reAMP 没有随机、循环键、失焦时也控制不了。
-            var parts: [String] = []
-            let progress = accessibilityMissingPlayers.filter { $0.accessibilityUse == .calibratesProgress }
-            if !progress.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，无法校准 %@ 的播放进度"), names(progress)))
-            }
-            let playMode = accessibilityMissingPlayers.filter { $0.accessibilityUse == .switchesPlayMode }
-            if !playMode.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去焦点时也无法控制播放"), names(playMode)))
-            }
-            let playback = accessibilityMissingPlayers.filter { $0.accessibilityUse == .controlsPlayback }
-            if !playback.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(playback)))
-            }
-            let transport = accessibilityMissingPlayers.filter { $0.accessibilityUse == .controlsTransport }
-            if !transport.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 失去系统媒体焦点时无法控制暂停、恢复和切换上一首或下一首"), names(transport)))
-            }
-            let modeOnly = accessibilityMissingPlayers.filter { $0.accessibilityUse == .pressesPlayMode }
-            if !modeOnly.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环按钮和音量调节，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(modeOnly)))
-            }
-            let refines = accessibilityMissingPlayers.filter { $0.accessibilityUse == .refinesProgress }
-            if !refines.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 拖动进度后歌词可能差半秒左右，不显示循环按钮和音量调节，失去焦点时也无法控制播放"), names(refines)))
-            }
-            let calibrated = accessibilityMissingPlayers.filter { $0.accessibilityUse == .calibratesAndPressesPlayMode }
-            if !calibrated.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 开播后歌词可能差零点几秒，不显示随机、循环按钮和音量调节，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(calibrated)))
-            }
-            let startOnly = accessibilityMissingPlayers.filter { $0.accessibilityUse == .calibratesAndPressesRepeat }
-            if !startOnly.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，无法校准 %@ 的播放进度，不显示循环按钮，失去系统媒体焦点时也无法控制播放"), names(startOnly)))
-            }
-            let windowControls = accessibilityMissingPlayers.filter { $0.accessibilityUse == .adjustsModeAndVolume }
-            if !windowControls.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环按钮和音量调节"), names(windowControls)))
-            }
-            let modeKey = accessibilityMissingPlayers.filter { [.switchesModeAndTransport, .pressesPlayBar].contains($0.accessibilityUse) }
-            if !modeKey.isEmpty {
-                parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(modeKey)))
-            }
-            return parts.joined(separator: L10n.t("；"))
+        case .fullDiskAccessDenied: return Self.fullDiskAccessText(fullDiskAccessDeniedPlayers)
+        case .accessibilityMissing: return Self.accessibilityText(accessibilityMissingPlayers)
         }
     }
 
-    private func names(_ players: [PlaybackPlayer]) -> String {
+    /// 少了完全磁盘访问权限,这几家分别读不到什么。侧栏徽标和「需要处理」卡共用。
+    static func fullDiskAccessText(_ players: [PlaybackPlayer]) -> String {
+        fullDiskAccessReasons(players).joined(separator: L10n.t("；"))
+    }
+
+    /// `fullDiskAccessText` 拆开的每一段,用途相同的几家并成一段。
+    static func fullDiskAccessReasons(_ players: [PlaybackPlayer]) -> [String] {
+        // 按用途分开说(`fullDiskAccessUse`):读歌词缓存的那几家读不到本机歌词,只读队列的那几家读不到播放队列。
+        var parts: [String] = []
+        let lyrics = players.filter { $0.fullDiskAccessUse == .readsLyricsAndQueue }
+        if !lyrics.isEmpty {
+            parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的本机歌词"), names(lyrics)))
+        }
+        let library = players.filter { $0.fullDiskAccessUse == .readsLyricsQueueFavoritesAndCovers }
+        if !library.isEmpty {
+            parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的本机歌词、封面和喜欢列表"), names(library)))
+        }
+        let queue = players.filter { $0.fullDiskAccessUse == .readsQueue }
+        if !queue.isEmpty {
+            parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的播放队列"), names(queue)))
+        }
+        let transcripts = players.filter { $0.fullDiskAccessUse == .readsTranscripts }
+        if !transcripts.isEmpty {
+            parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的单集文字稿"), names(transcripts)))
+        }
+        let songCache = players.filter { $0.fullDiskAccessUse == .readsSongCache }
+        if !songCache.isEmpty {
+            parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长、歌词和歌曲页"), names(songCache)))
+        }
+        return parts
+    }
+
+    /// 少了辅助功能权限,这几家分别用不了什么。同上。
+    static func accessibilityText(_ players: [PlaybackPlayer]) -> String {
+        accessibilityReasons(players).joined(separator: L10n.t("；"))
+    }
+
+    /// `accessibilityText` 拆开的每一段,用途相同的几家并成一段。
+    static func accessibilityReasons(_ players: [PlaybackPlayer]) -> [String] {
+        // 按用途分开说(`accessibilityUse`):读进度的那几家校准不了,按菜单项的那几家不显示随机、循环、喜欢键,只按喜欢的那几家没有喜欢键,reAMP 没有随机、循环键、失焦时也控制不了。
+        var parts: [String] = []
+        let progress = players.filter { $0.accessibilityUse == .calibratesProgress }
+        if !progress.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，无法校准 %@ 的播放进度"), names(progress)))
+        }
+        let playMode = players.filter { $0.accessibilityUse == .switchesPlayMode }
+        if !playMode.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去焦点时也无法控制播放"), names(playMode)))
+        }
+        let playback = players.filter { $0.accessibilityUse == .controlsPlayback }
+        if !playback.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(playback)))
+        }
+        let transport = players.filter { $0.accessibilityUse == .controlsTransport }
+        if !transport.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 失去系统媒体焦点时无法控制暂停、恢复和切换上一首或下一首"), names(transport)))
+        }
+        let modeOnly = players.filter { $0.accessibilityUse == .pressesPlayMode }
+        if !modeOnly.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环按钮和音量调节，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(modeOnly)))
+        }
+        let refines = players.filter { $0.accessibilityUse == .refinesProgress }
+        if !refines.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 拖动进度后歌词可能差半秒左右，不显示循环按钮和音量调节，失去焦点时也无法控制播放"), names(refines)))
+        }
+        let calibrated = players.filter { $0.accessibilityUse == .calibratesAndPressesPlayMode }
+        if !calibrated.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 开播后歌词可能差零点几秒，不显示随机、循环按钮和音量调节，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(calibrated)))
+        }
+        let startOnly = players.filter { $0.accessibilityUse == .calibratesAndPressesRepeat }
+        if !startOnly.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，无法校准 %@ 的播放进度，不显示循环按钮，失去系统媒体焦点时也无法控制播放"), names(startOnly)))
+        }
+        let windowControls = players.filter { $0.accessibilityUse == .adjustsModeAndVolume }
+        if !windowControls.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环按钮和音量调节"), names(windowControls)))
+        }
+        let modeKey = players.filter { [.switchesModeAndTransport, .pressesPlayBar].contains($0.accessibilityUse) }
+        if !modeKey.isEmpty {
+            parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(modeKey)))
+        }
+        return parts
+    }
+
+    private static func names(_ players: [PlaybackPlayer]) -> String {
         L10n.list(players.map(\.displayName))
     }
 }

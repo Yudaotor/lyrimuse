@@ -173,7 +173,8 @@ func runSongVersionsTests() {
                     "显示的行: 逐字那份是引擎用逐字时显示的行,没有逐字歌词时为空")
         let fewWords = shown("[00:01.00]一\n[00:02.00]二\n[00:03.00]三\n[00:04.00]四\n[00:05.00]五\n", yrc: "[1000,500](1000,500,0)一\n")
         expectEqual(fewWords.words.isEmpty && fewWords.lines.count == 5, true, "显示的行: 逐字行太少、引擎退回整行时逐字那份为空")
-        expectEqual(V.Shown(lines: [], words: worded.words).text, worded.words, "显示的行: 整行一句都没有时拿逐字的比")
+        expectEqual([worded.text == worded.words, shown(lrc).text == shown(lrc).lines, fewWords.text == fewWords.lines], [true, true, true],
+                    "显示的行: 比的是播放时那一份,有逐字用逐字,没有或引擎退回整行时用整行")
     }
 
     // ---- 逐行对比:按字对齐,分行、繁简、标点空格、演唱者标注都不算词不一样;时间差不算进结论,块上另记 ----
@@ -225,6 +226,16 @@ func runSongVersionsTests() {
         let yrc = "[18709,2000](18709,1000,0)Your (19709,500,0)butt (20209,300,0)is (20509,200,0)mine\n"
             + "[20853,2000](20853,500,0)Gonna (21353,500,0)tell (21853,500,0)you (22353,500,0)right\n"
         expectEqual(V.compareLyrics(current: shown(lrc, yrc: yrc), other: shown(lrc)).match, .sameText, "逐行对比: 只差逐字的算文字一致")
+        // 时间按播放时那一份比:整行一样、逐字早一秒就是早一秒;整行错开、逐字一样就是完全一致。
+        func timed(_ shift: Int) -> String {
+            [(1000, "一句歌词"), (3000, "二句歌词"), (5000, "三句歌词")].map { "[\($0.0 + shift),900](\($0.0 + shift),900,0)\($0.1)\n" }.joined()
+        }
+        let early = V.compareLyrics(current: shown(a, yrc: timed(0)), other: shown(a, yrc: timed(-800)))
+        expectEqual(early.match == .sameText && early.shiftMs == -800 && early.blocks.map(\.deltaMs) == [-800, -800, -800], true,
+                    "逐行对比: 两边都有逐字时比逐字的句首")
+        let retagged = a.replacingOccurrences(of: ".00]", with: ".70]")
+        expectEqual(V.compareLyrics(current: shown(a, yrc: timed(0)), other: shown(retagged, yrc: timed(0))).match, .identical,
+                    "逐行对比: 播放时的字和句首都一样就是完全一致,用不上的整行时间不算")
         expectEqual(V.compareLyrics(current: shown(a), other: shown("")).match, .different, "逐行对比: 一边没有显示的行时不算一致")
     }
 

@@ -29,7 +29,7 @@ struct LyricsManagerSongTable: NSViewRepresentable {
             case let .flat(rows):
                 return rows.indices.contains(row) ? rows[row].key : nil
             case let .grouped(rows):
-                guard rows.indices.contains(row), case let .song(summary) = rows[row] else { return nil }
+                guard rows.indices.contains(row), case let .song(summary, _) = rows[row] else { return nil }
                 return summary.key
             }
         }
@@ -248,18 +248,18 @@ struct LyricsManagerSongTable: NSViewRepresentable {
                 guard rows.indices.contains(row) else { kind = .blank; break }
                 switch rows[row] {
                 case let .header(group): kind = .header(album: group.album, artist: group.artist, count: group.items.count)
-                case let .song(summary): kind = song(summary)
+                case let .song(summary, groupArtist): kind = song(summary, groupArtist: groupArtist)
                 }
             }
             return LyricsManagerSongCellContent(kind: kind, query: parent.query, emphasis: parent.emphasis,
                                                 nowPlaying: parent.nowPlaying)
         }
 
-        private func song(_ summary: EnrichCacheStore.Summary) -> LyricsManagerSongCellContent.Kind {
+        private func song(_ summary: EnrichCacheStore.Summary, groupArtist: String? = nil) -> LyricsManagerSongCellContent.Kind {
             .song(summary,
                   albumDisplayName: summary.isListedMV ? L10n.t("MV")
                       : LyricsManagerView.albumDisplay(summary.displayAlbum, in: parent.albumDisplayMap),
-                  isPinned: parent.pins[summary.key] != nil)
+                  isPinned: parent.pins[summary.key] != nil, groupArtist: groupArtist)
         }
 
         // MARK: NSTableViewDataSource / Delegate
@@ -352,8 +352,6 @@ final class LyricsManagerSongCell: NSTableCellView {
         host = QuietHostingView(rootView: content)
         super.init(frame: .zero)
         host.sizingOptions = []
-        // 行高 56 = 行内容 48 + 上下各 4(同 SwiftUI 列表 .inset 样式每行自带的那 8)。
-        host.frame = bounds.insetBy(dx: 0, dy: 4)
         host.autoresizingMask = [.width, .height]
         addSubview(host)
     }
@@ -363,7 +361,9 @@ final class LyricsManagerSongCell: NSTableCellView {
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {
         super.resizeSubviews(withOldSize: oldSize)
-        host.frame = bounds.insetBy(dx: 0, dy: 4)
+        // 行高 56 = 行内容 48 + 上下各 4(同 SwiftUI 列表 .inset 样式每行自带的那 8)。
+        // 别用 `insetBy`:格子还没有尺寸时它给出原点无穷大的空矩形。
+        host.frame = NSRect(x: 0, y: 4, width: bounds.width, height: max(0, bounds.height - 8))
     }
 
     func show(_ content: LyricsManagerSongCellContent) {
@@ -375,7 +375,7 @@ final class LyricsManagerSongCell: NSTableCellView {
 struct LyricsManagerSongCellContent: View {
     enum Kind {
         case header(album: String, artist: String, count: Int)
-        case song(EnrichCacheStore.Summary, albumDisplayName: String, isPinned: Bool)
+        case song(EnrichCacheStore.Summary, albumDisplayName: String, isPinned: Bool, groupArtist: String?)
         case blank
     }
 
@@ -390,9 +390,9 @@ struct LyricsManagerSongCellContent: View {
             // 组头贴着下面那组歌,上面空出来的那截把它跟上一组隔开(见 11 章决策 74)。
             LyricsManagerAlbumHeader(album: album, artist: artist, count: count)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        case let .song(summary, albumDisplayName, isPinned):
+        case let .song(summary, albumDisplayName, isPinned, groupArtist):
             LyricsManagerSongListRow(summary: summary, albumDisplayName: albumDisplayName, query: query, isPinned: isPinned,
-                                     emphasis: emphasis, nowPlaying: nowPlaying)
+                                     groupArtist: groupArtist, emphasis: emphasis, nowPlaying: nowPlaying)
         case .blank:
             Color.clear
         }
@@ -405,6 +405,7 @@ struct LyricsManagerSongListRow: View {
     let albumDisplayName: String
     let query: String
     let isPinned: Bool
+    let groupArtist: String?
     @ObservedObject var emphasis: LyricsManagerListEmphasis
     @ObservedObject var nowPlaying: LyricsManagerListNowPlaying
     @Environment(\.colorScheme) private var colorScheme
@@ -420,7 +421,8 @@ struct LyricsManagerSongListRow: View {
             isPinned: isPinned,
             isEmphasized: isEmphasized,
             artwork: isNowPlaying ? nowPlaying.artwork : nil,
-            engineNotRunning: nowPlaying.engineNotRunning)
+            engineNotRunning: nowPlaying.engineNotRunning,
+            groupArtist: groupArtist)
         // 行底铺了实心强调色:主色、次要色换成白字那一套,同系统列表的选中行(见 11 章决策 67)。
         .environment(\.colorScheme, isEmphasized ? .dark : colorScheme)
     }

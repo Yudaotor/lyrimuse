@@ -13,6 +13,8 @@
 #   ./build.sh --ci-sdk       按正式版的编法装机:release 配置,sdk 字段写成最新正式版里的值
 #                             (scripts/ci-sdk-version.sh 读),复现只在正式版出现的 linked-on-or-after 行为
 #   ./build.sh --ci-sdk=26.5  同上,sdk 版本直接给定
+#   ./build.sh --slices <架构> <绝对路径>   只把这一种架构的程序和 dSYM 编进这个目录,不组装、不签名、不装。发布时另一台机器先编好一半,
+#                             打包那台设 LYRIMUSE_SLICES_DIR=<上一层目录> 拿来用(scripts/slices.sh,15 章决策 212)
 #
 # 不带参数的普通装机,编译段先送另一台机器($LYRIMUSE_REMOTE_BUILD,默认 ~/.claude/bin/mbp-run,没有这个文件就不送),取回来的
 # 五个程序在本机组装、签名、安装;没编成就照旧在本机编。这次要在本机编:LYRIMUSE_MBP=0 ./build.sh。见 15 章决策 194。
@@ -41,7 +43,7 @@ APP_NAME="Lyrimuse"
 BUILD_REQUESTED_AT="$(/usr/bin/python3 -c 'import time; print("%.3f" % time.time())')"
 PLAIN_INSTALL=1
 if [ "$#" -gt 0 ]; then PLAIN_INSTALL=0; fi
-for v in LYRIMUSE_SIGN_ID LYRIMUSE_VERSION LYRIMUSE_NO_SOURCE_SNAPSHOT LYRIMUSE_MEDIA_CONTROL_PREFIX LYRIMUSE_RELEASE_BUILD; do
+for v in LYRIMUSE_SIGN_ID LYRIMUSE_VERSION LYRIMUSE_NO_SOURCE_SNAPSHOT LYRIMUSE_SLICES_DIR LYRIMUSE_MEDIA_CONTROL_PREFIX LYRIMUSE_RELEASE_BUILD LYRIMUSE_LIVE_ACTIVITY LYRIMUSE_LIVE_ACTIVITY_DIR; do
   if [ -n "${!v:-}" ]; then PLAIN_INSTALL=0; fi
 done
 # Swift 编法:普通装机用调试配置加 -O(逐文件优化、增量多核,改一个文件不再整个模块重编);带参数的(package.sh 打发布包)、
@@ -265,6 +267,8 @@ UNIVERSAL=0
 DEST=""
 CI_SDK=0
 CI_SDK_ARG=""
+SLICES_ARCH=""
+SLICES_OUT=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --no-restart) NO_RESTART=1 ;;
@@ -279,10 +283,24 @@ while [ "$#" -gt 0 ]; do
       DEST="${1:-}"
       [ -n "$DEST" ] || { echo "!! --dest 需要一个路径" >&2; exit 2; }
       ;;
-    *) echo "!! 未知参数:$1(可用:--universal / --no-restart / --dest <路径> / --ci-sdk[=<版本>])" >&2; exit 2 ;;
+    --slices)
+      SLICES_ARCH="${2:-}"
+      SLICES_OUT="${3:-}"
+      case "$SLICES_ARCH $SLICES_OUT" in
+        "arm64 /"*|"x86_64 /"*) ;;
+        *) echo "!! --slices 要写成 --slices <arm64|x86_64> <绝对路径>" >&2; exit 2 ;;
+      esac
+      [ ! -e "$SLICES_OUT" ] || { echo "!! $SLICES_OUT 已存在" >&2; exit 2; }
+      shift 2
+      ;;
+    *) echo "!! 未知参数:$1(可用:--universal / --no-restart / --dest <路径> / --ci-sdk[=<版本>] / --slices <架构> <绝对路径>)" >&2; exit 2 ;;
   esac
   shift
 done
+if [ -n "$SLICES_ARCH" ] && { [ "$UNIVERSAL" = 1 ] || [ -n "$DEST" ] || [ "$CI_SDK" = 1 ]; }; then
+  echo "!! --slices 不跟 --universal / --dest / --ci-sdk 一起用" >&2
+  exit 2
+fi
 # 写进 Swift 二进制 sdk 字段的版本:默认本机 SDK;--ci-sdk 时取正式版的值。
 STAMP_SDK="$(xcrun --show-sdk-version)"
 CI_SDK_SOURCE=""
@@ -294,7 +312,9 @@ if [ "$CI_SDK" = 1 ]; then
   read -r STAMP_SDK CI_SDK_SOURCE <<< "$ci_sdk_line"
   echo "==> --ci-sdk:Swift 二进制的 sdk 字段写成 $STAMP_SDK(来源 $CI_SDK_SOURCE,本机 SDK $(xcrun --show-sdk-version)),release 配置编"
 fi
-if [ "$UNIVERSAL" = 1 ]; then
+if [ -n "$SLICES_ARCH" ]; then
+  ARCHES="$SLICES_ARCH"
+elif [ "$UNIVERSAL" = 1 ]; then
   ARCHES="arm64 x86_64"
 else
   ARCHES="$(uname -m)"
@@ -368,6 +388,8 @@ stamp_sdk_version() {
   done
 }
 
+. ./scripts/slices.sh
+
 merge_slices() {
   local out="$1"; shift
   if [ "$#" -eq 1 ]; then cp "$1" "$out"; else lipo -create "$@" -output "$out"; fi
@@ -430,7 +452,7 @@ BUILD_VERSION="$(./scripts/build-version.sh "$APP_VERSION")" || {
 # --dest(package.sh 用)**不套暂存**:它本来就装到自己的 mktemp 暂存目录、随后自己打包,
 # 不存在"替换一个正在被使用的安装"这回事,再套一层只会绕。package.sh 的行为逐字不变。
 FINAL_APP_DIR="${DEST:-/Applications/${APP_NAME}.app}"
-if [ -n "$DEST" ]; then
+if [ -n "$DEST" ] || [ -n "$SLICES_ARCH" ]; then
   APP_DIR="$FINAL_APP_DIR"
   STAGE=""
 else
@@ -532,6 +554,9 @@ coalesce_if_installed
 #   artifacts),不用联网重拉。workspace-state.json 不复制:它记着工作树 .build 的绝对路径。
 # - LYRIMUSE_NO_SOURCE_SNAPSHOT=1 直接编工作树(排查用)。
 SNAPSHOT_AT=""
+# 在 cd 进快照之前取:快照不是 git 仓库。
+SLICE_SOURCE=""
+if [ -n "$SLICES_ARCH" ] || [ -n "${LYRIMUSE_SLICES_DIR:-}" ]; then SLICE_SOURCE="$(slice_source_id "$PWD")"; fi
 if [ -z "${LYRIMUSE_NO_SOURCE_SNAPSHOT:-}" ]; then
   # 拍快照之前记时刻:排队合并拿它跟后面那几次的请求时刻比。
   SNAPSHOT_AT="$(/usr/bin/python3 -c 'import time; print("%.3f" % time.time())')"
@@ -605,38 +630,49 @@ if [ "$REMOTE_BUILT" = 0 ]; then
   TRANSLATE_SLICES=()
   ROMANIZE_SLICES=()
   for arch in $ARCHES; do
-    # 只编装进包的三个产品。不带 --product 会把 lyrimuse-selftest 也按 release 整模块编一遍,包里用不到它。
-    for product in lyrimuse lyrics-translate lyrics-romanize; do
-      swift build -c "$SWIFT_CONFIG" --arch "$arch" --product "$product" \
-        ${SWIFT_OPT_ARGS[@]+"${SWIFT_OPT_ARGS[@]}"}
-    done
-    # 产物目录问 --show-bin-path,不硬编码 ".build/<arch>-apple-macosx/release"。
-    # 这里必须带上同一组路径参数,否则问到的是默认 .build 而不是上面真正用的那棵。
-    BIN_PATH="$(swift build -c "$SWIFT_CONFIG" --arch "$arch" --show-bin-path)"
-    stamp_sdk_version "$BIN_PATH/lyrimuse" "$BIN_PATH/lyrics-translate" "$BIN_PATH/lyrics-romanize"
-    # **把这一轮的切片拷走再编下一个架构**,别把 $BIN_PATH 直接攒进 *_SLICES。
-    #
-    # SwiftPM 从 Swift 6.4 起默认走 swiftbuild 构建系统,它对**不同 --arch 返回同一个**
-    # --show-bin-path(.build/out/Products/Release),于是后一个架构原地覆盖前一个,两个
-    # 切片路径指向同一个文件。表现是 universal 构建在 lipo 那步失败:
-    #   lipo: same architectures (x86_64) found in '…/Release/lyrimuse' and '…/Release/lyrimuse'
-    # 旧的 native 构建系统给的是 .build/<arch>-apple-macosx/release,两者天然分开。
-    # 拷一份对两种构建系统都成立,不去赌 --show-bin-path 分不分架构。
-    #
-    # 拷贝排在 stamp_sdk_version 之后:戳的是 Mach-O 自身的 LC_BUILD_VERSION,拷贝会带上。
     SLICE_DIR="$FAT_DIR/slices/$arch"
-    mkdir -p "$SLICE_DIR"
-    cp "$BIN_PATH/lyrimuse" "$BIN_PATH/lyrics-translate" "$BIN_PATH/lyrics-romanize" "$SLICE_DIR/"
+    slice_began="$SECONDS"
+    if [ -z "${LYRIMUSE_SLICES_DIR:-}" ] || ! slice_take "$LYRIMUSE_SLICES_DIR/$arch" \
+        "$(slice_identity "$arch" "$SLICE_SOURCE" "$APP_VERSION" "$SWIFT_CONFIG" "$STAMP_SDK")" "$arch" "$SLICE_DIR"; then
+      # 只编装进包的三个产品。不带 --product 会把 lyrimuse-selftest 也按 release 整模块编一遍,包里用不到它。
+      for product in lyrimuse lyrics-translate lyrics-romanize; do
+        swift build -c "$SWIFT_CONFIG" --arch "$arch" --product "$product" \
+          ${SWIFT_OPT_ARGS[@]+"${SWIFT_OPT_ARGS[@]}"}
+      done
+      # 产物目录问 --show-bin-path,不硬编码 ".build/<arch>-apple-macosx/release"。
+      # 这里必须带上同一组路径参数,否则问到的是默认 .build 而不是上面真正用的那棵。
+      BIN_PATH="$(swift build -c "$SWIFT_CONFIG" --arch "$arch" --show-bin-path)"
+      stamp_sdk_version "$BIN_PATH/lyrimuse" "$BIN_PATH/lyrics-translate" "$BIN_PATH/lyrics-romanize"
+      # **把这一轮的切片拷走再编下一个架构**,别把 $BIN_PATH 直接攒进 *_SLICES。
+      #
+      # SwiftPM 从 Swift 6.4 起默认走 swiftbuild 构建系统,它对**不同 --arch 返回同一个**
+      # --show-bin-path(.build/out/Products/Release),于是后一个架构原地覆盖前一个,两个
+      # 切片路径指向同一个文件。表现是 universal 构建在 lipo 那步失败:
+      #   lipo: same architectures (x86_64) found in '…/Release/lyrimuse' and '…/Release/lyrimuse'
+      # 旧的 native 构建系统给的是 .build/<arch>-apple-macosx/release,两者天然分开。
+      # 拷一份对两种构建系统都成立,不去赌 --show-bin-path 分不分架构。
+      #
+      # 拷贝排在 stamp_sdk_version 之后:戳的是 Mach-O 自身的 LC_BUILD_VERSION,拷贝会带上。
+      mkdir -p "$SLICE_DIR"
+      cp "$BIN_PATH/lyrimuse" "$BIN_PATH/lyrics-translate" "$BIN_PATH/lyrics-romanize" "$SLICE_DIR/"
+      # dSYM 在编它的机器上当场取,只有这里有 .o。
+      for product in "${SLICE_SWIFT_PROGRAMS[@]}"; do
+        dsymutil "$SLICE_DIR/$product" -o "$SLICE_DIR/dsym/$product.dSYM"
+      done
+      echo "    用时 Swift $arch:$((SECONDS - slice_began)) 秒"
+    fi
     SWIFT_SLICES+=("$SLICE_DIR/lyrimuse")
     TRANSLATE_SLICES+=("$SLICE_DIR/lyrics-translate")
     ROMANIZE_SLICES+=("$SLICE_DIR/lyrics-romanize")
   done
+  # 每种架构都用了编好的切片时这里一次都没编过,Sparkle 还没下载。
+  if [ ! -d .build/artifacts ]; then swift package resolve; fi
   merge_slices "$FAT_DIR/lyrimuse" "${SWIFT_SLICES[@]}"
   merge_slices "$FAT_DIR/lyrics-translate" "${TRANSLATE_SLICES[@]}"
   merge_slices "$FAT_DIR/lyrics-romanize" "${ROMANIZE_SLICES[@]}"
 
-  # 剥符号:swift build release 不剥,符号表和调试映射占主程序一大半(54 MB 里 36 MB)。先用 dsymutil 把调试信息存成
-  # dSYM,放 $DSYM_ROOT/<架构>/(整目录覆盖,只留最近一次),崩溃报告里的地址拿它用 atos 还原;换进 /Applications 之后
+  # 剥符号:swift build release 不剥,符号表和调试映射占主程序一大半(54 MB 里 36 MB)。上面先用 dsymutil 把调试信息存成了
+  # dSYM,这里各架构合成一份放 $DSYM_ROOT/<架构>/(整目录覆盖,只留最近一次),崩溃报告里的地址拿它用 atos 还原;换进 /Applications 之后
   # 再由 scripts/dsym-archive.sh 按主程序 UUID 另存一份、留最近几份(见换包那段)。dSYM 必须在 strip 之前
   # 生成,剥完就没有调试映射了。去签名再剥:链接器盖的签名会让 strip 每个文件打一句警告,三个文件后面都会重签。
   # 别对 dylib 用不带参数的 strip:那会剥掉导出符号。见 15 章决策 33。
@@ -644,13 +680,18 @@ if [ "$REMOTE_BUILT" = 0 ]; then
   # App 对应的 dSYM 盖掉。
   if [ -n "$DEST" ]; then
     DSYM_DIR="$DSYM_ROOT/dest/${ARCHES// /-}"
+  elif [ -n "$SLICES_ARCH" ]; then
+    # 切片目录里已经带着一份,别盖掉装进 /Applications 那份 App 的。
+    DSYM_DIR="$FAT_DIR/dsym"
   else
     DSYM_DIR="$DSYM_ROOT/${ARCHES// /-}"
   fi
   rm -rf "$DSYM_DIR"
   mkdir -p "$DSYM_DIR"
   for bin in "$FAT_DIR/lyrimuse" "$FAT_DIR/lyrics-translate" "$FAT_DIR/lyrics-romanize"; do
-    dsymutil "$bin" -o "$DSYM_DIR/$(basename "$bin").dSYM"
+    dsyms=()
+    for arch in $ARCHES; do dsyms+=("$FAT_DIR/slices/$arch/dsym/$(basename "$bin").dSYM"); done
+    merge_dsyms "$DSYM_DIR/$(basename "$bin").dSYM" "${dsyms[@]}"
     codesign --remove-signature "$bin"
     strip "$bin"
   done
@@ -678,7 +719,13 @@ if [ "$REMOTE_BUILT" = 0 ]; then
     # 下一行进了子 shell(`cd ../lyrimuse-engine`),所以 -o 的落点必须是绝对路径。FAT_DIR 是 `mktemp -d`
     # 给的绝对路径(理由见它声明处),直接用;别再加 "$PWD/" 前缀:"$PWD" + "/var/folders/…" 会造出
     # `lyrimuse/var/folders/…/lyrimuse-engine-arm64`,每次构建往仓库里丢一份几十 MB 的产物。
-    out="$FAT_DIR/$ENGINE_NAME-$arch"
+    out="$FAT_DIR/slices/$arch/$ENGINE_NAME"
+    host_out="$FAT_DIR/slices/$arch/$PLUGIN_HOST_NAME"
+    ENGINE_SLICES+=("$out")
+    PLUGIN_HOST_SLICES+=("$host_out")
+    # 拿来的切片里已经有这两个程序。
+    if [ -f "$out" ] && [ -f "$host_out" ]; then continue; fi
+    slice_began="$SECONDS"
     # -ldflags -X:把版本号注入引擎,让它跟 App 的 CFBundleShortVersionString
     # **同源**($APP_VERSION 就是上面写进 Info.plist 的那个值),两个版本号由构造保证一致。别改回 main.go 里
     # 手写字面量:那要靠人在发版时记得改,漏一次设置页就报「App 1.5.0 · 采集服务 1.4.0」这种对不上的版本。
@@ -692,13 +739,11 @@ if [ "$REMOTE_BUILT" = 0 ]; then
     # -trimpath:不带源码快照的本机路径(panic 栈写模块路径),跟提交校验、各工作树共用 go 的编译缓存。
     (cd ../lyrimuse-engine && GOTOOLCHAIN="$ENGINE_GOTOOLCHAIN" GOOS=darwin GOARCH="$goarch" \
       go build -trimpath -ldflags "-s -w -X main.clientVersion=$APP_VERSION" -o "$out" .)
-    ENGINE_SLICES+=("$out")
     # plugin-host:同一个模块里的另一个可执行文件,版本号注入它自己的变量(握手时报给引擎)。必须保持内部链接:
     # 不带 -linkmode=external,依赖里也没有 cgo(internal/pluginhost 的单测钉着);外部链接会把最低系统版本写成构建机的。
-    host_out="$FAT_DIR/$PLUGIN_HOST_NAME-$arch"
     (cd ../lyrimuse-engine && GOTOOLCHAIN="$ENGINE_GOTOOLCHAIN" GOOS=darwin GOARCH="$goarch" \
       go build -trimpath -ldflags "-s -w -X $PLUGIN_HOST_VERSION_VAR=$APP_VERSION" -o "$host_out" ./cmd/plugin-host)
-    PLUGIN_HOST_SLICES+=("$host_out")
+    echo "    用时 Go $arch:$((SECONDS - slice_began)) 秒"
   done
   merge_slices "$FAT_DIR/$ENGINE_NAME" "${ENGINE_SLICES[@]}"
   merge_slices "$FAT_DIR/$PLUGIN_HOST_NAME" "${PLUGIN_HOST_SLICES[@]}"
@@ -709,9 +754,12 @@ fi
 # 引擎跳过那一级;发版由 package.sh 的必备组件清单拦。见 15 章决策 179。
 BERGAMOT_SLICES=()
 for arch in $ARCHES; do
-  bergamot_out="$FAT_DIR/$BERGAMOT_NAME-$arch"
-  if native/bergamot/build-helper.sh "$arch" "$bergamot_out"; then
+  bergamot_out="$FAT_DIR/slices/$arch/$BERGAMOT_NAME"
+  mkdir -p "$FAT_DIR/slices/$arch"
+  slice_began="$SECONDS"
+  if [ -f "$bergamot_out" ] || native/bergamot/build-helper.sh "$arch" "$bergamot_out"; then
     BERGAMOT_SLICES+=("$bergamot_out")
+    echo "    用时 Bergamot $arch:$((SECONDS - slice_began)) 秒"
   else
     echo "!! $BERGAMOT_NAME 的 $arch 切片没编出来,这次的包里不带 Bergamot 翻译" >&2
     BERGAMOT_SLICES=()
@@ -723,6 +771,15 @@ if [ "${#BERGAMOT_SLICES[@]}" -gt 0 ]; then merge_slices "$FAT_DIR/$BERGAMOT_NAM
 verify_source_snapshot "编译之后"
 # 编译到这里就完了,后面组装、签名、重启都轻,把全机重活闸让给排队的人。
 heavy_gate_release
+if [ -n "$SLICES_ARCH" ]; then
+  mkdir -p "$(dirname "$SLICES_OUT")"
+  ditto "$FAT_DIR/slices/$SLICES_ARCH" "$SLICES_OUT"
+  slice_seal "$SLICES_OUT" "$(slice_identity "$SLICES_ARCH" "$SLICE_SOURCE" "$APP_VERSION" "$SWIFT_CONFIG" "$STAMP_SDK")"
+  echo "==> $SLICES_ARCH 切片已就绪 → $SLICES_OUT"
+  sed 's/^/    /' "$SLICES_OUT/identity"
+  CMUX_BUILD_RESULT="$SLICES_ARCH 切片"
+  exit 0
+fi
 echo "==> assembling .app bundle"
 cmux_stage 0.7 "打包签名"
 # CFBundleIdentifier 这次(改名 Lyrimuse)跟上面的 $LABEL 统一成同一个
@@ -1009,6 +1066,28 @@ find "$APP_DIR/Contents/Frameworks/Sparkle.framework" \
     -exec codesign --force --sign "$SIGN_ID" {} \;
 codesign --force --sign "$SIGN_ID" "$APP_DIR/Contents/Frameworks/Sparkle.framework"
 echo "    Sparkle.framework embedded + signed"
+# 「实时活动」的扩展和桥(LiveActivity/build.sh):只有它们用 27.3 的 SDK,不进上面的 Swift 编译。
+# LYRIMUSE_LIVE_ACTIVITY:不设 = 有 SDK 就编、没有就跳过,App 里那一段自己隐藏;require = 放不进去就失败(发布构建);off = 不放。
+# LYRIMUSE_LIVE_ACTIVITY_DIR:用别处编好的产物,发布机上没有 27.3 的 SDK。
+if [ "${LYRIMUSE_LIVE_ACTIVITY:-}" = off ]; then
+  echo "    实时活动:按 LYRIMUSE_LIVE_ACTIVITY=off 不放进包"
+else
+  live_activity_dir="${LYRIMUSE_LIVE_ACTIVITY_DIR:-}"
+  live_activity_status=0
+  if [ -z "$live_activity_dir" ]; then
+    live_activity_dir="$FAT_DIR/live-activity"
+    LiveActivity/build.sh "$ARCHES" "$live_activity_dir" || live_activity_status=$?
+  fi
+  if [ "$live_activity_status" = 0 ]; then
+    LiveActivity/build.sh --embed "$live_activity_dir" "$APP_DIR" "$LABEL" "$APP_VERSION" "$BUILD_VERSION" "$SIGN_ID"
+    echo "    实时活动附加件 embedded + signed"
+  elif [ "$live_activity_status" = 3 ] && [ "${LYRIMUSE_LIVE_ACTIVITY:-}" != require ]; then
+    echo "    跳过实时活动附加件,这个包里没有「实时活动」"
+  else
+    echo "!! 实时活动附加件没编出来" >&2
+    exit 1
+  fi
+fi
 # 本地化文案 + 状态栏图标直接从源码拷进 Contents/Resources/，不再依赖
 # SwiftPM 的 Bundle.module 访问器——原因见下面这段注释和 L10n.swift/MenuBarMenu.swift
 # 顶部注释。AppIcon.icns 已经证明 Contents/Resources/ 这个位置对 codesign 完全安全。
@@ -1116,7 +1195,7 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
     <!-- 灵动岛音浪「跟随音乐跳动」读播放器声音(进程级 tap)时系统弹「仅系统录音」授权框的用途说明;缺了这个 key
          系统不弹框、tap 只读到静音。英文原文,译文同上一条走 InfoPlist.strings。 -->
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Lyrimuse reads only the player’s volume so the notch audio wave moves with the music. No audio is saved</string>
+    <string>Lyrimuse listens to the player to move the notch audio wave and time lyrics and podcast transcripts. No audio is saved</string>
     <!-- 系统弹「本地网络」授权框时的用途说明:Serato DJ 开着时 SeratoRemote 在本机发布 _SeratoIOSRemote._tcp、
          只听回环,系统照样按本地网络操作弹框(02 章决策 302)。英文原文,译文同上走 InfoPlist.strings。
          NSBonjourServices 列出注册或浏览的 Bonjour 服务类型(Apple TN3179 把注册和浏览同列),跟
@@ -1170,6 +1249,8 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
          (SUAutomaticallyUpdate)说了算,不会被这里的默认值覆盖回去,见
          SparkleUpdaterManager.swift 的注释。 -->
     <key>SUAutomaticallyUpdate</key>
+    <true/>
+    <key>NSSupportsLiveActivities</key>
     <true/>
 </dict>
 </plist>
@@ -1342,6 +1423,8 @@ SWAP
   APP_DIR="$FINAL_APP_DIR"
   BIN="$APP_DIR/Contents/MacOS/lyrimuse"
   echo "==> installed → $FINAL_APP_DIR"
+  # 换包前起来的扩展进程还在跑旧代码,系统不会自己换掉它;结束后系统按新包重新拉起。
+  pkill -f "^$FINAL_APP_DIR/Contents/PlugIns/LyricsActivity.appex/" || true
   # 换包一完成就记:哪怕后面重启失败,/Applications 里的也已经是这个包,别的会话读记录要看得出来。
   if [ "$CI_SDK" = 1 ]; then
     printf 'kind=ci-sdk\nsdk=%s\nsdk_source=%s\nsnapshot_at=%s\npid=%s\nbundle_ino=%s\n' \

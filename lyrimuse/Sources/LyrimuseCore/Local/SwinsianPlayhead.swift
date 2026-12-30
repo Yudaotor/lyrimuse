@@ -12,7 +12,8 @@ import LyrimuseCoreLyrics
 ///   (脚本、界面拖进度条,两份锚点都不报),或者锚点偏了:差得远的按「报的值 + 0.5」重起一段,差得近的挪进那一秒的边上,
 ///   再盯一次跳变。
 /// - 已经量准的表遇到同一件事的另一份锚点(系统那份和通知各报一次),推出来的位置跟它差不过 `sameEventSlackSecs` 就不换。
-/// - 量准的表每过 `recheckSecs` 再盯一次跳变:播放中跳转不到一秒的,整秒核对看不出来,靠这一次纠回。
+/// - 量准的表每过 `recheckSecs` 再盯一次跳变(没有界面在用位置时不盯,`PlayheadSliderAudience`):播放中跳转不到一秒的,
+///   整秒核对看不出来,靠这一次纠回。
 /// - 暂停着的位置就是暂停锚点报的(两份一致,恢复时声音从这里接着出)。
 ///
 /// 见 02 章决策 241。
@@ -182,8 +183,10 @@ public enum SwinsianPlayhead {
         return next
     }
 
-    /// 量准的表在走、离上次对时过了 `recheckSecs`:再盯一次跳变(还算准,盯到了从跳变起算)。纯函数,selftest 覆盖。
-    public static func rechecked(_ clock: Clock, now: Date) -> Clock {
+    /// 量准的表在走、离上次对时过了 `recheckSecs`:再盯一次跳变(还算准,盯到了从跳变起算)。`away`:没有界面在用位置,不排;
+    /// 一有人用就已经到点。纯函数,selftest 覆盖。
+    public static func rechecked(_ clock: Clock, now: Date, away: Bool = false) -> Clock {
+        guard !away else { return clock }
         let since = max(clock.baseAt, clock.recheckedAt ?? .distantPast)
         guard clock.precise, clock.playing, !clock.wantsTick, now.timeIntervalSince(since) >= recheckSecs else { return clock }
         var out = clock
@@ -193,9 +196,9 @@ public enum SwinsianPlayhead {
         return out
     }
 
-    /// 这一拍该不该去盯跳变。纯函数,selftest 覆盖。
-    public static func wantsTick(_ clock: Clock) -> Bool {
-        clock.playing && clock.wantsTick && clock.tickAttempts < maxTickAttempts
+    /// 这一拍该不该去盯跳变。`away`:没有界面在用位置,只盯还没量准的那一段,已经排上的复核先留着。纯函数,selftest 覆盖。
+    public static func wantsTick(_ clock: Clock, away: Bool = false) -> Bool {
+        clock.playing && clock.wantsTick && clock.tickAttempts < maxTickAttempts && !(away && clock.precise)
     }
 
     // MARK: 轮询线程上用的
@@ -221,10 +224,11 @@ public enum SwinsianPlayhead {
     /// 该盯跳变时在后台盯,盯完下一拍用上。
     public static func reading(track: String, playing: Bool, system: Anchor?, notice: Anchor?, check: Check?,
                                now: Date = Date()) -> Reading? {
+        let away = PlayheadSliderAudience.isAway
         let (clock, before) = state.withLock { s -> (Clock?, Clock?) in
             let previous = s
             s = advance(s, track: track, playing: playing, system: system, notice: notice, check: check).map {
-                rechecked($0, now: now)
+                rechecked($0, now: now, away: away)
             }
             return (s, previous)
         }
@@ -232,7 +236,7 @@ public enum SwinsianPlayhead {
         if clock != before, clock.base != before?.base || clock.anchor != before?.anchor {
             logger.notice("swinsian clock: anchor \(clock.anchor.elapsed, format: .fixed(precision: 3)) playing \(clock.playing, privacy: .public) → \(position(clock, now: now), format: .fixed(precision: 3)), precise \(clock.precise, privacy: .public), check \(check.map { String($0.position) } ?? "-", privacy: .public)")
         }
-        if wantsTick(clock), startSampling(track: track) {
+        if wantsTick(clock, away: away), startSampling(track: track) {
             tickDue.withLock { due in if due.map({ $0 <= now }) ?? true { due = now.addingTimeInterval(tickExpectedSecs) } }
         }
         let due = tickDue.withLock { due -> Date? in
@@ -252,6 +256,7 @@ public enum SwinsianPlayhead {
             return true
         }) else { return true }
         queue.async {
+            PlayheadSliderAudience.noteRead("swinsian")
             let tick = SwinsianPlayerInfo.sampleTick(timeout: tickTimeout)
             defer { sampling.withLock { $0 = false } }
             let result = state.withLock { s -> (before: Clock, after: Clock)? in

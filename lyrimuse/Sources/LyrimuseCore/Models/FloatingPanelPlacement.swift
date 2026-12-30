@@ -13,6 +13,12 @@ public enum FloatingPanelPlacement {
         max(0, container - 2 * margin)
     }
 
+    /// 浮层该摆多宽:`ideal` 是问它理想尺寸报的,`needed` 是按 `ideal` 给它宽时实际占的。定了理想宽的浮层不管里面放不放得下
+    /// 都报那个宽(俄语「你的常听」两排分段比 300 宽),照它摆会伸出窗外,所以取宽的那个,再按窗口收。
+    public static func width(ideal: CGFloat, needed: CGFloat, container: CGFloat, margin: CGFloat = margin) -> CGFloat {
+        min(max(ideal, needed), maxLength(container: container, margin: margin))
+    }
+
     /// 一个方向上的起点:首选起点夹进 [lower + margin, upper - margin - length]。浮层比可用长度还长时贴 `lower + margin`。
     public static func origin(preferred: CGFloat, length: CGFloat, lower: CGFloat = 0, upper: CGFloat,
                               margin: CGFloat = margin) -> CGFloat {
@@ -27,5 +33,22 @@ public enum FloatingPanelPlacement {
         CGRect(x: origin(preferred: preferred.x, length: size.width, lower: bounds.minX, upper: bounds.maxX, margin: margin),
                y: origin(preferred: preferred.y, length: size.height, lower: bounds.minY, upper: bounds.maxY, margin: margin),
                width: size.width, height: size.height)
+    }
+}
+
+/// 挂在某颗按钮上的浮层(歌词窗口「…」菜单)此刻画不画、贴着哪块矩形。
+///
+/// 按钮在不在由调用方按自己的状态给,**别拿锚点有没有值当判据**:按钮随内容切换插入 / 移除时,SwiftUI 在同一帧里
+/// 会把 preference 的新旧两个值各交一遍,最后停在哪一个不一定,`onChange` 也可能整个漏掉(07 章决策 251)。
+/// 引用类型、不发布变化:在求值途中记,不触发重算。
+public final class PanelButtonAnchor {
+    private var last: CGRect?
+
+    public init() {}
+
+    /// `live` 是这一次求值拿到的锚点矩形。按钮在、锚点却没值时用最近一次拿到的;按钮不在一律不画。
+    public func rect(buttonShown: Bool, live: CGRect?) -> CGRect? {
+        if let live { last = live }
+        return buttonShown ? (live ?? last) : nil
     }
 }

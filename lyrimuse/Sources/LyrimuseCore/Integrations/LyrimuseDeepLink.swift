@@ -32,23 +32,43 @@ import LyrimuseCoreLyrics
 ///     confetti                      彩蛋:灵动岛开着时在它下沿撒一把金色碎屑,3 秒内只认一次(不对外,`easterEggHosts`)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
 ///     debug/screen-geometry         各块屏的几何读数、灵动岛几何与窗口层级、屏幕顶边附近别的进程的窗口写成 JSON(只读)
-///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
+///     debug/scrobble-hold?minutes=10&id=<名字>[&player=<bundle id>]   测试期开关:这段时间放的歌不记收听;不带 player 挡所有播放器、最多 10 分钟,带 player 只挡那个、最多 120(`off=1` 收掉)
 ///     debug/scrobble-hold-parked[?drop=<bundle id>]   各播放器停着的测试曲:写回执;带 drop 放掉那个播放器的那一首
 ///     debug/force-hover?style=glass-row   这一种玻璃按钮样式的淡底一律画成悬停态,不看指针(`off=1` 收掉)
 ///     debug/star-prompt?state=due   菜单栏面板顶部「点个 star」当作该出(`with-update` 连「已更新到 X」一起,`auto` 收掉):不写记录
+///     debug/fill-sweep?state=paused  设置「歌词库」和歌词管理的自动匹配进度当作在这一步(`running` / `finished`,`auto` 收掉):
+///                                   不碰引擎和状态文件
 ///     debug/accessibility-access?scope=partial&allowed=<bundle id,…>   当作辅助功能权限放行到这一步(`none` / `partial` / `full`,
 ///                                   `off=1` 收掉):只改 Lyrimuse 自己的判断,不动系统授权
+///     debug/account-save?state=saved   账号类页面底部那条保存状态当作正在保存 / 失败 / 刚保存完(`off` 交还):不写配置和钥匙串
+///     debug/apply-status?do=retry   同设置窗口底部保存失败提示上的「重试」(`dismiss` = 「关闭」)
+///     debug/live-activity?offer=on   实时活动:假装给用 / 不给用、开关、当作手动关掉、重新显示、固定一条提示(见 `LiveActivityDebug`)
+///     debug/dock-progress?on=1      Dock 图标上的播放进度:拨开关、拨「在 Dock 中显示」(都写真设置)、当作低电量模式、
+///                                   把交给 Dock 的那张画成 PNG(见 `DockProgressDebug`)
+///     debug/engine-restart          重启歌词引擎,同设置里的「重启歌词引擎」
 ///     debug/open-player             把正在放的播放器带到台前,同点来源角标(网页平台翻到正在放歌的标签页)
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
 ///     debug/player-variants?open=kugou_music   设置「音乐 App」里这款播放器的版本浮层(`off=1` 收起),设置窗口要开在「播放器」页
 ///     debug/player-variant?id=com.kugou.kgyouth&on=0   拨版本浮层里一个版本的开关(写真设置,规则同点开关,拨不了不动)
+///     debug/player-version?id=ru.alexfreud.ReAmp&version=2.1.0   给「播放器」页版本落后判断塞个假版本(`off=1` 清空),不碰真播放器
+///     debug/player-version-popover?id=ru.alexfreud.ReAmp   打开这个版本所在格子的标记浮层(多版本的是版本浮层,`off=1` 收起),设置窗口要开在
+///                                   「播放器」页;再带 `do=feedback` 把开着的浮层翻到反馈页,`do=ignore|email|github` 同点那颗按钮(写真的忽略记录,
+///                                   后两个要先开 `debug/hold-opens`),`do=unignore` 撤掉忽略记录(验证收尾用)
 ///     debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic   设置「网页版」里给这个平台配对浏览器(写真设置,同点「+」菜单,
 ///                                   一并信任);`off=1` 取消配对(信任不动),再带 `untrust=1` 连信任一起撤(验证收尾用)
+///     debug/browser-popover?id=com.apple.Safari&platform=youtubeMusic   打开设置「网页版」里这个浏览器头像的气泡;不带 `platform` 打开
+///                                   「其他 App」里那一格的(`off=1` 都收起),设置窗口要开在「播放器」页
+///     debug/browser-selftest?id=com.apple.Safari                        同设置「网页版」里的「检测」:在当前标签页算 1+1,结果只记日志
+///                                   (`browser self test`),不写「上次通过」
+///     debug/reveal-tab?id=com.google.Chrome&platform=youtubeMusic       点来源角标时翻标签页、叫浏览器到前台那一步,对指定的浏览器和
+///                                   平台直接做,不用在放歌、不用配对,结果只记日志(`debug reveal tab`)。会抢前台
 ///     debug/browser-ext-command?id=org.mozilla.firefox&host=music.youtube.com&action=ytmRead&args={"title":"x"}
 ///                                   让 Firefox 系浏览器的 Lyrimuse 扩展执行一条命令(`BrowserExtensionStore.run`),结果记进
 ///                                   `debug/state` 的 `browserExtension.lastCommand`;`args` 是 JSON 对象,可省
+///     debug/position-hint           弹出首次启动那条「⌘ 拖移图标」提示(`off=1` 收起,8 秒自己收),不改「已经看过」的记录;
+///                                   带 `invisible=1` 压在墙纸后面
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
 ///     debug/idle-preview?on=1&w=1288&h=740&appearance=dark&recent=list&artists=0   另开一扇宽窗停播页预览(`on=0` 收掉),
 ///                                   尺寸、深浅色、「最近播放」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面;
@@ -146,10 +166,62 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case glassIcon = "glass-icon"
     }
 
+    /// `debug/player-version-popover` 的 `do=`:打开浮层、翻到反馈页,或同点浮层里的那颗按钮;`unignore` 撤掉这个版本的忽略记录。
+    public enum PlayerVersionPopoverAction: String, CaseIterable, Equatable, Sendable {
+        case open, feedback, ignore, email, github, unignore
+    }
+
+    /// `debug/overlay-controls` 的几项,nil / false = 这次不动。
+    public struct OverlayControlsDebug: Equatable, Sendable {
+        public enum Favorite: String, Equatable, Sendable { case on, off, auto }
+        public enum Backdrop: String, Equatable, Sendable { case light, dark, off }
+
+        public var show: Bool?
+        public var hover: OverlayControlID?
+        public var adjust: Bool?
+        public var favorite: Favorite?
+        public var notice: Bool
+        public var follow: Bool?
+        public var theme: String?
+        public var backdrop: Backdrop?
+
+        public init(show: Bool? = nil, hover: OverlayControlID? = nil, adjust: Bool? = nil, favorite: Favorite? = nil,
+                    notice: Bool = false, follow: Bool? = nil, theme: String? = nil, backdrop: Backdrop? = nil) {
+            self.show = show
+            self.hover = hover
+            self.adjust = adjust
+            self.favorite = favorite
+            self.notice = notice
+            self.follow = follow
+            self.theme = theme
+            self.backdrop = backdrop
+        }
+    }
+
+    /// `debug/overlay-hover` 把指针当作停在哪儿(04 章决策 140)。左、右、下是卡片里文字以外的留白。
+    public enum OverlayHoverSpot: String, CaseIterable, Equatable, Sendable {
+        case text, left, right, bottom, controls, outside, off
+    }
+
+    /// `debug/overlay-drag` 走到哪一步(04 章决策 141)。
+    public enum OverlayDragStep: String, CaseIterable, Equatable, Sendable {
+        case begin, move, drop
+    }
+
     /// `debug/star-prompt` 盖上的状态(14 章决策 368)。
     public enum StarPromptState: String, CaseIterable, Equatable, Sendable {
         case due
         case withUpdate = "with-update"
+    }
+
+    /// `debug/fill-sweep` 盖上的进度(11 章决策 207)。
+    public enum FillSweepState: String, CaseIterable, Equatable, Sendable {
+        /// 自动那一轮因为低电量模式停着。
+        case paused
+        /// 自动那一轮在跑。
+        case running
+        /// 自动那一轮跑完了。
+        case finished
     }
 
     /// `debug/update-notes` 的几种动作:「软件更新」页的发版说明卡(14 章决策 328)。
@@ -200,6 +272,30 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
 
         static func kindsValue(_ kinds: Set<UpdateSource.Kind>) -> String {
             kinds.count > 1 ? "both" : kinds.first?.rawValue ?? "off"
+        }
+    }
+
+    /// `debug/song-align` 的 `act`。
+    public enum SongAlignAct: Equatable, Sendable, CaseIterable {
+        case auto(Bool)
+        case listen, cancel, undo, clear, download
+
+        public static let allCases: [SongAlignAct] = [.auto(true), .auto(false), .listen, .cancel, .undo, .clear, .download]
+
+        public init?(queryValue: String) {
+            guard let act = Self.allCases.first(where: { $0.queryValue == queryValue.lowercased() }) else { return nil }
+            self = act
+        }
+
+        public var queryValue: String {
+            switch self {
+            case .auto(let on): on ? "auto-on" : "auto-off"
+            case .listen: "listen"
+            case .cancel: "cancel"
+            case .undo: "undo"
+            case .clear: "clear"
+            case .download: "download"
+            }
         }
     }
 
@@ -295,10 +391,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `file=<本机音频文件的绝对路径>` 当成这一首正在放的本地文件(歌词管理「写入歌曲文件」认它,`NowPlayingLocalFile`),
         /// `file_player=<bundle id>` 是放它的播放器,缺省是模拟播放器自己;`volume=<0…100>` 当成能调音量的播放器,
         /// 歌词窗口的音量胶囊和输出键跟着出现;`playing-duration=<秒>` 是在放那一版的时长,`duration` 当成目录登记的
-        /// (放空间音频版这类在放那一版跟目录时长不一样的,位置走到前者为止,05 章决策 194)。都不写给引擎。
+        /// (放空间音频版这类在放那一版跟目录时长不一样的,位置走到前者为止,05 章决策 194);`rate=<0.25…4>` 是倍速;
+        /// `lyrics=<本机文件的绝对路径>` 自带一份歌词(LRC、YRC),不从缓存找。都不写给引擎。
         case simulate(title: String, artist: String, album: String, duration: Double?, position: Double, playing: Bool,
                       ad: Bool = false, artworkPath: String? = nil, localFile: String? = nil, localFilePlayer: String? = nil,
-                      volume: Int? = nil, playingDuration: Double? = nil)
+                      volume: Int? = nil, playingDuration: Double? = nil, rate: Double? = nil, lyricsPath: String? = nil)
         /// 模拟什么都没在放(停播页,`debug/simulate?idle=1`)。
         case simulateIdle
         /// 结束模拟,交还真实播放器(`debug/simulate?off=1`)。
@@ -325,8 +422,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 系统音量调大 / 调小一格,跟灵动岛上滚一格滚轮走同一条路(`debug/notch-volume?step=up|down`)。
         case notchVolume(up: Bool)
         /// 设置窗口里搜这个词、打开第一条结果:翻页、切分段、展开抽屉,把那一行高亮并滚进可见区
-        /// (`debug/settings-search?q=`)。设置窗口要先开着。
-        case settingsSearch(query: String)
+        /// (`debug/settings-search?q=[&hold=<秒>]`)。设置窗口要先开着。
+        /// `hold` = 高亮留几秒(1–60),不带是平时的时长;锁屏时画得慢,截图赶不上平时那一下。
+        case settingsSearch(query: String, hold: Int? = nil)
         /// 让说明文案里含这段文字的悬停气泡当作被悬停、直接弹出,不看真实指针(`debug/hover-note?q=`);
         /// `off=1` 或没带 q 就全部收回,nil 即收回。设置窗口要先开着、翻到那一页。歌词管理和「搜索歌词…」里点不了的显示档
         /// 那句说明(`UnavailableModeNote`)也认,那扇窗要先开着、选中那首;行尾 ⓘ 小圆钮(`GlassInfoButton`)认了当作点开的。见 14 章决策 205。
@@ -356,12 +454,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// (`LyricsMiniPanelHost.show`);带 `invisible=1` 压在墙纸后面。已经有迷你面板时不开、收的时候只收这条开的那扇。
         /// 收掉后「开着 / 是迷你 / 迷你位置」几个键还原成开之前的样子。见 04 章决策 132。
         case lyricsMiniPanel(on: Bool)
+        /// 弹出首次启动那条「⌘ 拖移图标」提示气泡(`debug/position-hint`,`off=1` 收起),8 秒自己收。不读也不写「已经看过」的记录;
+        /// 带 `invisible=1` 压在墙纸后面。见 06 章决策 139。
+        case positionHint(on: Bool)
         /// 不动歌词窗口,另开一扇宽窗停播页预览(`debug/idle-preview?on=1`,`on=0` 收掉)。尺寸、深浅色、「最近播放」样式、
         /// 「你的常听」空着都只作用在这扇窗里,不写偏好;带 `invisible=1` 压在墙纸后面。nil = 收掉。
         case idlePreview(IdlePreview?)
-        /// 当作有一方要读菜单栏两侧占用(`debug/menubar-occupancy?on=1|0`):打开就补读前台菜单、全量扫一轮状态栏图标,之后照常轮询,
-        /// 读数报在 `debug/state` 的 `menuBarOccupancy`。只在内存里,不动设置、不出正中那几扇。
-        case menuBarOccupancy(on: Bool)
+        /// 当作有一方要读菜单栏两侧占用(`debug/menubar-occupancy?on=1|0[&front=self]`):打开就补读前台菜单、全量扫一轮状态栏图标,之后照常轮询,
+        /// 读数报在 `debug/state` 的 `menuBarOccupancy`。`front=self` 当作前台 App 就是自己,不用真的激活。
+        /// 只在内存里,不动设置、不出正中那几扇。
+        case menuBarOccupancy(on: Bool, frontIsSelf: Bool = false)
         /// 当作屏幕刚锁上:拆掉关着、等锁屏再拆的窗口内容(`debug/release-closed-windows`,同 `ClosedWindowContent.releaseDeferred`)。
         case releaseClosedWindows
         /// 歌词管理的列表做一个动作,做完把列表此刻的样子记进日志(`debug/manager-list?op=<动作>`),验列表、量主线程停顿用;
@@ -388,18 +490,21 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         public static let maxMainThreadStallSeconds: Double = 12
         /// 关掉 / 接回一条来源(`debug/knockout?leg=<名字>&on=0|1`,`on=0` 关掉):验证退路撑不撑得住,见 `SourceKnockout`。
         case knockout(leg: SourceKnockout.Leg, on: Bool)
-        /// 测试期开关(`debug/scrobble-hold?minutes=<分钟>&id=<名字>`,不带 minutes 是 `defaultScrobbleHoldMinutes`;`off=1` 收掉
-        /// 这个 id 那一条,不带 id 全部收掉,`minutes` 记成 0):开着时测试播放不发 Last.fm / ListenBrainz、不记本地收听日志,
-        /// 每条最多 `maxScrobbleHoldMinutes` 分钟、到点自己失效。租约表见 `ScrobbleHold`,12 章决策 98。
-        case scrobbleHold(minutes: Int, id: String?)
-        /// 推送暂停(`debug/push-hold?minutes=<分钟>&id=<名字>`,取值、默认、上限、`off=1` 同 `scrobbleHold`):开着时引擎除
-        /// 「发送测试」外不推,听歌报告不记水位,关掉或到期后照常推。租约表 `ScrobbleHold.pushHoldFileName`,15 章决策 163。
+        /// 测试期开关(`debug/scrobble-hold?minutes=<分钟>&id=<名字>&player=<bundle id>`,不带 minutes 是 `defaultScrobbleHoldMinutes`;
+        /// `off=1` 收掉这个 id 那一条,不带 id 全部收掉,`minutes` 记成 0):开着时测试播放不发 Last.fm / ListenBrainz、不记本地收听日志。
+        /// 带 `player` 只挡那个播放器、最多 `maxScrobbleHoldMinutes` 分钟;不带 `player` 挡所有播放器、最多 `maxGlobalScrobbleHoldMinutes`
+        /// 分钟(会连用户自己在听的真歌一起吞,封得短)。到点自己失效。租约表见 `ScrobbleHold`,12 章决策 98、226。
+        case scrobbleHold(minutes: Int, id: String?, player: String?)
+        /// 推送暂停(`debug/push-hold?minutes=<分钟>&id=<名字>`,取值、默认、`off=1` 同 `scrobbleHold`,上限 `maxScrobbleHoldMinutes`、不分播放器):
+        /// 开着时引擎除「发送测试」外不推,听歌报告不记水位,关掉或到期后照常推。租约表 `ScrobbleHold.pushHoldFileName`,15 章决策 163。
         case pushHold(minutes: Int, id: String?)
         /// 停着的测试曲(`debug/scrobble-hold-parked`,12 章决策 164):不带参数只把 App 两份和引擎那份写进回执
         /// `scrobble-hold-parked.json`;`drop=<bundle id>` 放掉那个播放器停着的那一首(App 两份当场改,引擎下一拍改)。
         case scrobbleHoldParked(drop: String?)
-        /// 跟引擎 scrobblehold.go 的 scrobbleHoldMax 相同,两处一起改。
+        /// 跟引擎 scrobblehold.go 的 scrobbleHoldMax 相同,两处一起改:带了播放器(只挡那个)的测试期租约和推送暂停的上限。
         public static let maxScrobbleHoldMinutes = 120
+        /// 不带播放器(挡所有)的测试期租约上限,跟引擎 scrobbleHoldGlobalMax 相同,两处一起改。
+        public static let maxGlobalScrobbleHoldMinutes = 10
         public static let defaultScrobbleHoldMinutes = 30
         /// 当作这个播放器已经在出声却没报 Now Playing 满了提示的时长,发一次跟轮询同一条的提示信号
         /// (`debug/reporting-switch-hint?bundle=<bundle id>`,见 `PlayerReportingDiagnostics.reportingSwitchHintNotification`)。
@@ -425,28 +530,41 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 拨版本浮层里一个版本的开关:`debug/player-variant?id=<bundle id>&on=1|0`,两个都要带。写的是真设置,规则同点开关
         /// (`PlayerVariants.toggling`,拨不了不动)。
         case playerVariant(bundleID: String, on: Bool)
+        /// 给设置「播放器」页的版本落后判断塞一个假装装好的版本:`debug/player-version?id=<bundle id>&version=<版本号>`,
+        /// `off=1` 清空全部(`id` 为 nil)。只覆盖这台机器读到的版本,不碰真播放器;验「装的大版本超过实测」用。
+        case playerVersionOverride(id: String?, version: String?)
+        /// 版本落后标记的浮层:`debug/player-version-popover?id=<bundle id>`,`do=` 是 `PlayerVersionPopoverAction`(不带 = open),
+        /// `off=1` 收起(`id` 为 nil)。这个 bundle id 有没有标记由 App 判,没有的不动。
+        case playerVersionPopover(id: String?, action: PlayerVersionPopoverAction)
         /// 「网页版」里给一个平台配对浏览器:`debug/browser-pair?id=<bundle id>&platform=<平台 id>`,`off=1` 取消,
         /// 取消时再带 `untrust=1` 连信任一起撤。写的是真设置,同点「+」菜单(`BrowserPairing.trustAndPair` / `unpair`)。
         case browserPair(bundleID: String, platformID: String, on: Bool, untrust: Bool = false)
+        /// 设置「网页版」里浏览器头像的气泡:`debug/browser-popover?id=<bundle id>&platform=<平台 id>`;不带 `platform` 是「其他 App」
+        /// 里那一格的;`off=1` 都收起(`bundleID` 为 nil)。只开气泡,不改设置。
+        case browserPopover(bundleID: String?, platformID: String? = nil)
         /// 让 Firefox 系浏览器的扩展执行一条命令:`debug/browser-ext-command?id=<bundle id>&host=<网站>&action=<命令>[&args=<JSON 对象>]`,
         /// 结果记进 `debug/state` 的 `browserExtension.lastCommand`。只读写那一页,不改设置。
         case browserExtensionCommand(bundleID: String, host: String, action: String, args: String)
+        /// 试一次能不能让这个浏览器执行 JS:`debug/browser-selftest?id=<bundle id>`,结果只记日志。不会启动没在跑的浏览器。
+        case browserSelfTest(bundleID: String)
+        /// 对这个浏览器直接做「翻到这个平台的标签页、叫到前台」(`BrowserPositionProbe.revealPlayingTab`),翻不到不兜底。
+        case revealTab(bundleID: String, platformID: String)
         /// `min-width`、`room` 认的范围。
         public static let menuBarSlotLengthRange: ClosedRange<Double> = 0...4000
         /// `debug/menubar-slot?taller=`、`raise=` 收的范围。
         public static let menuBarSlotTallerRange: ClosedRange<Double> = 0...100
         /// 菜单栏图标用不用封面(`artwork`)、那一格显示什么(`content`:lyrics / translation / title / titleArtist,同设置页
         /// 「显示内容」四档)、图标大小(`icon-size`:small / standard / large)、图标款式(`icon-style`:
-        /// `MenuBarIconStyle` 的 rawValue)、悬停显示播放控制(`hover-controls`)、副行(`secondary`:off / nextLine /
+        /// `MenuBarIconStyle` 的 rawValue)、悬停时显示播放控制(`hover-controls`)、副行(`secondary`:off / nextLine /
         /// translation / translationInline / romanization,同设置页「副行」五档)、对齐方式(`alignment`:leading / center /
         /// trailing)、图标动画(`icon-animates`)、暂停时保留歌词(`keep-paused`)、歌词旁的图标(`icon-position`:off / leading /
-        /// trailing)、文字颜色(`text-color`:RRGGBB 或 RRGGBBAA,存成 `#RRGGBBAA`;留空 = 跟随系统),跟设置页走同一个设置:
-        /// `debug/menubar-display?artwork=1&content=title&icon-size=large&icon-style=vinyl&hover-controls=1&secondary=off&alignment=trailing&icon-animates=0&keep-paused=1&icon-position=off&text-color=FF6A00`,
+        /// trailing)、文字颜色(`text-color`:RRGGBB 或 RRGGBBAA,存成 `#RRGGBBAA`;留空 = 跟随系统)、宽度模式(`width-mode`:fixed / adaptive),跟设置页走同一个设置:
+        /// `debug/menubar-display?artwork=1&content=title&icon-size=large&icon-style=vinyl&hover-controls=1&secondary=off&alignment=trailing&icon-animates=0&keep-paused=1&icon-position=off&text-color=FF6A00&width-mode=fixed`,
         /// 至少带一个。
         case menuBarDisplay(artwork: Bool?, content: String?, iconSize: String? = nil, iconStyle: String? = nil,
                             hoverControls: Bool? = nil, secondary: String? = nil, alignment: String? = nil,
                             iconAnimates: Bool? = nil, keepsLyricsWhenPaused: Bool? = nil,
-                            iconPosition: String? = nil, textColorHex: String? = nil)
+                            iconPosition: String? = nil, textColorHex: String? = nil, widthMode: String? = nil)
         /// 日语读音标罗马字还是假名,跟设置页「日语读音」走同一条路(`debug/japanese-reading?style=romaji|kana`)。
         case japaneseReading(JapaneseReadingStyle)
         /// 逐词读音标在字的上方还是下方,跟设置页「注音位置」走同一条路(`debug/reading-position?position=above|below`)。
@@ -531,6 +649,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 触控栏自动展开 / 收起当作在放 / 停了,不看播放器(`debug/touchbar-playing?state=on|off|auto`,`auto` = 交还给它)。
         /// 不碰播放器、不盖掉歌词就能造「展开着 → 暂停」验自动收起。nil = auto。
         case touchBarPlaying(override: Bool?)
+        /// 实时活动(`debug/live-activity`):`offer=on|off|auto` 假装这个版本给用 / 不给用(低于 macOS 27.3 的样子)/ 交还,跨重启保留;
+        /// `on=1|0` 开关;`act=dismiss|again` 当作在系统里手动关掉了 / 点「重新显示」;
+        /// `notice=system-off|dismissed|needs-window|overlap|auto` 设置页固定显示这条提示 / 交还。一次只带一项。
+        case liveActivity(LiveActivityDebug)
+        /// Dock 图标上的播放进度(`debug/dock-progress`):`on=1|0` 开关、`dock=1|0`「在 Dock 中显示」、`low-power=on|off|auto`、
+        /// `render=1` 把交给 Dock 的那张写成 `dock-tile.png`。一次只带一项。
+        case dockProgress(DockProgressDebug)
         /// 触控栏换到「更多」页 / 回到歌词页(`debug/touchbar-more?page=more|lyrics[&items=all]`),同点「⋯」键、点返回;
         /// `items=all` 时七项全放、不看播放器支持哪几项,不碰播放器验这一页放不放得下。展开条收着时只换页、不展开。
         case touchBarMorePage(open: Bool, allItems: Bool)
@@ -563,9 +688,22 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 隐身开的验证窗口当作屏幕锁上 / 解锁了(`debug/screen-lock?state=locked|unlocked`),用户看得见的窗口和歌词那一拍不受影响。
         /// 不锁用户的屏幕就能验「锁屏时停表、解锁后接着走」。
         case screenLock(locked: Bool)
+        /// 「文字稿跟随声音」开 / 关(`debug/transcript-follow?on=1|0`),`download=1` 等于按那一行的「下载」。状态看 `debug/state` 的 `transcriptAlign`。
+        case transcriptFollow(on: Bool?, download: Bool)
+        /// 等于按歌词窗口里插了广告那条提示的「打开设置」(`debug/transcript-follow?reveal=1`):设置翻到「播客文字稿」那一行。可带 `invisible=1`。
+        case transcriptFollowReveal
+        /// 听声音对齐歌词(`debug/song-align?act=listen|cancel|undo|clear|download|auto-on|auto-off`):等于按那颗按钮、撤回、
+        /// 清除全部、下载语言包、拨「自动对齐」开关。状态看 `debug/state` 的 `songAlign`。
+        case songAlign(SongAlignAct)
+        /// 悬浮歌词和平时那份灵动岛当作屏幕锁上 / 解锁(`debug/lock-veil?state=locked&seconds=30|unlocked|auto`):停发换句、整窗透明,
+        /// 掀开时补当前句。秒数 1~120、不带是 30,只跟 `locked` 用,到点自己交还;歌词那一拍和 `ScreenVisibility` 不动。
+        case lockVeil(LockOverride, seconds: Int?)
         /// 整个 App 当作屏幕看不见(`debug/screen-hidden?state=hidden&seconds=60`,秒数 1~600、不带是 60,到点自己交还;`state=auto`
         /// 当场交还):常驻轮询停表 / 放慢、动画停、触控栏不登记。歌词那一拍、锁屏上的灵动岛、播放轮询照真实状态走。nil = 交还。
         case screenHidden(seconds: Int?)
+        /// 反过来,锁着屏也当作看得见(`debug/screen-hidden?state=visible&seconds=60`,秒数和交还同上),歌词那一拍、听声音对时照常走:
+        /// 屏幕锁着时验只在看得见时才跑的东西。不解锁、不点亮屏幕,画面仍然没人看得到。
+        case screenVisible(seconds: Int)
         /// 灵动岛「锁屏时显示」那份当作锁屏 / 解锁了,不锁用户的屏幕(`debug/notch-lock-screen?state=locked|unlocked|auto`):
         /// 露的是一份压在墙纸后面的实例(不挪进锁屏那层),不看两个开关;解锁兜底轮询照常每 0.5 秒在后台真问一次会话。
         /// `session=locked|unlocked|real` 把交给解锁判定的那个结果换成这一档。两项至少带一项,没带的那项不动;
@@ -574,6 +712,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 歌词引擎常驻进程当作在 / 不在,不看真的进程(`debug/engine-alive?state=present|absent|auto`,`auto` = 交还给它)。
         /// 宽限照算,不停用户的引擎就能验展示面的「歌词引擎未运行」。nil = auto。
         case engineAlive(override: Bool?)
+        /// 重启歌词引擎(`debug/engine-restart`),跟设置里的「重启歌词引擎」同一条路(去抖、等新进程起来)。
+        case engineRestart
         /// Discord「正在听」把桌面版当作没装 / 没开(`debug/discord-desktop?as=not-installed|not-running`):后台照常问 LaunchServices,
         /// 问之前先等 `delay-ms` 毫秒(0…`maxDiscordDesktopDelayMs`),答案换成这一档;期间不连 Discord 的套接字,不往用户的 Discord 发状态。
         /// `presence=1|0` 顺带开 / 关「在 Discord 上显示」(同设置页那个开关)。`off=1` 交还给真的(as 为 nil),带 `presence=0` 时先关开关再交还。
@@ -616,6 +756,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
         /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。
         case listenBrainzLink(ListenBrainzLinkPreview?)
+        /// 账号类页面底部当作正在保存 / 保存失败(带「重试」的浮条)/ 刚保存完(`debug/account-save?state=saving|failed|saved`,`off` = 交还,nil)。
+        /// 不写配置和钥匙串;要 Last.fm、ListenBrainz、推送提醒、网页推送之一开着。见 `AutosaveBarPreview`。
+        case accountSave(AutosaveBarPreview?)
+        /// 设置窗口底部那条保存失败提示上的两颗按钮(`debug/apply-status?do=retry|dismiss`):重试真的再存一次,关闭只收掉提示。
+        case applyStatus(retry: Bool)
         /// 设置「翻译来源」里展开这一家的密钥那几行,当作处在这种状态
         /// (`debug/translation-service?service=microsoft|deepl|niutrans|google|llm&state=empty|saved|testing|ok|auth|quota|auth_quota|rate|language|unreachable|service|model|format|region|live`,
         /// `off=1` = 交还,nil)。带 `endpoint=http://127.0.0.1:<端口>` 时拿一把假密钥对那台假服务器真跑一次「测试」,只认回环地址;
@@ -800,6 +945,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `state=with-update` 另外当作「已更新到 X」也该出(那一次只该有它)。只改 App 内存,盖着时点它、关它都不写记录;
         /// `state=auto` 交还(nil)。
         case starPrompt(StarPromptState?)
+        /// 自动匹配的进度(`debug/fill-sweep?state=paused|running|finished`):设置「歌词库」和歌词管理按这个状态画,数是编的。
+        /// 只改 App 内存;`state=auto` 交还(nil)。盖着时别点「停止」「开始」,那会真的写请求给引擎。
+        case fillSweep(FillSweepState?)
         /// App 打开外部链接、文件夹(走 `ExternalOpener` 的都算)时只记下地址、不弹浏览器(`debug/hold-opens?on=1`,`on=0` 恢复),
         /// 记下的在 `state` 的 `heldOpens` 里,打开时清空;不落盘。验点了打开的是哪个地址时用,不在用户面前开浏览器。
         case holdOpens(on: Bool)
@@ -956,6 +1104,26 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 悬浮歌词「文字不透明度」(按设置的区间夹取)、「文字颜色」从哪来、「文字描边」开关和「描边粗细」,跟设置页「颜色」走同几个设置:
         /// `debug/overlay-text?opacity=0.4&color=cover|custom|rainbow&stroke=0|1&stroke-width=thin|standard|thick`,至少带一个。
         case overlayText(opacity: Double?, color: String?, stroke: Bool? = nil, strokeWidth: OverlayTextStrokeWidth? = nil)
+        /// 悬浮歌词的播放控制排,不动真鼠标截图用:
+        /// `debug/overlay-controls?show=0|1&hover=<按钮>&adjust=0|1&favorite=on|off|auto&notice=1&follow=0|1&theme=<内置主题>`
+        /// `&backdrop=light|dark|off`,至少带一个。
+        /// `show` 当作指针停在歌词上(120 秒后自己收起,这期间不认真鼠标),`hover` 指针停在哪颗(`OverlayControlID`,自带 show=1);
+        /// `adjust` 开关「调整宽度」;`favorite` 那颗心当作喜欢 / 没喜欢 / 交还,只改画面;`notice` 弹一次「位置已固定」;
+        /// `backdrop` 把窗口压到墙纸后面、底色换成纯白 / 纯黑(先发它再开悬浮歌词,用户屏幕上不会闪出来),`off` 交还;
+        /// `follow`、`theme`(`builtin-` 后面那截)写真设置:「播放控制跟随主题」和配色。都由 `debug/restore` 还原。
+        case overlayControls(OverlayControlsDebug)
+        /// 悬浮歌词「悬停时淡化」:`debug/overlay-hover?at=text|left|right|bottom|controls|outside|off&fade=0|1&opacity=0.15`,
+        /// 至少带一个。`at` 当作指针停在那一点(120 秒后自己收起,这期间不认真鼠标,点击照常穿透),按真鼠标同一条路判定,
+        /// 结果读 `debug/state` 的 `overlay`;`off` 交还。`fade`、`opacity`(0 有效,按设置的区间夹取)写真设置。
+        /// 都由 `debug/restore` 还原。
+        case overlayHover(at: OverlayHoverSpot?, fade: Bool? = nil, opacity: Double? = nil)
+        /// 悬浮歌词的窗口由程序挪走、指针不动:`debug/overlay-place?mode=free|topCenter|bottomCenter&screen=next`,至少带一个。
+        /// `mode` 写真设置「位置」;`screen=next` 搬到另一块屏,走「跟随当前窗口」那条路,只有一块屏时不动。都由 `debug/restore` 还原。
+        case overlayPlace(mode: OverlayPlacementMode?, nextScreen: Bool = false)
+        /// 悬浮歌词当作正被拖着:`debug/overlay-drag?state=begin|move|drop&dx=0&dy=-40&pointer=0|1`。先用 `debug/overlay-hover?at=`
+        /// 放好指针,「自由」位置、没锁定时才拖得起来。`dx`、`dy`(点,y 朝上)是这一步把窗口挪多少,指针缺省跟着走,
+        /// `pointer=0` 只挪窗口;`drop` 走真拖动松手的那段收尾。不动真鼠标。
+        case overlayDrag(OverlayDragStep, dx: Double = 0, dy: Double = 0, movesPointer: Bool = true)
         /// 把标题为 `title` 的那扇 App 窗口挪到 (x, y):全局坐标、左上角原点(同 `check-windows.swift` 打印的),不激活。
         /// `debug/move-window?title=搜索歌词…&x=-200&y=-1200`:把预览会停表的窗口挪到没被盖住的屏上再录帧。
         /// 带 `w`、`h`(点,都要大于 0,可只带一个)时连大小一起改,不低于窗口的最小尺寸:验窄窗 / 宽窗排版用。
@@ -972,7 +1140,20 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 一直当作指针停在灵动岛卡片的这一点上(卡片局部坐标),不只这一次穿透,直到下面那条交还(`debug/notch-pointer?x=200&y=20`)。
         /// 不动真鼠标验穿透过之后的点击收放(05 章决策 126)。
         case notchPointer(x: Double, y: Double)
-        /// 结束上面两条模拟,交还真指针(`debug/notch-pass-through?off=1`)。
+        /// 往灵动岛窗口送一下左键点按,落在卡片的这一点上(卡片局部坐标):`debug/notch-tap?x=20&y=20`。在进程内走窗口自己的
+        /// 命中和手势,指针不动、卡片不算被悬停,跟手指点一下是同一条路;落在按钮、歌词行、进度条上就由它们接走。这一点的点按
+        /// 此刻不归灵动岛窗口(穿透着、透明处)就不送,日志写落到了哪扇窗。
+        case notchTap(x: Double, y: Double)
+        /// 当作这块屏顶边中间是一颗这么大的摄像头孔(pt)、菜单栏这么高,灵动岛按岛屏摆;`screen` 是屏幕身份串,不带就每块屏都算。
+        /// 只在内存里,`off=1` 或重启复原:`debug/notch-island?width=59&height=40&menubar=45`。孔的大小不像岛屏时照刘海屏摆。
+        /// 卡片画成悬空圆角岛;带 `float=0` 看从顶边垂下来的样子(`NotchIsland.floatsCard` 为假时的画法)。
+        /// 带 `drop=<点数>` 把整扇窗口往下挪这么多,当作那里是屏幕顶边:有真刘海的机器上挪到菜单栏下面才看得全。
+        case notchIsland(NotchIslandSimulation?)
+        /// 灵动岛真窗口临时换一套布局,只改内存、不写设置:`debug/notch-look?show=<预设 id>`,套出来的样子跟从存着的设置点那张预设卡
+        /// 一样;`show=saved` 照存着的设置重读一遍,`debug/restore`、重启同样回去。可带 `lyrics=belowRow|topRow|hidden`(歌词放在哪)、
+        /// `width=<平时宽度>`。预设里没有的灵动岛设置照存着的画。
+        case notchLook(show: String, lyrics: NotchLyricsPlacement?, width: Double?)
+        /// 结束上面两条指针模拟,交还真指针(`debug/notch-pass-through?off=1`)。
         case notchPassThroughOff
         /// 灵动岛主实例当作被挡住 / 露出来(锁屏、屏保、熄屏那样),不看遮挡状态(`debug/notch-occlusion?state=hidden|visible|auto`,
         /// `auto` = 交还给它)。不锁用户的屏幕就能验看不见、又看得见那一来一回。nil = auto。
@@ -1235,7 +1416,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     localFile: value("file").flatMap { $0.hasPrefix("/") ? $0 : nil },
                     localFilePlayer: value("file_player").flatMap { $0.isEmpty ? nil : $0 },
                     volume: value("volume").flatMap(Int.init).flatMap { (0...100).contains($0) ? $0 : nil },
-                    playingDuration: seconds("playing-duration").flatMap { $0 > 0 ? $0 : nil }))
+                    playingDuration: seconds("playing-duration").flatMap { $0 > 0 ? $0 : nil },
+                    rate: seconds("rate").flatMap { (0.25...4).contains($0) ? $0 : nil },
+                    lyricsPath: value("lyrics").flatMap { $0.hasPrefix("/") ? $0 : nil }))
             }
         case ("debug", "/open-player"):
             self = .debug(.openPlayer)
@@ -1276,6 +1459,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/lyrics-mini"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.lyricsMiniPanel(on: on))
+        case ("debug", "/position-hint"):
+            self = .debug(.positionHint(on: value("off").flatMap(Self.parseBool) != true))
         case ("debug", "/idle-preview"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             func size(_ name: String) -> Int?? {
@@ -1305,7 +1490,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                                                         album: value("album"), playedAt: playedAt) : nil))
         case ("debug", "/menubar-occupancy"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
-            self = .debug(.menuBarOccupancy(on: on))
+            let front = value("front")
+            guard front == nil || (on && front == "self") else { return nil }
+            self = .debug(.menuBarOccupancy(on: on, frontIsSelf: front != nil))
         case ("debug", "/release-closed-windows"):
             self = .debug(.releaseClosedWindows)
         case ("debug", "/manager-list"):
@@ -1373,6 +1560,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let state = StarPromptState(rawValue: raw)
             guard state != nil || raw == "auto" else { return nil }
             self = .debug(.starPrompt(state))
+        case ("debug", "/fill-sweep"):
+            guard let raw = value("state")?.lowercased() else { return nil }
+            let state = FillSweepState(rawValue: raw)
+            guard state != nil || raw == "auto" else { return nil }
+            self = .debug(.fillSweep(state))
         case ("debug", "/hold-opens"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.holdOpens(on: on))
@@ -1434,7 +1626,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.importLyrics(paths: paths))
         case ("debug", "/settings-search"):
             guard let query = value("q")?.trimmingCharacters(in: .whitespaces), !query.isEmpty else { return nil }
-            self = .debug(.settingsSearch(query: query))
+            if let raw = value("hold") {
+                guard let hold = Int(raw), (1...60).contains(hold) else { return nil }
+                self = .debug(.settingsSearch(query: query, hold: hold))
+            } else {
+                self = .debug(.settingsSearch(query: query))
+            }
         case ("debug", "/hover-note"):
             let text = value("q")?.trimmingCharacters(in: .whitespaces) ?? ""
             let off = value("off").flatMap(Self.parseBool) ?? false
@@ -1463,15 +1660,26 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let id = value("id"), !id.isEmpty else { return nil }
                 self = .debug(.notifyTestResult(id: id))
             }
-        case ("debug", "/scrobble-hold"), ("debug", "/push-hold"):
+        case ("debug", "/scrobble-hold"):
             let id = value("id").flatMap { $0.isEmpty ? nil : $0 }
-            let make: (Int, String?) -> DebugCommand = path == "/push-hold" ? DebugCommand.pushHold : DebugCommand.scrobbleHold
+            let player = value("player").flatMap { $0.isEmpty ? nil : $0 }
             if value("off").flatMap(Self.parseBool) == true {
-                self = .debug(make(0, id))
+                self = .debug(.scrobbleHold(minutes: 0, id: id, player: player))
+            } else {
+                // 挡所有播放器(没带 player)的上限收得短;带了 player 的只挡那个、照旧封顶两小时。
+                let cap = player == nil ? DebugCommand.maxGlobalScrobbleHoldMinutes : DebugCommand.maxScrobbleHoldMinutes
+                let minutes = value("minutes").map { Int($0) } ?? min(DebugCommand.defaultScrobbleHoldMinutes, cap)
+                guard let minutes, (1...cap).contains(minutes) else { return nil }
+                self = .debug(.scrobbleHold(minutes: minutes, id: id, player: player))
+            }
+        case ("debug", "/push-hold"):
+            let id = value("id").flatMap { $0.isEmpty ? nil : $0 }
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.pushHold(minutes: 0, id: id))
             } else {
                 let minutes = value("minutes").map { Int($0) } ?? DebugCommand.defaultScrobbleHoldMinutes
                 guard let minutes, (1...DebugCommand.maxScrobbleHoldMinutes).contains(minutes) else { return nil }
-                self = .debug(make(minutes, id))
+                self = .debug(.pushHold(minutes: minutes, id: id))
             }
         case ("debug", "/scrobble-hold-parked"):
             self = .debug(.scrobbleHoldParked(drop: value("drop").flatMap { $0.isEmpty ? nil : $0 }))
@@ -1508,10 +1716,38 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/player-variant"):
             guard let id = value("id"), !id.isEmpty, let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.playerVariant(bundleID: id, on: on))
+        case ("debug", "/player-version"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.playerVersionOverride(id: nil, version: nil))
+            } else {
+                guard let id = value("id"), !id.isEmpty, let version = value("version"), !version.isEmpty else { return nil }
+                self = .debug(.playerVersionOverride(id: id, version: version))
+            }
+        case ("debug", "/player-version-popover"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.playerVersionPopover(id: nil, action: .open))
+            } else {
+                guard let id = value("id"), !id.isEmpty else { return nil }
+                guard let action = PlayerVersionPopoverAction(rawValue: value("do") ?? "open") else { return nil }
+                self = .debug(.playerVersionPopover(id: id, action: action))
+            }
         case ("debug", "/browser-ext-command"):
             guard let id = value("id"), !id.isEmpty, let host = value("host"), !host.isEmpty,
                   let action = value("action"), !action.isEmpty else { return nil }
             self = .debug(.browserExtensionCommand(bundleID: id, host: host, action: action, args: value("args") ?? ""))
+        case ("debug", "/browser-selftest"):
+            guard let id = value("id"), !id.isEmpty else { return nil }
+            self = .debug(.browserSelfTest(bundleID: id))
+        case ("debug", "/reveal-tab"):
+            guard let id = value("id"), !id.isEmpty, let platform = value("platform"), !platform.isEmpty else { return nil }
+            self = .debug(.revealTab(bundleID: id, platformID: platform))
+        case ("debug", "/browser-popover"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.browserPopover(bundleID: nil))
+            } else {
+                guard let id = value("id"), !id.isEmpty else { return nil }
+                self = .debug(.browserPopover(bundleID: id, platformID: value("platform").flatMap { $0.isEmpty ? nil : $0 }))
+            }
         case ("debug", "/browser-pair"):
             guard let id = value("id"), !id.isEmpty, let platform = value("platform"), !platform.isEmpty else { return nil }
             let on = value("off").flatMap(Self.parseBool) != true
@@ -1544,6 +1780,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let iconAnimates = value("icon-animates").flatMap(Self.parseBool)
             let keepPaused = value("keep-paused").flatMap(Self.parseBool)
             let iconPosition = value("icon-position").flatMap { $0.isEmpty ? nil : $0 }
+            let widthMode = value("width-mode").flatMap { $0.isEmpty ? nil : $0 }
             var textColorHex: String?
             if let raw = value("text-color"), raw.isEmpty {
                 textColorHex = ""
@@ -1556,11 +1793,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             }
             guard artwork != nil || content != nil || iconSize != nil || iconStyle != nil || hoverControls != nil
                     || secondary != nil || alignment != nil || iconAnimates != nil || keepPaused != nil
-                    || iconPosition != nil || textColorHex != nil else { return nil }
+                    || iconPosition != nil || textColorHex != nil || widthMode != nil else { return nil }
             self = .debug(.menuBarDisplay(artwork: artwork, content: content, iconSize: iconSize, iconStyle: iconStyle,
                                           hoverControls: hoverControls, secondary: secondary, alignment: alignment,
                                           iconAnimates: iconAnimates, keepsLyricsWhenPaused: keepPaused,
-                                          iconPosition: iconPosition, textColorHex: textColorHex))
+                                          iconPosition: iconPosition, textColorHex: textColorHex, widthMode: widthMode))
         case ("debug", "/notch-behavior"):
             let collapse = value("collapse-when-paused").flatMap(Self.parseBool)
             let hide = value("hide-when-not-playing").flatMap(Self.parseBool)
@@ -1637,6 +1874,42 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             if strokeWidthValue != nil, strokeWidth == nil { return nil }
             guard opacity != nil || color != nil || stroke != nil || strokeWidth != nil else { return nil }
             self = .debug(.overlayText(opacity: opacity, color: color, stroke: stroke, strokeWidth: strokeWidth))
+        case ("debug", "/overlay-controls"):
+            let hover = value("hover").flatMap(OverlayControlID.init(rawValue:))
+            let favorite = value("favorite").flatMap { OverlayControlsDebug.Favorite(rawValue: $0.lowercased()) }
+            if value("hover") != nil, hover == nil { return nil }
+            if value("favorite") != nil, favorite == nil { return nil }
+            let backdrop = value("backdrop").flatMap { OverlayControlsDebug.Backdrop(rawValue: $0.lowercased()) }
+            if value("backdrop") != nil, backdrop == nil { return nil }
+            let options = OverlayControlsDebug(
+                show: value("show").flatMap(Self.parseBool), hover: hover, adjust: value("adjust").flatMap(Self.parseBool),
+                favorite: favorite, notice: value("notice").flatMap(Self.parseBool) ?? false,
+                follow: value("follow").flatMap(Self.parseBool), theme: value("theme").flatMap { $0.isEmpty ? nil : $0.lowercased() },
+                backdrop: backdrop)
+            guard options != OverlayControlsDebug() else { return nil }
+            self = .debug(.overlayControls(options))
+        case ("debug", "/overlay-hover"):
+            let spot = value("at").flatMap { OverlayHoverSpot(rawValue: $0.lowercased()) }
+            if value("at") != nil, spot == nil { return nil }
+            let fade = value("fade").flatMap(Self.parseBool)
+            let opacity = value("opacity").flatMap(Double.init).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+            guard spot != nil || fade != nil || opacity != nil else { return nil }
+            self = .debug(.overlayHover(at: spot, fade: fade, opacity: opacity))
+        case ("debug", "/overlay-place"):
+            let mode = value("mode").flatMap { raw in OverlayPlacementMode.allCases.first { $0.rawValue.lowercased() == raw.lowercased() } }
+            if value("mode") != nil, mode == nil { return nil }
+            let nextScreen = value("screen")?.lowercased() == "next"
+            if value("screen") != nil, !nextScreen { return nil }
+            guard mode != nil || nextScreen else { return nil }
+            self = .debug(.overlayPlace(mode: mode, nextScreen: nextScreen))
+        case ("debug", "/overlay-drag"):
+            guard let step = value("state").flatMap({ OverlayDragStep(rawValue: $0.lowercased()) }) else { return nil }
+            func offset(_ name: String) -> Double? {
+                guard let raw = value(name) else { return 0 }
+                return Double(raw).flatMap { $0.isFinite ? $0 : nil }
+            }
+            guard let dx = offset("dx"), let dy = offset("dy") else { return nil }
+            self = .debug(.overlayDrag(step, dx: dx, dy: dy, movesPointer: value("pointer").flatMap(Self.parseBool) ?? true))
         case ("debug", "/notch-style"):
             let style = value("style").flatMap { $0.isEmpty ? nil : $0 }
             let expanded = value("expanded").flatMap { $0.isEmpty ? nil : $0 }
@@ -1795,6 +2068,23 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.wordFormatSwitch(state: state, format: value("format").flatMap { $0.isEmpty ? nil : $0 },
                                             done: nonNegative(value("done")), total: nonNegative(value("total")),
                                             removing: (value("remove") ?? "").split(separator: ",").map(String.init)))
+        case ("debug", "/notch-island"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.notchIsland(nil))
+                break
+            }
+            let size = { (name: String) in value(name).flatMap(Double.init).flatMap { $0 > 0 && $0 <= 400 ? CGFloat($0) : nil } }
+            guard let width = size("width"), let height = size("height"), let menuBar = size("menubar") else { return nil }
+            self = .debug(.notchIsland(NotchIslandSimulation(
+                width: width, height: height, menuBarHeight: menuBar, screenID: value("screen").flatMap { $0.isEmpty ? nil : $0 },
+                floats: value("float").flatMap(Self.parseBool) ?? true, drop: size("drop") ?? 0)))
+        case ("debug", "/notch-look"):
+            guard let show = value("show"), !show.isEmpty else { return nil }
+            let lyrics = value("lyrics").flatMap(NotchLyricsPlacement.init(rawValue:))
+            let width = value("width").flatMap(Double.init).flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
+            if value("lyrics") != nil, lyrics == nil { return nil }
+            if value("width") != nil, width == nil { return nil }
+            self = .debug(.notchLook(show: show, lyrics: lyrics, width: width))
         case ("debug", "/notch-pass-through"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.notchPassThroughOff)
@@ -1821,6 +2111,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let x = value("x").flatMap(Double.init), let y = value("y").flatMap(Double.init),
                   x.isFinite, y.isFinite else { return nil }
             self = .debug(.notchPointer(x: x, y: y))
+        case ("debug", "/notch-tap"):
+            guard let x = value("x").flatMap(Double.init), let y = value("y").flatMap(Double.init),
+                  x.isFinite, y.isFinite else { return nil }
+            self = .debug(.notchTap(x: x, y: y))
         case ("debug", "/notch-hover"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.notchHoverOff)
@@ -2085,6 +2379,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/touchbar-hide-collapse"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.touchBarHideCollapseKey(on: on))
+        case ("debug", "/live-activity"):
+            guard let act = LiveActivityDebug(offer: value("offer"), on: value("on"), act: value("act"), notice: value("notice"))
+            else { return nil }
+            self = .debug(.liveActivity(act))
+        case ("debug", "/dock-progress"):
+            guard let act = DockProgressDebug(on: value("on"), dock: value("dock"), lowPower: value("low-power"), render: value("render"))
+            else { return nil }
+            self = .debug(.dockProgress(act))
         case ("debug", "/touchbar-playing"):
             switch value("state")?.lowercased() {
             case "on": self = .debug(.touchBarPlaying(override: true))
@@ -2133,12 +2435,29 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "unlocked": self = .debug(.screenLock(locked: false))
             default: return nil
             }
+        case ("debug", "/transcript-follow"):
+            if value("reveal").flatMap(Self.parseBool) == true { self = .debug(.transcriptFollowReveal); return }
+            let on = value("on").flatMap(Self.parseBool), download = value("download").flatMap(Self.parseBool) ?? false
+            guard on != nil || download else { return nil }
+            self = .debug(.transcriptFollow(on: on, download: download))
+        case ("debug", "/song-align"):
+            guard let act = value("act").flatMap(SongAlignAct.init(queryValue:)) else { return nil }
+            self = .debug(.songAlign(act))
+        case ("debug", "/lock-veil"):
+            let seconds = value("seconds").map(Int.init)
+            if let seconds, seconds.map({ (1...120).contains($0) }) != true { return nil }
+            switch value("state")?.lowercased() {
+            case "locked": self = .debug(.lockVeil(.locked, seconds: seconds ?? nil))
+            case "unlocked" where seconds == nil: self = .debug(.lockVeil(.unlocked, seconds: nil))
+            case "auto" where seconds == nil: self = .debug(.lockVeil(.system, seconds: nil))
+            default: return nil
+            }
         case ("debug", "/screen-hidden"):
             switch value("state")?.lowercased() {
-            case "hidden":
-                guard let raw = value("seconds") else { self = .debug(.screenHidden(seconds: 60)); return }
-                guard let seconds = Int(raw), (1...600).contains(seconds) else { return nil }
-                self = .debug(.screenHidden(seconds: seconds))
+            case let state? where state == "hidden" || state == "visible":
+                let seconds = value("seconds").map { Int($0) ?? 0 } ?? 60
+                guard (1...600).contains(seconds) else { return nil }
+                self = .debug(state == "hidden" ? .screenHidden(seconds: seconds) : .screenVisible(seconds: seconds))
             case "auto" where value("seconds") == nil: self = .debug(.screenHidden(seconds: nil))
             default: return nil
             }
@@ -2157,6 +2476,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.engineAlive(override: nil))
             default: return nil
             }
+        case ("debug", "/engine-restart"): self = .debug(.engineRestart)
         case ("debug", "/discord-desktop"):
             let presenceText = value("presence")
             let presence = presenceText.flatMap(Self.parseBool)
@@ -2251,6 +2571,21 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.listenBrainzLink(preview))
             } else {
                 return nil
+            }
+        case ("debug", "/account-save"):
+            guard let state = value("state")?.lowercased() else { return nil }
+            if state == "off" {
+                self = .debug(.accountSave(nil))
+            } else if let preview = AutosaveBarPreview(rawValue: state) {
+                self = .debug(.accountSave(preview))
+            } else {
+                return nil
+            }
+        case ("debug", "/apply-status"):
+            switch value("do")?.lowercased() {
+            case "retry": self = .debug(.applyStatus(retry: true))
+            case "dismiss": self = .debug(.applyStatus(retry: false))
+            default: return nil
             }
         case ("debug", "/translation-service"):
             if value("off") == "1" {
@@ -2738,7 +3073,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .checkpoint: components.path = "/checkpoint"
             case .restore: components.path = "/restore"
             case let .simulate(title, artist, album, duration, position, playing, ad, artworkPath, localFile, localFilePlayer, volume,
-                               playingDuration):
+                               playingDuration, rate, lyricsPath):
                 components.path = "/simulate"
                 var items = [
                     URLQueryItem(name: "title", value: title), URLQueryItem(name: "artist", value: artist),
@@ -2753,6 +3088,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let localFilePlayer { items.append(URLQueryItem(name: "file_player", value: localFilePlayer)) }
                 if let volume { items.append(URLQueryItem(name: "volume", value: String(volume))) }
                 if let playingDuration { items.append(URLQueryItem(name: "playing-duration", value: String(playingDuration))) }
+                if let rate { items.append(URLQueryItem(name: "rate", value: String(rate))) }
+                if let lyricsPath { items.append(URLQueryItem(name: "lyrics", value: lyricsPath)) }
                 components.queryItems = items
             case .simulateIdle:
                 components.path = "/simulate"
@@ -2779,17 +3116,22 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .notchVolume(up):
                 components.path = "/notch-volume"
                 components.queryItems = [URLQueryItem(name: "step", value: up ? "up" : "down")]
-            case let .settingsSearch(query):
+            case let .settingsSearch(query, hold):
                 components.path = "/settings-search"
-                components.queryItems = [URLQueryItem(name: "q", value: query)]
+                components.queryItems = [URLQueryItem(name: "q", value: query)] + (hold.map { [URLQueryItem(name: "hold", value: String($0))] } ?? [])
             case let .hoverNote(query):
                 components.path = "/hover-note"
                 components.queryItems = [query.map { URLQueryItem(name: "q", value: $0) } ?? URLQueryItem(name: "off", value: "1")]
             case let .forceHover(style):
                 components.path = "/force-hover"
                 components.queryItems = [style.map { URLQueryItem(name: "style", value: $0.rawValue) } ?? URLQueryItem(name: "off", value: "1")]
-            case let .scrobbleHold(minutes, id), let .pushHold(minutes, id):
-                if case .pushHold = command { components.path = "/push-hold" } else { components.path = "/scrobble-hold" }
+            case let .scrobbleHold(minutes, id, player):
+                components.path = "/scrobble-hold"
+                components.queryItems = [minutes > 0 ? URLQueryItem(name: "minutes", value: String(minutes)) : URLQueryItem(name: "off", value: "1")]
+                if let id { components.queryItems?.append(URLQueryItem(name: "id", value: id)) }
+                if let player { components.queryItems?.append(URLQueryItem(name: "player", value: player)) }
+            case let .pushHold(minutes, id):
+                components.path = "/push-hold"
                 components.queryItems = [minutes > 0 ? URLQueryItem(name: "minutes", value: String(minutes)) : URLQueryItem(name: "off", value: "1")]
                 if let id { components.queryItems?.append(URLQueryItem(name: "id", value: id)) }
             case let .scrobbleHoldParked(drop):
@@ -2823,6 +3165,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricsMiniPanel(on):
                 components.path = "/lyrics-mini"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .positionHint(on):
+                components.path = "/position-hint"
+                if !on { components.queryItems = [URLQueryItem(name: "off", value: "1")] }
             case let .idlePreview(preview):
                 components.path = "/idle-preview"
                 guard let preview else {
@@ -2842,9 +3187,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     if let at = preview.playedAt { items.append(URLQueryItem(name: "played", value: String(at))) }
                 }
                 components.queryItems = items
-            case let .menuBarOccupancy(on):
+            case let .menuBarOccupancy(on, frontIsSelf):
                 components.path = "/menubar-occupancy"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
+                    + (frontIsSelf ? [URLQueryItem(name: "front", value: "self")] : [])
             case .releaseClosedWindows: components.path = "/release-closed-windows"
             case let .managerList(op):
                 components.path = "/manager-list"
@@ -2899,6 +3245,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = items
             case let .starPrompt(state):
                 components.path = "/star-prompt"
+                components.queryItems = [URLQueryItem(name: "state", value: state?.rawValue ?? "auto")]
+            case let .fillSweep(state):
+                components.path = "/fill-sweep"
                 components.queryItems = [URLQueryItem(name: "state", value: state?.rawValue ?? "auto")]
             case let .holdOpens(on):
                 components.path = "/hold-opens"
@@ -2969,11 +3318,30 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .playerVariant(bundleID, on):
                 components.path = "/player-variant"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .playerVersionOverride(id, version):
+                components.path = "/player-version"
+                components.queryItems = id.map { [URLQueryItem(name: "id", value: $0), URLQueryItem(name: "version", value: version ?? "")] }
+                    ?? [URLQueryItem(name: "off", value: "1")]
+            case let .playerVersionPopover(id, action):
+                components.path = "/player-version-popover"
+                components.queryItems = id.map { id in
+                    [URLQueryItem(name: "id", value: id)] + (action == .open ? [] : [URLQueryItem(name: "do", value: action.rawValue)])
+                } ?? [URLQueryItem(name: "off", value: "1")]
             case let .browserExtensionCommand(bundleID, host, action, args):
                 components.path = "/browser-ext-command"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "host", value: host),
                                          URLQueryItem(name: "action", value: action)]
                     + (args.isEmpty ? [] : [URLQueryItem(name: "args", value: args)])
+            case let .browserSelfTest(bundleID):
+                components.path = "/browser-selftest"
+                components.queryItems = [URLQueryItem(name: "id", value: bundleID)]
+            case let .revealTab(bundleID, platformID):
+                components.path = "/reveal-tab"
+                components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "platform", value: platformID)]
+            case let .browserPopover(bundleID, platformID):
+                components.path = "/browser-popover"
+                components.queryItems = bundleID.map { [URLQueryItem(name: "id", value: $0)] } ?? [URLQueryItem(name: "off", value: "1")]
+                if bundleID != nil, let platformID { components.queryItems?.append(URLQueryItem(name: "platform", value: platformID)) }
             case let .browserPair(bundleID, platformID, on, untrust):
                 components.path = "/browser-pair"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "platform", value: platformID)]
@@ -2990,7 +3358,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let raise { items.append(URLQueryItem(name: "raise", value: number(raise))) }
                 components.queryItems = items
             case let .menuBarDisplay(artwork, content, iconSize, iconStyle, hoverControls, secondary, alignment, iconAnimates,
-                                     keepPaused, iconPosition, textColorHex):
+                                     keepPaused, iconPosition, textColorHex, widthMode):
                 components.path = "/menubar-display"
                 var items: [URLQueryItem] = []
                 if let artwork { items.append(URLQueryItem(name: "artwork", value: artwork ? "1" : "0")) }
@@ -3004,6 +3372,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let keepPaused { items.append(URLQueryItem(name: "keep-paused", value: keepPaused ? "1" : "0")) }
                 if let iconPosition { items.append(URLQueryItem(name: "icon-position", value: iconPosition)) }
                 if let textColorHex { items.append(URLQueryItem(name: "text-color", value: String(textColorHex.drop { $0 == "#" }))) }
+                if let widthMode { items.append(URLQueryItem(name: "width-mode", value: widthMode)) }
                 components.queryItems = items
             case let .notchBehavior(collapse, hide, progressLine, allScreens, showLyrics, lyricRowFade, volumeKeyBanner, realAudio,
                                     placement, ignoreNotch, leftEar, rightEar, width, expandedWidth, earLyricsAlignment,
@@ -3066,6 +3435,33 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let stroke { items.append(URLQueryItem(name: "stroke", value: stroke ? "1" : "0")) }
                 if let strokeWidth { items.append(URLQueryItem(name: "stroke-width", value: strokeWidth.rawValue)) }
                 components.queryItems = items
+            case let .overlayControls(options):
+                components.path = "/overlay-controls"
+                var items: [URLQueryItem] = []
+                if let show = options.show { items.append(URLQueryItem(name: "show", value: show ? "1" : "0")) }
+                if let hover = options.hover { items.append(URLQueryItem(name: "hover", value: hover.rawValue)) }
+                if let adjust = options.adjust { items.append(URLQueryItem(name: "adjust", value: adjust ? "1" : "0")) }
+                if let favorite = options.favorite { items.append(URLQueryItem(name: "favorite", value: favorite.rawValue)) }
+                if options.notice { items.append(URLQueryItem(name: "notice", value: "1")) }
+                if let follow = options.follow { items.append(URLQueryItem(name: "follow", value: follow ? "1" : "0")) }
+                if let theme = options.theme { items.append(URLQueryItem(name: "theme", value: theme)) }
+                if let backdrop = options.backdrop { items.append(URLQueryItem(name: "backdrop", value: backdrop.rawValue)) }
+                components.queryItems = items
+            case let .overlayHover(spot, fade, opacity):
+                components.path = "/overlay-hover"
+                components.queryItems = [spot.map { URLQueryItem(name: "at", value: $0.rawValue) },
+                                         fade.map { URLQueryItem(name: "fade", value: $0 ? "1" : "0") },
+                                         opacity.map { URLQueryItem(name: "opacity", value: String($0)) }].compactMap { $0 }
+            case let .overlayPlace(mode, nextScreen):
+                components.path = "/overlay-place"
+                components.queryItems = [mode.map { URLQueryItem(name: "mode", value: $0.rawValue) },
+                                         nextScreen ? URLQueryItem(name: "screen", value: "next") : nil].compactMap { $0 }
+            case let .overlayDrag(step, dx, dy, movesPointer):
+                components.path = "/overlay-drag"
+                components.queryItems = [URLQueryItem(name: "state", value: step.rawValue),
+                                         dx == 0 ? nil : URLQueryItem(name: "dx", value: String(dx)),
+                                         dy == 0 ? nil : URLQueryItem(name: "dy", value: String(dy)),
+                                         movesPointer ? nil : URLQueryItem(name: "pointer", value: "0")].compactMap { $0 }
             case let .notchStyle(style, expanded):
                 components.path = "/notch-style"
                 components.queryItems = (style.map { [URLQueryItem(name: "style", value: $0)] } ?? [])
@@ -3192,8 +3588,30 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let lines { items.append(URLQueryItem(name: "lines", value: String(lines))) }
                 if let secondary { items.append(URLQueryItem(name: "secondary", value: secondary.rawValue)) }
                 components.queryItems = items
+            case let .notchIsland(simulation):
+                components.path = "/notch-island"
+                if let simulation {
+                    var items = [URLQueryItem(name: "width", value: String(Double(simulation.width))),
+                                 URLQueryItem(name: "height", value: String(Double(simulation.height))),
+                                 URLQueryItem(name: "menubar", value: String(Double(simulation.menuBarHeight)))]
+                    if !simulation.floats { items.append(URLQueryItem(name: "float", value: "0")) }
+                    if simulation.drop > 0 { items.append(URLQueryItem(name: "drop", value: String(Double(simulation.drop)))) }
+                    if let screenID = simulation.screenID { items.append(URLQueryItem(name: "screen", value: screenID)) }
+                    components.queryItems = items
+                } else {
+                    components.queryItems = [URLQueryItem(name: "off", value: "1")]
+                }
+            case let .notchLook(show, lyrics, width):
+                components.path = "/notch-look"
+                var items = [URLQueryItem(name: "show", value: show)]
+                if let lyrics { items.append(URLQueryItem(name: "lyrics", value: lyrics.rawValue)) }
+                if let width { items.append(URLQueryItem(name: "width", value: String(width))) }
+                components.queryItems = items
             case let .notchPassThrough(x, y):
                 components.path = "/notch-pass-through"
+                components.queryItems = [URLQueryItem(name: "x", value: String(x)), URLQueryItem(name: "y", value: String(y))]
+            case let .notchTap(x, y):
+                components.path = "/notch-tap"
                 components.queryItems = [URLQueryItem(name: "x", value: String(x)), URLQueryItem(name: "y", value: String(y))]
             case let .notchPointer(x, y):
                 components.path = "/notch-pointer"
@@ -3407,6 +3825,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .touchBarHideCollapseKey(on):
                 components.path = "/touchbar-hide-collapse"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .liveActivity(act):
+                components.path = "/live-activity"
+                components.queryItems = [URLQueryItem(name: act.query.name, value: act.query.value)]
+            case let .dockProgress(act):
+                components.path = "/dock-progress"
+                components.queryItems = [URLQueryItem(name: act.query.name, value: act.query.value)]
             case let .touchBarPlaying(override):
                 components.path = "/touchbar-playing"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "on" : "off" } ?? "auto")]
@@ -3451,16 +3875,35 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .screenLock(locked):
                 components.path = "/screen-lock"
                 components.queryItems = [URLQueryItem(name: "state", value: locked ? "locked" : "unlocked")]
+            case let .transcriptFollow(on, download):
+                components.path = "/transcript-follow"
+                components.queryItems = (on.map { [URLQueryItem(name: "on", value: $0 ? "1" : "0")] } ?? [])
+                    + (download ? [URLQueryItem(name: "download", value: "1")] : [])
+            case let .songAlign(act):
+                components.path = "/song-align"
+                components.queryItems = [URLQueryItem(name: "act", value: act.queryValue)]
+            case .transcriptFollowReveal:
+                components.path = "/transcript-follow"
+                components.queryItems = [URLQueryItem(name: "reveal", value: "1")]
+            case let .lockVeil(state, seconds):
+                components.path = "/lock-veil"
+                components.queryItems = [URLQueryItem(name: "state", value: state == .locked ? "locked" : state == .unlocked ? "unlocked" : "auto")]
+                    + (seconds.map { [URLQueryItem(name: "seconds", value: String($0))] } ?? [])
             case let .screenHidden(seconds):
                 components.path = "/screen-hidden"
                 components.queryItems = [URLQueryItem(name: "state", value: seconds == nil ? "auto" : "hidden")]
                 if let seconds { components.queryItems?.append(URLQueryItem(name: "seconds", value: String(seconds))) }
+            case let .screenVisible(seconds):
+                components.path = "/screen-hidden"
+                components.queryItems = [URLQueryItem(name: "state", value: "visible"), URLQueryItem(name: "seconds", value: String(seconds))]
             case let .notchLockScreen(state, session):
                 components.path = "/notch-lock-screen"
                 func item(_ name: String, _ value: LockOverride?, system: String) -> [URLQueryItem] {
                     value.map { [URLQueryItem(name: name, value: $0.locked.map { $0 ? "locked" : "unlocked" } ?? system)] } ?? []
                 }
                 components.queryItems = item("state", state, system: "auto") + item("session", session, system: "real")
+            case .engineRestart:
+                components.path = "/engine-restart"
             case let .engineAlive(override):
                 components.path = "/engine-alive"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "present" : "absent" } ?? "auto")]
@@ -3517,6 +3960,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .listenBrainzLink(preview):
                 components.path = "/listenbrainz-link"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]
+            case let .accountSave(preview):
+                components.path = "/account-save"
+                components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]
+            case let .applyStatus(retry):
+                components.path = "/apply-status"
+                components.queryItems = [URLQueryItem(name: "do", value: retry ? "retry" : "dismiss")]
             case let .translationService(preview):
                 components.path = "/translation-service"
                 if let preview {

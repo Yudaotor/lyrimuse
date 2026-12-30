@@ -201,8 +201,9 @@ public enum LyrimuseAction: String, CaseIterable, Sendable {
         case .openSettingsHotkey: return "gearshape"
         case .openPlayerHotkey: return "play.rectangle"
         case .toggleMenuBarPanelHotkey: return "menubar.dock.rectangle"
-        case .lyricsAdvanceHotkey: return "backward.end"
-        case .lyricsDelayHotkey: return "forward.end"
+        // 跟面板正在播放卡上那两颗 ± 同一件事、同一个方向(「+」= 提前)。别换成带方向的符号:挨着走带键会读成上一首 / 下一首。
+        case .lyricsAdvanceHotkey: return "plus"
+        case .lyricsDelayHotkey: return "minus"
         case .lyricsOffsetResetHotkey: return "arrow.counterclockwise"
         case .playPauseHotkey: return "playpause"
         case .nextTrackHotkey: return "forward"

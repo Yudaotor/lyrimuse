@@ -114,8 +114,10 @@ type enrichEditRequest struct {
 	PlainLyrics       string `json:"plain_lyrics,omitempty"`
 	PlainLyricsSource string `json:"plain_lyrics_source,omitempty"`
 
-	// set_instrumental / set_manual_lock / count_manual_lock
+	// set_instrumental / set_manual_lock / count_manual_lock / confirm_lyrics
 	Value bool `json:"value,omitempty"`
+	// confirm_lyrics:用户看着的那份正文的指纹(lyricsconfirm.go)。
+	LyricsSHA string `json:"lyrics_sha,omitempty"`
 
 	// split_song:Keys 是拆出去的写法;unsplit_song:Keys 里两两之间的拆开记录都删掉;resolve_manual_conflict:Key 是选定的那份手改。
 
@@ -223,6 +225,8 @@ func applyEnrichEdit(req enrichEditRequest) enrichEditResult {
 	case "probe_file_lyrics", "write_file_lyrics":
 		// 只改音频文件,不动缓存;读缓存、写文件都在锁外。
 		return applyLyricsWritebackEdit(req)
+	case "confirm_lyrics":
+		return applyConfirmLyrics(req)
 	case "unsplit_song":
 		// 只改用户判断文件,不动缓存:重建之后按证据重新合。
 		n, err := unsplitSongEdit(req.Keys)

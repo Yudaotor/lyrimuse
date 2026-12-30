@@ -77,7 +77,8 @@ struct IdleLastTrack: Equatable {
 /// 封面 + 歌名做主角;连上次那首都没有(全新用户)→ 呼吸音符 + 「没有在播放」。
 /// 每种都按窗口高度用 `ViewThatFits` 逐档减内容(迷你窗能缩到 300×110),只减内容、不压字号。
 /// 颜色走系统语义色:底是统一的中心柔光(`IdleStandbyBackground`),不是用户选的背景。
-/// 按钮是玻璃胶囊,主按钮(继续播放;没有时是「打开」)用强调色玻璃,同完整停播页(07 章决策 153)。
+/// 按钮是胶囊,主按钮(继续播放;没有时是「打开」)是强调色底白字。迷你窗从不激活,两种按钮都按激活状态画,
+/// 不然系统画成灰色、像禁用(07 章决策 249)。
 struct MiniIdleStandby: View {
     let player: PlaybackPlayer
     /// 呼吸动画开不开(看不见 / 减弱动态效果时关),由窗口那边定。
@@ -233,7 +234,7 @@ struct MiniIdleStandby: View {
                 Label(L10n.t("继续播放"), systemImage: "play.fill")
                     .lineLimit(1)
             }
-            .settingsProminentGlassButton(tint: .accentColor)
+            .settingsProminentGlassButton(tint: .accentColor, inInactivePanel: true)
             .buttonBorderShape(.capsule)
             .controlSize(.small)
         } else {
@@ -259,9 +260,9 @@ struct MiniIdleStandby: View {
         .help(String(format: L10n.t("打开 %@"), player.displayName))
         .accessibilityLabel(String(format: L10n.t("打开 %@"), player.displayName))
         if prominent {
-            button.settingsProminentGlassButton(tint: .accentColor)
+            button.settingsProminentGlassButton(tint: .accentColor, inInactivePanel: true)
         } else {
-            button.settingsGlassButtons()
+            button.settingsGlassButtons().environment(\.controlActiveState, .key)
         }
     }
 

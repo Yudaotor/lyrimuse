@@ -72,6 +72,13 @@ enum AppIconResolver {
         Bundle.main.url(forResource: "AppIcon", withExtension: "icns").flatMap(NSImage.init(contentsOf:))
     }
 
+    /// 系统此刻画的自家图标(跟随深色、透明、着色样式),画成 Dock 图块的 256 像素。要同步等 iconservicesagent,只在后台线程上调。
+    nonisolated static func dockTileIcon() -> CGImage? {
+        let icon = NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+        let image = prerendered(size: NSSize(width: 128, height: 128), pixels: [256]) { icon.draw(in: $0) }
+        return (image.representations.first as? NSBitmapImageRep)?.cgImage
+    }
+
     /// 把 `icon` 的每一张图按原来的点尺寸和像素画成位图,像素边长超过 `maxPixels` 的那几张不要。
     ///
     /// 系统给的 App 图标是一组 `NSISIconImageRep`(16～1024pt,各有 1x / 2x):画的时候才找 iconservicesagent 要那一档的图,
@@ -369,8 +376,8 @@ final class AppIconCache: ObservableObject {
 
     /// 后台比一遍读过的图标的来源戳,变了的重读。重读期间 `icons` 里还是旧图,读好随下一次发布换上,那一格不闪。
     /// 上一轮还没比完时只记一笔,比完再来一轮。
+    /// 名字跟着装着的版本走的播放器(`YtmRsEdition`)在同一轮里重看,变了就让界面重画。
     func revalidateSources() {
-        guard !sources.isEmpty else { return }
         guard !revalidating else {
             revalidateAgain = true
             return
@@ -379,8 +386,12 @@ final class AppIconCache: ObservableObject {
         let recorded = sources
         let operation = BlockOperation {
             let changed = AppIconSourceStamp.changed(recorded)
+            let renamed = YtmRsEdition.refresh()
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { AppIconCache.shared.reloadChanged(changed) }
+                MainActor.assumeIsolated {
+                    if renamed { AppIconCache.shared.objectWillChange.send() }
+                    AppIconCache.shared.reloadChanged(changed)
+                }
             }
         }
         operation.queuePriority = .low

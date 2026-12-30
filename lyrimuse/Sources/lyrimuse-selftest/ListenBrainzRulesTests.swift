@@ -166,7 +166,7 @@ func runListenBrainzRulesTests() {
                 && !sourceBytes(tab, contain: "joined(separator: \"，\")"), true,
                 "补交结果: 报被拒条数和中断原因(同 Last.fm),分句逗号按界面语言")
     expectEqual(sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab),
-                          "SettingsCard(cornerRadius: 18) {\nSettingsCardHeader(title: L10n.t(\"提交规则\"))\nCardDivider()"), true,
+                          "SettingsCard(cornerRadius: 18) {\nSettingsCardHeader(title: L10n.t(\"提交规则\"))\nif features.listenBrainzSubmit {"), true,
                 "规则卡: 第一行是卡头「提交规则」(同 Last.fm「Scrobble 规则」)")
     // 页头的待补交:有待补交、正在补交、刚补交完时出现(同 Last.fm 页),只在连着账号时;规则卡里不再有补交(12 章决策 169)。
     let headerControls = sourceBody("private var accountHeaderControls: some View", in: tab)
@@ -391,9 +391,16 @@ func runListenBrainzRulesTests() {
     expectEqual(sourceHas(submitRules, "options: LastfmMatchMode.allCases,") && sourceHas(lastfmRules, "options: LastfmMatchMode.allCases,")
                 && sourceHas(submitRules, "if features.listenBrainzWriteMode == .custom {\nSettingsSubRow(\ntitle: L10n.t(\"歌名\"),")
                 && sourceHas(submitRules, "options: LastfmTrackRule.allCases,") && sourceHas(submitRules, "options: LastfmArtistRule.allCases,")
-                && sourceCount(tab, "help: L10n.t(\"匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」") == 2
-                && sourceCount(tab, "help: L10n.t(\"匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」") == 2, true,
-                "匹配模式: ListenBrainz 页跟 Last.fm 页同三档,选自定义才展开歌名、歌手两行,两页说明是同一句(12 章决策 165)")
+                , true, "匹配模式: ListenBrainz 页跟 Last.fm 页同三档,选自定义才展开歌名、歌手两行(12 章决策 165)")
+    // 规则页每一行的说明只写选中的那一档、换档跟着换,两页取自同一组枚举,不再挂问号。
+    expectEqual(["listenBrainzWriteMode", "listenBrainzTrackRule", "listenBrainzArtistRule", "listenBrainzScrobblePoint"]
+                    .filter { !submitRules.contains("subtitle: features.\($0).explanation") }
+                + ["lastfmMatchMode", "lastfmTrackRule", "lastfmArtistRule", "lastfmScrobblePoint"]
+                    .filter { !lastfmRules.contains("subtitle: features.\($0).explanation") }, [],
+                "规则说明: 四行的说明跟着选中的那一档换")
+    expectEqual([submitRules, lastfmRules].map { $0.contains("help: ") }, [false, false], "规则说明: 规则行不挂问号")
+    expectEqual([submitRules, lastfmRules].map { sourceCount($0, "subtitle: L10n.t(\"开启后播放过半即记录\")") }, [1, 1],
+                "规则说明: 短曲目那一行两页同一句")
     expectEqual(sourceHas(sourceBody("private func lastfmPendingPillText(count: Int, shown:", in: tab),
                           "L10n.plural(\"%@ 次收听待补交\", count: count), count.formatted())")
                 && sourceHas(sourceBody("private func localListensPill(count: Int, expanded: Binding<Bool>) -> some View", in: tab),

@@ -123,6 +123,84 @@ public enum LyricsWindowTypography {
     }
 }
 
+/// 歌词窗口右缘那根滚动指示条的横向位置,图层版和 SwiftUI 版列表共用。
+public enum LyricsWindowScrollIndicator {
+    /// 中心离窗口右缘多远:宽窗口 59,窄窗口收进歌词右边距。按**整窗**宽算,别拿歌词那一栏的宽代进来(07 章决策 254)。
+    public static func rightInset(windowWidth: CGFloat) -> CGFloat { min(59, max(0, windowWidth) * 0.04) }
+
+    /// 歌词右边距。恒大于指示条中心离右缘加半个滑块(6),指示条不压字。
+    public static func lyricsTrailing(windowWidth: CGFloat) -> CGFloat { max(32, windowWidth * 0.06) }
+}
+
+/// 长简介(歌曲、歌手、专辑)那块定高滚动区:底边淡出多高、右边那根滚动条画在哪(07 章决策 263)。
+public enum EditorialNotesScroll {
+    /// 底边淡出多高,约一行半。正文末尾留同样高的空,滚到底时最后一行是清楚的。
+    public static let fade: CGFloat = 28
+
+    /// 滚动条离滚动区顶多远、多长;正文放得下、不用滚时为 nil。`content` 含末尾那段空,`offset` 是滚过去多少(回弹时会出界,夹住)。
+    public static func thumb(viewport: CGFloat, content: CGFloat, offset: CGFloat) -> (y: CGFloat, height: CGFloat)? {
+        guard viewport > 0, content > viewport + 1 else { return nil }
+        let height = min(viewport, max(24, viewport * viewport / content))
+        let progress = min(1, max(0, offset / (content - viewport)))
+        return ((viewport - height) * progress, height)
+    }
+}
+
+/// 歌词窗口上下边缘那段渐隐:顶上先全透明(右上玻璃胶囊占着那一截),再爬到全显;底边淡出。位置按视口高的比例。
+public enum LyricsWindowEdgeFade {
+    public static let topClear: CGFloat = 0.075
+    public static let topSolid: CGFloat = 0.2
+    public static let bottomSolid: CGFloat = 0.9
+
+    /// 离视口顶 `y` 处的不透明度(0…1)。
+    public static func opacity(y: CGFloat, viewportHeight: CGFloat) -> CGFloat {
+        guard viewportHeight > 0 else { return 1 }
+        let f = y / viewportHeight
+        if f <= topClear { return 0 }
+        if f < topSolid { return (f - topClear) / (topSolid - topClear) }
+        if f <= bottomSolid { return 1 }
+        return max(0, (1 - f) / (1 - bottomSolid))
+    }
+
+    /// 整页静态文字(纯文本歌词)上下留白:滚到最顶时第一句、滚到最底时最后一句都落在全显的那一段里(07 章决策 194)。
+    public static func plainTextInsets(viewportHeight: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
+        let h = max(0, viewportHeight)
+        return (max(40, h * topSolid + 4), max(60, h * (1 - bottomSolid) + 12))
+    }
+}
+
+/// 右下角那几颗键选中时垫的圆底:有封面背景是白圆配深字,没有封面(深浅外观都是纯色底)是强调色圆配白字(07 章决策 256)。
+public enum LyricsWindowActivePill: Equatable, Sendable {
+    case whiteDisc
+    case accentDisc
+
+    public static func resolve(onArtwork: Bool) -> LyricsWindowActivePill { onArtwork ? .whiteDisc : .accentDisc }
+}
+
+/// 自绘列表给读屏元素报的焦点框。
+public enum LyricsAccessibilityFrame {
+    /// 从上往下量的一块换成 `accessibilityFrameInParentSpace` 要的坐标:它按左下原点算,不看父视图翻没翻转(07 章决策 257)。
+    public static func inParentSpace(topDown rect: CGRect, parentHeight: CGFloat) -> CGRect {
+        CGRect(x: rect.minX, y: parentHeight - rect.maxY, width: rect.width, height: rect.height)
+    }
+}
+
+/// 歌词窗口里「调歌词快慢」那一格(迷你控制条)和「…」菜单里的「歌词时间轴」此刻放什么。
+///
+/// 断网时这扇窗给搜索入口、不留时间轴;菜单栏面板和灵动岛断网时照旧留着,所以先后在这里定,
+/// 别改 `LyricsLineDisplay.offersTimelineControls`(07 章决策 255)。
+public enum LyricsWindowTimelineSlot: Equatable, Sendable {
+    case timeline
+    case search
+    case none
+
+    public static func resolve(_ display: LyricsLineDisplay, usesTranscript: Bool) -> LyricsWindowTimelineSlot {
+        if display.offersSearch(usesTranscript: usesTranscript) { return .search }
+        if display == .networkDown || !display.offersTimelineControls { return .none }
+        return .timeline
+    }
+}
+
 /// 歌词列表每行的景深(远近靠透明度 + 模糊区分,不靠字号)。
 public enum LyricsWindowDepth {
     /// 距离封顶:再远的行都按这一档画。

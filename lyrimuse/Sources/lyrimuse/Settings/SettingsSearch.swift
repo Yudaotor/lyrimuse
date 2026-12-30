@@ -11,7 +11,7 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "settin
 //
 // 三块拼起来:
 //   - `SettingsSearchIndex`:把目录条目本地化成能搜的字段(当前语言标题 + 简体键 + 其它语言包的译文 +
-//     关键词 + 面包屑),按 `SettingsSearchMatcher` 排序。各语言一起索引是为了「英文界面打中文、中文界面
+//     关键词 + 面包屑),按 `SettingsSearchMatcher.rankedByPage` 排序,同一页的排在一起。各语言一起索引是为了「英文界面打中文、中文界面
 //     打英文」都能搜到——译文表从 bundle 里的 .lproj/Localizable.strings 读,跟 L10n.t 同一份文件。
 //     这十几份表由 `SettingsSearchTranslations` 在后台读,主线程不读(见 14 章决策 217)。
 //   - `SettingsSearchRouter`:命中后的"信号":高亮哪些标题、哪个抽屉该展开。SettingsView 根部把它
@@ -35,6 +35,8 @@ struct SettingsSearchHit: Identifiable, Hashable {
     let alternateTitles: [String]
     let subtitle: String?
     let breadcrumb: String
+    /// 面包屑各段,当前语言和简体键各一份:打的词在里面的排在只有关键词沾边的前面。
+    let path: [String]
     /// 除标题外还能命中的全部文本。
     let secondary: [String]
 
@@ -46,7 +48,7 @@ struct SettingsSearchHit: Identifiable, Hashable {
 final class SettingsSearchIndex {
     static let shared = SettingsSearchIndex()
 
-    private var cached: (language: String, hits: [SettingsSearchHit])?
+    private var cached: (language: String, playerName: String, hits: [SettingsSearchHit])?
     private let translations = SettingsSearchTranslations()
 
     /// 设置窗口一出现就调:在后台把各语言包的译文读好,第一次搜索时不用再读。
@@ -58,6 +60,11 @@ final class SettingsSearchIndex {
         // 点过去找不到对应的行。系统录不了音频时灵动岛没有「跟随音乐跳动」按钮,同理不进结果(05 章决策 152)。
         let showsTouchBarRows = TouchBarAvailability.shared.isPresent
         let showsFollowsAudio = RealAudioMeter.isSupported
+        // 「实时活动」那一段不出现时,它的条目也不进结果。
+        let showsLiveActivity = LiveActivityController.shared.isOffered
+        // 「在 Dock 中显示」关着时没有播放进度那一行。
+        let showsDockProgressRow = AppSettings.shared.showInDock
+        let showsFollowAudioCard = PodcastTranscriptAligner.isSupported
         // 小牛翻译那一行收起时(非中文界面、没开也没填 Key),这个关键词不再把「翻译来源」卡搜出来。
         let showsNiuTrans = FeatureSettingsStore.shared.listedTranslationEngines.contains(.niutrans)
         let all = hits().filter {
@@ -65,11 +72,15 @@ final class SettingsSearchIndex {
                 || ($0.entry.sectionValue != SettingsSearchCatalog.touchBarSectionValue
                     && $0.entry.titleKey != SettingsSearchCatalog.touchBarHotkeyTitleKey)
                 || $0.entry.titleKey == SettingsSearchCatalog.touchBarToggleTitleKey)
+                && (showsLiveActivity || $0.entry.sectionValue != SettingsSearchCatalog.liveActivitySectionValue)
+                && (showsDockProgressRow || $0.entry.titleKey != SettingsSearchCatalog.dockProgressTitleKey)
                 && (showsFollowsAudio || $0.entry.titleKey != SettingsSearchCatalog.notchFollowsAudioTitleKey)
+                && (showsFollowAudioCard || ($0.entry.titleKey != SettingsSearchCatalog.transcriptFollowTitleKey
+                    && $0.entry.titleKey != SettingsSearchCatalog.songAlignTitleKey))
         }
-        return SettingsSearchMatcher.ranked(all, query: query, title: { $0.title }, secondary: { hit in
+        return SettingsSearchMatcher.rankedByPage(all, query: query, title: { $0.title }, path: { $0.path }, secondary: { hit in
             showsNiuTrans ? hit.secondary : hit.secondary.filter { $0 != SettingsSearchCatalog.niuTransKeyword }
-        })
+        }, page: { $0.entry.destination })
     }
 
     /// 目录里标题键为 `titleKey` 的那一条(本地化好的);不止一条时取第一条。给了 `sectionValue` 只认落在那一段的。
@@ -79,16 +90,19 @@ final class SettingsSearchIndex {
 
     private func hits() -> [SettingsSearchHit] {
         let language = L10n.current
-        if let cached, cached.language == language { return cached.hits }
+        let playerName = YtmRsEdition.displayName
+        if let cached, cached.language == language, cached.playerName == playerName { return cached.hits }
         let tables = translations.wait()
         let built = SettingsSearchCatalog.entries.map { localize($0, tables: tables) }
-        cached = (language, built)
+        cached = (language, playerName, built)
         return built
     }
 
     private func localize(_ entry: SettingsSearchEntry, tables: [String: [String: String]]) -> SettingsSearchHit {
-        let title = L10n.t(entry.titleKey)
-        let alternates = entry.alternateTitleKeys.map(L10n.t)
+        // 「Aeri 接口 / ytm-rs 接口」列现在界面上写着的那个,另一个留作备用写法。
+        let shown = entry.alternateTitleKeys.first { $0 == YtmRsEdition.interfaceTitleKey } ?? entry.titleKey
+        let title = L10n.t(shown)
+        let alternates = ([entry.titleKey] + entry.alternateTitleKeys).filter { $0 != shown }.map(L10n.t)
         let subtitle = entry.subtitleKey.map(L10n.t)
         let path = entry.pathKeys.map(L10n.t)
         var secondary: [String] = alternates + entry.keywords + path
@@ -104,7 +118,7 @@ final class SettingsSearchIndex {
             }
         }
         return SettingsSearchHit(entry: entry, title: title, alternateTitles: alternates, subtitle: subtitle,
-                                 breadcrumb: path.joined(separator: " › "), secondary: secondary)
+                                 breadcrumb: path.joined(separator: " › "), path: path + entry.pathKeys, secondary: secondary)
     }
 
 }
@@ -174,7 +188,7 @@ final class SettingsSearchRouter: ObservableObject {
     /// 高亮停留多久。要盖住分段切换 + 抽屉展开动画(settingsCardReveal)+ 用户把目光挪过去的时间。
     static let highlightDuration: TimeInterval = 1.8
 
-    func reveal(_ hit: SettingsSearchHit) {
+    func reveal(_ hit: SettingsSearchHit, for duration: TimeInterval = SettingsSearchRouter.highlightDuration) {
         clearHighlight?.cancel()
         clearDrawer?.cancel()
         pendingDrawer = hit.entry.drawer
@@ -182,7 +196,7 @@ final class SettingsSearchRouter: ObservableObject {
 
         let highlightWork = DispatchWorkItem { [weak self] in self?.highlightedTitles = [] }
         clearHighlight = highlightWork
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.highlightDuration, execute: highlightWork)
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: highlightWork)
 
         // 抽屉没接走(比如那一段没显示出来)也别让它悬着,下次正常打开那一段就会莫名展开。
         let drawerWork = DispatchWorkItem { [weak self] in self?.pendingDrawer = nil }
@@ -263,6 +277,7 @@ final class SettingsSearchRouter: ObservableObject {
         case "overlay.notRainbow": return !s.overlayRainbow
         case "overlay.stroke": return s.textStrokeEnabled
         case "overlay.glass": return s.overlayBackgroundGlass
+        case "overlay.fadeOnHover": return s.overlayFadeOnHover
         case "touchBar.artwork": return s.touchBarShowsArtwork
         case "touchBar.controls": return s.touchBarShowsControls
         case "touchBar.secondaryTranslation": return s.touchBarSecondaryLine == .translation
@@ -276,9 +291,15 @@ final class SettingsSearchRouter: ObservableObject {
         case "lyricsWindow.miniLayoutNotList": return s.lyricsWindowMiniLyricsLayout != .list
         case "web.lan": return s.webLyricsAllowLAN
         case "obs.lan": return s.obsLyricsAllowLAN
+        case "web.running":
+            return WebLyricsSettingsRows(enabled: s.webLyricsEnabled, failed: WebLyricsServer.screen.failedToStart,
+                                         allowsLAN: s.webLyricsAllowLAN).offersCopy
+        case "obs.running":
+            return WebLyricsSettingsRows(enabled: s.obsLyricsEnabled, failed: WebLyricsServer.obs.failedToStart,
+                                         allowsLAN: s.obsLyricsAllowLAN).offersCopy
+        case "web.ipLink": return WebLyricsLANLinks(WebLyricsServer.screen).ip != nil
+        case "obs.ipLink": return WebLyricsLANLinks(WebLyricsServer.obs).ip != nil
         case "translation.machine": return features.lyricsMachineTranslation
-        case "translation.apple": return features.isTranslationEngineOn(.apple)
-        case "translation.bergamot": return features.isTranslationEngineOn(.bergamot)
         case "lastfm.mirror": return features.lastfmMirrorScrobble
         case "lastfm.matchCustom": return features.lastfmMatchMode == .custom
         case "listenBrainz.submit": return features.listenBrainzSubmit
@@ -450,23 +471,50 @@ struct SettingsSearchField: View {
     }
 }
 
-/// 侧栏里的一条搜索结果:标题 + 面包屑。整行可点。
+/// 搜索结果前面那一页的图标,跟侧栏、实验室总览里那一行是同一个。「软件更新」平时没有自己的侧栏行,用它的上一级「关于」。
+private struct SettingsSearchPageIcon: View {
+    let destination: SettingsSearchEntry.Destination
+
+    var body: some View {
+        switch destination {
+        case .tab(let raw): tabIcon(SettingsTab(rawValue: raw))
+        case .softwareUpdate: tabIcon(.about)
+        case .labs: labsIconBadge()
+        case .lyricPlugins: lyricPluginFeatureIcon(size: 20)
+        case .account(let name):
+            if let account = AccountDestination.allCases.first(where: { String(describing: $0) == name }) {
+                accountIconBadge(account)
+            }
+        }
+    }
+
+    @ViewBuilder private func tabIcon(_ tab: SettingsTab?) -> some View {
+        if let tab { iconBadge(tab.icon, tint: tab.tint, top: tab.tintTop) }
+    }
+}
+
+/// 侧栏里的一条搜索结果:那一页的图标、标题、面包屑。整行可点。侧栏窄,长标题先折成两行,再放不下才截断。
 struct SettingsSearchResultRow: View {
     let hit: SettingsSearchHit
     let onOpen: () -> Void
 
     var body: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(hit.title)
-                    .font(.system(size: 13))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Text(hit.breadcrumb)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+            HStack(spacing: 7) {
+                SettingsSearchPageIcon(destination: hit.entry.destination)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(hit.title)
+                        .font(.system(size: 13))
+                        .lineLimit(2)
+                        .truncationMode(.tail)
+                    Text(hit.breadcrumb)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

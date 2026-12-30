@@ -145,15 +145,22 @@ func TestRequestEnrichSaveThrottle(t *testing.T) {
 	}
 }
 
-// 保存残骸:数据目录、缓存目录里超过一天的删,刚写的留(可能是别的进程正在写),名字不是引擎起的临时文件、不在这一层的一概不碰。
-func TestRemoveStaleSaveTemps(t *testing.T) {
-	data, cache := t.TempDir(), t.TempDir()
+// saveTempDirs 给清保存残骸的测试备好数据目录和缓存目录,交回写文件的函数(stale = 修改时间放到 25 小时前)。
+func saveTempDirs(t *testing.T) (data, cache string, write func(path string, stale bool) string) {
+	t.Helper()
+	data, cache = t.TempDir(), t.TempDir()
 	t.Setenv("LYRIMUSE_CACHE_DIR", cache)
-	savedPath := enrichPath
-	t.Cleanup(func() { enrichPath = savedPath })
+	savedPath, savedLock := enrichPath, singleInstanceLockFile
+	singleInstanceLockFile = nil
+	t.Cleanup(func() {
+		if singleInstanceLockFile != nil {
+			singleInstanceLockFile.Close()
+		}
+		enrichPath, singleInstanceLockFile = savedPath, savedLock
+	})
 	enrichPath = filepath.Join(data, "lyrimuse-enrich-cache.json")
 	past := time.Now().Add(-25 * time.Hour)
-	write := func(path string, stale bool) string {
+	return data, cache, func(path string, stale bool) string {
 		t.Helper()
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
@@ -168,11 +175,37 @@ func TestRemoveStaleSaveTemps(t *testing.T) {
 		}
 		return path
 	}
+}
+
+func expectSaveTemps(t *testing.T, gone, kept []string) {
+	t.Helper()
+	for _, p := range gone {
+		if _, err := os.Lstat(p); !os.IsNotExist(err) {
+			t.Errorf("%s 该清掉: %v", filepath.Base(p), err)
+		}
+	}
+	for _, p := range kept {
+		if _, err := os.Lstat(p); err != nil {
+			t.Errorf("%s 不该动: %v", filepath.Base(p), err)
+		}
+	}
+}
+
+// 保存残骸:数据目录、缓存目录里超过一天的删,刚写的留(可能是别的进程正在写),名字不是引擎 / App 起的临时文件、不在这一层的
+// 一概不碰。
+func TestRemoveStaleSaveTemps(t *testing.T) {
+	data, cache, write := saveTempDirs(t)
+	const uuid = "0F8FAD5B-D9CB-469F-A165-70867728950E"
 	gone := []string{
 		write(enrichPath+".tmp.111", true),
 		write(filepath.Join(data, "lyrimuse-lyrics-fill-status.json.tmp.3181325520"), true),
 		write(filepath.Join(data, "lyrimuse-outbound-cooldowns.json.tmp32806466"), true),
 		write(filepath.Join(cache, "lyrimuse-mb-recordings.json.tmp.3140602392"), true),
+		write(filepath.Join(data, "lyrimuse-enrich-index.json.tmp.link-4534-1798444159000000000"), true),
+		write(filepath.Join(data, "lyrimuse-listens.jsonl.tmp"), true),
+		write(filepath.Join(data, "lyrimuse-now-playing-artwork.sb-fc3afe98-2lfvOZ"), true),
+		write(filepath.Join(data, ".config.json."+uuid+".tmp"), true),
+		write(filepath.Join(data, ".lyrimuse-features.json."+uuid+".tmp"), true),
 	}
 	kept := []string{
 		write(enrichPath, true),
@@ -182,18 +215,91 @@ func TestRemoveStaleSaveTemps(t *testing.T) {
 		write(filepath.Join(data, "backup-before-x.json"), true),
 		write(filepath.Join(data, "notes.tmp.123"), true),
 		write(filepath.Join(data, "lyrics", "lyrimuse-a.tmp.1"), true),
+		write(enrichPath+".keynorm-20261228-042052.bak", true),
+		write(enrichPath+".tmp.12a", true),
+		write(filepath.Join(data, "lyrimuse-listens.jsonl"), true),
+		write(filepath.Join(data, "lyrimuse-now-playing-artwork.sb-fc3afe98-2lfvOY"), false),
+		write(filepath.Join(data, "photo.sb-fc3afe98-2lfvOZ"), true),
+		write(filepath.Join(data, ".config.json."+uuid+".bak"), true),
+		write(filepath.Join(data, ".notes."+uuid+".tmp"), true),
 	}
 	removeStaleSaveTemps()
-	for _, p := range gone {
-		if _, err := os.Stat(p); !os.IsNotExist(err) {
-			t.Errorf("%s 该清掉: %v", filepath.Base(p), err)
+	expectSaveTemps(t, gone, kept)
+}
+
+// 主缓存和索引的临时文件:持着 collector.lock、自己又没在保存时,刚留下的也清;别的文件照旧要放够一天。
+func TestRemoveStaleSaveTempsFreshEnrichTemps(t *testing.T) {
+	data, cache, write := saveTempDirs(t)
+	fresh := func() []string {
+		return []string{
+			write(enrichPath+".tmp.704992008", false),
+			write(filepath.Join(data, "lyrimuse-enrich-index.json.tmp.42"), false),
+			write(filepath.Join(data, "lyrimuse-enrich-index.json.tmp.link-4534-1798444159000000000"), false),
 		}
 	}
-	for _, p := range kept {
-		if _, err := os.Stat(p); err != nil {
-			t.Errorf("%s 不该动: %v", filepath.Base(p), err)
-		}
+	others := []string{
+		write(enrichPath, false),
+		write(filepath.Join(data, "lyrimuse-enrich-index.json"), false),
+		write(enrichPath+".tmp.bak", false),
+		write(filepath.Join(data, "lyrimuse-enrich-restore.json.tmp.1"), false),
+		write(filepath.Join(data, "lyrimuse-listens.jsonl.tmp"), false),
+		write(filepath.Join(cache, "lyrimuse-enrich-cache.json.tmp.7"), false),
 	}
+	temps := fresh()
+	// 名字对得上、但不是普通文件:软链接和空目录。
+	link, dir := enrichPath+".tmp.8", enrichPath+".tmp.9"
+	if err := os.Symlink(enrichPath, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	others = append(others, link, dir)
+
+	removeStaleSaveTemps()
+	expectSaveTemps(t, nil, append(temps, others...)) // 没拿到锁:可能有别的进程在写
+
+	if !ensureExclusiveForMaintenance(data) {
+		t.Fatal("拿不到 collector.lock")
+	}
+	enrichSaveMu.Lock()
+	removeStaleSaveTemps()
+	enrichSaveMu.Unlock()
+	expectSaveTemps(t, nil, append(temps, others...)) // 本进程正在保存
+
+	lock := filepath.Join(data, "collector.lock")
+	if err := os.Rename(lock, lock+".moved"); err != nil {
+		t.Fatal(err)
+	}
+	write(lock, false)
+	removeStaleSaveTemps()
+	expectSaveTemps(t, nil, append(temps, others...)) // 锁文件被换掉,手里那把不作数
+	if err := os.Rename(lock+".moved", lock); err != nil {
+		t.Fatal(err)
+	}
+
+	removeStaleSaveTemps()
+	expectSaveTemps(t, temps, others)
+	if !enrichSaveMu.TryLock() {
+		t.Fatal("清完没放开 enrichSaveMu")
+	}
+	enrichSaveMu.Unlock()
+}
+
+// 数据目录读不了:照常返回,缓存目录照清。
+func TestRemoveStaleSaveTempsUnreadableDir(t *testing.T) {
+	data, cache, write := saveTempDirs(t)
+	kept := write(enrichPath+".tmp.1", true)
+	gone := write(filepath.Join(cache, "lyrimuse-mb-recordings.json.tmp.2"), true)
+	if err := os.Chmod(data, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(data, 0o700) })
+	removeStaleSaveTemps()
+	if err := os.Chmod(data, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	expectSaveTemps(t, []string{gone}, []string{kept})
 }
 
 // restoreEnrichSaveStateOnCleanup 存下节流相关的全局状态,测试结束时停掉排着的定时器、原样还原。

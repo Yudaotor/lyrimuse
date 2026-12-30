@@ -199,7 +199,8 @@ struct NotchStyleSettingsRows: View {
     /// 指针停在这一行上(含按着滑杆)时编辑台预览摆成这一态,移开交还(`NotchCornerLive.hover`)。
     private func cornerRadiusRow(icon: String, title: String, slot: NotchCornerSlot, cardHeight: CGFloat) -> some View {
         let notchHeight = card.contentTopInset
-        let range = NotchOutline.customRadiusRange(cardHeight: cardHeight, notchHeight: notchHeight)
+        let floating = card.island.floats
+        let range = NotchOutline.customRadiusRange(cardHeight: cardHeight, notchHeight: notchHeight, floating: floating)
         let stored: ReferenceWritableKeyPath<AppSettings, Double> =
             slot == .collapsed ? \.notchCornerRadius : \.notchExpandedCornerRadius
         let rule = NotchCornerRule(setting: corners.value(slot))
@@ -207,9 +208,9 @@ struct NotchStyleSettingsRows: View {
         let label: String
         switch rule {
         case .proportional:
-            shown = Double(NotchOutline.proportionalRadius(height: cardHeight)); label = L10n.t("默认")
+            shown = Double(rule.radius(height: cardHeight, notchHeight: notchHeight, floating: floating)); label = L10n.t("默认")
         case .notch:
-            shown = Double(NotchOutline.notchCornerRadius(notchHeight: notchHeight)); label = L10n.t("跟随刘海")
+            shown = Double(rule.radius(height: cardHeight, notchHeight: notchHeight, floating: floating)); label = L10n.t("跟随刘海")
         case .fixed(let r):
             shown = min(Double(r), range.upperBound); label = String(format: L10n.t("%@pt"), "\(Int(shown))")
         }
@@ -222,8 +223,18 @@ struct NotchStyleSettingsRows: View {
                     if editing { corners.beginDrag(slot) } else { corners.endDrag() }
                 })
                 .frame(width: 100)
-                cornerModeMenu(label: label, rule: rule, stored: stored)
-                    .frame(width: 92, alignment: .trailing)
+                // 位置按几种读数里最宽的那个留:写死宽度时长译文会盖住滑杆,跟着当前读数走时拖动中滑杆会从指针下面挪开。
+                ZStack(alignment: .trailing) {
+                    ForEach([L10n.t("默认"), L10n.t("跟随刘海")], id: \.self) { text in
+                        SettingsGlassPopoverMenu<Int>(title: text, items: [], itemLabel: { "\($0)" }, height: 28) { _ in }
+                            .hidden()
+                            .accessibilityHidden(true)
+                    }
+                    cornerModeMenu(label: label, rule: rule, stored: stored)
+                }
+                .frame(minWidth: 92, alignment: .trailing)
+                // 只给最小宽的话,左边名字长时这一格又被压回 92。
+                .fixedSize()
             }
         }
         .onHover { inside in corners.hover(slot, inside: inside) }
@@ -272,6 +283,27 @@ struct NotchStyleSettingsRows: View {
 /// 硬编码,以后改默认值容易漏掉其中一处,变成"点了重置却恢复不出真正默认值"。
 @MainActor
 enum NotchStyleDefaults {
+    /// `StyleResetUndo` 撤销时放回的各项,跟下面恢复的逐项对上。
+    static let resetFields: [StyleResetField] = [
+        .init(\.notchCardStyle), .init(\.notchExpandedCardStyle), .init(\.notchCornerRadius),
+        .init(\.notchExpandedCornerRadius), .init(\.notchLeftEar), .init(\.notchRightEar), .init(\.notchEarsBeforeEarLyrics),
+        .init(\.notchLyricsBeforeHidden), .init(\.notchEarLyricsAlignment), .init(\.notchAllScreens),
+        .init(\.notchFollowsActiveScreen), .init(\.notchScreenID), .init(\.notchLyricsInTopRow), .init(\.notchShowLyrics),
+        .init(\.notchCollapsesWhenPaused), .init(\.notchShowsEqualizer), .init(\.notchEqualizerFollowsAudio),
+        .init(\.notchEqualizerEar), .init(\.notchExpandedShowsNextLine), .init(\.notchExpandedShowsControls),
+        .init(\.notchExpandedLyricList), .init(\.notchExpandedLyricListLines), .init(\.notchExpandedShowsLyricsOffset),
+        .init(\.notchExpandedShowsArtwork), .init(\.notchExpandedShowsTrackTitle), .init(\.notchExpandedShowsArtist),
+        .init(\.notchExpandedShowsAlbum), .init(\.notchExpandedShowsQuickActions), .init(\.notchQuickSlots),
+        .init(\.notchLyricRowShowsArtwork), .init(\.notchLyricRowArtworkPosition), .init(\.notchLyricsAlignment),
+        .init(\.notchLyricsColor), .init(\.notchLyricsColorHex), .init(\.notchSecondaryLine), .init(\.notchSecondaryFallback),
+        .init(\.notchLyricsKaraoke), .init(\.notchFontFamilyName), .init(\.notchFontWeight), .init(\.notchFontSize),
+        .init(\.notchLyricRowHeight), .init(\.notchHideDuringScreenCapture), .init(\.notchHideWhenNotPlaying),
+        .init(\.notchCollapseLyricsWhenNoLyrics), .init(\.notchCollapsesDuringAds), .init(\.notchHideInFullScreen),
+        .init(\.notchShowOnLockScreen), .init(\.notchListenMilestones), .init(\.notchShowsTrackDrop), .init(\.notchGestures),
+        .init(\.notchVolumeBannerForVolumeKeys), .init(\.notchFadeLyricRowOnHover), .init(\.notchShowsProgressLine),
+        .init(\.notchProgressLineStyle),
+    ]
+
     static func restoreDefaults() {
         let settings = AppSettings.shared
         settings.notchCardStyle = AppSettings.defaultNotchCardStyle

@@ -308,7 +308,7 @@ public final class PlayerQueryServer: @unchecked Sendable {
     /// Kaset 的播放队列与播放状态一次取回(JXA,两段原样的 JSON 串);没在跑时回空串,不拉起它。
     public static let kasetQueueScript = """
     (() => {
-        \(JXARunningApp.attach("K", player: .kaset, notRunning: "\"\""))
+        \(JXARunningApp.attachReader("K", player: .kaset, words: JXARunningApp.kasetWords, notRunning: "\"\""))
         try {
             return JSON.stringify({ queue: K.getPlayQueue(), info: K.getPlayerInfo() });
         } catch (e) {
@@ -507,7 +507,7 @@ public final class PlayerQueryServer: @unchecked Sendable {
             }
             let output = BrowserTabProbeScript.run(
                 bundleID: host, family: family, hostMarker: site.hostMarker, js: site.js,
-                eventTimeoutSeconds: Self.browserEventTimeoutSeconds, processTimeout: Self.scriptTimeout, label: "player-query")
+                eventTimeoutSeconds: Self.browserEventTimeoutSeconds, processTimeout: Self.scriptTimeout)
             return makeReply(id: id, output: output.map(site.parse).flatMap { Self.encodedReply($0) }, error: "script failed")
         case .kasetQueue:
             let reply = Self.osascript(Self.kasetQueueScript, timeout: Self.scriptTimeout, javaScript: true)
@@ -588,6 +588,7 @@ public final class PlayerQueryServer: @unchecked Sendable {
     /// 登记过的浏览器直接按表查;用户自己挑进来、还没判过的,回主线程现场判一次(`resolvedFamily` 只准主线程调)。
     /// 这里跑在 `queue` 上,不会是主线程。
     private static func browserFamily(forBundleID bundleID: String) -> BrowserAutomationPermission.Family? {
+        guard !BrowserAutomationPermission.blocksPageReading(bundleID: bundleID) else { return nil }
         if let known = BrowserAutomationPermission.family(forBundleID: bundleID) { return known }
         return DispatchQueue.main.sync {
             MainActor.assumeIsolated { BrowserAutomationPermission.resolvedFamily(forBundleID: bundleID) }

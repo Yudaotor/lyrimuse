@@ -28,6 +28,8 @@ struct LyricsLayerList: NSViewRepresentable {
         var showsScrollIndicator: Bool
         /// 指示条下端离列表底边多远。右下那排按钮放大(「控件大小」)后会伸到指示条底下,由外面按那排的上沿算。
         var indicatorBottomInset: CGFloat = 40
+        /// 指示条中心离列表右缘多远,由外面按整窗宽算(`LyricsWindowScrollIndicator.rightInset`)。
+        var indicatorRightInset: CGFloat = 59
         /// 歌词这一列离列表左右边的距离(同 SwiftUI 版 VStack 的 leading / trailing padding)。
         var leading: CGFloat
         var trailing: CGFloat
@@ -65,6 +67,8 @@ struct LyricsLayerList: NSViewRepresentable {
     var minimumEdgePadding: CGFloat = 88
     /// 当前句滚到视口的哪个比例、上下边渐隐多宽。默认是歌词窗口那套;视口只有几行高的(灵动岛)另给。
     var placement: LyricsLayerListPlacement = .window
+    /// 底下这么高一条让给宿主盖别的东西(灵动岛的瞬态横幅):碰到它的字整行淡掉、点不到,别的行一点不动。0 = 不让。
+    var bottomCover: CGFloat = 0
     /// 宿主自己接鼠标时拿它找到列表视图(`interactive` 那条)。
     var handle: LyricsLayerListHandle? = nil
 
@@ -77,6 +81,7 @@ struct LyricsLayerList: NSViewRepresentable {
         handle?.view = view
         view.minimumEdgePadding = minimumEdgePadding
         view.placement = placement
+        view.bottomCover = bottomCover
         view.bindChromeFade(chromeFade)
         view.apply(spec)
     }
@@ -98,6 +103,8 @@ struct LyricsLayerListPlacement: Equatable {
     var anchorsIntroWithoutMarker = false
     /// 间奏「•••」那一排占的高度(点在里面竖直居中);nil = 半个字号。
     var gapRowHeight: CGFloat? = nil
+    /// 视口只有几行高、有句子折行时,上下边露不全的那一行字整行淡掉(`NotchExpandedMetrics.lyricListFade`),不露半截字。
+    var hidesCutLines = false
 
     /// 间奏「•••」那一排此刻占多高。
     func gapHeight(fontSize: CGFloat) -> CGFloat { gapRowHeight ?? fontSize * 0.5 }
@@ -124,6 +131,16 @@ final class LyricsLayerListView: NSView {
             if let spec { relayout(spec, transition: .none) }
         }
     }
+    /// 见 `LyricsLayerList.bottomCover`。只重定渐隐,不重排、不滚。
+    var bottomCover: CGFloat = 0 {
+        didSet {
+            guard bottomCover != oldValue, let rowSpec else { return }
+            fitFadeToLines(rowSpec, viewport: scrollView.contentView.bounds.height, animated: rowSpec.surfaceVisible,
+                           duration: Self.coverFadeDuration)
+        }
+    }
+    /// 跟横幅自己淡入淡出的时长一样(`NotchTransientFade.duration`)。
+    private static let coverFadeDuration = NotchTransientFade.duration
     /// 见 `LyricsLayerList.interactive`。关着时 `hitTest` 返回 nil、不挂跟踪区。
     var interactive = true {
         didSet {
@@ -145,6 +162,8 @@ final class LyricsLayerListView: NSView {
     /// 下标同 `spec.lines`。长内容只建视口附近的(`rowWindow`),没建的是 nil;高度每一行都量好了。
     private var rows: [LyricsLayerRow?] = []
     private var rowHeights: [CGFloat] = []
+    /// 每一行里各行字的上下沿(行坐标,`LyricsLayerRowPlan.textLines`)。
+    private var rowTextLines: [[ClosedRange<CGFloat>]] = []
     private var rowWindow = LyricsLayerRowWindow(rows: 0)
     /// 建成眼下这张表用的输入,滚到哪、换到哪一句时照着它补建别的行。跟 `builtKey` 分开:外观变了、新的一张还在画时
     /// `builtKey` 已经清掉,旧的这张照样能滚。
@@ -223,6 +242,7 @@ final class LyricsLayerListView: NSView {
     /// 重装填色动画的漂移门:动画此刻推到的位置跟播放时钟差过它才重装(同悬浮歌词 `resyncToleranceMs`)。
     private static let resyncToleranceMs = 250
     private static let staggerKey = "lyrimuse.layer-list.shift"
+    private static let fadeKey = "lyrimuse.layer-list.edge-fade"
     /// 整张重建一次各花了多久(debug 级,`log stream --level debug` 才看得到)。
     private static let log = Logger(subsystem: "me.yudaotor.lyrimuse", category: "lyrics-layer-list")
 
@@ -254,7 +274,7 @@ final class LyricsLayerListView: NSView {
         applyFadeLocations()
         fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
         fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
-        fadeMask.actions = ["position": NSNull(), "bounds": NSNull()]
+        fadeMask.actions = ["position": NSNull(), "bounds": NSNull(), "locations": NSNull()]
         clip.layer?.mask = fadeMask
         for l in [track, thumb] {
             l.actions = ["position": NSNull(), "bounds": NSNull(), "backgroundColor": NSNull()]
@@ -276,7 +296,42 @@ final class LyricsLayerListView: NSView {
 
     private func applyFadeLocations() {
         let p = placement
-        fadeMask.locations = [0, p.topClear, p.topOpaque, p.bottomOpaque, p.bottomClear].map { NSNumber(value: Double($0)) }
+        setFade(.init(topClear: p.topClear, topOpaque: p.topOpaque, bottomOpaque: p.bottomOpaque, bottomClear: p.bottomClear),
+                animated: false)
+    }
+
+    private func setFade(_ f: NotchExpandedMetrics.LyricListFade, animated: Bool,
+                         duration: CFTimeInterval = LyricsDepthMotion.lineResponse) {
+        let next = [0, f.topClear, f.topOpaque, f.bottomOpaque, f.bottomClear].map { NSNumber(value: Double($0)) }
+        guard next != fadeMask.locations else { return }
+        let from = fadeMask.presentation()?.locations ?? fadeMask.locations
+        fadeMask.locations = next
+        fadeMask.removeAnimation(forKey: Self.fadeKey)
+        guard animated, let from else { return }
+        let move = CABasicAnimation(keyPath: "locations")
+        move.fromValue = from
+        move.duration = duration
+        move.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        fadeMask.add(move, forKey: Self.fadeKey)
+    }
+
+    /// 滚到位之后按各行字此刻的位置定上下边渐隐(`placement.hidesCutLines`),跟这一次换句一起过渡;底下让出来的那一条
+    /// (`bottomCover`)接在后面算。
+    private func fitFadeToLines(_ s: LyricsLayerList.Spec, viewport: CGFloat, animated: Bool,
+                                duration: CFTimeInterval = LyricsDepthMotion.lineResponse) {
+        guard placement.hidesCutLines, viewport > 0, rowTextLines.count == rowY.count else { return }
+        let p = placement, scroll = scrollY
+        var current = s.overlapping
+        if let i = s.scrollLineIndex ?? s.currentLineIndex { current.insert(i) }
+        let lines = rowY.indices.flatMap { i in
+            rowTextLines[i].map { NotchExpandedMetrics.LyricListTextLine(
+                top: rowY[i] + $0.lowerBound - scroll, bottom: rowY[i] + $0.upperBound - scroll, isCurrent: current.contains(i)) }
+        }
+        let fitted = NotchExpandedMetrics.lyricListFade(
+            .init(topClear: p.topClear, topOpaque: p.topOpaque, bottomOpaque: p.bottomOpaque, bottomClear: p.bottomClear),
+            height: viewport, lines: lines)
+        setFade(NotchExpandedMetrics.lyricListFade(fitted, height: viewport, lines: lines, cover: bottomCover),
+                animated: animated, duration: duration)
     }
 
     override func layout() {
@@ -483,6 +538,7 @@ final class LyricsLayerListView: NSView {
         for f in footers { f.row.layer.removeFromSuperlayer() }
         rowWindow = LyricsLayerRowWindow(rows: plans.count)
         rowHeights = plans.map(\.size.height)
+        rowTextLines = plans.map(\.textLines)
         rows = plans.map { rowWindow.isPartial ? nil : LyricsLayerRow($0, scale: key.style.scale) }
         footers = footerPlans.map { (LyricsLayerRow($0, scale: key.style.scale), $0.link) }
         footerY = []
@@ -613,6 +669,7 @@ final class LyricsLayerListView: NSView {
         if let g = gapView?.view { g.frame = gapFrame(s) }
         if let target { scrollTo(target) }
         CATransaction.commit()
+        fitFadeToLines(s, viewport: viewport, animated: transition != .none)
         guard transition != .none, !oldRowY.isEmpty else {
             if transition == .none { landedScroll = target }
             return
@@ -1000,7 +1057,7 @@ final class LyricsLayerListView: NSView {
         })
     }
 
-    /// 自绘指示条(暗轨道 6pt + 滑块 12pt、常显,中心距右缘 59pt,同 SwiftUI 版 `LyricsScrollIndicator`)。不在渐隐遮罩里。
+    /// 自绘指示条(暗轨道 6pt + 滑块 12pt、常显,中心距右缘 `spec.indicatorRightInset`,同 SwiftUI 版 `LyricsScrollIndicator`)。不在渐隐遮罩里。
     private func updateIndicator(animated: Bool) {
         let viewH = bounds.height
         let topInset: CGFloat = 90, bottomInset = spec?.indicatorBottomInset ?? 40
@@ -1019,7 +1076,7 @@ final class LyricsLayerListView: NSView {
         let ink = onArtwork ? NSColor.white : NSColor.labelColor
         track.backgroundColor = ink.withAlphaComponent(onArtwork ? 0.08 : 0.10).cgColor
         thumb.backgroundColor = ink.withAlphaComponent(onArtwork ? 0.30 : 0.35).cgColor
-        let centerX = bounds.width - 59
+        let centerX = bounds.width - (spec?.indicatorRightInset ?? 59)
         track.frame = CGRect(x: centerX - 3, y: topInset, width: 6, height: trackH)
         let thumbH = min(trackH, max(40, trackH * viewH / content))
         let maxScroll = content - viewH
@@ -1092,11 +1149,14 @@ final class LyricsLayerListView: NSView {
 
     /// 行的命中区是整行宽的一块不动的矩形(按排版位置算,不跟着错开的位移走,07 章决策 98)。
     private func line(at point: NSPoint) -> Int? {
-        guard rowsCurrent, let s = spec, bounds.contains(point) else { return nil }
+        guard rowsCurrent, let s = spec, bounds.contains(point), !isCovered(point) else { return nil }
         let doc = document.convert(point, from: self)
         guard doc.x >= s.leading, doc.x <= bounds.width - s.trailing else { return nil }
         return LyricsLayerRowWindow.row(at: doc.y, tops: rowY, heights: rowHeights)
     }
+
+    /// 点在让出来的那一条上(`bottomCover`):那里的字看不见,不认。
+    private func isCovered(_ point: NSPoint) -> Bool { bottomCover > 0 && point.y >= bounds.height - bottomCover }
 
     /// 点中的是哪一行署名的链接(按字所在的范围,不是整行宽);不在链接上为 nil。坐标是列表自己的。
     func creditLink(at point: NSPoint) -> URL? {
@@ -1104,7 +1164,7 @@ final class LyricsLayerListView: NSView {
     }
 
     private func footerIndex(at point: NSPoint) -> Int? {
-        guard rowsCurrent, bounds.contains(point) else { return nil }
+        guard rowsCurrent, bounds.contains(point), !isCovered(point) else { return nil }
         let doc = document.convert(point, from: self)
         return footers.indices.first { footers[$0].url != nil && footerHitFrame($0).contains(doc) }
     }
@@ -1169,9 +1229,13 @@ final class LyricsLayerListView: NSView {
 
     override func isAccessibilityElement() -> Bool { false }
 
+    /// 文档坐标里的一块换成读屏元素的焦点框。`accessibilityFrameInParentSpace` 一律按左下原点算,不看这个视图 isFlipped。
+    private func accessibilityFrame(document rect: CGRect) -> CGRect {
+        LyricsAccessibilityFrame.inParentSpace(topDown: convert(rect, from: document), parentHeight: bounds.height)
+    }
+
     override func accessibilityChildren() -> [Any]? {
         let lines = rowSource?.key.lines ?? [], width = rowSource?.key.columnWidth ?? 0
-        let origin = convert(NSPoint(x: spec?.leading ?? 0, y: 0), from: document)
         // 每一行都给,不管图层建没建:读屏照样能从头读到尾。
         return lines.indices.map { i in
             let e = NSAccessibilityElement()
@@ -1179,7 +1243,8 @@ final class LyricsLayerListView: NSView {
             e.setAccessibilityLabel(LyricsLayerRowPlan.accessibilityText(lines[i].line))
             e.setAccessibilityParent(self)
             if rowY.indices.contains(i), rowHeights.indices.contains(i) {
-                e.setAccessibilityFrameInParentSpace(CGRect(x: origin.x, y: origin.y + rowY[i], width: width, height: rowHeights[i]))
+                e.setAccessibilityFrameInParentSpace(accessibilityFrame(
+                    document: CGRect(x: spec?.leading ?? 0, y: rowY[i], width: width, height: rowHeights[i])))
             }
             return e
         } + zip(footers, footerY).compactMap { f, y -> NSAccessibilityElement? in
@@ -1189,8 +1254,8 @@ final class LyricsLayerListView: NSView {
             e.setAccessibilityRole(f.url == nil ? .staticText : .link)
             e.setAccessibilityLabel(f.row.accessibilityText)
             e.setAccessibilityParent(self)
-            let docRect = CGRect(x: spec?.leading ?? 0, y: y, width: f.row.size.width, height: f.row.size.height)
-            e.setAccessibilityFrameInParentSpace(convert(document.convert(docRect, to: nil), from: nil))
+            e.setAccessibilityFrameInParentSpace(accessibilityFrame(
+                document: CGRect(x: spec?.leading ?? 0, y: y, width: f.row.size.width, height: f.row.size.height)))
             return e
         }
     }

@@ -63,6 +63,16 @@ public final class BlockingCallGate<Key: Hashable & Sendable, Value: Sendable>: 
         }
     }
 
+    /// 挂到正在飞的那一次调用后面等结果,不设超时、也不发起新的调用。没有在飞的返回 false,`completion` 不会被调。
+    public func join(key: Key, completion: @escaping @Sendable (Value) -> Void) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard waiters[key] != nil else { return false }
+        waiters[key, default: []].append(Waiter(id: nextID, completion: { if let value = $0 { completion(value) } }))
+        nextID &+= 1
+        return true
+    }
+
     /// 这个 key 眼下有没有一次调用在飞(含等待者都已超时、调用本身还没返回的情况)。
     public func isInFlight(_ key: Key) -> Bool {
         lock.lock()

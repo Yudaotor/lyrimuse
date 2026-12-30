@@ -12,7 +12,7 @@ import LyrimuseCoreLyrics
 ///
 /// 页面的钟:YouTube Music 读 `video.currentTime`(电台 / 续播时是整段会话的累计时间,只拿两次读数的差),`readyState < 3`
 /// 算断粮;Spotify 网页版页面里没有媒体元素,读播放器状态(`BrowserPositionProbe.spotifyWebPlayerStateJS`),缓冲中按停在
-/// `positionAsOfTimestamp`,`isBuffering` 算断粮。页面经一个常驻 osascript 读(`server`),不每次起子进程。
+/// `positionAsOfTimestamp`,`isBuffering` 算断粮。页面经 `AppleEventBrowser` 读,Safari 没在跑不会把它启动起来。
 public final class SafariStallWatch: @unchecked Sendable {
     public static let shared = SafariStallWatch()
 
@@ -30,8 +30,6 @@ public final class SafariStallWatch: @unchecked Sendable {
     /// 停住的判断离最后一次读到页面超过这么久就不算了(读不到页面时不一直停着)。
     public static let staleAfter: TimeInterval = 8
     static let readTimeout: TimeInterval = 3
-    /// 常驻 osascript 闲了这么久就关掉。
-    static let serverIdleStop: TimeInterval = 60
 
     /// 读一次页面得到的。
     public struct Sample: Equatable, Sendable {
@@ -149,67 +147,20 @@ public final class SafariStallWatch: @unchecked Sendable {
         ("spotifyWeb", "open.spotify.com", spotifyWebClockJS),
     ]
 
-    private static func jsLiteral(_ s: String) -> String {
-        guard let data = try? JSONEncoder().encode(s), let text = String(data: data, encoding: .utf8) else { return "''" }
-        return text
+    /// 在各窗口各标签页里找 `platformIDs` 这些平台的页面读钟,先交在放的那一页,都没在放交第一个读到的,一页都没有返回 nil。
+    public static func readClock(_ copies: [any BrowserTabDriving], platformIDs: [String]) throws -> Sample? {
+        let wanted = pages.filter { platformIDs.contains($0.platformID) }
+        func js(for url: String) -> String? { wanted.first { url.contains($0.host) }?.js }
+        var fallback: Sample?
+        return try BrowserCopies.first(copies, orHeld: { fallback }) { browser in
+            try BrowserTabScan.first(browser, activeFirst: false, where: { js(for: $0) != nil }) { window, tab, url in
+                guard let sample = parseSample(try browser.execute(js(for: url) ?? "", in: tab, of: window, timeout: readTimeout)) else { return nil }
+                if !sample.paused { return sample }
+                fallback = fallback ?? sample
+                return nil
+            }
+        }
     }
-
-    /// 常驻 osascript 的脚本:每行请求是逗号分隔的平台 id,按 Safari 各窗口各标签页的网址找这些平台的页面读钟,先交在放的那一页,
-    /// 都没在放交第一个读到的,一页都没有回 `NOTFOUND`,Safari 没开回 `NOTRUNNING`(不会把它拉起来)。
-    public static let serverScript: String = {
-        let table = pages.map { "\(jsLiteral($0.platformID)): { host: \(jsLiteral($0.host)), js: \(jsLiteral($0.js)) }" }
-            .joined(separator: ", ")
-        return """
-        ObjC.import('Foundation');
-        ObjC.import('AppKit');
-        const pages = { \(table) };
-        function read(line) {
-            const ids = line.split(',').filter(function(id) { return pages[id]; });
-            const running = $.NSRunningApplication.runningApplicationsWithBundleIdentifier('com.apple.Safari');
-            if (Number(running.count) === 0) return 'NOTRUNNING';
-            const safari = Application(Number(running.objectAtIndex(0).processIdentifier));
-            const urls = safari.windows.tabs.url();
-            let fallback = 'NOTFOUND';
-            for (let wi = 0; wi < urls.length; wi++) {
-                const tabs = urls[wi] || [];
-                for (let ti = 0; ti < tabs.length; ti++) {
-                    const url = String(tabs[ti] || '');
-                    for (const id of ids) {
-                        if (url.indexOf(pages[id].host) < 0) continue;
-                        let r = '';
-                        try { r = String(safari.doJavaScript(pages[id].js, { in: safari.windows[wi].tabs[ti] })); } catch (e) { continue; }
-                        if (r.indexOf('CLOCK:') !== 0) continue;
-                        if (r.split('|')[1] === '0') return r;
-                        if (fallback === 'NOTFOUND') fallback = r;
-                    }
-                }
-            }
-            return fallback;
-        }
-        const input = $.NSFileHandle.fileHandleWithStandardInput;
-        const output = $.NSFileHandle.fileHandleWithStandardOutput;
-        let pending = '';
-        for (;;) {
-            const data = input.availableData;
-            if (Number(data.length) === 0) break;
-            pending += $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding).js;
-            let newline;
-            while ((newline = pending.indexOf('\\n')) >= 0) {
-                const line = pending.slice(0, newline).trim();
-                pending = pending.slice(newline + 1);
-                let text = '';
-                let status = 0;
-                try { text = read(line); } catch (e) { status = 1; }
-                output.writeData($(text + '\\n\(MediaControlClient.scriptServerEndMarker) ' + status + '\\n').dataUsingEncoding($.NSUTF8StringEncoding));
-            }
-        }
-        """
-    }()
-
-    private let server = PersistentScriptServer(
-        label: "osascript safari page clock", endMarker: MediaControlClient.scriptServerEndMarker,
-        recycleAfterRequests: 200,
-        launch: { .init(executable: "/usr/bin/osascript", arguments: ["-l", "JavaScript", "-e", SafariStallWatch.serverScript]) })
 
     // MARK: - 状态
 
@@ -240,14 +191,14 @@ public final class SafariStallWatch: @unchecked Sendable {
                         live: Double?, now: Date) -> State? {
         guard playing, let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID),
               BrowserAutomationPermission.family(forBundleID: host) == .safari else {
-            reset(now: now)
+            reset()
             return nil
         }
         let platformIDs = Self.pages.map(\.platformID).filter {
             BrowserPositionProbe.shared.isPaired(bundleID: reportedBundleID, platformID: $0)
         }
         guard !platformIDs.isEmpty else {
-            reset(now: now)
+            reset()
             return nil
         }
         lock.lock()
@@ -265,28 +216,24 @@ public final class SafariStallWatch: @unchecked Sendable {
         }
         lock.unlock()
         if due {
-            let request = platformIDs.joined(separator: ",")
-            DispatchQueue.global(qos: .utility).async { [self] in read(request: request, epoch: anchorKey, rate: rate) }
+            DispatchQueue.global(qos: .utility).async { [self] in read(platformIDs: platformIDs, epoch: anchorKey, rate: rate) }
         }
         return current
     }
 
-    /// 不看了就清掉;常驻 osascript 闲了 `serverIdleStop` 就关掉。
-    private func reset(now: Date) {
+    /// 不看了就清掉。
+    private func reset() {
         lock.lock()
         epoch = nil
         track = nil
         anchorRef = nil
         state = State()
-        let idle = !inFlight && lastRead.map { now.timeIntervalSince($0) >= Self.serverIdleStop } ?? false
-        if idle { lastRead = nil }
         lock.unlock()
-        if idle { server.stop() }
     }
 
-    private func read(request: String, epoch readEpoch: String, rate: Double?) {
-        let result = server.request(request, timeout: Self.readTimeout)
-        let sample = result.flatMap { $0.succeeded ? Self.parseSample($0.stdoutText) : nil }
+    private func read(platformIDs: [String], epoch readEpoch: String, rate: Double?) {
+        let copies = AppleEventBrowser.copies(bundleID: BrowserAutomationPermission.safariBundleID, family: .safari, timeLimit: Self.readTimeout)
+        let sample = try? Self.readClock(copies, platformIDs: platformIDs)
         lock.lock()
         inFlight = false
         guard epoch == readEpoch, let sample else {

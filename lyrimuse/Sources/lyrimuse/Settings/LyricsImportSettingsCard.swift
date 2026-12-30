@@ -30,7 +30,7 @@ struct LyricsImportSettingsCard: View {
             SettingsRow(
                 icon: "eye",
                 title: L10n.t("监视文件夹"),
-                subtitle: L10n.t("文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变"),
+                subtitle: L10n.t("自动导入新增或修改的歌词文件，已有歌词的不变"),
                 footer: watcher.folder != nil ? watcher.problem.map { problem in
                     AnyView(Label(problem.message, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
@@ -63,6 +63,7 @@ struct LyricsImportSettingsCard: View {
             }
         }
         .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
     }
 
     private func chooseImportFolder() {

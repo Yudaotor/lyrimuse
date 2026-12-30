@@ -3,7 +3,7 @@ import LyrimuseCore
 
 // 歌词罗马音预生成小助手。引擎(Go)算不了这一步 —— 日文**必须**走 CFStringTokenizer
 // 形态分析(不能用 ICU 通用音译:汉字是中日共用的,Any-Latin 会一律按普通话读,
-// 「火曜日の朝は」→"huǒ yào rìno cháoha"),中文走 ICU `applyingTransform(.toLatin)`,这两样是 Apple 的
+// 「火曜日の朝は」→"huǒ yào rìno cháoha"),中文走 ICU `.toLatin` 加系统中文分词器(`MandarinReading`),这两样是 Apple 的
 // 系统能力,Go 里没有对应物;韩文按读音规则(`KoreanRomanization`),跟 App 现算共用同一份 Swift 实现,
 // 也不在 Go 里另写一份。所以拆成一个独立的 Swift 可执行文件打包进
 // Contents/Resources/,由引擎按相对路径调用 —— 跟 lyrics-translate / media-control
@@ -40,6 +40,10 @@ import LyrimuseCore
 //        {"ok":true,"roma":"...","stale_checked":true}
 //        {"ok":true,"stale_checked":true,"stale_cleared":true}
 //        {"ok":false,"reason":"not-stale"}
+//   存量重算(批量,全库几千首时省掉每首起一次进程):
+//   入:  {"stale_items":[{"lyrics":…,"stale_roma":…,"kana_donor":…},…]}
+//   出:  {"ok":true,"stale_results":[{"roma":"[00:12.34]…"},{"cleared":true},{},…]},跟入参逐条对应;三种依次是
+//        换成这一份、清空、不是过时的预生成(不动),判法同上面单条的 "stale_roma"。
 //        每个回包都多带 "world_readings":<版本>(这个 helper 会出读音的那套日 / 韩 / 中以外文字的版本)。
 //   导出读音(批量,见 LyricsExportRomanization、10 章决策 66):
 //   入:  {"export_items":[{"lyrics":…,"roma":…,"yrc":…,"bg":…,"kana_donor":…,"title":…,"artist":…,
@@ -54,9 +58,11 @@ struct Input: Decodable {
     let legacyKoreanRoma: String?
     let staleRoma: String?
     let exportItems: [ExportItem]?
+    let staleItems: [StaleItem]?
 
     enum CodingKeys: String, CodingKey {
         case lyrics
+        case staleItems = "stale_items"
         case kanaDonor = "kana_donor"
         case legacyKoreanRoma = "legacy_korean_roma"
         case staleRoma = "stale_roma"
@@ -93,6 +99,33 @@ struct ExportItem: Decodable {
         aliases = try c.decodeIfPresent([[String]].self, forKey: .aliases) ?? []
         cantonese = try c.decodeIfPresent(Bool.self, forKey: .cantonese) ?? false
         hokkien = try c.decodeIfPresent(Bool.self, forKey: .hokkien) ?? false
+    }
+}
+
+struct StaleItem: Decodable {
+    let lyrics: String
+    let staleRoma: String
+    let kanaDonor: String?
+
+    enum CodingKeys: String, CodingKey {
+        case lyrics
+        case staleRoma = "stale_roma"
+        case kanaDonor = "kana_donor"
+    }
+}
+
+struct StaleResult: Encodable {
+    var roma: String?
+    var cleared: Bool?
+}
+
+struct StaleOutput: Encodable {
+    var ok = true
+    var staleResults: [StaleResult]
+
+    enum CodingKeys: String, CodingKey {
+        case ok
+        case staleResults = "stale_results"
     }
 }
 
@@ -161,6 +194,20 @@ if let items = input.exportItems {
         }
     }
     if let data = try? JSONEncoder().encode(ExportOutput(exportResults: results)), let s = String(data: data, encoding: .utf8) {
+        print(s)
+    }
+    exit(0)
+}
+if let items = input.staleItems {
+    let results = items.map { item in
+        autoreleasepool { () -> StaleResult in
+            guard let roma = LyricsRomanization.refreshedGeneratedRomanization(
+                item.staleRoma, lyrics: item.lyrics, kanaDonor: item.kanaDonor ?? "")
+            else { return StaleResult() }
+            return roma.isEmpty ? StaleResult(cleared: true) : StaleResult(roma: roma)
+        }
+    }
+    if let data = try? JSONEncoder().encode(StaleOutput(staleResults: results)), let s = String(data: data, encoding: .utf8) {
         print(s)
     }
     exit(0)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -228,7 +229,7 @@ func startLowPowerSweep(t *testing.T, onRun func(key string)) *lowPowerSweep {
 		<-done
 		eventually(t, "扫描收尾", func() bool { return !prefetchImportShouldYield() })
 		lyricsFillSweepMu.Lock()
-		lyricsFillSweepHeld = nil
+		lyricsFillSweepHeld, lyricsFillSweepParked = nil, false
 		lyricsFillSweepMu.Unlock()
 		select {
 		case <-lyricsFillSweepReschedule:
@@ -293,6 +294,103 @@ func TestLyricsFillSweepManualRunsInLowPower(t *testing.T) {
 	}
 	lowPower.set(false)
 	eventually(t, "关掉后自动那一轮补上", func() bool { return len(s.ran()) >= 7 })
+}
+
+// readFillStatus 读进度文件;还没有这份文件时给零值。
+func readFillStatus(t *testing.T) (s lyricsFillStatus) {
+	t.Helper()
+	data, err := os.ReadFile(lyricsFillStatusPath)
+	if err != nil {
+		return s
+	}
+	if err := json.Unmarshal(data, &s); err != nil {
+		t.Fatalf("进度文件解不开: %v", err)
+	}
+	return s
+}
+
+// 自动那一轮跑到一半开了低电量:收尾那一份进度就带「暂停」,数照实;关掉后接着跑完,不再带。
+func TestLyricsFillStatusPausedMidRoundAndResumes(t *testing.T) {
+	var duringRun []bool
+	startLowPowerSweep(t, func(key string) {
+		if key == "a|2|" {
+			lowPower.set(true)
+		}
+		duringRun = append(duringRun, readFillStatus(t).PausedLowPower)
+	})
+	lyricsFillSweepReschedule <- 0
+	eventually(t, "停下", func() bool { return len(heldLyricsFillKeys()) > 0 && !prefetchImportShouldYield() })
+	if s := readFillStatus(t); !s.PausedLowPower || s.Running || s.Manual || s.Done != 2 || s.Total != 5 {
+		t.Fatalf("停下时该写明暂停: %+v", s)
+	}
+	lowPower.set(false)
+	eventually(t, "接着跑完", func() bool { s := readFillStatus(t); return s.Done == 3 && !s.Running })
+	if s := readFillStatus(t); s.PausedLowPower {
+		t.Fatalf("关掉低电量后不该还是暂停: %+v", s)
+	}
+	if slices.Contains(duringRun, true) {
+		t.Fatalf("跑着的时候不该写暂停: %v", duringRun)
+	}
+}
+
+// 到点时就开着低电量、一轮都没跑过:照样写明暂停,不冒充有一轮跑完过。手动那一轮跑着时不写;它收尾后自动那几条还压着就接着写。
+func TestLyricsFillStatusPausedBeforeFirstRound(t *testing.T) {
+	lowPower.set(true)
+	running := make(chan lyricsFillStatus, 8)
+	startLowPowerSweep(t, func(string) { running <- readFillStatus(t) })
+	lyricsFillSweepReschedule <- 0
+	eventually(t, "写明暂停", func() bool { return readFillStatus(t).PausedLowPower })
+	if s := readFillStatus(t); s.Running || s.FinishedAt != 0 || s.StartedAt != 0 {
+		t.Fatalf("没跑过的不该写成跑过: %+v", s)
+	}
+	runLyricsFillSweep(context.Background(), lyricsFillRequest{manual: true, keys: map[string]bool{"a|4|": true}})
+	if s := <-running; !s.Running || !s.Manual || s.PausedLowPower {
+		t.Fatalf("手动在跑时不该写暂停: %+v", s)
+	}
+	if s := readFillStatus(t); !s.PausedLowPower || !s.Manual || s.Done != 1 {
+		t.Fatalf("手动那一轮收尾后,自动那几条还停着: %+v", s)
+	}
+	lowPower.set(false)
+	eventually(t, "关掉后跑完", func() bool { s := readFillStatus(t); return !s.Manual && s.FinishedAt != 0 && !s.PausedLowPower })
+}
+
+// 没有要搜的就不算暂停:自动补空跑完了、压着的都有词了、只剩没到重试时候的。没在等的(还没到点)也不算。
+func TestLyricsFillAutoPausedNeedsRemaining(t *testing.T) {
+	withLowPower(t, true)
+	now := time.Now().Unix()
+	withEnrichCache(t, map[string]enrichEntry{
+		"a|due|":     {TS: time.Now().Add(-48 * time.Hour).Unix()},
+		"a|backoff|": {TS: now, LyricsFillTS: now, LyricsFillCount: 3},
+		"a|has|":     {Lyrics: bt("[00:01.00]x")},
+	})
+	set := func(parked bool, held ...string) {
+		lyricsFillSweepMu.Lock()
+		lyricsFillSweepParked, lyricsFillSweepHeld = parked, held
+		lyricsFillSweepMu.Unlock()
+	}
+	t.Cleanup(func() { set(false) })
+	for _, c := range []struct {
+		name   string
+		parked bool
+		held   []string
+		want   bool
+	}{
+		{"没在等", false, nil, false},
+		{"到点了在等,有该搜的", true, nil, true},
+		{"压着的还没词", false, []string{"a|due|"}, true},
+		{"压着的已经有词", true, []string{"a|has|"}, false},
+		{"压着的没到重试时候", true, []string{"a|backoff|"}, false},
+	} {
+		set(c.parked, c.held...)
+		if got := lyricsFillAutoPaused(); got != c.want {
+			t.Errorf("%s: %v", c.name, got)
+		}
+	}
+	set(true)
+	lowPower.set(false)
+	if lyricsFillAutoPaused() {
+		t.Error("低电量没开时不算暂停")
+	}
 }
 
 // 全量扫库是用户点的,低电量时照跑。
@@ -373,10 +471,10 @@ func TestBackgroundLoopsParkInLowPower(t *testing.T) {
 		t.Error("网易云名字:没问完")
 	}
 	fetchMBRecordings(newParkedCtx(), []string{"1"}, map[string]mbISRCRecord{}, now, 0,
-		func(context.Context, string) (mbISRCRecord, bool) {
+		func(context.Context, string) (mbISRCRecord, error) {
 			never("MusicBrainz 录音")
-			return mbISRCRecord{}, true
-		}, func() {})
+			return mbISRCRecord{}, nil
+		}, map[string]bool{}, func() {})
 	apple := func(name string) func(context.Context, string, []string) (map[string]appleCatalogSong, bool) {
 		return func(context.Context, string, []string) (map[string]appleCatalogSong, bool) {
 			never(name)

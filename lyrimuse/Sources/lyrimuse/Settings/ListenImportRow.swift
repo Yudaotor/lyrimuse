@@ -87,10 +87,9 @@ struct ListenImportRow: View {
         case let .nothing(listens):
             return withFile(String(format: L10n.plural("文件中的 %@ 次收听都已在 ListenBrainz 上", count: listens), listens.formatted()))
         case let .pending(count, already, oldest, newest, servicesUnknown):
-            let style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)
-            let from = Date(timeIntervalSince1970: TimeInterval(oldest)).formatted(style)
-            let to = Date(timeIntervalSince1970: TimeInterval(newest)).formatted(style)
-            var parts = [String(format: L10n.plural("%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）", count: count), count.formatted(), from, to)]
+            let range = ListenDateRange(oldest: oldest, newest: newest, locale: L10n.locale)
+            var parts = [range.to.map { String(format: L10n.plural("%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）", count: count), count.formatted(), range.from, $0) }
+                ?? String(format: L10n.plural("%1$@ 次收听不在 ListenBrainz 上（%2$@）", count: count), count.formatted(), range.from)]
             if already > 0 {
                 parts.append(String(format: L10n.plural("%@ 次已在 ListenBrainz 上", count: already), already.formatted()))
             }
@@ -168,7 +167,7 @@ private struct ListenImportListView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             } else if service.listFailed {
-                Text(L10n.t("加载失败")).font(.system(size: 12)).foregroundStyle(.secondary)
+                ListenListRetryRow { service.loadList() }
             } else {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity)
             }

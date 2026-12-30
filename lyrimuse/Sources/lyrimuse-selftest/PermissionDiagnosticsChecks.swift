@@ -157,7 +157,7 @@ func permissionDiagnosticsChecks() {
         expectEqual(pref(facts(pref: .unknown)), "unknown (preferences file missing or unreadable)", "浏览器段: Chromium 文件读不到")
         expectEqual(pref(facts(.safari, pref: .unknown)), "unknown (no value set)", "浏览器段: Safari 没设过")
         expectEqual(BrowserAutomationPermission.hasKnownPrefsLocation(forBundleID: safari), true, "浏览器段: Safari 位置已登记")
-        expectEqual(BrowserAutomationPermission.hasKnownPrefsLocation(forBundleID: "com.vivaldi.Vivaldi"), false,
+        expectEqual(BrowserAutomationPermission.hasKnownPrefsLocation(forBundleID: "com.google.Chrome.canary"), false,
                     "浏览器段: 手动加的没登记")
 
         let exporter = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

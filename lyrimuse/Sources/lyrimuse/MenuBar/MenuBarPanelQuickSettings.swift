@@ -398,27 +398,34 @@ struct PanelQuickSettings: View {
     @State private var menuBarFontSizeThrottle = SliderCommitThrottle()
     @State private var miniFontSizeThrottle = SliderCommitThrottle()
     @State private var fullFontScaleThrottle = SliderCommitThrottle()
+    @State private var lyricsManagerPending = PanelLyricsManagerRows.Pending()
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            VStack(alignment: .leading, spacing: 6) {
-                // 各行装进一个圆角分组框(同设置页弹窗里的分组)。行与行之间留 1pt 缝,透出底下的卡片,读起来就是分隔线:
-                // 行视图里有条件行,没法在两行之间自动插分隔线。
-                if case .lyricsManager = target {
-                    PanelLyricsManagerRows(close: close)
-                } else {
-                    VStack(spacing: 1) { rows }
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-                footnote
-            }
-            .padding(.horizontal, 10)
-            .padding(.bottom, 9)
+            PanelPageScroll { content }
+                .padding(.bottom, 9)
             if target.hasSettingsPage { footer }
         }
         // 玻璃卡,同正在播放卡和钮块。
         .menuBarPanelCardBackground(cornerRadius: 18)
+    }
+
+    /// 标题行和「全部设置…」之间的那一段,比屏幕还高时在里面滚。
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // 各行装进一个圆角分组框(同设置页弹窗里的分组)。行与行之间留 1pt 缝,透出底下的卡片,读起来就是分隔线:
+            // 行视图里有条件行,没法在两行之间自动插分隔线。
+            if case .lyricsManager = target {
+                PanelLyricsManagerRows(close: close, pending: $lyricsManagerPending)
+            } else {
+                VStack(spacing: 1) { rows }
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            displayedOnGroup
+            footnote
+        }
+        .padding(.horizontal, 10)
     }
 
     // MARK: 头部(返回 + 身份 + 这个形态的总开关)
@@ -484,6 +491,29 @@ struct PanelQuickSettings: View {
                 .controlSize(.mini)
         case .overlayFont, .lyricsOffset, .volume:
             EmptyView()
+        }
+    }
+
+    /// 「显示译文」「显示读音」两格:上面几行说的是出哪些内容,这两行说的是在哪儿看得到,单独一组。
+    @ViewBuilder private var displayedOnGroup: some View {
+        switch target {
+        case .translation:
+            displayedOn(overlay: $settings.overlayShowTranslation, lyricsWindow: $settings.showTranslation)
+        case .romanization:
+            displayedOn(overlay: $settings.overlayShowRomanization, lyricsWindow: $settings.showRomanization)
+        default:
+            EmptyView()
+        }
+    }
+
+    private func displayedOn(overlay: Binding<Bool>, lyricsWindow: Binding<Bool>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            PanelQuickCaption(text: L10n.t("显示在"))
+            VStack(spacing: 1) {
+                toggleRow(L10n.t("悬浮歌词"), isOn: overlay)
+                toggleRow(L10n.t("歌词窗口"), isOn: lyricsWindow)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 
@@ -696,7 +726,7 @@ struct PanelQuickSettings: View {
             // 行在 PanelLyricsManagerRows(带自己的小标题和分组框),body 里单独摆。
             EmptyView()
         case .translation:
-            // 同设置页「歌词 › 语言 › 译文语言」(引擎那份配置,改完存盘),外加悬浮歌词、歌词窗口各自那一份开关。
+            // 同设置页「歌词 › 语言 › 译文语言」(引擎那份配置,改完存盘)。悬浮歌词、歌词窗口各自那一份开关在 `displayedOnGroup`。
             row(L10n.t("译文语言")) {
                 PanelGlassMenuPicker(
                     selection: Binding(
@@ -713,8 +743,6 @@ struct PanelQuickSettings: View {
                         get: { features.lyricsMachineTranslation },
                         set: { features.lyricsMachineTranslation = $0; Task { await features.save() } }
                       ))
-            toggleRow(L10n.t("悬浮歌词"), isOn: $settings.overlayShowTranslation)
-            toggleRow(L10n.t("歌词窗口"), isOn: $settings.showTranslation)
         case .romanization:
             // 常用五种语言(同设置页那五格),写法同设置页:AppSettings 存盘,LocalPlaybackSource 让这一首当场重新加载。
             // 其余语言在「全部设置…」里。
@@ -732,8 +760,6 @@ struct PanelQuickSettings: View {
                     japaneseReadingRow
                 }
             }
-            toggleRow(L10n.t("悬浮歌词"), isOn: $settings.overlayShowRomanization)
-            toggleRow(L10n.t("歌词窗口"), isOn: $settings.showRomanization)
         case .overlayFont:
             // 同悬浮歌词那一格背面的「字号」,一根滑杆直接拖到想要的大小。
             sliderRow(L10n.t("字号"), value: Binding(
@@ -757,9 +783,7 @@ struct PanelQuickSettings: View {
                 }
             }
             row(L10n.t("歌词偏移归零")) {
-                Button(L10n.t("重置")) { PlaybackCoordinator.shared.resetLyricsOffset() }
-                    .settingsGlassButtons()
-                    .controlSize(.mini)
+                PanelOffsetResetButton()
             }
         case .lockPosition:
             // 悬浮歌词的摆法(同设置页「位置」:控制器订阅着这个值自己落位,直接写设置就行),自由摆放时再给「长按拖动」。
@@ -1154,11 +1178,14 @@ struct PanelQuickSettings: View {
 struct PanelQuickRow<Control: View>: View {
     let title: String
     var help: String?
+    /// 这一行此刻用不了,名字跟着变淡(控件自己 `.disabled`)。
+    var dimmed: Bool
     let control: Control
 
-    init(_ title: String, help: String? = nil, @ViewBuilder control: () -> Control) {
+    init(_ title: String, help: String? = nil, dimmed: Bool = false, @ViewBuilder control: () -> Control) {
         self.title = title
         self.help = help
+        self.dimmed = dimmed
         self.control = control()
     }
 
@@ -1171,6 +1198,7 @@ struct PanelQuickRow<Control: View>: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.system(size: 11.5))
+                    .foregroundStyle(titleStyle)
                     .lineLimit(1)
                     .minimumScaleFactor(0.9)
                 HStack {
@@ -1186,15 +1214,49 @@ struct PanelQuickRow<Control: View>: View {
         .modifier(OptionalHelp(text: help))
     }
 
+    /// 变淡写在字色里、不写成视图的 `.opacity`,深浅跟用不了的格子同一档:玻璃里 `.primary` 字压不淡(06 章决策 116)。
+    private var titleStyle: AnyShapeStyle {
+        dimmed ? AnyShapeStyle(Color.primary.opacity(0.4)) : AnyShapeStyle(.primary)
+    }
+
     private func inline(titleSize: CGFloat) -> some View {
         HStack(spacing: 8) {
             Text(title)
                 .font(.system(size: titleSize))
+                .foregroundStyle(titleStyle)
                 .lineLimit(1)
                 .fixedSize()
             Spacer(minLength: 6)
             control
         }
+    }
+}
+
+/// 分组框上面那行小标题。
+struct PanelQuickCaption: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 10.5, weight: .medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .padding(.leading, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// 「歌词偏移归零」那颗「重置」:这首没调过时灰着。自己订阅偏移,调一下不带着整片快捷设置重算。
+private struct PanelOffsetResetButton: View {
+    @State private var offsetMs = PlaybackCoordinator.shared.trackLyricsOffsetMs
+
+    var body: some View {
+        Button(L10n.t("重置")) { PlaybackCoordinator.shared.resetLyricsOffset() }
+            .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
+            .controlSize(.mini)
+            .disabled(offsetMs == 0)
+            .onReceive(PlaybackCoordinator.shared.$trackLyricsOffsetMs.removeDuplicates()) { offsetMs = $0 }
     }
 }
 
@@ -1269,6 +1331,27 @@ private struct PanelNotchPresetMenu: View {
                                set: { id in presets.first(where: { $0.id == id })?.applyKeepingUnsaved(to: settings) }),
             options: presets.map { Optional($0.id) },
             label: { id in presets.first(where: { $0.id == id })?.name ?? NotchStylePreset.currentLabel })
+    }
+}
+
+/// 一行文字真被截断时,悬停用系统提示显示全文;放得下时不出现。挂在 `.font` / `.lineLimit(1)` 里面:量整句宽度的那一份
+/// 要跟着用同一个字体。提示直接挂在文字上,垫在背景里的指针碰不到、盖在上面的会挡住点击。
+struct TruncatedTextHelp: ViewModifier {
+    let text: String
+    @State private var shownWidth: CGFloat = 0
+    @State private var fullWidth: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shownWidth = $0 }
+            .background(alignment: .leading) {
+                Text(verbatim: text)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .hidden()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { fullWidth = $0 }
+            }
+            .modifier(OptionalHelp(text: fullWidth > shownWidth + 0.5 ? text : nil))
     }
 }
 

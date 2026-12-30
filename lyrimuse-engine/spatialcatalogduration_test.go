@@ -298,7 +298,7 @@ func TestSpatialCatalogDurationWired(t *testing.T) {
 		t.Error("trackEnrichment 起首次解析前要把 Apple Music 的目录 ID 候选挂上 ctx")
 	}
 	fix := strings.Index(s, "durationSecs = firstResolveCatalogDuration(ctx, key, durationSecs)")
-	resolve := strings.Index(s, "e := resolveTrackEnrichment(ctx, artist, title, album, durationSecs, deviceCoverURL, early, lyricsDecisionPathFirstResolve)")
+	resolve := strings.Index(s, "e := resolveTrackEnrichment(ctx, key, artist, title, album, durationSecs, deviceCoverURL, early, lyricsDecisionPathFirstResolve)")
 	if fix < 0 || resolve < 0 || fix > resolve {
 		t.Error("resolveEnrichAsync 要在 resolveTrackEnrichment 之前按目录时长纠偏")
 	}

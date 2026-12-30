@@ -153,7 +153,7 @@ func TestForeignWordTimingDroppedNotKeptByRescore(t *testing.T) {
 	}
 	words := &scoredLyricCandidateResult{Source: lyricSourceNetease, Lyrics: strings.Replace(lyricsfileOtherVersionSynced, "[00:18.17]", "[00:18.170]", 1),
 		LyricsYRC: matchingWordsYRC, Score: 900}
-	if keepsShownLyricsOver(after, words) {
+	if keepsShownLyricsOver(after, nil, words) {
 		t.Error("带国语逐字的候选换上去屏上有差别,不该留着当前这份")
 	}
 }

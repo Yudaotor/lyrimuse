@@ -6,10 +6,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"log"
 	neturl "net/url"
 	"os"
@@ -42,7 +40,7 @@ const (
 	// podcastTranscriptRequestCheckInterval:盯不了目录时多久看一次请求文件。
 	podcastTranscriptRequestCheckInterval = time.Second
 	podcastTranscriptQueryTimeout         = 5 * time.Second
-	podcastTranscriptSchema               = 1
+	podcastTranscriptSchema               = 3
 )
 
 // 回复里没找到的原因。
@@ -80,6 +78,8 @@ func applePodcastsURLCacheDir() string {
 
 type podcastTranscriptRequest struct {
 	Episode string `json:"episode"`
+	// Align:App 要给「播客」的这一集对时,连整份音频一起给(applepodcastsmaterials.go)。
+	Align bool `json:"align,omitempty"`
 }
 
 type podcastTranscriptReply struct {
@@ -91,6 +91,17 @@ type podcastTranscriptReply struct {
 	Lines   int    `json:"lines,omitempty"`
 	LRC     string `json:"lrc,omitempty"`
 	YRC     string `json:"yrc,omitempty"`
+	// OriginalMs:单集原来的长度(毫秒),不含插播广告;EndMs:文字稿里最后一个词或最后一段音乐到哪。只有 Spotify 的单集给,
+	// 读不到为 0。App 拿它们判断这一次放的声音里插没插广告。
+	OriginalMs int `json:"original_ms,omitempty"`
+	EndMs      int `json:"end_ms,omitempty"`
+	// 下面几个只有「播客」的单集给。DurMs:文字稿对着的那份原版音频有多长(`<body dur>`),没写的为 0;Signature、Audio:
+	// podcastAlignDir 里的文件名,还没有的为空;AudioBytes:那份音频的大小;AudioExact:确实是这一集的,不是猜的。
+	DurMs      int    `json:"dur_ms,omitempty"`
+	Signature  string `json:"signature,omitempty"`
+	Audio      string `json:"audio,omitempty"`
+	AudioBytes int64  `json:"audio_bytes,omitempty"`
+	AudioExact bool   `json:"audio_exact,omitempty"`
 }
 
 // setPodcastTranscriptPaths 在 main() 启动时调一次。上一个进程留下的请求和回复都不删:回复 App 按单集 id 和版本对,
@@ -100,6 +111,8 @@ func setPodcastTranscriptPaths() {
 	podcastTranscriptRequestPath = configFilePath(clientName + "-podcast-transcript-request.json")
 	podcastTranscriptReplyPath = configFilePath(clientName + "-podcast-transcript.json")
 	spotifyPageTranscriptPath = configFilePath(clientName + "-podcast-transcript-page.json")
+	podcastAlignDir = cacheFilePath(podcastAlignDirName)
+	clearPodcastMaterials("")
 }
 
 // startPodcastTranscriptWatcher 由 run() 单开一个 goroutine,ctx 取消时退出。只在读到新请求和到了重试点时找,
@@ -111,22 +124,26 @@ func startPodcastTranscriptWatcher(ctx context.Context) {
 	writes, poll := requestWakeups(ctx, filepath.Dir(podcastTranscriptRequestPath), podcastTranscriptRequestCheckInterval)
 	defer poll.Stop()
 	var (
-		episode string
-		since   time.Time
-		retry   <-chan time.Time
-		last    []byte
+		job   podcastTranscriptJob
+		since time.Time
+		retry <-chan time.Time
+		last  []byte
 	)
 	attempt := func() {
-		reply := resolvePodcastTranscript(episode)
-		if b, err := json.Marshal(reply); err == nil && !bytes.Equal(b, last) {
+		firstFound := !job.reply.Found
+		done := job.step()
+		if b, err := json.Marshal(job.reply); err == nil && !bytes.Equal(b, last) {
 			if writeFileAtomic(podcastTranscriptReplyPath, b) == nil {
 				last = b
 			}
-			if reply.Found {
-				log.Printf("podcast transcript: episode=%s source=%s lines=%d", episode, reply.Source, reply.Lines)
+			if job.reply.Found && firstFound {
+				log.Printf("podcast transcript: episode=%s source=%s lines=%d", job.reply.Episode, job.reply.Source, job.reply.Lines)
+			}
+			if job.reply.Audio != "" {
+				log.Printf("podcast transcript: episode=%s audio ready bytes=%d signature=%t", job.reply.Episode, job.reply.AudioBytes, job.reply.Signature != "")
 			}
 		}
-		if reply.Found || reply.Reason == podcastTranscriptNoAccess || time.Since(since) >= podcastTranscriptRetryWindow {
+		if done || time.Since(since) >= podcastTranscriptRetryWindow {
 			retry = nil
 			return
 		}
@@ -146,9 +163,43 @@ func startPodcastTranscriptWatcher(ctx context.Context) {
 		if !ok {
 			continue
 		}
-		episode, since = req.Episode, time.Now()
+		job, since, last = job.next(req), time.Now(), nil
 		attempt()
 	}
+}
+
+// podcastTranscriptJob 是一次请求:先找文字稿,「播客」的单集接着等对时的材料。文字稿找到就不再重读。
+type podcastTranscriptJob struct {
+	align  bool
+	finder podcastMaterialsFinder
+	reply  podcastTranscriptReply
+}
+
+// next 是收到新请求后的那一次。「播客」的同一集再来要材料时沿用找到过的文字稿:原件这时可能已经被系统清掉了。
+func (j podcastTranscriptJob) next(req podcastTranscriptRequest) podcastTranscriptJob {
+	clearPodcastMaterials(req.Episode)
+	n := podcastTranscriptJob{align: req.Align, finder: podcastMaterialsFinder{episode: req.Episode}}
+	if j.reply.Found && j.reply.Episode == req.Episode && podcastEpisodeIDPattern.MatchString(req.Episode) {
+		n.reply = j.reply
+	}
+	return n
+}
+
+// step 往前走一步,返回还要不要再来。没要音频时指纹照样等着拷:它落得比文字稿晚一点,之后可能很快被系统清掉。
+func (j *podcastTranscriptJob) step() (done bool) {
+	episode := j.finder.episode
+	if !j.reply.Found {
+		j.reply = resolvePodcastTranscript(episode)
+	}
+	if !j.reply.Found {
+		return j.reply.Reason == podcastTranscriptNoAccess
+	}
+	if !podcastEpisodeIDPattern.MatchString(episode) {
+		return true
+	}
+	m := j.finder.find(podcastMaterials{j.reply.Signature, j.reply.Audio, j.reply.AudioBytes, j.reply.AudioExact}, j.align)
+	j.reply.Signature, j.reply.Audio, j.reply.AudioBytes, j.reply.AudioExact = m.signature, m.audio, m.audioBytes, m.audioExact
+	return m.signature != "" && (m.audio != "" || !j.align)
 }
 
 // readPodcastTranscriptRequest 读一次请求文件并消费掉。
@@ -198,6 +249,7 @@ func resolvePodcastTranscript(episode string) podcastTranscriptReply {
 			continue
 		}
 		reply.Found, reply.Source, reply.Reason, reply.Lines, reply.LRC, reply.YRC = true, c.source, "", lines, lrc, yrc
+		reply.DurMs = podcastTranscriptDurMs(raw)
 		return reply
 	}
 	return reply
@@ -212,20 +264,7 @@ func isPodcastTranscriptAssetName(name, episode string) bool {
 
 // readPodcastTranscriptAsset 在资源目录里找这一集的文字稿(上面几层目录是资料库里的文字稿标识,按文件名找不用查资料库)。
 func readPodcastTranscriptAsset(dir, episode string) []byte {
-	var found string
-	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			if errors.Is(err, fs.ErrPermission) {
-				noteFileErr("read", p, err)
-			}
-			return nil
-		}
-		if !d.IsDir() && isPodcastTranscriptAssetName(d.Name(), episode) {
-			found = p
-			return fs.SkipAll
-		}
-		return nil
-	})
+	found := findPodcastFile(dir, func(name string) bool { return isPodcastTranscriptAssetName(name, episode) })
 	if found == "" {
 		return nil
 	}
@@ -366,6 +405,28 @@ type podcastTranscriptLine struct {
 	words      []ttmlWord
 	loose      strings.Builder
 	sentences  int
+}
+
+// podcastTranscriptDurMs 是 `<body dur>`(毫秒):文字稿对着的那份原版音频有多长。没写、写成 "None" 的为 0。
+func podcastTranscriptDurMs(raw []byte) int {
+	dec := xml.NewDecoder(bytes.NewReader(raw))
+	dec.Strict = false
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return 0
+		}
+		se, ok := tok.(xml.StartElement)
+		if !ok || se.Name.Local != "body" {
+			continue
+		}
+		for _, a := range se.Attr {
+			if a.Name.Local == "dur" {
+				return max(0, parseTTMLTime(a.Value))
+			}
+		}
+		return 0
+	}
 }
 
 // parsePodcastTranscriptTTML 把播客文字稿 TTML 拼成 LRC + 逐字,一句(`podcasts:unit="sentence"`)一行;没分句的段落整段一行。

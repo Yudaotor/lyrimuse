@@ -46,6 +46,7 @@ import (
 
 // resolveLastfmExcludedBundles 把文件里的列表清洗成集合:去首尾空白、丢空串、去重。nil / 空 → 空 map
 // (不是 nil,调用方可以直接 m[x] 查)。不校验"是不是认识的播放器":信任列表里的 bundle id 本来就是任意的。
+// 播放器别名换成本体的,跟 App 的 PlayerAliasMigration.exclusions 同一条规则。
 func resolveLastfmExcludedBundles(raw []string) map[string]bool {
 	out := map[string]bool{}
 	for _, b := range raw {
@@ -53,7 +54,7 @@ func resolveLastfmExcludedBundles(raw []string) map[string]bool {
 		if b == "" {
 			continue
 		}
-		out[b] = true
+		out[canonicalPlayerBundleID(b)] = true
 	}
 	return out
 }
@@ -73,7 +74,8 @@ func bundleInExclusion(excluded map[string]bool, bundleID string) bool {
 	if bundleID == "" || len(excluded) == 0 {
 		return false
 	}
-	if excluded[bundleID] {
+	// 旧收听日志里可能记着别名,名单里只有本体。
+	if excluded[canonicalPlayerBundleID(bundleID)] {
 		return true
 	}
 	if host := playerHostBundleID(bundleID); host != bundleID && excluded[host] {

@@ -7,7 +7,8 @@ import LyrimuseCoreLyrics
 ///
 /// 存法是一张排除表:features.json 的 `player_variants_off`(bundle id 数组),缺失 / 空 = 全部版本都认,`players` 不动。
 /// 关掉的版本两种模式(自动识别、手动勾选)下都不认:它报的会话按没人在报处理(`MediaControlClient` 取原始快照那一处),
-/// 单问会话、封面时跳过它(`PlayerBundleAliases.inProbeOrder`),拉起播放器时不开它。引擎不做这道门控。见 02 章决策 362。
+/// 单问会话、封面时跳过它(`PlayerBundleAliases.inProbeOrder`),拉起播放器时不开它;不进系统会话、直接问脚本的 Audirvana 挑版本时跳过它
+/// (`AudirvanaPlayerInfo.runningBundleID`)。引擎不做这道门控。见 02 章决策 362。
 ///
 /// 目录里每款播放器的 bundle id 必须跟 `PlayerBundleAliases.aliases` 加本体逐个对上(selftest player-variants 组守着):
 /// 新接一个别的版本时两处一起加。按 bundle id 分不开的(Serato DJ Lite / Pro、汽水 iPhone / Mac)不进目录。
@@ -54,9 +55,19 @@ public enum PlayerVariants {
             PlayerVariant("com.digipine.pineplayer.pro", .pinePlayer, .named, name: "Pro"),
             PlayerVariant("com.digipine.pineplayer.origin", .pinePlayer, .named, name: "Origin"),
         ],
+        .foobar2000: [
+            PlayerVariant(PlaybackPlayer.foobar2000.bundleIdentifier, .foobar2000, .mac),
+            PlayerVariant(FoobarMobileNowPlaying.bundleID, .foobar2000, .ipad, limited: true),
+        ],
         .audirvana: [
             PlayerVariant(PlaybackPlayer.audirvana.bundleIdentifier, .audirvana, .named, name: "Studio"),
             PlayerVariant("com.audirvana.Audirvana-Origin", .audirvana, .named, name: "Origin"),
+            PlayerVariant("com.audirvana.Audirvana", .audirvana, .named, name: "3.5"),
+        ],
+        .spotube: [
+            PlayerVariant(PlaybackPlayer.spotube.bundleIdentifier, .spotube, .named, name: "6.x"),
+            PlayerVariant(SpotubePlayerInfo.legacyBundleID, .spotube, .named, name: "5.x"),
+            PlayerVariant(SpotubePlayerInfo.nightlyBundleID, .spotube, .named, name: "Nightly"),
         ],
     ]
 

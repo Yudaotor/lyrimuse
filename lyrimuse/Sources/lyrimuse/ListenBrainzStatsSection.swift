@@ -138,9 +138,10 @@ struct ListenBrainzStatsSection: View {
                     stats.refreshBaseline(force: true)
                     love.reloadRows([stats.recentPage == 1 ? stats.nowPlaying : nil].compactMap { $0 } + stats.recent)
                 } label: {
-                    Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .semibold))
+                    Image(systemName: "arrow.clockwise").font(.system(size: 11))
                 }
                 .buttonStyle(.glassIcon())
+                .foregroundStyle(.secondary)
                 .disabled(stats.refreshing || stats.debugPreview != nil)
                 .help(L10n.t("刷新"))
                 .accessibilityLabel(L10n.t("刷新"))
@@ -194,11 +195,12 @@ struct ListenBrainzStatsSection: View {
             } else if stats.recentUpdatedAt != nil, let hint = lastfmHistory.hint(ignoringDismissed: true) {
                 // 连着 Last.fm、还没把那边的历史带过来时,给一个去「规则」段对应那一行的入口(判据同「建议」那一条,不看隐藏过)。
                 HStack(spacing: 8) {
-                    Text(L10n.t("暂无收听记录"))
+                    // 灰色只给这句:挂在整行上会把旁边链接的蓝色一起盖掉,看不出能点。
+                    Text(L10n.t("暂无收听记录")).foregroundStyle(.secondary)
                     Button(L10n.t("导入 Last.fm 上的收听")) { ListenBrainzLastfmHistoryStore.reveal(hint) }
                         .buttonStyle(.link)
                 }
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
             } else {
@@ -579,7 +581,7 @@ private struct ListenBrainzRowHeart: View {
 
 /// 设置「歌词显示 › 歌词窗口」页「全部设置」抽屉「内容」组里的「统计来源」(只在抽屉里,工具栏「内容」浮层不放):停播页收听总览、播放记录、「你的常听」、
 /// 收听次数(还有菜单栏「今日收听」、灵动岛)读哪一边(`AppSettings.listeningStatsSource`)。只在两个账号都连着时有
-/// (`ListeningStatsHub.bothConnected`,只连一个时选哪档都一样),分隔线跟着这一行出没。自己观察 hub,统计数据刷新时
+/// (`ListeningStatsHub.bothConnected`,只连一个时选哪档都一样),自己带一个分组框,跟同组别的行一样。自己观察 hub,统计数据刷新时
 /// 不让整个设置页跟着重算。见 12 章决策 131、169、211。
 struct ListeningStatsSourceRow: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -587,12 +589,13 @@ struct ListeningStatsSourceRow: View {
 
     var body: some View {
         if hub.bothConnected {
-            CardDivider()
-            SettingsRow(icon: "chart.bar.xaxis", title: L10n.t("统计来源"),
-                        subtitle: ListenBrainzStatsSection.sourceSubtitle(settings.listeningStatsSource)) {
-                SettingsGlassTabPicker(selection: $settings.listeningStatsSource,
-                                       options: ListeningStatsSourcePreference.allCases,
-                                       label: ListenBrainzStatsSection.sourceLabel, compact: true)
+            SettingsRowGroup {
+                SettingsRow(icon: "chart.bar.xaxis", title: L10n.t("统计来源"),
+                            subtitle: ListenBrainzStatsSection.sourceSubtitle(settings.listeningStatsSource)) {
+                    SettingsGlassTabPicker(selection: $settings.listeningStatsSource,
+                                           options: ListeningStatsSourcePreference.allCases,
+                                           label: ListenBrainzStatsSection.sourceLabel, compact: true)
+                }
             }
         }
     }

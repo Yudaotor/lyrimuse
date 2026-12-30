@@ -27,6 +27,9 @@ final class NotchSoundPanelWindow {
 
     private init() {}
 
+    /// 哪一块屏的灵动岛开着面板都算。
+    var isOpen: Bool { panel != nil }
+
     /// 这扇窗(`owner`)开着的面板在屏幕上的矩形;没开着或不是它开的为 nil。
     func frame(ifOwner owner: NSWindow?) -> NSRect? {
         guard let panel, ownerWindow === owner else { return nil }

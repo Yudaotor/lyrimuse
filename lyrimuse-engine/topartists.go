@@ -234,7 +234,7 @@ func budgetedArtistIdentity(budget int) artistIdentityFn {
 		}
 		remaining--
 		mu.Unlock()
-		return resolveArtistIdentityMB(name, knownMbid)
+		return resolveArtistIdentityMB(context.Background(), name, knownMbid)
 	}
 }
 

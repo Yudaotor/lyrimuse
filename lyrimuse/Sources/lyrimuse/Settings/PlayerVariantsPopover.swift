@@ -8,6 +8,8 @@ import SwiftUI
 struct PlayerVariantsLine: View {
     let player: PlaybackPlayer
     @ObservedObject var features: FeatureSettingsStore
+    /// 装的大版本比实测新的那几个版本,说明写在浮层里对应那一行下面。
+    var stale: [StalePlayerVariant] = []
     /// 格子是手动勾选下没勾上的那种(图标去色、名字最淡),这一行跟着淡。
     var faded = false
     @Binding var isPresented: Bool
@@ -45,7 +47,7 @@ struct PlayerVariantsLine: View {
         .accessibilityLabel(String(format: L10n.plural("%d 个版本：%@", count: variants.count), variants.count,
                                    L10n.list(variants.map(PlayerVariantsPopover.name))))
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            PlayerVariantsPopover(player: player, features: features)
+            PlayerVariantsPopover(player: player, features: features, stale: stale)
         }
     }
 
@@ -69,9 +71,13 @@ struct PlayerVariantsLine: View {
 
 /// 版本浮层:一行一个版本,图标、名字、装没装、这一版缺什么,每行一个开关。拨不了的开关画灰
 /// (规则在 `PlayerVariants.toggling`:开着自动识别、这款没勾时最后一个开着的版本关不掉)。
+/// 装的大版本比实测新的版本,那一行下面多一块说明(忽略 / 反馈),点「反馈问题…」整个浮层翻到反馈页。
 struct PlayerVariantsPopover: View {
     let player: PlaybackPlayer
     @ObservedObject var features: FeatureSettingsStore
+    var stale: [StalePlayerVariant] = []
+    /// 翻到哪个版本的反馈页;那个版本不再提示(忽略了、关掉了)就自己回到主页。
+    @State private var feedbackID: String?
     /// 装着的版本各自的图标,后台读;没读好之前当作没装、画播放器图标。
     @State private var icons: [String: NSImage] = [:]
 
@@ -85,9 +91,28 @@ struct PlayerVariantsPopover: View {
     }
 
     var body: some View {
+        Group {
+            if let variant = stale.first(where: { $0.bundleID == feedbackID }) {
+                PlayerVersionFeedbackPage(variant: variant) { feedbackID = nil }
+            } else {
+                mainPage
+            }
+        }
+        .padding(14)
+        .frame(width: 330, alignment: .leading)
+        .task {
+            let ids = PlayerVariants.variants(of: player).map(\.bundleID)
+            icons = await Task.detached(priority: .userInitiated) {
+                ids.reduce(into: [String: NSImage]()) { $0[$1] = AppIconResolver.loadExactIcon(bundleID: $1) }
+            }.value
+        }
+        .onPlayerVersionFeedbackDebug { feedbackID = $0 }
+    }
+
+    private var mainPage: some View {
         let variants = PlayerVariants.variants(of: player)
         let off = features.effectivePlayerVariantsOff
-        VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 PlayerIconView(player: player, size: 24)
                 VStack(alignment: .leading, spacing: 1) {
@@ -102,21 +127,37 @@ struct PlayerVariantsPopover: View {
             Divider()
             VStack(alignment: .leading, spacing: 9) {
                 ForEach(variants) { variant in
-                    row(variant, off: off)
+                    let outdated = stale.first { $0.bundleID == variant.bundleID }
+                    VStack(alignment: .leading, spacing: 8) {
+                        row(variant, off: off, outdated: outdated)
+                        if let outdated {
+                            untestedNote(outdated)
+                                .padding(.leading, 32)
+                        }
+                    }
                 }
             }
         }
-        .padding(14)
-        .frame(width: 330)
-        .task {
-            let ids = variants.map(\.bundleID)
-            icons = await Task.detached(priority: .userInitiated) {
-                ids.reduce(into: [String: NSImage]()) { $0[$1] = AppIconResolver.loadExactIcon(bundleID: $1) }
-            }.value
-        }
     }
 
-    private func row(_ variant: PlayerVariant, off: Set<String>) -> some View {
+    /// 跟在那一行下面的说明块:版本号已经写在那一行里,这里不带播放器名。
+    private func untestedNote(_ variant: StalePlayerVariant) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(String(format: L10n.t("尚未在 %@ 上测试"), "\(variant.majorLabel).x"))
+                .font(.system(size: 12, weight: .semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Text(L10n.t("多数功能可照常使用，个别可能异常"))
+                .font(.system(size: 12))
+                .fixedSize(horizontal: false, vertical: true)
+            PlayerVersionNoteButtons(variant: variant) { feedbackID = variant.bundleID }
+                .padding(.top, 6)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.06)))
+    }
+
+    private func row(_ variant: PlayerVariant, off: Set<String>, outdated: StalePlayerVariant?) -> some View {
         let isOn = !off.contains(variant.bundleID)
         let canFlip = PlayerVariants.toggling(variant.bundleID, on: !isOn, players: features.players, off: off) != nil
         let icon = icons[variant.bundleID]
@@ -125,7 +166,7 @@ struct PlayerVariantsPopover: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(Self.name(variant))
                     .font(.system(size: 12.5))
-                Text(status(variant, installed: icon != nil))
+                Text(status(variant, installed: icon != nil, outdated: outdated))
                     .font(.system(size: 10.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -141,8 +182,9 @@ struct PlayerVariantsPopover: View {
         }
     }
 
-    private func status(_ variant: PlayerVariant, installed: Bool) -> String {
-        [installed ? L10n.t("已安装") : L10n.t("未安装"),
+    private func status(_ variant: PlayerVariant, installed: Bool, outdated: StalePlayerVariant?) -> String {
+        [outdated.map { String(format: L10n.t("已安装 %1$@ · 已测试到 %2$@"), $0.installed, $0.testedTo) }
+            ?? (installed ? L10n.t("已安装") : L10n.t("未安装")),
          variant.limited ? L10n.t("不支持喜欢、播放模式和音量") : nil]
             .compactMap { $0 }
             .joined(separator: " · ")

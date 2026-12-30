@@ -120,7 +120,7 @@ const (
 	songKeepUndecidable = "这一轮比不了,现有那份的来源没应答"
 	songKeepUnscored    = "这一轮没搜到它,冠军不比它存的分高"
 	songKeepWords       = "有逐字,换过去就没了"
-	songKeepShown       = "换过去屏上看不出差别"
+	songKeepShown       = "换过去没有好处"
 	songKeepTimed       = "有时间轴,换过去是纯文本"
 	songKeepInherited   = "读穿着同一首歌的校准"
 	songKeepNoUpgrade   = "关着「算法更新后重新选择」"

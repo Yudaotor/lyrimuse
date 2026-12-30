@@ -28,15 +28,18 @@ struct OverlayDesktopSurface: View {
         Group {
             switch wallpaper.sample {
             case .some(.some(let image)):
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFill()
+                // `scaledToFill` 协商出的尺寸比给它的地方大,`clipShape` / `clipped` 只裁画面、不裁点击:铺在外框里再裁。
+                Color.clear
+                    .overlay { Image(nsImage: image).resizable().scaledToFill() }
+                    .clipped()
             case .some(.none):
                 checkerboard
             case .none:
                 Color.clear
             }
         }
+        // 只是一张底图:不关命中测试,溢出的壁纸会盖住旁边的控件、把点击吃掉。见 14 章决策 383。
+        .allowsHitTesting(false)
         .onAppear { wallpaper.loadSample() }
     }
 

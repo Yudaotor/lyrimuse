@@ -18,14 +18,16 @@ public enum MainThreadThrottle {
     /// 后台档的调度优先级;主线程平常在 31～47。
     public static let lowPriorityCeiling: Int32 = 4
 
-    /// 一次读数。`priority` 是主线程当前优先级与基础优先级里小的那个,读不到为 nil。
+    /// 一次读数。`priority` 是主线程当前优先级与基础优先级里小的那个,读不到为 nil;`runState` 读不到为 nil。
     public struct Reading: Equatable, Sendable {
         public var screenLocked: Bool
         public var priority: Int32?
+        public var runState: HangScheduling.RunState?
 
-        public init(screenLocked: Bool, priority: Int32?) {
+        public init(screenLocked: Bool, priority: Int32?, runState: HangScheduling.RunState? = nil) {
             self.screenLocked = screenLocked
             self.priority = priority
+            self.runState = runState
         }
 
         /// 锁着屏记 `locked`,优先级不高于 `lowPriorityCeiling` 记 `lowPriority`;读不到优先级的不算低。
@@ -61,7 +63,8 @@ public enum MainThreadThrottle {
     /// 读这一刻的状态。`thread` 是要看的那条线程的 mach 端口(看门狗传主线程的),可以在别的线程上读。
     /// 锁屏读 `ScreenLockState` 的标志位,不问 WindowServer。
     public static func read(thread: mach_port_t?) -> Reading {
-        Reading(screenLocked: ScreenLockState.shared.isLocked, priority: thread.flatMap(priority(ofThread:)))
+        let scheduling = thread.flatMap(scheduling(ofThread:))
+        return Reading(screenLocked: ScreenLockState.shared.isLocked, priority: scheduling?.priority, runState: scheduling?.runState)
     }
 
     /// 在主线程上调:读主线程自己。
@@ -73,12 +76,11 @@ public enum MainThreadThrottle {
     /// 这是发给 WindowServer 的同步 mach 消息(实测一次约 0.24 毫秒),WindowServer 卡住时调用方跟着卡;
     /// 看门狗队列上别直接调,读 `ScreenLockState`。
     public static func screenIsLocked() -> Bool {
-        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
-        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+        ScreenSnapshot.locked(in: CGSessionCopyCurrentDictionary() as? [String: Any])
     }
 
-    /// `THREAD_EXTENDED_INFO` 的当前优先级与基础优先级取小的;读不到为 nil。
-    public static func priority(ofThread port: mach_port_t) -> Int32? {
+    /// `THREAD_EXTENDED_INFO` 的优先级(当前与基础取小的)和运行状态;读不到为 nil。
+    public static func scheduling(ofThread port: mach_port_t) -> (priority: Int32, runState: HangScheduling.RunState?)? {
         var info = thread_extended_info()
         var count = mach_msg_type_number_t(MemoryLayout<thread_extended_info>.size / MemoryLayout<natural_t>.size)
         let status = withUnsafeMutablePointer(to: &info) { pointer in
@@ -87,7 +89,7 @@ public enum MainThreadThrottle {
             }
         }
         guard status == KERN_SUCCESS else { return nil }
-        return min(info.pth_curpri, info.pth_priority)
+        return (min(info.pth_curpri, info.pth_priority), HangScheduling.RunState(rawRunState: info.pth_run_state))
     }
 }
 

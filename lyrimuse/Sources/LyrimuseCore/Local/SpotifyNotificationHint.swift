@@ -10,7 +10,7 @@ import LyrimuseCoreLyrics
 /// 用途是按 `Track ID` 的类型前缀给这一条分类(`contentKind(ofURI:)`):广告、歌、播客单集、不是音乐(DJ 口播等)。
 /// 它跟 AppleScript `spotify url` 是同一个值,但通知在换曲那一刻就到(实测比 MediaRemote 那份 now-playing 早,
 /// 广告后开播那首早了约 2.4s),而且不用 fork 子进程。标题不从这里喂状态(02 章决策 1;这是它的第二个窄例外),
-/// 分类结果只在按快照的歌名/歌手核对过之后才生效:广告在 `LocalPlaybackSource.apply()`,不是音乐在
+/// 分类结果只在按快照的歌名/歌手核对过之后才生效:是不是广告在 `LocalPlaybackSource.apply()`,不是音乐在
 /// `MediaControlClient.spotifyNoticeSaysNotMusic`。
 ///
 /// 第三个窄例外:问不到 Spotify 的 AppleScript(没授权 / 弹窗挂着)时,`Playback Position` + 收到的时刻当
@@ -28,6 +28,8 @@ public struct SpotifyNotificationHint: Equatable, Sendable {
     /// `Playback Position`(秒):Spotify 自己的钟在发这条通知那一刻的读数。只给问不到 AppleScript 时的位置兜底用,
     /// 见 `MediaControlClient.spotifyNoticeReading`。
     public let position: Double?
+    /// 发在从头开播那一刻。单集这时报的是原来的时长,中途再发的可能已经连插播广告一起算。
+    public var atStart: Bool { position.map { $0 < 1 } ?? false }
     /// `Album`;播客单集是节目名。
     public let album: String
     /// `Duration` 换成秒。
@@ -75,13 +77,40 @@ public struct SpotifyNotificationHint: Equatable, Sendable {
     /// 认不出类型,按歌算,不拦。通知里的 `Track ID` 和 AppleScript 的 `spotify url` 都用这一条。
     public static func contentKind(ofURI uri: String) -> ContentKind {
         let uri = uri.trimmingCharacters(in: .whitespacesAndNewlines)
-        if uri.hasPrefix("spotify:ad") { return .ad }
-        if uri.hasPrefix("spotify:track:") || uri.hasPrefix("spotify:local:") { return .music }
+        if let ad = saysAd(ofURI: uri) { return ad ? .ad : .music }
         if uri.hasPrefix("spotify:episode:") { return .episode }
         return uri.hasPrefix("spotify:") ? .notMusic : .music
     }
 
     public var contentKind: ContentKind { Self.contentKind(ofURI: trackID) }
+
+    /// URI 对「这一条是不是广告」的结论:`spotify:ad:` 是(true),`spotify:track:` / `spotify:local:` 明确不是(false),
+    /// 别的类型和认不出的说不上来(nil)。有结论时压过广告的字段启发式:本地文件的标签常常缺歌手或专辑名,字段跟广告分不开
+    /// (见 02 章决策 439)。
+    public static func saysAd(ofURI uri: String) -> Bool? {
+        let uri = uri.trimmingCharacters(in: .whitespacesAndNewlines)
+        if uri.hasPrefix("spotify:ad") { return true }
+        return uri.hasPrefix("spotify:track:") || uri.hasPrefix("spotify:local:") ? false : nil
+    }
+
+    /// 这条提示对快照里这一条的广告结论;说的不是这一条、或类型说不上来为 nil。说是广告按 `matches` 核对;说不是广告的
+    /// 要歌名、歌手、专辑都一样才算:广告的歌手常常为空,`matches` 那时只看歌名,上一首歌的通知会替同名的广告作保。
+    public func saysAd(title: String?, artist snapshotArtist: String?, album snapshotAlbum: String?) -> Bool? {
+        guard let ad = Self.saysAd(ofURI: trackID), matches(title: title, artist: snapshotArtist) else { return nil }
+        if ad { return true }
+        return Self.fold(artist) == Self.fold(snapshotArtist ?? "") && Self.fold(album) == Self.fold(snapshotAlbum ?? "")
+            ? false : nil
+    }
+
+    /// 从 `LocalPlaybackSource.spotifyClassifyScript` 的输出构造:五行,URI、歌名、歌手、专辑、再问一次的 URI。每个属性是单独一次
+    /// Apple Event,前后两次 URI 一样才说明中间那三样是同一条的;不一样的只留 URI、歌名留空(空歌名跟哪一条都对不上)。没有 URI 为 nil。
+    public init?(classifyOutput output: String, receivedAt: Date = Date()) {
+        let lines = output.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard let uri = lines.first, !uri.isEmpty else { return nil }
+        let steady = lines.count >= 5 && lines[4] == uri
+        self.init(trackID: uri, name: steady ? lines[1] : "", artist: steady ? lines[2] : "", receivedAt: receivedAt,
+                  album: steady ? lines[3] : "")
+    }
 
     /// 这条提示说的是不是 media-control 快照里的这首歌。歌名逐字相等(忽略大小写与首尾空白);歌手允许一边是
     /// 另一边的前缀 —— 多歌手曲目两边的拼接写法未必一致,而歌名已经足够定身份,歌手只是防同名不同人。

@@ -113,6 +113,10 @@ struct ListenSyncRow: View {
                 }
                 .settingsGlassButtons()
                 .buttonBorderShape(.capsule)
+            } else if ListenSyncRules.offersRetry(state, hasList: hasList) {
+                Button(L10n.t("重试")) { service.refreshPending() }
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
             }
         }
     }
@@ -136,13 +140,20 @@ struct ListenSyncRow: View {
         case let .grouped(_, _, tooOld):
             return joined([L10n.t("无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源")] + tooOldText(tooOld))
         case let .pending(count, oldest, newest, tooOld, servicesUnknown):
-            let style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)
-            let from = Date(timeIntervalSince1970: TimeInterval(oldest)).formatted(style)
-            let to = Date(timeIntervalSince1970: TimeInterval(newest)).formatted(style)
-            let format = direction == .lastfmToListenBrainz
-                ? L10n.plural("%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）", count: count)
-                : L10n.plural("%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）", count: count)
-            var parts = [String(format: format, count.formatted(), from, to)] + tooOldText(tooOld)
+            let range = ListenDateRange(oldest: oldest, newest: newest, locale: L10n.locale)
+            let summary: String
+            if let to = range.to {
+                let format = direction == .lastfmToListenBrainz
+                    ? L10n.plural("%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）", count: count)
+                    : L10n.plural("%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）", count: count)
+                summary = String(format: format, count.formatted(), range.from, to)
+            } else {
+                let format = direction == .lastfmToListenBrainz
+                    ? L10n.plural("%1$@ 次收听仅在 Last.fm 上（%2$@）", count: count)
+                    : L10n.plural("%1$@ 次收听仅在 ListenBrainz 上（%2$@）", count: count)
+                summary = String(format: format, count.formatted(), range.from)
+            }
+            var parts = [summary] + tooOldText(tooOld)
             if servicesUnknown { parts.append(L10n.t("未能确认 ListenBrainz 网站的 Last.fm 导入状态")) }
             return joined(parts)
         }
@@ -265,7 +276,7 @@ private struct ListenSyncListView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             } else if service.listFailed {
-                Text(L10n.t("加载失败")).font(.system(size: 12)).foregroundStyle(.secondary)
+                ListenListRetryRow { service.loadList() }
             } else {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity)
             }
@@ -318,5 +329,18 @@ struct ListenSyncListRow: View {
                 .monospacedDigit()
         }
         .padding(.vertical, 5)
+    }
+}
+
+/// 收听清单浮层(同步、从文件导入、待补交)没读出来时的那一行。
+struct ListenListRetryRow: View {
+    let retry: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(L10n.t("加载失败")).foregroundStyle(.secondary)
+            Button(L10n.t("重试"), action: retry).buttonStyle(.link)
+        }
+        .font(.system(size: 12))
     }
 }

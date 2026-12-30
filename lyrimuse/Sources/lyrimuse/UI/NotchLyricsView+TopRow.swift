@@ -23,10 +23,13 @@ extension NotchLyricsView {
     }
 
     /// 两只耳朵之间那一段当前句(「歌词放在」选「中间」)。定宽、以卡片中心为锚、常驻只切透明度,
-    /// 同 `cardBodyLayer` 里的各块:展开 / 收起时原地淡出,不跟着耳朵平移。有刘海时一句跨过刘海(`acrossNotchLyrics`)。
+    /// 同 `cardBodyLayer` 里的各块:展开 / 收起时原地淡出,不跟着耳朵平移。有刘海时一句跨过刘海(`acrossNotchLyrics`),
+    /// 岛屏上跨过系统灵动岛(`acrossIslandLyrics`)。
     var topRowLyrics: some View {
         Group {
-            if controller.notchWidth > 0 {
+            if controller.island.isIsland {
+                acrossIslandLyrics
+            } else if controller.notchWidth > 0 {
                 acrossNotchLyrics
             } else {
                 singleLyricLine()
@@ -61,6 +64,32 @@ extension NotchLyricsView {
         }
     }
 
+    /// 岛屏上的「中间」:画法同 `acrossNotchLyrics`(同一句两份、同一个播放时钟、各自裁到自己那一段),空当换成让给系统灵动岛的那段,
+    /// 断在哪、怎么居中、从右往左怎么摆按 `NotchTopRowAcrossNotch.islandFrame`。跟唱滚动时正在唱的字停在先读的那一段里
+    /// (`followAnchor`)。见 05 章决策 227。
+    private var acrossIslandLyrics: some View {
+        let band = controller.topRowLyricsWidth, segment = band / 2
+        let resting = playback.acrossIslandAlignment
+        let line = topRowIslandFrame(bandWidth: band, alignment: Self.lyricSide(resting))
+        let sides = NotchTopRowAcrossNotch.sides(line.frame, segment: segment, rightToLeft: line.rightToLeft, spaced: line.spaced)
+        let anchor = NotchTopRowAcrossNotch.followAnchor(line.frame, glyphWidth: playback.mainNSFont.pointSize + 2)
+        let height = controller.contentTopInset
+        func half(shift: CGFloat, leading: CGFloat, trailing: CGFloat) -> some View {
+            singleLyricLine(restingAlignment: resting, followAnchorX: anchor)
+                .frame(width: line.frame.width, height: height)
+                .offset(x: shift)
+                .frame(width: segment, height: height, alignment: .leading)
+                .clipShape(NotchSegmentClip(leading: leading, trailing: trailing, vertical: Self.segmentBleed))
+        }
+        return HStack(spacing: 0) {
+            half(shift: sides.leftShift, leading: Self.segmentBleed, trailing: -sides.leftTrim)
+                .accessibilityHidden(line.rightToLeft)
+            Color.clear.frame(width: controller.topRowLineGap)
+            half(shift: sides.rightShift, leading: -sides.rightTrim, trailing: Self.segmentBleed)
+                .accessibilityHidden(!line.rightToLeft)
+        }
+    }
+
     /// 文字带两段朝外、上下各多留出这么宽给字形出框和阴影(同图层行的出血)。
     private static let segmentBleed: CGFloat = 8
 
@@ -70,12 +99,8 @@ extension NotchLyricsView {
     private func topRowLineFrame(bandWidth: CGFloat, split: CGFloat) -> NotchTopRowAcrossNotch.LineFrame {
         let font = playback.mainNSFont
         let pieces: [String]
-        if let words = playback.displayLine?.words, !words.isEmpty {
-            pieces = words.map(\.text)
-        } else if let text = playback.displayLine?.plainText {
-            pieces = [text]
-        } else if let status = topRowStatusText {
-            pieces = [status]
+        if let text = topRowPieces {
+            pieces = text
         } else if !isIdleNoTrack, playback.rawGapWindow != nil {
             let dots = playback.mainFontSize * (3 * Self.gapDotSizeRatio + 2 * Self.gapDotSpacingRatio)
             return NotchTopRowAcrossNotch.unbreakableFrame(bandWidth: bandWidth, split: split, width: dots,
@@ -96,9 +121,39 @@ extension NotchLyricsView {
             alignment: Self.lyricSide(playback.mainLyricAlignment), rightToLeft: rightToLeft, shiftLimit: font.pointSize)
     }
 
+    /// 主行此刻按哪几段排:逐字时间轴的词,没有就是整句一段;没有句子时是状态文字一段。三点、♪ 和没有曲目时 nil。
+    private var topRowPieces: [String]? {
+        if let words = playback.displayLine?.words, !words.isEmpty { return words.map(\.text) }
+        return (playback.displayLine?.plainText ?? topRowStatusText).map { [$0] }
+    }
+
+    /// 岛屏上这一句的行视图摆在带的哪里(读的方向,`NotchTopRowAcrossNotch.islandFrame`),量宽同 `topRowLineFrame`。
+    /// 三点、♪ 当一段不拆的。
+    private func topRowIslandFrame(bandWidth: CGFloat, alignment: LyricDuet.Side)
+        -> (frame: NotchTopRowAcrossNotch.LineFrame, rightToLeft: Bool, spaced: Bool) {
+        typealias Across = NotchTopRowAcrossNotch
+        let font = playback.mainNSFont
+        guard let pieces = topRowPieces else {
+            let width = playback.rawGapWindow != nil
+                ? playback.mainFontSize * (3 * Self.gapDotSizeRatio + 2 * Self.gapDotSpacingRatio)
+                : MenuBarMarqueeRenderer.width(of: "♪", font: font, lineRightToLeft: false)
+            return (Across.islandFrame(bandWidth: bandWidth, textWidth: isIdleNoTrack ? 0 : width,
+                                       boundaries: [.init(x: 0, isWordBreak: true), .init(x: width, isWordBreak: true)],
+                                       alignment: alignment, rightToLeft: false, shiftLimit: width), false, false)
+        }
+        let rightToLeft = LyricTextDirection.isRightToLeft(pieces.joined())
+        let boundaries = Across.islandBoundaries(words: pieces, rightToLeft: rightToLeft) {
+            MenuBarMarqueeRenderer.width(of: $0, font: font, lineRightToLeft: rightToLeft)
+        }
+        return (Across.islandFrame(bandWidth: bandWidth, textWidth: boundaries.last?.x ?? 0, boundaries: boundaries,
+                                   alignment: alignment, rightToLeft: rightToLeft, shiftLimit: font.pointSize),
+                rightToLeft, boundaries.contains { $0.before == .latin })
+    }
+
     var notchSeam: some View {
         ZStack {
-            if controller.notchWidth > 0, controller.hasTrack {
+            // 岛屏的空当比牌子窄,牌子会露在摄像头孔外面。
+            if controller.notchWidth > 0, !controller.island.isIsland, controller.hasTrack {
                 Text(verbatim: "Lyrimuse")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(seamTextColor)
@@ -195,7 +250,9 @@ extension NotchLyricsView {
         let leftModule: NotchEarModule = collapsed ? .artwork : playback.leftEar
         let rightModule: NotchEarModule = collapsed ? .none : playback.rightEar
         // 没有曲目时不画音浪:停着的音浪只是一排不动的点,看着像「加载中」。
+        // 岛屏上放广告时左耳只画喇叭:两样一起放不进让开系统灵动岛之后的耳朵。
         let equalizerOnLeft = !isIdleNoTrack && !collapsed && showsEqualizer(on: .left, module: playback.leftEar)
+            && !(controller.island.isIsland && controller.isAdBreakNow)
         let equalizerOnRight = !isIdleNoTrack && (collapsed || showsEqualizer(on: .right, module: playback.rightEar))
         // 音浪**独占**这只耳朵时的位置:非展开态一律贴外缘(左耳最左、右耳最右);只有
         // 卡片顶在宽度下限(最小宽,耳朵窄到音浪几乎填满可视段)时保持居中 —— 那是居中
@@ -208,13 +265,15 @@ extension NotchLyricsView {
         let soloEqualizerLeft = equalizerOnLeft && !controller.isAdBreakNow
             && leftModule == .none
         let soloEqualizerRight = equalizerOnRight && rightModule == .none
+        // 岛屏上中间那段归系统灵动岛,往里推会被它盖住,一律贴外缘。
+        let yieldsToIsland = controller.island.isIsland
         func soloInset(_ side: NotchEqualizerEar, earWidth: CGFloat) -> CGFloat {
             NotchWidthBounds.soloEqualizerInset(
                 earWidth: earWidth, barsWidth: EqualizerBars.width,
                 cardPadding: controller.topRowPadding,
-                shoulder: NotchOutline.shoulderRadius(notchHeight: controller.contentTopInset),
+                shoulder: controller.island.floats ? 0 : NotchOutline.shoulderRadius(notchHeight: controller.contentTopInset),
                 expanded: controller.isExpanded,
-                atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow)
+                atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow && !yieldsToIsland)
         }
         return HStack(spacing: 0) {
             // 左耳:模块 + (可选)音浪。音浪贴哪只耳朵可配,

@@ -9,17 +9,39 @@ on:
     branches: [dev, main]
   pull_request:
   workflow_call:
+    inputs:
+      # 发布不带实时活动附加件时传 off,跳过下面那个作业。别的触发方式没有这个输入,照常编。
+      live-activity:
+        type: string
+        default: require
 
 concurrency:
   # 跟 release 相反，这里**要**取消进行中的旧运行：连续推几次时只有最后一次的结论有意义，
   # 而 macOS runner 是排队最紧张的一种。
-  group: ci-${{ github.ref }}
+  # 名字里带工作流:被 release.yml 调用时 github.workflow 是 Release。不带的话,在 main 上手动跑 Release 会跟 main 自己的
+  # CI 互相取消,预编那次的检查没跑完就用不上了。
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  # 「实时活动」的扩展和桥要 macOS 27.3 的 SDK,跟 release.yml 的 live-activity 作业同一个镜像、同一版 Xcode。
+  # 在这里编一遍,免得发版时才发现编不过;产物不留。
+  live-activity:
+    name: 编译实时活动附加件
+    if: inputs.live-activity != 'off'
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 编译
+        run: lyrimuse/LiveActivity/build.sh "arm64 x86_64" "$RUNNER_TEMP/live-activity"
+
   test:
     name: 测试
     # 跟 release.yml 钉同一个镜像。不用 macos-latest —— 它会按 GitHub 自己的节奏跳到新的
@@ -107,9 +129,21 @@ jobs:
           fi
           echo "没有新增死代码。"
 
-      # 带 devtools 标签跑：正式版的测试一条不少，维护子命令的测试也在里面。
+      # 带 devtools 标签跑：正式版的测试一条不少，维护子命令的测试也在里面。-short 只跳过真连外部接口的那几条，它们在下一步。
       - name: go test
-        run: cd lyrimuse-engine && GOTOOLCHAIN="go${{ env.GO_VERSION }}" go test -tags devtools ./...
+        run: cd lyrimuse-engine && GOTOOLCHAIN="go${{ env.GO_VERSION }}" go test -tags devtools -short ./...
+
+      # 真去问 iTunes、MusicBrainz 的几条（名字以 RealNetwork 结尾，realnetguard_test.go 守着）。对方限流、改了数据就会红，跟这次改了
+      # 什么无关：没过只标一条警告，不让检查变红，也不拦发版。
+      - name: 连网测试（只提醒）
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          cd lyrimuse-engine
+          GOTOOLCHAIN="go${{ env.GO_VERSION }}" go test -tags devtools -count=1 -run 'RealNetwork$' . || {
+            echo "::warning title=连网测试没过::真连 iTunes / MusicBrainz 的测试没过，不影响这次检查的结论。多半是对方限流或数据变了，连着几次都这样再看这一步的日志。"
+            exit 1
+          }
 
       - name: Localizable.strings 一致性
         # 两份手写 .strings 漏改一边不会编译报错,只会在运行时静默 fallback 到 key 本身
@@ -128,6 +162,26 @@ jobs:
       - name: appcast 自检脚本自测
         # 三个安装包怎么分:Apple 芯片那条在前、Intel 那条在后,兼容包一处都不许出现。
         run: python3 -B .github/scripts/test_check_appcast.py
+
+      - name: itch.io 推送脚本自测
+        # 只推正式版,没有密钥就跳过,推不上去只打 warning、不让发版变红(假 gh 和 butler,不连网)。
+        run: python3 -B .github/scripts/test_push_to_itch.py
+
+      - name: 等 x86_64 切片的脚本自测、发版与缓存两份工作流的约定
+        # 作业名、产物名、缓存的路径和键两头写得不一样时不会报错,只会每次发版都悄悄多编一遍(假接口,不连网)。
+        run: python3 -B .github/scripts/test_wait_for_slice.py
+
+      - name: 选用预编安装包的自测、发版流水线各作业跑不跑
+        # 标签运行复用预编那次的包时不再跑检查,所以哪次能用必须卡死:提交、版本、签名、每个检查作业、每个文件(假接口,不连网)。
+        run: python3 -B .github/scripts/test_prebuilt.py
+
+      - name: 推送前彩排的脚本自测
+        # 彩排(scripts/ci-rehearsal.py)从这份文件里读步骤:加了它不认识的写法、新作业,在这里就红。
+        run: python3 -B scripts/ci-rehearsal.py --self-test
+
+      - name: 单架构切片交接的自测
+        # 源码、版本号、Xcode 有一样不同,或者文件坏了、缺了,都不许用另一台机器编的那份。
+        run: bash lyrimuse/scripts/slices_test.sh
 
       - name: Intel 启动自检的显卡判断自测
         # 只有 macOS 15 Intel 测试机的虚拟显卡才许把 Metal 断言改成只记日志,别的断言照样判失败。
