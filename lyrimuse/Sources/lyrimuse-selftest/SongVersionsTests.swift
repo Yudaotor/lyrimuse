@@ -376,7 +376,7 @@ func runSongVersionsTests() {
                     && sourceBytes(rematchEngine, contain: "Followers int `json:\"followers,omitempty\"`"), true,
                     "其他写法(契约): 重新自动匹配的结论带上同组跟着换了几条")
         expectEqual(sourceBytes(manager, contain: "SongVersionsSheet(summary: summary, onOpen:")
-                    && sourceBytes(manager, contain: "Button(L10n.t(\"同曲条目…\")) { showSongVersions = true }"), true,
+                    && sourceBytes(manager, contain: "Button(L10n.t(\"同曲条目…\"), systemImage: \"square.stack\") { showSongVersions = true }"), true,
                     "其他写法(契约): 详情页「⋯」菜单接上弹窗")
         expectEqual(sourceBytes(manager, contain: "let versions = store.songVersionCount(forKey: summary.key)")
                     && sourceHas(manager, "if versions > 1 {\n                Button { showSongVersions = true } label: {")

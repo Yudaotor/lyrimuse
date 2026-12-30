@@ -3995,7 +3995,8 @@ struct LyricsManagerView: View {
     /// 右上角「⋯」,跟旁边的玻璃按钮同高同样式(见 11 章决策 68)。
     private func moreMenuButton(_ summary: EnrichCacheStore.Summary) -> some View {
         Menu {
-            detailMoreMenu(summary)
+            // 同列表那颗「⋯」:macOS 27 要声明图标和文字都要。
+            detailMoreMenu(summary).labelStyle(.titleAndIcon)
         } label: {
             Text(Image(systemName: "ellipsis"))
         }
@@ -4078,39 +4079,39 @@ struct LyricsManagerView: View {
         // 编辑中点不了:保存修改时引擎见到有词就撤掉标记。
         let groupNote = instrumentalFollowsGroup ? L10n.t("；共用歌词的同曲条目也将一并更改") : ""
         if summary.isInstrumental {
-            Button(L10n.t("取消纯音乐标记")) { Task { await setInstrumental(summary.key, false) } }
+            Button(L10n.t("取消纯音乐标记"), systemImage: "pianokeys.inverse") { Task { await setInstrumental(summary.key, false) } }
                 .help(L10n.t("取消「纯音乐」标记：已有歌词的恢复显示，无歌词的重新加入自动匹配队列") + groupNote)
                 .disabled(editMode != .preview)
         } else {
-            Button(L10n.t("标为纯音乐")) { Task { await setInstrumental(summary.key, true) } }
+            Button(L10n.t("标为纯音乐"), systemImage: "pianokeys") { Task { await setInstrumental(summary.key, true) } }
                 .help(L10n.t("按纯音乐处理：不显示歌词，也不自动搜索；原有歌词将保留，取消标记即可恢复") + groupNote)
                 .disabled(editMode != .preview)
         }
-        Button(L10n.t("导入歌词文件…")) { importLyricsFiles([], summary) }
+        Button(L10n.t("导入歌词文件…"), systemImage: "square.and.arrow.down") { importLyricsFiles([], summary) }
             .disabled(rematchRunningKey != nil || editMode != .preview)
             .help(L10n.t("选择本机的歌词文件，预览后再决定是否采用"))
-        Button(L10n.t("拷贝歌名与歌手")) { copySongName(summary) }
+        Button(L10n.t("拷贝歌名与歌手"), systemImage: "doc.on.doc") { copySongName(summary) }
         // 「同一首歌的其他写法」:这条写法有实体 id 才有(实体表开关关着、还没建过表时没有),见 18 章决策 28。
         if store.songMembership(forKey: summary.key) != nil {
-            Button(L10n.t("同曲条目…")) { showSongVersions = true }
+            Button(L10n.t("同曲条目…"), systemImage: "square.stack") { showSongVersions = true }
                 .help(L10n.t("查看识别为同一首歌的其他条目，可拆分误识别的条目"))
         }
         if summary.hasLyrics && !summary.isInstrumental {
             Divider()
-            Button(L10n.t("以文本方式编辑")) { beginTextEditing() }
+            Button(L10n.t("以文本方式编辑"), systemImage: "doc.plaintext") { beginTextEditing() }
                 .disabled(!(canEditLyrics || editMode == .lines))
-            Button(L10n.t("在外部编辑器中编辑歌词")) {
+            Button(L10n.t("在外部编辑器中编辑歌词"), systemImage: "square.and.pencil") {
                 LyricsExternalEditor.shared.open(artist: summary.artist, title: summary.shownTitle, album: summary.album, key: summary.key)
             }
-            Button(L10n.t("在访达中显示歌词文件")) { revealLyricsFile(summary.key) }
+            Button(L10n.t("在访达中显示歌词文件"), systemImage: "folder") { revealLyricsFile(summary.key) }
             // 只有正在放的、写回支持格式的本地文件能写,别的灰掉、悬停说原因(LyricsWriteback.unavailable)。
             let writebackReason = writeback.unavailable(isNowPlaying: summary.key == nowPlayingKey, file: nowPlayingLocalFile.current)
-            Button(L10n.t("写入歌曲文件…")) { beginWriteback(summary) }
+            Button(L10n.t("写入歌曲文件…"), systemImage: "arrow.down.doc") { beginWriteback(summary) }
                 .disabled(writebackReason != nil || writeback.busy || editMode != .preview)
                 .help(writebackReason.map { L10n.t(LyricsWriteback.reasonKey($0)) } ?? L10n.t("把这首歌词写进正在播放的歌曲文件"))
         }
         Divider()
-        Button(L10n.t("删除本地记录…"), role: .destructive) { requestDelete([summary.key]) }
+        Button(L10n.t("删除本地记录…"), systemImage: "trash", role: .destructive) { requestDelete([summary.key]) }
     }
 
     /// 封面 + 歌名 / 歌手 / 专辑 + 一排标签。

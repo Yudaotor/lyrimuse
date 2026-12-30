@@ -535,6 +535,18 @@ func runListenBrainzStatsTests() {
         expectEqual(sourceHas(code("lyrimuse/LyricsManager/LyricsManagerView.swift"), "libraryMenu.labelStyle(.titleAndIcon)")
                     && sourceHas(code("lyrimuse/LyricsManager/LyricsSearchSheet.swift"), #"Label(L10n.t("导入文件…"), systemImage: "square.and.arrow.down").labelStyle(.titleAndIcon)"#), true,
                     "「⋯」菜单(契约): 歌词库和搜索歌词的「⋯」显示配好的图标")
+        // 详情页那颗「⋯」:声明图标和文字一起画,每一项都带图标,跟列表右键菜单同名的动作用同一枚。
+        let managerView = code("lyrimuse/LyricsManager/LyricsManagerView.swift")
+        let detailMore = sourceBody("private func detailMoreMenu(_ summary: EnrichCacheStore.Summary) -> some View", in: managerView)
+        expectEqual(sourceHas(managerView, "detailMoreMenu(summary).labelStyle(.titleAndIcon)"), true, "详情页「⋯」(契约): 声明图标和文字都要")
+        let detailIcons = detailMore.matches(of: #/Button\(L10n\.t\("([^"]+)"\), systemImage: "([a-z0-9.]+)"/#).map { (String($0.output.1), String($0.output.2)) }
+        expectEqual(detailIcons.count == detailMore.components(separatedBy: "Button(").count - 1 && detailIcons.count == 10
+                    && !detailMore.contains(" Menu(") && !detailMore.contains(" Menu {") && !detailMore.contains("Picker(") && !detailMore.contains("Toggle("), true, "详情页「⋯」(契约): 每一项都带图标")
+        let listMenuCode = sourceBody("private func singleItemMenu(_ summary: EnrichCacheStore.Summary) -> [LyricsManagerListMenuItem] {", in: managerView)
+        let listIcons = Dictionary(listMenuCode.matches(of: #/L10n\.t\("([^"]+)"\), symbol: "([a-z0-9.]+)"/#).map { (String($0.output.1), String($0.output.2)) }, uniquingKeysWith: { first, _ in first })
+        let shared = detailIcons.filter { listIcons[$0.0] != nil }
+        expectEqual(shared.count == 6 && shared.allSatisfy { listIcons[$0.0] == $0.1 }, true, "详情页「⋯」(契约): 跟右键菜单同名的动作同一枚图标")
+        expectEqual(detailIcons.map(\.1).filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil }, [], "详情页「⋯」: 每个图标名都画得出图")
         // 「锁定位置」是桌面悬浮歌词的,紧跟它那一条。
         let quickItems = [#"L10n.t("显示桌面悬浮歌词")"#, #"L10n.t("锁定位置")"#, #"L10n.t("显示灵动岛歌词")"#].compactMap { statusMenu.range(of: $0)?.lowerBound }
         expectEqual(quickItems.count == 3 && quickItems == quickItems.sorted(), true, "右键菜单(契约): 锁定位置紧跟显示桌面悬浮歌词")
