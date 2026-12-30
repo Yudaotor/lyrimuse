@@ -1181,6 +1181,8 @@ func runLiveActivityTests() {
         expectEqual([views.components(separatedBy: "state.drawnPillSides(isStale: isStale)").count - 1, views.components(separatedBy: "state.pillSides").count - 1,
                      slots.components(separatedBy: "state.pillSides").count - 1, slots.components(separatedBy: "+ \"×\")").count - 1], [2, 0, 0, 1],
                     "实时活动胶囊倍速: 左右都按收过的两侧画")
+        expectEqual([sourceHas(slots, ".multilineTextAlignment(side == .leading ? .leading : .trailing)"), sourceHas(slots, "alignment: side == .leading ? .leading : .trailing)")],
+                    [true, true], "实时活动胶囊时间: 走着的和停着的靠同一边")
         expectEqual([slots.contains("clockHandRotationEffect"), strippingCommentLines(slots).contains("fixedSize("), strippingCommentLines(slots).contains("Timer")], [false, false, false],
                     "实时活动音浪: 不用私有接口,尺寸写死")
         let previewWave = read("lyrimuse/UI/LiveActivityPreviewWave.swift")

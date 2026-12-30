@@ -29,6 +29,8 @@ struct LiveActivityPillSlot: View {
         case .remaining, .elapsed:
             time.font(.system(size: 12, weight: .semibold)).monospacedDigit().lineLimit(1)
                 .environment(\.locale, LiveActivityClock.locale)
+                // 系统画走着的时间会占满整个框,字在框里靠哪边只听这一项;停着的时间按字宽,听下面的 alignment。两处一致,暂停才不挪。
+                .multilineTextAlignment(side == .leading ? .leading : .trailing)
                 .frame(width: LiveActivityPillMetrics.timeWidth(duration: max(state.duration, state.position)),
                        alignment: side == .leading ? .leading : .trailing)
         }
