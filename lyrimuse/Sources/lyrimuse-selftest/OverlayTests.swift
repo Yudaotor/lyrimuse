@@ -20,6 +20,7 @@ func runOverlayTests() {
     checkToolbarPalette()
     checkOverlayHoverFade()
     checkOverlayHoverControlsTrigger()
+    checkOverlayLockSwitch()
     // ---- 下一句上下交替:当前句按下标奇偶占上下两行,前奏 / 间奏 / 最后一句也按奇偶摆,对唱也交替(04 章决策 89、96、97) ----
     do {
         func place(_ arrangement: A = .alternate, shows: Bool = true, index: Int? = 0, hasLine: Bool = true,
@@ -352,9 +353,9 @@ func runOverlayTests() {
         let controllerSource = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/UI/LyricsOverlayWindowController.swift").path, encoding: .utf8)) ?? ""
-        expectEqual(controllerSource.contains("insideWindow: insideWindow, hovering: isHoveringForControls, positionLocked: isPositionLocked,")
-                        && controllerSource.contains("hoverControlsEnabled: showHoverControls, adjustingWidth: isAdjustingWidth)")
-                        && controllerSource.contains("setControlCapture(nowHovered != nil)"),
+        expectEqual(controllerSource.contains("at: localPoint, insideWindow: insideWindow,")
+                        && controllerSource.contains("hoverControlsEnabled: showHoverControls, adjustingWidth: isAdjustingWidth,")
+                        && controllerSource.contains("setControlCapture(controls.takesClicks)"),
                     true, "悬停高亮(契约): 悬浮窗用当前悬停态 / 调整宽度态求命中,接管点击跟着它走")
     }
 
@@ -3043,7 +3044,7 @@ func runOverlayTests() {
                     "悬浮接线: 三处图层行和间奏三点都接时间基准指纹(拖进度 / 调偏移当场重排)")
         expectEqual(view.components(separatedBy: "rate: playback.playbackRate").count - 1, 4,
                     "悬浮接线: 三处图层行和间奏三点都按播放速率排关键帧")
-        expectEqual(controller.contains("setControlCapture(nowHovered != nil)"), true,
+        expectEqual(sourceHas(controller, "setControlCapture(controls.takesClicks)"), true,
                     "悬浮接线: 指针在按钮上时收回点击穿透,点按钮不再连带点到下层")
         expectEqual(sourceHas(controller, "isBorrowingScreen = true\n            moveDebounceTimer?.invalidate()"), true,
                     "悬浮接线: 锚点那块屏不在了就算借屏,并作废已排队的落盘")
@@ -3111,7 +3112,7 @@ func runOverlayTests() {
                     && !sourceHas(controller, "ignoresMouseEvents = true\n            isDragArmed = false")
                     && !sourceHas(controller, "ignoresMouseEvents = true\n            recomputeControlsBelowCard()"),
                     true, "悬浮接线: 拖完或拖动作废时按接管状态还原,指针还在字上就接着接住")
-        expectEqual(sourceHas(controller, "controlCaptured = false\n        lyricsCaptured = false"), true,
+        expectEqual(sourceHas(sourceBody("func setLocked(_ locked: Bool) {", in: controller), "lyricsCaptured = false"), true,
                     "悬浮接线: 锁定时一并放掉歌词文字的接管")
         expectEqual(sourceCount(controller, "setControlCapture(false)\n        setLyricsCapture(false)\n    }"), 1,
                     "悬浮接线: 悬停态清零时按钮和歌词文字两处接管一起还原")
@@ -3133,7 +3134,7 @@ func runOverlayTests() {
                     "调字号: 指针停着 2 秒后 ⌘ 轮询降到 10Hz,动了、按着 ⌘ 或正接着时 30Hz")
         expectEqual(controller.contains("if polling, fontZoomModifierPoll == nil || fontZoomPollInterval != interval {"), true,
                     "调字号: 轮询间隔换档时重建定时器")
-        expectEqual(sourceHas(controller, "controlCaptured = false\n        lyricsCaptured = false\n        fontZoomCaptured = false"), true,
+        expectEqual(sourceHas(sourceBody("func setLocked(_ locked: Bool) {", in: controller), "fontZoomCaptured = false"), true,
                     "调字号: 锁定时一并放掉,按着 ⌘ 还在字上由轮询重新接住")
         expectEqual(controller.contains("next = AppSettings.steppedOverlayFontSize(from: next, direction: steps > 0 ? 1 : -1)"), true,
                     "调字号: 跟 ⚙ 菜单、快捷键同一个步长和范围")

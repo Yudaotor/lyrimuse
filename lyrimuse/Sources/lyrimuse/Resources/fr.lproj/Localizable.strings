@@ -2056,7 +2056,7 @@
 "播放器音量" = "Volume du lecteur";
 "播放控制" = "Commandes";
 "播放控制位置" = "Position des commandes";
-"播放控制触发区域" = "Zone de survol";
+"播放控制触发区域" = "Zone de survol des commandes";
 "播放控制跟随主题" = "Commandes assorties au thème";
 "播放时显示动画，暂停时静止" = "S’anime pendant la lecture et reste immobile en pause";
 "播放本地歌曲时，把确定的歌词写进文件" = "Pendant la lecture d’un morceau local, écrit les paroles retenues dans le fichier";

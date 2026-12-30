@@ -2994,9 +2994,9 @@ func runSourceContractSurfaceTests() {
             // 内容变高、窗口还没跟上的那几帧:没有 minHeight: 0,frame 取内容高度、被宿主垂直居中,整块上跳。
             expectEqual(view.contains(".frame(minHeight: 0, maxHeight: .infinity, alignment: playback.placementMode.anchorsBottom ? .bottom : .top)"), true,
                         "悬浮高度: 根视图贴锚边那条 frame 必须带 minHeight: 0(否则换行变高时整块跳一下)")
-            // 控制排只在背景透明时跟着歌词块换边;有背景时落在窗口正中,落点和留白两处都要认这条。
-            expectEqual(view.contains("private var controlsFollowLyrics: Bool { !playback.backgroundIsVisible }"), true,
-                        "悬浮控制排: 跟不跟歌词块由背景是否可见决定")
+            // 控制排只在背景透明时跟着歌词块换边;有背景、或「仅按钮」加自动对齐时落在窗口正中,落点和留白两处都要认这条。
+            expectEqual(sourceHas(view, "playback.hoverControlsTrigger.controlsFollowLyrics( backgroundVisible: playback.backgroundIsVisible, alignment: alignmentOverride)"), true,
+                        "悬浮控制排: 跟不跟歌词块由背景是否可见、触发区域和对齐方式决定")
             expectEqual(view.components(separatedBy: "guard controlsFollowLyrics else").count - 1, 2,
                         "悬浮控制排: controlsFrameAlignment 与 controlsInsets 都要在有背景时退回居中 / 零留白")
         } else {

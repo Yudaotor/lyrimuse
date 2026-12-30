@@ -2056,7 +2056,7 @@
 "播放器音量" = "Volume del player";
 "播放控制" = "Controlli";
 "播放控制位置" = "Posizione controlli";
-"播放控制触发区域" = "Mostra controlli su";
+"播放控制触发区域" = "Area per mostrare controlli";
 "播放控制跟随主题" = "Adatta controlli al tema";
 "播放时显示动画，暂停时静止" = "Si anima durante la riproduzione e resta fermo in pausa";
 "播放本地歌曲时，把确定的歌词写进文件" = "Durante la riproduzione di un brano locale, scrive nel file il testo scelto";

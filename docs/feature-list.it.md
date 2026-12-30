@@ -567,7 +567,7 @@ Quando punti il testo fluttuante compare una fila di pulsanti rapidi. Anche il t
 
 - Attiva di default
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Comportamento › Mostra controlli al passaggio
-- Impostazioni: Visualizzazione testo › Testo fluttuante › Comportamento › Mostra controlli su
+- Impostazioni: Visualizzazione testo › Testo fluttuante › Comportamento › Area per mostrare controlli
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Colore › Adatta controlli al tema
 - Impostazioni: Visualizzazione testo › Finestra testo › Comportamento › Mostra controlli al passaggio
 - Impostazioni: Visualizzazione testo › Barra dei menu › Comportamento › Mostra controlli al passaggio
@@ -1256,7 +1256,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 421 in tutto. 
 - **Sfuma al passaggio del mouse**
 - **Opacità al passaggio**
 - **Mostra controlli al passaggio**
-- **Mostra controlli su**
+- **Area per mostrare controlli**
 - **Nascondi negli screenshot**
 - **Nascondi in pausa**
 - **Nascondi se non c’è testo**

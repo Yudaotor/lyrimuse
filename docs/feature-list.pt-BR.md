@@ -567,7 +567,7 @@ Apontar para a letra flutuante mostra uma fileira de botões rápidos. A letra n
 
 - Ativado por padrão
 - Ajustes: Exibição da letra › Letra flutuante › Comportamento › Mostrar controles ao passar o ponteiro
-- Ajustes: Exibição da letra › Letra flutuante › Comportamento › Mostrar controles sobre
+- Ajustes: Exibição da letra › Letra flutuante › Comportamento › Área para mostrar controles
 - Ajustes: Exibição da letra › Letra flutuante › Cor › Combinar controles com o tema
 - Ajustes: Exibição da letra › Janela da letra › Comportamento › Mostrar controles ao passar o ponteiro
 - Ajustes: Exibição da letra › Barra de menus › Comportamento › Mostrar controles ao passar o ponteiro
@@ -1256,7 +1256,7 @@ Todos os ajustes da janela Ajustes, por local: 421 no total. Digite um nome no c
 - **Esmaecer ao passar o ponteiro**
 - **Opacidade ao passar o ponteiro**
 - **Mostrar controles ao passar o ponteiro**
-- **Mostrar controles sobre**
+- **Área para mostrar controles**
 - **Ocultar em capturas de tela**
 - **Ocultar na pausa**
 - **Ocultar se não houver letra**

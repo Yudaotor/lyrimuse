@@ -402548,13 +402548,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar controles sobre"
+            "value" : "Zona para mostrar controles"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zone de survol"
+            "value" : "Zone de survol des commandes"
           }
         },
         "hi" : {
@@ -402566,13 +402566,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra controlli su"
+            "value" : "Area per mostrare controlli"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コントロールの反応範囲"
+            "value" : "再生コントロールの反応範囲"
           }
         },
         "ko" : {
@@ -402584,13 +402584,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar controles sobre"
+            "value" : "Área para mostrar controles"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Область наведения"
+            "value" : "Область наведения для кнопок"
           }
         },
         "th" : {
@@ -402608,7 +402608,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Зона наведення"
+            "value" : "Зона наведення для кнопок"
           }
         },
         "vi" : {

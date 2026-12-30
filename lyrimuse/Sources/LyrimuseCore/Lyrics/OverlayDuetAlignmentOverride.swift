@@ -49,3 +49,11 @@ public enum OverlayDuetAlignmentOverride: String, Codable, Hashable, CaseIterabl
         self == .automatic ? realSide : nil
     }
 }
+
+extension OverlayHoverControlsTrigger {
+    /// 控制排(锁定时是解锁键)横向跟不跟着歌词块走;不跟就固定在窗口正中。背景看得见时不跟。
+    /// 「仅按钮」档加「自动」对齐也不跟:这一档要记着按钮在哪儿移过去,对唱时跟着声部左右换边就找不到了。
+    public func controlsFollowLyrics(backgroundVisible: Bool, alignment: OverlayDuetAlignmentOverride) -> Bool {
+        !backgroundVisible && !(self == .controlsOnly && alignment == .automatic)
+    }
+}

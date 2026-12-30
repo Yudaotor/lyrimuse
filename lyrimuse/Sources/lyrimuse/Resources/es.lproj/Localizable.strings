@@ -2056,7 +2056,7 @@
 "播放器音量" = "Volumen del reproductor";
 "播放控制" = "Controles";
 "播放控制位置" = "Posición de los controles";
-"播放控制触发区域" = "Mostrar controles sobre";
+"播放控制触发区域" = "Zona para mostrar controles";
 "播放控制跟随主题" = "Controles a juego con el tema";
 "播放时显示动画，暂停时静止" = "Se anima mientras suena la música y se detiene en pausa";
 "播放本地歌曲时，把确定的歌词写进文件" = "Al reproducir una canción local, escribe la letra elegida en el archivo";

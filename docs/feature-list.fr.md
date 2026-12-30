@@ -567,7 +567,7 @@ Pointer les paroles flottantes fait apparaître une rangée de boutons rapides. 
 
 - Activée par défaut
 - Réglages : Affichage des paroles › Paroles flottantes › Comportement › Commandes au survol
-- Réglages : Affichage des paroles › Paroles flottantes › Comportement › Zone de survol
+- Réglages : Affichage des paroles › Paroles flottantes › Comportement › Zone de survol des commandes
 - Réglages : Affichage des paroles › Paroles flottantes › Couleur › Commandes assorties au thème
 - Réglages : Affichage des paroles › Fenêtre des paroles › Comportement › Commandes au survol
 - Réglages : Affichage des paroles › Barre des menus › Comportement › Commandes au survol
@@ -1256,7 +1256,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 421 au 
 - **Estomper au survol**
 - **Opacité au survol**
 - **Commandes au survol**
-- **Zone de survol**
+- **Zone de survol des commandes**
 - **Masquer dans les captures**
 - **Masquer en pause**
 - **Masquer sans paroles**

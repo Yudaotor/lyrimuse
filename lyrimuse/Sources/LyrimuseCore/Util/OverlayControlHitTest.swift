@@ -54,6 +54,16 @@ public enum OverlayControlHitTest {
         anchorsBottom ? windowHeight - contentHeight : 0
     }
 
+    /// 指针的窗口本地坐标换成跟上报矩形同一套。矩形按窗口的目标高度换算(`rectsHeight`),高度动画途中窗口还没到那么高:
+    /// 内容贴顶时左下原点跟内容之间差着这一截,要补上;贴底时内容跟着底边走,不差。x 两边一样。
+    ///
+    /// 别改成拿目标 frame 减屏幕坐标:调宽度、换位置的动画里 x 也在变,画面上的内容还在中间帧那儿。
+    public static func pointMatchingRects(
+        _ point: CGPoint, windowHeight: CGFloat, rectsHeight: CGFloat, anchorsBottom: Bool
+    ) -> CGPoint {
+        anchorsBottom ? point : CGPoint(x: point.x, y: point.y + rectsHeight - windowHeight)
+    }
+
     /// 窗口本地坐标的这个点落在哪个按钮上;没落在任何按钮上返回 nil。
     ///
     /// 重叠时取**面积最小**的那个 —— 按钮矩形理论上互不重叠(HStack 排开的),真出现重叠

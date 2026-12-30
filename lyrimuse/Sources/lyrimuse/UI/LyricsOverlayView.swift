@@ -103,6 +103,8 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var textOpacity = OverlayTextOpacity.defaultValue
     // ---- 来自 AppSettings(只挑悬浮窗读的这一小片) ----
     @Published private(set) var lockPosition = false
+    /// 「播放控制触发区域」。露不露由控制器判,这里只用来定控制排跟不跟歌词块走。
+    @Published private(set) var hoverControlsTrigger = OverlayHoverControlsTrigger.default
     /// 「悬停时淡化」(见 AppSettings.overlayFadeOnHover)。
     @Published private(set) var fadeOnHover = false
     /// 淡到多少(`AppSettings.overlayHoverOpacity`,已夹回范围)。
@@ -308,6 +310,7 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
             s.$overlayTextOpacity.map { OverlayTextOpacity.clamped($0) }.removeDuplicates()
                 .sink { [weak self] in self?.textOpacity = $0 },
             s.$lockPosition.removeDuplicates().sink { [weak self] in self?.lockPosition = $0 },
+            s.$overlayHoverControlsTrigger.removeDuplicates().sink { [weak self] in self?.hoverControlsTrigger = $0 },
             s.$overlayFadeOnHover.removeDuplicates().sink { [weak self] in self?.fadeOnHover = $0 },
             s.$overlayHoverOpacity.map { OverlayHoverFade.clamped($0) }.removeDuplicates()
                 .sink { [weak self] in self?.hoverOpacity = $0 },
@@ -497,8 +500,9 @@ struct OverlayPreviewLine {
 /// 而这一排里有「关闭悬浮窗」和「锁定位置」两颗点错了要费事收拾的。
 ///
 /// 判据用的是"指针**压在按钮排上**"(`OverlayChromeSource.isHoveringControlPill`),不是
-/// "控制排显示着"(`isHoveringForControls`)—— 后者的命中区是"歌词 ∪ 控制排"的包围盒,
-/// 指针只是停在歌词上、根本没在瞄按钮的时候也会一起冻住,控制排就不再跟着歌词换边。
+/// "控制排显示着"(`isHoveringForControls`)—— 默认档下后者的命中区是"歌词 ∪ 控制排"的包围盒,
+/// 指针只是停在歌词上、根本没在瞄按钮的时候也会一起冻住,控制排就不再跟着歌词换边。「仅按钮」档加自动对齐时
+/// 控制排固定在正中,冻不冻都一样。
 /// 指针一离开按钮排,下一行就立刻回到"跟着歌词走"。
 private enum OverlayControlsSidePin: Equatable {
     /// 没冻:跟着当前行走。
@@ -563,6 +567,8 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     // ——只有落在这个矩形里的鼠标事件才会被窗口正常接收,其它任何地方(包括歌词文字
     // 本身)永远穿透。按钮没显示时(锁定/未悬停)报 .zero。
     var onControlsFrameChange: (CGRect) -> Void = { _ in }
+    /// 锁定时只画解锁键,这里报没锁定的话那一整条胶囊会占的位置。没锁定时报 .zero。
+    var onLockedControlsRowChange: (CGRect) -> Void = { _ in }
     /// 胶囊里每个按钮各自的矩形(overlayContent 命名坐标空间)。窗口常年点击穿透,
     /// SwiftUI 收不到鼠标事件,点击由控制器按这些矩形自己分发 —— 见
     /// LyricsOverlayWindowController.performControlAction。
@@ -676,6 +682,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         )
         .onPreferenceChange(ContentHeightPreferenceKey.self) { onContentHeightChange($0) }
         .onPreferenceChange(ControlsFramePreferenceKey.self) { onControlsFrameChange($0) }
+        .onPreferenceChange(LockedControlsRowPreferenceKey.self) { onLockedControlsRowChange($0) }
         .onPreferenceChange(ControlRectsPreferenceKey.self) { onControlRectsChange($0) }
         .onPreferenceChange(LyricsTextRectPreferenceKey.self) { onLyricsTextRectChange($0) }
         .onPreferenceChange(OverlayCardRectPreferenceKey.self) { onCardRectChange($0) }
@@ -778,6 +785,18 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                     .accessibilityHidden(!overlayController.showHoverControls)
                     .allowsHitTesting(unlockPillVisible)
                     .animation(.easeOut(duration: 0.16), value: unlockPillVisible)
+                    // 占满没锁定时那一整排的宽、按同一个方向靠边:量出来的就是那条胶囊的位置,解锁键自己的落点不变。
+                    // 宽度按尺寸算、不记上次量到的:启动时就锁着的话从没量过。
+                    .frame(width: OverlayControlsRow.width(hasFavorite: playback.isFavorited != nil),
+                           alignment: controlsFrameAlignment)
+                    .background(
+                        GeometryReader { proxy in
+                            Color.clear.preference(
+                                key: LockedControlsRowPreferenceKey.self,
+                                value: proxy.frame(in: .named(overlayCoordSpaceName))
+                            )
+                        }
+                    )
             } else {
                 // 透明度 0 的内容读屏看不到,而读屏没有悬停:写明不藏,没悬停时也按得到。关了「悬停时显示播放控制」的照样藏。
                 previewGlassGroup(playbackControls)
@@ -827,7 +846,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         // 控制器按矩形分发的点击会落在"飞到一半"的按钮上。
         //
         // 只在背景透明时跟:有背景(纯色 / 毛玻璃)时卡片本身就是一块看得见的底,按钮排
-        // 在整扇窗正中,见 `controlsFollowLyrics`。
+        // 在整扇窗正中,见 `controlsFollowLyrics`(「仅按钮」档加自动对齐也在正中)。
         .padding(.leading, controlsInsets.leading)
         .padding(.trailing, controlsInsets.trailing)
         .frame(maxWidth: .infinity, alignment: controlsFrameAlignment)
@@ -905,9 +924,12 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     }
 
     /// 控制排横向跟不跟歌词块走。背景透明时跟(看得见的只有字,按钮排要落在字的上方);
-    /// 背景可见时不跟,固定在窗口正中、两侧不留白。`controlsFrameAlignment` 与
+    /// 背景可见、或「仅按钮」档加自动对齐时不跟,固定在窗口正中、两侧不留白。`controlsFrameAlignment` 与
     /// `controlsInsets` 两处都读它,别只改一处。
-    private var controlsFollowLyrics: Bool { !playback.backgroundIsVisible }
+    private var controlsFollowLyrics: Bool {
+        playback.hoverControlsTrigger.controlsFollowLyrics(
+            backgroundVisible: playback.backgroundIsVisible, alignment: alignmentOverride)
+    }
 
     /// 这张卡里最宽的那一行**不换行的话要多宽**。
     ///
@@ -2230,7 +2252,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// (展开/设置/关闭)也都是纯图标无文字。
     private var unlockPill: some View {
         iconButton(.unlockPill, "lock.fill", primary: true)
-            .padding(.horizontal, 2)
+            .padding(.horizontal, OverlayControlsRow.horizontalPadding)
             // 玻璃跟着可见性一起关 —— 理由见 overlayCapsuleBackground 的注释(不关的话,
             // 设置页编辑台里这块胶囊会穿过外面的 .opacity(0) 显出来)。
             .overlayCapsuleBackground(visible: unlockPillVisible, palette: playback.toolbarPalette)
@@ -2242,8 +2264,8 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     private var toolbarInk: Color { playback.toolbarPalette?.iconColor ?? .white }
 
     private var playbackControls: some View {
-        // 这排挨着歌词,越小越不挡视线,间距取 5。
-        HStack(spacing: 5) {
+        // 这排挨着歌词,越小越不挡视线,间距取得小。增减按钮要同步改 `OverlayControlsRow`,锁定时靠它算这一排有多宽。
+        HStack(spacing: OverlayControlsRow.spacing) {
             Group {
                 iconButton(.previous, "backward.fill").opacity(playback.commandOpacity(.previous))
                 iconButton(.playPause, playback.isPlayingNow ? "pause.fill" : "play.fill", primary: true)
@@ -2268,7 +2290,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             // (见 controlsVisible),换成同一个槽位里的"解锁"提示(见 unlockPill)。
             Rectangle()
                 .fill(toolbarInk.opacity(0.18))
-                .frame(width: 1, height: 12)
+                .frame(width: OverlayControlsRow.dividerWidth, height: 12)
             // 按"点完这排还在不在"排:锁定是这一排里唯一会让整排立刻消失的按钮(点完
             // lockPosition 变 true,controlsVisible 的条件不再成立,整条胶囊换成 unlockPill),
             // 放在紧挨关闭键的位置,两个"用完这排就没了"的操作凑在一起;展开(开新窗)、
@@ -2281,7 +2303,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             iconButton(.closeOverlay, "xmark")
         }
         // 胶囊贴着按钮:上下不留边,高度就是播放键的 22pt;左右留 2pt,两端半圆不压到首尾按钮的高亮圆。见 04 章决策 56。
-        .padding(.horizontal, 2)
+        .padding(.horizontal, OverlayControlsRow.horizontalPadding)
         // 玻璃必须跟着 controlsVisible 一起关,光靠外面那句 .opacity(controlsVisible ? 1 : 0)
         // 藏不住它 —— 见 overlayCapsuleBackground 的注释。
         .overlayCapsuleBackground(visible: controlsVisible, palette: playback.toolbarPalette)
@@ -2391,7 +2413,8 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             // 图标自己放大一点点。1.16 是"看得出来但不跳"的量:这排图标只有 10.5/12pt,
             // 再大就会撞到 5pt 的按钮间距上,显得两颗黏在一起。
             .scaleEffect(hovered ? 1.16 : 1)
-            .frame(width: primary ? 22 : 19, height: primary ? 22 : 19)
+            .frame(width: primary ? OverlayControlsRow.primaryButtonSize : OverlayControlsRow.buttonSize,
+                   height: primary ? OverlayControlsRow.primaryButtonSize : OverlayControlsRow.buttonSize)
             // 高亮圆:从 0.55 倍"长"出来,而不是原地淡入 —— 原地淡入在这个尺寸上几乎看不出
             // 是个动效,"从指针底下浮起来"才有被按钮迎上来的手感。透明度 0.18 是照着胶囊
             // 自己那层玻璃定的:再高就盖过图标,再低在浅色壁纸上看不见。
@@ -3015,6 +3038,15 @@ private struct ControlRectsPreferenceKey: PreferenceKey {
     static func reduce(value: inout [OverlayControlID: CGRect],
                        nextValue: () -> [OverlayControlID: CGRect]) {
         for (id, rect) in nextValue() where rect != .zero { value[id] = rect }
+    }
+}
+
+/// 锁定时那一整排控制胶囊会占的位置。reduce 跳过零矩形,理由同 ControlRectsPreferenceKey。
+private struct LockedControlsRowPreferenceKey: PreferenceKey {
+    static let defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next != .zero { value = next }
     }
 }
 
