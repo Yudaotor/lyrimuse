@@ -130,7 +130,7 @@ public enum ReleaseNotes {
     }
 
     private static func hant(_ text: String) -> String {
-        text.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? text
+        HanScriptTransform.toTraditional(text)
     }
 
     /// 拆成单一语言。`chinese` 为假取英文;某一条没写中文时退回它的英文。

@@ -44,8 +44,6 @@ public enum JapaneseKanjiRepair {
     /// 也不用 EUC-JP(带 JIS X 0212 补助汉字 5801 字,同理)。
     private static let japaneseEncoding: String.Encoding = .shiftJIS
 
-    private static let toTraditional = StringTransform("Simplified-Traditional")
-
     /// 单字结论缓存。同一个字的答案是确定的,而一首歌几千个字里不同的汉字只有几百个;换歌 / 改设置时
     /// `reloadCurrentLyrics` 会带着整份歌词反复进来,别每次都去问编码器和 ICU。
     private static let memoLock = NSLock()
@@ -77,11 +75,9 @@ public enum JapaneseKanjiRepair {
         defer { memoLock.unlock() }
         if let cached = memo[ch] { return cached }
         var result: Character? = nil
-        if !isJapaneseKanji(ch),
-           let trad = String(ch).applyingTransform(toTraditional, reverse: false),
-           trad.count == 1, let candidate = trad.first,
-           candidate != ch, isJapaneseKanji(candidate) {
-            result = candidate
+        if !isJapaneseKanji(ch) {
+            let trad = HanScriptTransform.toTraditional(String(ch))
+            if trad.count == 1, let candidate = trad.first, candidate != ch, isJapaneseKanji(candidate) { result = candidate }
         }
         memo[ch] = result
         return result

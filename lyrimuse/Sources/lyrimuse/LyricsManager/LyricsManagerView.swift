@@ -254,13 +254,12 @@ func primaryArtist(_ full: String) -> String {
 
 // 繁体折成简体,只用来算"是不是同一个人/同一张专辑"的归并键,不改动任何展示文案——
 // 跟引擎那边 match.go/t2s.go 的 toSimplified 是同一个目的,但这边是 Swift 代码,
-// 没有引入 gocc 那类第三方库,直接用 Foundation/ICU 内置的 "Traditional-Simplified"
-// transform 就能做,不需要额外依赖(例如:"100種生活"/"100种生活" 这类
+// 按 ICU 的繁转简规则做(`HanScriptTransform`)(例如:"100種生活"/"100种生活" 这类
 // 繁简差一个字的专辑名,之前的归并键只转小写、不管繁简,被当成两张不同专辑,在筛选下拉
 // 里重复出现)。ICU 不管异体字(「張震嶽」只转成「张震嶽」,「妳」原样留着),转完再过 `HanVariants` 异体字表,
 // 见 08 章决策 68。
 //
-// 按原串 memoize:CFStringTransform 是 ICU 调用、单次微秒级,而
+// 按原串 memoize:转一次是微秒级,而
 // 排序/筛选/归并把它放进了 O(N)~O(N·logN) 路径;歌手/专辑名的重复率极高(几百条数据
 // 只有几十个不同值),备忘之后全库只为每个**不同**字符串付一次。缓存无界但输入面就是
 // 缓存里的歌手/专辑/筛选值,量级几百条、常驻几十 KB,可接受。
@@ -274,9 +273,7 @@ func toSimplified(_ s: String) -> String {
     let hit = toSimplifiedCache[s]
     toSimplifiedCacheLock.unlock()
     if let hit { return hit }
-    let mutable = NSMutableString(string: s) as CFMutableString
-    CFStringTransform(mutable, nil, "Traditional-Simplified" as CFString, false)
-    let result = HanVariants.normalizeToSimplified(mutable as String)
+    let result = HanVariants.normalizeToSimplified(HanScriptTransform.toSimplified(s))
     toSimplifiedCacheLock.lock()
     toSimplifiedCache[s] = result
     toSimplifiedCacheLock.unlock()

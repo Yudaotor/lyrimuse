@@ -137,7 +137,7 @@ public final class EnrichCacheStore: ObservableObject {
         let resolvedAt: Date?
         // ---- 预计算归一化键 ----
         // rebuild 时每条算一次存着,排序比较器、筛选谓词、专辑归并字典这些热路径只做字符串比较。别改回
-        // 逐次现算 toSimplified(ICU CFStringTransform)+ lowercased:上千条数据一次交互就是上万次 ICU 调用。
+        // 逐次现算 toSimplified + lowercased:上千条数据一次交互就是上万次转换。
         /// toSimplified(primaryArtist(展示歌手名)).lowercased() —— 歌手筛选/排序用。
         let normPrimaryArtist: String
         /// toSimplified(album).lowercased() —— 专辑筛选/排序/归并字典的键。

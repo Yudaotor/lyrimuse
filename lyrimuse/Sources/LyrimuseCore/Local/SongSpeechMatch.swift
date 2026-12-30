@@ -1,5 +1,6 @@
 import CoreFoundation
 import Foundation
+import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
 /// 把本机识别出的十几秒唱词对到歌词上,算出「播放位置 − 歌词时间」差多少秒:正数是声音比歌词晚,负数是声音比歌词早。
@@ -216,7 +217,7 @@ public enum SongSpeechMatch {
     // MARK: - 读音
 
     static func simplified(_ text: String) -> String {
-        text.applyingTransform(StringTransform("Hant-Hans"), reverse: false) ?? text
+        HanScriptTransform.toSimplified(text)
     }
 
     private static func isIdeographic(_ token: Token) -> Bool {

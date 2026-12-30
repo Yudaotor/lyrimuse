@@ -1461,9 +1461,8 @@ public enum Romanizer {
         return segs.map { seg in
             guard containsHan(seg.latin),
                   let piece = ns.substringIfInBounds(location: seg.utf16Start, length: seg.utf16Length) else { return seg }
-            guard let variant = piece.applyingTransform(StringTransform("Hans-Hant"), reverse: false),
-                variant != piece
-            else { return seg }
+            let variant = HanScriptTransform.toTraditional(piece)
+            guard variant != piece else { return seg }
             let read = joinLatin(japaneseSegments(variant).map(\.latin))
             guard !read.isEmpty, !containsHan(read) else { return seg }
             let kana = piece.contains(where: KanaAnnotation.needsAnnotation) ? kanaFromLatin(read) : nil

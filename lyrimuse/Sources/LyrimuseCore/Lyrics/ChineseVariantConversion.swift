@@ -1,7 +1,7 @@
 import Foundation
 import LyrimuseCoreBase
 
-/// 歌词的简繁转换：按行抽出看得见的文字，整段交给 ICU 转一次，再在 ICU 的结果上按原文逐字修几类 ICU 写错的字，
+/// 歌词的简繁转换：按行抽出看得见的文字，整段按 ICU 的规则(`HanScriptTransform`)转一次，再在 ICU 的结果上按原文逐字修几类 ICU 写错的字，
 /// 写回原位置。只由 `ChineseVariant.converted` 调用；规则、全库回放和刻意不收的写法见 08 章决策 35。
 ///
 /// 「看得见的文字」：括号里只有数字、`,:.-` 和空格的时间标签（`[00:12.34]`、`[行始,行长]`、`(词始,词长,0)`、
@@ -10,29 +10,28 @@ import LyrimuseCoreBase
 package enum ChineseVariantConversion {
     /// 「繁体」：ICU `Simplified-Traditional` + 纠正。
     package static func toTraditional(_ text: String) -> String {
-        convert(text, transform: StringTransform("Simplified-Traditional"), fix: fixTraditional)
+        convert(text, transform: HanScriptTransform.toTraditional, fix: fixTraditional)
     }
 
     /// 「简体」：ICU `Traditional-Simplified` + 纠正（`HanVariants` 由调用方随后再过）。纠正只把 ICU 改掉的几个
     /// 规范简体字还原成原文、把 ICU 留下的两个繁体字形换掉，别的不动。
     static func toSimplified(_ text: String) -> String {
-        convert(text, transform: StringTransform("Traditional-Simplified"), fix: fixSimplified)
+        convert(text, transform: HanScriptTransform.toSimplified, fix: fixSimplified)
     }
 
     private typealias Scalars = [Unicode.Scalar]
 
-    private static func convert(_ text: String, transform: StringTransform,
+    private static func convert(_ text: String, transform: (String) -> String,
                                 fix: (Scalars, inout Scalars) -> Void) -> String {
         let lines = text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false).map { Array($0) }
         let visible = lines.map(visibleIndices)
         let joined = lines.indices.map { n in
             String(String.UnicodeScalarView(visible[n].map { lines[n][$0] }))
         }.joined(separator: "\n")
-        guard let converted = joined.applyingTransform(transform, reverse: false) else { return text }
-        let convertedLines = converted.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false)
+        let convertedLines = transform(joined).unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false)
             .map { Array($0) }
         guard convertedLines.count == lines.count else {
-            return text.applyingTransform(transform, reverse: false) ?? text
+            return transform(text)
         }
         var result = String.UnicodeScalarView()
         for n in lines.indices {
@@ -42,7 +41,7 @@ package enum ChineseVariantConversion {
             var output = convertedLines[n]
             guard output.count == indices.count else {
                 let whole = String(String.UnicodeScalarView(line))
-                result.append(contentsOf: (whole.applyingTransform(transform, reverse: false) ?? whole).unicodeScalars)
+                result.append(contentsOf: transform(whole).unicodeScalars)
                 continue
             }
             fix(indices.map { line[$0] }, &output)

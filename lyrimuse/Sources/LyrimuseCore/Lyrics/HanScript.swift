@@ -7,7 +7,7 @@ import LyrimuseCoreBase
 /// 歌名写法一繁一简,Last.fm 就记成两个曲目实体、两本账;autocorrect=1 帮不上忙,它只在查询的实体不存在时才改写。所以取次数时
 /// 要把孪生写法也查一遍、求和。
 ///
-/// 先试繁→简,有变化就用;没变化再试简→繁。都用 ICU(CFStringTransform),跟 EnrichCacheKeys.looseKey 同一套。简→繁是一对多
+/// 先试繁→简,有变化就用;没变化再试简→繁。都用 ICU 的规则(`HanScriptTransform`),跟 EnrichCacheKeys.looseKey 同一套。简→繁是一对多
 /// (发→發/髮),ICU 挑的未必是 Last.fm 上真实存在的写法,挑错只是那一次 getinfo 查不到、贡献 0 次;别把转换结果当权威写法去
 /// 显示或者构造 key。
 public enum HanScript {
@@ -16,24 +16,24 @@ public enum HanScript {
     public static func siblingPair(artist: String, title: String)
         -> (artist: String, title: String)?
     {
-        let sa = transform(artist, "Hant-Hans"), st = transform(title, "Hant-Hans")
+        let sa = HanScriptTransform.toSimplified(artist), st = HanScriptTransform.toSimplified(title)
         if sa != artist || st != title { return (sa, st) }
-        let ta = transform(artist, "Hans-Hant"), tt = transform(title, "Hans-Hant")
+        let ta = HanScriptTransform.toTraditional(artist), tt = HanScriptTransform.toTraditional(title)
         if ta != artist || tt != title { return (ta, tt) }
         return nil
     }
 
     /// 单串版,给「歌手|歌名」这类**已经拼好**的 key 用(分隔符不是汉字,转换动不了它)。
     public static func sibling(_ s: String) -> String? {
-        let t2s = transform(s, "Hant-Hans")
+        let t2s = HanScriptTransform.toSimplified(s)
         if t2s != s { return t2s }
-        let s2t = transform(s, "Hans-Hant")
+        let s2t = HanScriptTransform.toTraditional(s)
         if s2t != s { return s2t }
         return nil
     }
 
     /// 转成简体写法(ICU `Hant-Hans`)。只拿来比对,不当显示或 key 的权威写法。
-    public static func simplified(_ s: String) -> String { transform(s, "Hant-Hans") }
+    public static func simplified(_ s: String) -> String { HanScriptTransform.toSimplified(s) }
 
     /// 转成简体(ICU `Hant-Hans`)再按异体字表归到大陆规范字(`HanVariants`,妳→你、牠→它、祂→他)。ICU 不管异体字,
     /// 只转简体的话「為妳寫的歌」和「为你写的歌」对不上。只拿来比对,不当显示或 key 的权威写法。全是 ASCII 时原样返回。
@@ -49,11 +49,6 @@ public enum HanScript {
         return fa != artist || ft != title ? (fa, ft) : nil
     }
 
-    private static func transform(_ s: String, _ id: String) -> String {
-        let m = NSMutableString(string: s) as CFMutableString
-        CFStringTransform(m, nil, id as CFString, false)
-        return m as String
-    }
 }
 
 /// 「第 N 次听」的写法孪生候选。同一首歌在 Last.fm 会被括号风格拆成多本账:`一口（The Day You Left Me）`(全角)、

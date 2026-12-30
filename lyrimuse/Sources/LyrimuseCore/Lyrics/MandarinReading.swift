@@ -132,7 +132,8 @@ public enum MandarinReading {
     private static func standardForms(_ pieces: [Piece]) -> (forms: [String], variants: [Int]) {
         var forms = pieces.map(\.text)
         let original = forms.joined()
-        if let simplified = original.applyingTransform(StringTransform("Hant-Hans"), reverse: false), simplified != original {
+        let simplified = HanScriptTransform.toSimplified(original)
+        if simplified != original {
             let scalars = Array(simplified.unicodeScalars)
             // 转完码位数变了就对不回片上,照原字切词。
             if scalars.count == original.unicodeScalars.count {
