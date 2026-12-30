@@ -5,7 +5,7 @@ import os
 
 private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "cover-start-anchor")
 
-/// foobar2000 新起一首有封面的歌时报两份开播锚点:第一份准,没有封面(挂的是光盘占位图);约 0.54 秒后挂上
+/// foobar2000、MyGo Music 新起一首有封面的歌时报两份开播锚点:第一份准,没有封面(foobar2000 挂的是光盘占位图);约 0.54 秒后挂上
 /// 真封面再报一份,位置不变、时刻换成那一刻,晚这么多。两份都见到时后一份按重发忽略;只见到后一份(媒体事件流漏了换歌那几行,或者
 /// 连着换歌时系统把前一份并掉了),整首就慢这么多,这里把它的时刻往前挪 `leadSecs`。
 /// 认法:换到这一首之后只见过一份开播锚点,它已经打下 `settleSecs` 以上(后一份该来早来了),这一份又带着真封面。没有封面的歌只有
@@ -21,7 +21,7 @@ public enum CoverStartAnchor {
     static let maxAsks = 3
 
     static let players: Set<String> = [
-        PlaybackPlayer.foobar2000.bundleIdentifier,
+        PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.mygoMusic.bundleIdentifier,
     ]
 
     public struct State: Equatable, Sendable {

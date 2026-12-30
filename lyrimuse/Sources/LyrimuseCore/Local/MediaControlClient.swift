@@ -2177,7 +2177,7 @@ public enum MediaControlClient {
             let plexamp = PlexampSessionAnchor.filled(
                 bundleID: bundleIdentifier, pid: processIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: names.elapsed, timestamp: reportedTimestamp, rate: kugou.rate)
-            // foobar2000 只见到挂上封面后重报的那份开播锚点时往前挪(见 CoverStartAnchor)。
+            // foobar2000、MyGo 只见到挂上封面后重报的那份开播锚点时往前挪(见 CoverStartAnchor)。
             let coverStart = CoverStartAnchor.shifted(
                 bundleID: bundleIdentifier, title: title, artist: artist, album: album, playing: playing,
                 elapsed: plexamp.elapsed, timestamp: plexamp.timestamp, rate: plexamp.rate)
@@ -4754,7 +4754,7 @@ public enum MediaControlClient {
     /// `startFrame`:进度从 0(或没报)补成固定提前量的开播那一份,同一首从头再放也逐 ms 相等:按 0 那条的窗口算,过了窗口就是真的
     /// 又开播一次。iPad 版网易云见 `NetEaseIPadNowPlaying.isStartFrame`(02 章决策 407),VOX 见 `VoxPlayerInfo.isStartFrame`(02 章决策 408)。
     /// `movedStartFrame`:iPad 版酷狗、酷狗概念版认成晚到、往前挪过的开播锚点(见 02 章决策 464)。
-    /// `coverStartMoved`:foobar2000 这一首的开播锚点往前挪过(见 `CoverStartAnchor`),比留着的那份更早的就是挪过的,采信。
+    /// `coverStartMoved`:foobar2000、MyGo 这一首的开播锚点往前挪过(见 `CoverStartAnchor`),比留着的那份更早的就是挪过的,采信。
     /// `pausedAt`:停在这个进度的那份暂停帧的时刻,只有 `resumesFromPausedElapsed` 的播放器给(`resumedPausedAnchorAt`)。
     public nonisolated static func isStaleAnchorRepublish(
         last: PlayingAnchor?, track: String, elapsed: Double?, timestamp: String?, duration: Double?,

@@ -91,8 +91,8 @@ private func checkCoverStartReplay() {
         for t in [1.8, 3.8, 5.8, 7.8] { tick("这一首", 0, start, t); if t == 1.8 { mid = off(1.9) } }
         return early ? [mid, off(4), off(8)] : [off(4), off(8)]
     }
-    // 拿没有封面、第一份就准的那次当基准。
-    for bundle in [foobar] {
+    // MyGo 的开播锚点另有按混音缓冲的后挪(决策 452),两家都拿没有封面、第一份就准的那次当基准。
+    for bundle in [foobar, mygo] {
         let bare = run(bundle, cover: false, start: 0)
         guard let base = bare[0] else { expectEqual(true, false, "回放·开播封面锚点: 基准没有位置(\(bundle))"); continue }
         expectEqual([abs(base) < 0.4, near(bare[1], base)], [true, true], "回放·开播封面锚点: 没有封面的那份不动(\(bundle) \(text(bare)))")

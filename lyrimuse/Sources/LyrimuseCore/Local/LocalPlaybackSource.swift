@@ -1460,7 +1460,7 @@ public final class LocalPlaybackSource: ObservableObject {
         return lateResumeAt != adopted
     }
 
-    /// 漏了开播那一行、由轮询补记起点的播放器(iPad 版网易云、iPad 版酷狗、酷狗概念版、foobar2000):换歌那一拍读到时锚点刚打下、还不能认,
+    /// 漏了开播那一行、由轮询补记起点的播放器(iPad 版网易云、iPad 版酷狗、酷狗概念版、foobar2000、MyGo):换歌那一拍读到时锚点刚打下、还不能认,
     /// 下一拍才认出来往前补,同一份锚点的读数因此往前跳一截,差在伺服门槛附近、要好几拍才追平,读到就对齐一次。只认开播那份锚点
     /// (进度不超过 `polledStartMaxAnchorElapsed`,酷狗概念版连同随后那份准的)、开播头几秒、往前跳的。见 02 章决策 464。纯函数,selftest 覆盖。
     public nonisolated static func alignsPolledStart(client: String?, anchorElapsed: Double?, reported: Double, predicted: Double) -> Bool {

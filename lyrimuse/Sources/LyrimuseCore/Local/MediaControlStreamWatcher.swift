@@ -369,7 +369,7 @@ public final class MediaControlStreamWatcher {
             }
         }
         // 酷狗认恢复、认单曲循环回到开头要看速率(见 KugouIPadNowPlaying),合并状态只为它的两个版本多存速率和在放。
-        // VLC、波点音乐的位置表、汽水音乐、foobar2000 的开播锚点、Plexamp 的下一首要分在放、暂停和速率(见 VLCPlayhead、BodianPlayhead、SodaSessionAnchor、CoverStartAnchor、PlexampSkipStart),
+        // VLC、波点音乐的位置表、汽水音乐、foobar2000、MyGo 的开播锚点、Plexamp 的下一首要分在放、暂停和速率(见 VLCPlayhead、BodianPlayhead、SodaSessionAnchor、CoverStartAnchor、PlexampSkipStart),
         // 同样多存这两项(下面另一段)。
         if KugouIPadNowPlaying.normalizes(bundleID: next["bundleIdentifier"] as? String) {
             for key in ["playbackRate", "playing"] where payload.keys.contains(key) {
