@@ -113,13 +113,15 @@ REQUIRED_CONTENTS=(
 # 缺了就拒绝打包。Intel 包不放,多出来也算错。
 LIVE_ACTIVITY_CONTENTS=(
   "PlugIns/LyricsActivity.appex/Contents/MacOS/LyricsActivity"
+  "PlugIns/LyricsActivity.appex/Contents/Resources/LyrimuseWave.ttf"
+  "PlugIns/LyricsActivity.appex/Contents/Resources/LyrimuseWaveSoft.ttf"
   "Frameworks/LyrimuseLiveActivity.bundle/Contents/MacOS/LyrimuseLiveActivity"
 )
 # live_activity_problems <app> <期望架构>:一行一个打印不对的地方。
 live_activity_problems() {
   local app="$1" want="$2" rel present=0
   for rel in "${LIVE_ACTIVITY_CONTENTS[@]}"; do
-    if [ -x "$app/Contents/$rel" ]; then present=$((present + 1)); fi
+    if [ -s "$app/Contents/$rel" ]; then present=$((present + 1)); fi
   done
   case " $want " in
     *" arm64 "*)

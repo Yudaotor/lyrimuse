@@ -894,6 +894,7 @@
 "前进" = "Chuyển tiếp";
 "剩余 %@ 次收听，可稍后继续" = "còn %@ lượt phát, có thể tiếp tục sau";
 "剩余时长" = "Còn lại";
+"剩余时间" = "Thời gian còn lại";
 "副行" = "Dòng phụ";
 "副行：%@" = "Dòng phụ: %@";
 "功能清单" = "Danh sách tính năng";
@@ -946,6 +947,7 @@
 "原文 + 读音" = "Bản gốc + phát âm";
 "原文件没有改动" = "Tệp gốc không bị thay đổi";
 "原来的 %@ 文件可以留作副本，删除前会先自动备份" = "Có thể giữ các tệp %@ cũ làm bản sao; trước khi xóa sẽ tự động sao lưu";
+"原生" = "Kiểu hệ thống";
 "去 GitHub" = "Mở GitHub";
 "去 GitHub 点个 star" = "Tặng sao trên GitHub";
 "去年今日收听 %@ 次，以下为循环最多的歌曲" = "Ngày này năm ngoái: %@ lượt phát, nghe nhiều nhất là các bài sau";
@@ -1499,6 +1501,7 @@
 "已改存为 %1$@，共 %2$@ 首" = "Đã lưu %2$@ bài thành %1$@";
 "已改存为 %@" = "Đã lưu thành %@";
 "已改用自定义位置" = "Đang dùng vị trí tùy chỉnh";
+"已放时间" = "Thời gian đã phát";
 "已断开" = "Đã ngắt kết nối";
 "已断开的屏幕" = "Màn hình đã ngắt kết nối";
 "已断开，恢复提交到 ListenBrainz" = "Đã ngắt kết nối. Tiếp tục gửi lên ListenBrainz";
@@ -3792,6 +3795,7 @@
 "音乐 App" = "Ứng dụng nhạc";
 "音叉" = "Âm thoa";
 "音浪" = "Sóng âm";
+"音浪和歌词" = "Sóng âm và lời";
 "音符" = "Nốt nhạc";
 "音量" = "Âm lượng";
 "音频输出" = "Đầu ra âm thanh";

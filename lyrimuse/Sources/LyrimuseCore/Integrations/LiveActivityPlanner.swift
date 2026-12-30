@@ -125,7 +125,18 @@ public struct LiveActivityPlanner {
         }
         let deadlines = [idleSince?.addingTimeInterval(Self.pauseGrace), hiddenSince?.addingTimeInterval(Self.hiddenGrace)]
             .compactMap { $0 }
-        if input.isHidden || input.isCovered { return (.none, deadlines.min()) }
+        if input.isHidden || input.isCovered {
+            // 看不见时不更新,只有会一直自己重画的内容要先换成静止的:系统不管看不看得见都照画。
+            guard let frame = lastFrame, frame.keepsMoving else { return (.none, deadlines.min()) }
+            if let lastSentAt, now < lastSentAt.addingTimeInterval(Self.minUpdateInterval) {
+                return (.none, (deadlines + [lastSentAt.addingTimeInterval(Self.minUpdateInterval)]).min())
+            }
+            let still = frame.resting(at: now)
+            lastChange = "hidden"
+            lastFrame = still
+            lastSentAt = now
+            return (.update(still), deadlines.min())
+        }
         if waitsForArtwork, let artworkDeadline { return (.none, (deadlines + [artworkDeadline]).min()) }
 
         let age = startedAt.map { now.timeIntervalSince($0) } ?? 0

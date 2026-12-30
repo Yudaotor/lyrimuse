@@ -1,7 +1,7 @@
 import Foundation
 import LyrimuseCoreBase
 
-/// 每种胶囊样式各记一份宽度(一侧的字排多宽),换样式再换回来还在。存成一段 JSON(`np:liveActivityPillWidths`),
+/// 胶囊每种组合各记一份宽度(一侧的字排多宽),换一种再换回来还在。存成一段 JSON(`np:liveActivityPillWidths`),
 /// 只记调过的,都没调过时是 nil、不存。
 public struct LiveActivityPillWidthStore: Equatable, Sendable, CustomStringConvertible {
     private var widths: [String: Int] = [:]
@@ -9,8 +9,8 @@ public struct LiveActivityPillWidthStore: Equatable, Sendable, CustomStringConve
     /// 读不懂的内容当作没调过,越界的夹回范围。
     public init(json: String? = nil) {
         guard let json, let read = try? JSONDecoder().decode([String: Int].self, from: Data(json.utf8)) else { return }
-        for style in LiveActivityPillStyle.allCases {
-            if let width = read[style.rawValue] { self[style] = width }
+        for (name, width) in read {
+            if let sides = LiveActivityPillSides(name: name), sides.name == name, sides.hasText { self[sides] = width }
         }
     }
 
@@ -24,31 +24,36 @@ public struct LiveActivityPillWidthStore: Equatable, Sendable, CustomStringConve
     /// 同 `LiveActivityCardOptionStore.description`:内容相同时写出来的字一定相同。
     public var description: String { json ?? "" }
 
-    public subscript(style: LiveActivityPillStyle) -> Int {
-        get { widths[style.rawValue] ?? LiveActivityPillMetrics.defaultTextWidth }
+    public subscript(sides: LiveActivityPillSides) -> Int {
+        get { widths[sides.name] ?? LiveActivityPillMetrics.defaultTextWidth(sides) }
         set {
-            let width = LiveActivityPillMetrics.clamped(newValue, style: style)
-            widths[style.rawValue] = width == LiveActivityPillMetrics.defaultTextWidth ? nil : width
+            let width = LiveActivityPillMetrics.clamped(newValue, sides: sides)
+            widths[sides.name] = width == LiveActivityPillMetrics.defaultTextWidth(sides) ? nil : width
         }
     }
 
-    public mutating func reset(_ style: LiveActivityPillStyle) { widths[style.rawValue] = nil }
+    public subscript(style: LiveActivityPillStyle) -> Int {
+        get { self[LiveActivityPillSides(style: style)] }
+        set { self[LiveActivityPillSides(style: style)] = newValue }
+    }
+
+    public mutating func reset(_ sides: LiveActivityPillSides) { widths[sides.name] = nil }
 }
 
-/// 拖着调宽度时,数值停住一会儿才换成新的:每换一次宽度就要重新断句、多发一次更新。换样式当场生效。
+/// 拖着调宽度时,数值停住一会儿才换成新的:每换一次宽度就要重新断句、多发一次更新。换组合当场生效。
 public struct LiveActivityPillWidthSettler: Sendable {
     public static let settle: TimeInterval = 0.4
 
-    private var style: LiveActivityPillStyle?
+    private var sides: LiveActivityPillSides?
     public private(set) var width = LiveActivityPillMetrics.defaultTextWidth
     private var pending: (width: Int, since: Date)?
 
     public init() {}
 
-    /// 给出此刻设的样式和宽度,`width` 换成该用的宽。返回值是什么时候要再来看一眼,nil = 不用。
-    public mutating func update(style: LiveActivityPillStyle, width wanted: Int, now: Date) -> Date? {
-        guard style == self.style, wanted != width else {
-            self.style = style
+    /// 给出此刻设的组合和宽度,`width` 换成该用的宽。返回值是什么时候要再来看一眼,nil = 不用。
+    public mutating func update(sides: LiveActivityPillSides, width wanted: Int, now: Date) -> Date? {
+        guard sides == self.sides, wanted != width else {
+            self.sides = sides
             width = wanted
             pending = nil
             return nil

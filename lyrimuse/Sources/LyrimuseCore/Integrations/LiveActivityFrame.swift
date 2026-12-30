@@ -43,8 +43,14 @@ public struct LiveActivityFrame: Equatable, Sendable {
         public var cardOptions = LiveActivityCardOptions.factory(.classic)
         public var cardLines = LiveActivityCardMetrics.defaultListLines
         public var pill = LiveActivityPillStyle.coverAndLyrics
-        /// 胶囊一侧的字排多宽,断句的预算要按同一个数给。
+        /// 自选的组合。有值时 `pill` 是它的 `textStyle`,只管歌词怎么分行。
+        public var pillSides: LiveActivityPillSides?
+        /// 胶囊一侧的字排多宽。
         public var pillWidth = LiveActivityPillMetrics.defaultTextWidth
+        /// 音浪叠几层,见 `LiveActivityState.Wave.layers`。
+        public var waveLayers = LiveActivityState.Wave.fullLayers
+        /// 音浪的颜色。
+        public var waveTint: Int?
         /// 胶囊第二行放什么:这首歌有译文就是译文,没有就是下一句。
         public var pillSecondary = LyricSecondaryLine.nextLine
         /// 胶囊里接下来那一段的字。
@@ -56,10 +62,13 @@ public struct LiveActivityFrame: Equatable, Sendable {
 
         public init() {}
 
-        /// 胶囊比出厂宽度窄,拆出来的段更短。卡片不跟着变短:当前句、副行都改按整句给。
-        var isPillNarrowed: Bool {
-            LiveActivityPillMetrics.clamped(pillWidth, style: pill) < LiveActivityPillMetrics.defaultTextWidth
+        /// 歌词按多宽分行,断句的预算要按同一个数给。胶囊里没有歌词时按出厂的宽。
+        public var rowWidth: Int {
+            pillSides.map(\.hasLyrics) == false ? LiveActivityPillMetrics.defaultTextWidth : LiveActivityPillMetrics.clamped(pillWidth, style: pill)
         }
+
+        /// 胶囊比出厂宽度窄,拆出来的段更短。卡片不跟着变短:当前句、副行都改按整句给。
+        var isPillNarrowed: Bool { rowWidth < LiveActivityPillMetrics.defaultTextWidth }
 
         /// 卡片要引擎给整句前后各几句。默认那套在胶囊是出厂宽度时不用:画的是胶囊那一段,副行的下一句也由它的下一段给。
         public var neededCardLines: (before: Int, after: Int)? {
@@ -89,7 +98,7 @@ public struct LiveActivityFrame: Equatable, Sendable {
             state.line = LiveActivityText.interludeText
             state.rows = [.init(text: LiveActivityText.interludeText)]
         case .lyric(let line):
-            let text = Self.text(line), rowWidth = CGFloat(LiveActivityPillMetrics.clamped(source.pillWidth, style: source.pill))
+            let text = Self.text(line), rowWidth = CGFloat(source.rowWidth)
             state.rows = rows(line, text: text, ranges: LiveActivityText.pillRanges(text, pill: source.pill, rowWidth: rowWidth, measure: measure),
                               source: source, now: now, rate: rate)
             if LiveActivityText.needsSmallFont(state.rows.map(\.text), pill: source.pill, rowWidth: rowWidth, measure: measure) {
@@ -117,6 +126,13 @@ public struct LiveActivityFrame: Equatable, Sendable {
                 if abs(rate - 1) >= 0.01 { state.rate = rate }
             }
             staleAt = now.addingTimeInterval((state.duration - state.position) / rate + staleGrace)
+        } else if source.content != .adBreak, source.pillSides?.contains(.elapsed) == true {
+            // 不知道曲长也数得出放了多久。卡片没有曲长不画进度,用不到这几项。
+            state.position = Double(max(source.positionMs, 0)) / 1000
+            if source.isRunning {
+                state.songStart = now.addingTimeInterval(-state.position / rate)
+                if abs(rate - 1) >= 0.01 { state.rate = rate }
+            }
         }
         if let next = source.nextChangeInMs {
             staleAt = min(staleAt, now.addingTimeInterval(Double(next) / 1000 / rate + staleGrace))
@@ -206,9 +222,13 @@ public struct LiveActivityFrame: Equatable, Sendable {
 
     private static func finishLook(_ state: inout LiveActivityState, source: Source, items: LiveActivityCardItems) {
         let look = LiveActivityState.Look(card: source.card, items: items, lines: source.cardLines, pill: source.pill,
-                                          pillWidth: source.pillWidth)
+                                          pillWidth: source.pillWidth, sides: source.pillSides)
         state.look = look.isDefault ? nil : look
         if items.contains(.tint), source.content != .adBreak { state.tint = source.tint }
+        if source.pillSides?.contains(.wave) == true {
+            state.wave = .init(tint: source.content == .adBreak ? nil : source.waveTint, soft: source.content == .interlude,
+                               layers: source.waveLayers, paused: !source.isRunning)
+        }
     }
 
     /// 画面上放得下的远没有这么长;编码后的总大小另由 `LiveActivityPayload` 管。
@@ -233,9 +253,25 @@ public struct LiveActivityFrame: Equatable, Sendable {
         out.state.rows = state.rows.map(stopped)
         out.state.full = state.full?.map(stopped)
         if let songStart = state.songStart {
-            out.state.position = min(max(now.timeIntervalSince(songStart) * (state.rate ?? 1), 0), state.duration)
+            out.state.position = min(max(now.timeIntervalSince(songStart) * (state.rate ?? 1), 0), state.duration > 0 ? state.duration : .infinity)
             out.state.songStart = nil
             out.state.rate = nil
+        }
+        out.state.wave?.paused = true
+        return out
+    }
+
+    /// 放着就一直会自己重画的东西:音浪、走着的时间。歌词变亮到这一句唱完就停,不算。
+    public var keepsMoving: Bool {
+        (state.wave?.movingLayers ?? 0) > 0 || (state.pillSides?.hasTime == true && state.songStart != nil && state.rate == nil)
+    }
+
+    /// 没人看得见时换上的样子:什么都不走,音浪停在放着的样子。
+    public func resting(at now: Date) -> LiveActivityFrame {
+        var out = frozen(at: now)
+        if var wave = state.wave {
+            wave.layers = 0
+            out.state.wave = wave
         }
         return out
     }
@@ -251,6 +287,8 @@ public struct LiveActivityFrame: Equatable, Sendable {
         if a.sub != b.sub || a.pillSub != b.pillSub { return "secondary" }
         if a.art != b.art { return "artwork" }
         if a.tint != b.tint { return "tint" }
+        // 只有强弱不同不重发,随下一次更新带过去。
+        if a.wave?.tint != b.wave?.tint || a.wave?.movingLayers != b.wave?.movingLayers || a.wave?.paused != b.wave?.paused { return "wave" }
         if abs(a.duration - b.duration) >= 1 { return "duration" }
         if abs((a.rate ?? 1) - (b.rate ?? 1)) >= 0.01 { return "rate" }
         if !Self.near(a.songStart, b.songStart, within: 1) { return "songStart" }

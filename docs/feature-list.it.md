@@ -350,7 +350,7 @@ Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce 
 
 ### Attività in tempo reale
 
-L’illustrazione e la riga attuale appaiono come attività in tempo reale di macOS: nella Dynamic Island sui MacBook Pro che ce l’hanno, o in una capsula nella barra dei menu sugli altri Mac. Le parole si illuminano mentre vengono cantate. Fai clic per aprire una scheda con titolo, artista, riga attuale e avanzamento. La scheda e la capsula hanno tre stili ciascuna, e puoi scegliere che cosa mostra la scheda. Scompare dopo 30 secondi di pausa. Richiede macOS 27.3 o versioni successive e un Mac con Apple Silicon.
+L’illustrazione e la riga attuale appaiono come attività in tempo reale di macOS: nella Dynamic Island sui MacBook Pro che ce l’hanno, o in una capsula nella barra dei menu sugli altri Mac. Le parole si illuminano mentre vengono cantate. Fai clic per aprire una scheda con titolo, artista, riga attuale e avanzamento. La scheda ha tre stili e puoi scegliere che cosa mostra. Ogni lato della capsula può mostrare l’illustrazione, un’onda audio animata, il testo, il titolo e l’artista o il tempo. Scompare dopo 30 secondi di pausa. Richiede macOS 27.3 o versioni successive e un Mac con Apple Silicon.
 
 - Disattivata di default
 - Impostazioni: Visualizzazione testo › Attività in tempo reale › Attività in tempo reale
@@ -364,7 +364,9 @@ L’illustrazione e la riga attuale appaiono come attività in tempo reale di ma
 - Impostazioni: Visualizzazione testo › Attività in tempo reale › Contenuto della scheda › Colori dell’illustrazione
 - Impostazioni: Visualizzazione testo › Attività in tempo reale › Contenuto della scheda › Barra di avanzamento
 - Impostazioni: Visualizzazione testo › Attività in tempo reale › Contenuto della scheda › Tempo
-- Impostazioni: Visualizzazione testo › Attività in tempo reale › Capsula nella barra dei menu › Mostra
+- Impostazioni: Visualizzazione testo › Attività in tempo reale › Capsula nella barra dei menu
+- Impostazioni: Visualizzazione testo › Attività in tempo reale › Capsula nella barra dei menu › Sinistra
+- Impostazioni: Visualizzazione testo › Attività in tempo reale › Capsula nella barra dei menu › Destra
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -1107,7 +1109,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 421 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 423 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1394,6 +1396,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 421 in tutto. 
 - **Attività in tempo reale**: Il testo appare nella Dynamic Island o, sui Mac che non ce l’hanno, nella barra dei menu
 - **Stile**
 - **Contenuto della scheda**
+- **Capsula nella barra dei menu**
 
 ### Visualizzazione testo › Attività in tempo reale › Contenuto della scheda
 
@@ -1408,7 +1411,8 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 421 in tutto. 
 
 ### Visualizzazione testo › Attività in tempo reale › Capsula nella barra dei menu
 
-- **Mostra**
+- **Sinistra**
+- **Destra**
 - **Larghezza**
 
 ### Visualizzazione testo › Touch Bar

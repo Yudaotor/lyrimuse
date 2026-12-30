@@ -10,6 +10,7 @@ private typealias Frame = LiveActivityFrame
 private typealias Planner = LiveActivityPlanner
 private typealias Store = LiveActivityCardOptionStore
 private typealias Payload = LiveActivityPayload
+private typealias Sides = LiveActivityPillSides
 private final class StubImage {}
 /// 某一刻卡片和胶囊各画什么字(去掉空白)。
 private struct ShownCard { var card = "", sub = "", pill = ""; var state = LiveActivityState() }
@@ -444,7 +445,7 @@ func runLiveActivityTests() {
         store[.wide] = 90; store[.lyricsAndSecondary] = 10
         expectEqual([store.json ?? "", LiveActivityPillWidthStore(json: store.json).description], Array(repeating: #"{"lyricsAndSecondary":80,"wide":90}"#, count: 2),
                     "实时活动胶囊宽度: 每种样式各记各的,存了读回来一样,越界的夹回")
-        store.reset(.wide)
+        store.reset(.init(style: .wide))
         expectEqual([store[.wide], store[.lyricsAndSecondary]], [widest, 80], "实时活动胶囊宽度: 恢复默认只管一种样式")
         store[.lyricsAndSecondary] = widest
         expectEqual(store.json, nil, "实时活动胶囊宽度: 拖回最宽等于没调过")
@@ -496,7 +497,7 @@ func runLiveActivityTests() {
         // 拖动:每 0.12 秒来一个新值,停住 0.4 秒才换。
         var settler = LiveActivityPillWidthSettler(), used: [Int] = []
         func tick(_ style: LiveActivityPillStyle, _ width: Int, _ t: Double) -> Date? {
-            let due = settler.update(style: style, width: width, now: at(t))
+            let due = settler.update(sides: .init(style: style), width: width, now: at(t))
             if used.last != settler.width { used.append(settler.width) }
             return due
         }
@@ -604,6 +605,131 @@ func runLiveActivityTests() {
         // 旧扩展读新内容:不认识的那一项跳过,`line` 仍在原处。
         let earlier = try? JSONDecoder().decode(EarlierState.self, from: JSONEncoder().encode(states[0]))
         expectEqual(earlier?.line, arabic, "实时活动卡片: 旧扩展照样读得到整句")
+    }
+
+    // ---- 胶囊左右各放什么:组合、存取、宽度 ----
+    do {
+        let contents = LiveActivityPillContent.allCases
+        let made = contents.flatMap { a in contents.compactMap { Sides(a, $0) } }
+        expectEqual([made.count, made.filter { $0.contents == [.none, .none] }.count, Set(made.map(\.name)).count], [55, 0, 55],
+                    "实时活动胶囊组合: 两侧重样、都不显示的造不出来,名字不重")
+        expectEqual(made.allSatisfy { Sides(name: $0.name) == $0 }, true, "实时活动胶囊组合: 存下来的名字读得回来")
+        expectEqual(LiveActivityPillStyle.allCases.map { Sides(style: $0).name }, LiveActivityPillStyle.allCases.map(\.rawValue),
+                    "实时活动胶囊组合: 三种样式还用原来的名字")
+        expectEqual(["", "-", "cover", "cover-cover", "none-none", "lyrics-lyricsAndSecondary", "cover-wave-none", "cover-x", "Cover-wave"].map { Sides(name: $0) == nil },
+                    Array(repeating: true, count: 9), "实时活动胶囊组合: 坏名字都不认")
+        expectEqual(LiveActivityPillPreset.allCases.map(\.sides.name), ["cover-wave", "coverAndLyrics", "wave-lyrics", "lyricsAndSecondary", "wide"], "实时活动胶囊组合: 几种预设")
+
+        var bad: [String] = []
+        for sides in made { for side in Sides.Side.allCases { for content in contents where sides.canChoose(content, on: side) {
+            let next = sides.setting(side, to: content)
+            if next[side] != content { bad.append("\(sides.name) \(side) \(content) → \(next.name)") }
+        } } }
+        expectEqual(Array(bad.prefix(5)), [], "实时活动胶囊组合: 能选的一选就是它,重样时换掉的是另一侧")
+        let native = LiveActivityPillPreset.native.sides
+        expectEqual([native.setting(.trailing, to: .cover).name, native.setting(.leading, to: .none).name, Sides(.cover, .none)!.canChoose(.none, on: .leading) ? "能" : "不能"],
+                    ["wave-cover", "none-wave", "不能"], "实时活动胶囊组合: 选重了两侧对调,另一侧空着时不能再选不显示")
+        expectEqual([native.hasText, Sides(.cover, .remaining)!.hasText, Sides(.wave, .titleAndArtist)!.hasText], [false, false, true], "实时活动胶囊组合: 有字才有宽度可调")
+
+        let wave = LiveActivityPillPreset.waveAndLyrics.sides, title = Sides(.cover, .titleAndArtist)!
+        var store = LiveActivityPillWidthStore(json: #"{"wide":90}"#)
+        store[wave] = 80; store[title] = 100
+        expectEqual([store[.wide], store[wave], store[title], store[.coverAndLyrics]], [90, 80, 100, 118], "实时活动胶囊组合: 宽度各记各的,原来存的照用")
+        expectEqual(LiveActivityPillWidthStore(json: store.json), store, "实时活动胶囊组合: 宽度存了读回来一样")
+        store[title] = LiveActivityPillMetrics.defaultTextWidth(title)
+        expectEqual(LiveActivityPillWidthStore(json: #"{"cover-wave":90,"cover-cover":90,"cover-lyrics":90}"#).json, nil, "实时活动胶囊组合: 没有字的、不成立的、换了写法的宽度都不认")
+        expectEqual(store.json, #"{"wave-lyrics":80,"wide":90}"#, "实时活动胶囊组合: 拖回默认宽等于没调过")
+    }
+
+    // ---- 自选组合交给扩展的内容 ----
+    do {
+        func made(_ sides: Sides, _ content: TouchBarLyricsContent? = nil, running: Bool = true, edit: (inout Frame.Source) -> Void = { _ in }) -> Frame {
+            var s = source(content ?? .lyric(wordLine), running: running)
+            s.pill = sides.textStyle; s.pillSides = sides.style == nil ? sides : nil
+            s.pillWidth = LiveActivityPillMetrics.defaultTextWidth(sides)
+            edit(&s)
+            return Frame.make(s, now: t0, measure: measure)!
+        }
+        func json(_ state: LiveActivityState) -> Data {
+            let encoder = JSONEncoder(); encoder.outputFormatting = .sortedKeys
+            return (try? encoder.encode(state)) ?? Data()
+        }
+        var plain = source(.lyric(wordLine)); plain.waveTint = 0xFF0000; plain.waveLayers = 1
+        expectEqual(json(Frame.make(plain, now: t0, measure: measure)!.state), json(Frame.make(source(.lyric(wordLine)), now: t0, measure: measure)!.state),
+                    "实时活动胶囊组合: 三种样式交出去的内容里没有音浪,一个字节不多")
+
+        let native = made(LiveActivityPillPreset.native.sides) { $0.waveTint = 0x30C0FF }
+        let back = try? JSONDecoder().decode(LiveActivityState.self, from: json(native.state))
+        expectEqual([back?.pillSides?.name, back?.wave?.tint.map(String.init), back?.wave.map { String($0.movingLayers) }], ["cover-wave", String(0x30C0FF), "3"],
+                    "实时活动胶囊组合: 扩展读得到组合、音浪的颜色和层数")
+        expectEqual([native.state.pillStyle == .coverAndLyrics, native.state.rows.isEmpty, (try? JSONDecoder().decode(EarlierState.self, from: json(native.state)))?.line == native.state.line],
+                    [true, false, true], "实时活动胶囊组合: 旧扩展不认识组合,照样按封面和歌词画")
+        let junk = #"{"title":"t","artist":"","line":"l","rows":[],"position":0,"duration":0,"look":{"pill":"cover-cover","pillWidth":-5}}"#
+        let read = try? JSONDecoder().decode(LiveActivityState.self, from: Data(junk.utf8))
+        expectEqual([read?.pillSides == nil, read?.pillStyle == .coverAndLyrics, read?.pillTextWidth == 66], [true, true, true], "实时活动胶囊组合: 坏组合按封面和歌词画")
+
+        let wave = LiveActivityPillPreset.waveAndLyrics.sides
+        expectEqual([made(wave).state.wave?.soft, made(wave, .interlude).state.wave?.soft], [nil, true], "实时活动音浪: 前奏、间奏跳得小")
+        expectEqual([made(wave).change(to: made(wave) { $0.waveLayers = 1 }), made(wave).change(to: made(wave) { $0.waveTint = 1 })], ["wave", "wave"],
+                    "实时活动音浪: 换层数、换颜色要重发")
+        var soft = made(wave); soft.state.wave?.soft = true
+        expectEqual(made(wave).change(to: soft), nil, "实时活动音浪: 只有强弱不同不多发")
+        expectEqual([made(wave, running: false), made(wave).frozen(at: at(1)), made(wave) { $0.waveLayers = 0 }].map { $0.state.wave?.movingLayers }, [0, 0, 0],
+                    "实时活动音浪: 暂停、冻住、减弱动态效果都不动")
+
+        let clock = Sides(.cover, .remaining)!, elapsed = Sides(.cover, .elapsed)!
+        expectEqual([made(wave).keepsMoving, made(clock).keepsMoving, made(clock, running: false).keepsMoving, made(clock) { $0.rate = 1.5 }.keepsMoving,
+                     made(.init(style: .coverAndLyrics)).keepsMoving, made(Sides(.cover, .titleAndArtist)!).keepsMoving], [true, true, false, false, false, false],
+                    "实时活动胶囊组合: 哪些内容会一直自己重画")
+        let unknown = made(elapsed) { $0.durationMs = 0 }
+        expectEqual([near(unknown.state.songStart, at(-9.7)), made(clock) { $0.durationMs = 0 }.state.songStart == nil], [true, true], "实时活动胶囊组合: 不知道曲长时已放时间照走,剩余时间没有")
+        expectEqual(near(made(clock) { $0.rate = 2 }.state.songStart, at(-4.85)), true, "实时活动胶囊组合: 倍速时的起点")
+
+        var over: [String] = []
+        let huge = String(repeating: "长歌词", count: 200)
+        let sung = SyncedLyricLine(romanization: huge, translation: huge, mainText: nil, words: [.init(text: huge, startMs: 9_000, durationMs: 4_000)], wordGroups: nil, side: nil)
+        for a in LiveActivityPillContent.allCases { for b in LiveActivityPillContent.allCases {
+            guard let sides = Sides(a, b) else { continue }
+            let f = made(sides, .lyric(sung)) {
+                $0.title = huge; $0.artist = huge; $0.pillSecondary = .translation; $0.waveTint = 0xFFFFFF; $0.waveLayers = 1; $0.tint = [0xFFFFFF, 0xFFFFFF]
+                $0.card = .list; $0.cardOptions = .init(items: [.cover, .title, .lyric, .progress, .times, .tint], secondary: .translation)
+                $0.cardText = .init(line: sung, before: [huge, huge], after: Array(repeating: huge, count: 6))
+            }
+            if Payload.size(f.state) > 4_095 || f.state.pillSides != (sides.style == nil ? sides : nil) { over.append(sides.name) }
+        } }
+        expectEqual(over, [], "实时活动胶囊组合: 每种组合都不超 4095 字节,组合和音浪不会被减掉")
+    }
+
+    // ---- 看不见时,会自己一直重画的内容补一次静止的 ----
+    do {
+        func frame(_ sides: LiveActivityPillSides, _ now: Date) -> Frame {
+            var s = source(.lyric(wordLine)); s.pill = sides.textStyle; s.pillSides = sides.style == nil ? sides : nil
+            s.pillWidth = LiveActivityPillMetrics.defaultTextWidth(sides)
+            return Frame.make(s, now: now, measure: measure)!
+        }
+        /// 发起以后锁屏、过一阵解锁,各发了什么。
+        func run(_ sides: LiveActivityPillSides, hiddenAt: Double, covered: Bool = false) -> [String] {
+            var p = Planner(), sent: [String] = []
+            func step(_ t: Double, hidden: Bool) {
+                var input = Planner.Input(isPlaying: true, isHidden: hidden && !covered, isCovered: hidden && covered, trackKey: "a")
+                if p.needsContent(input) { input.frame = frame(sides, at(t)) }
+                switch p.step(input, now: at(t)).action {
+                case .start(let f), .replace(let f): p.noteStarted(f, trackKey: "a", now: at(t)); sent.append("start")
+                case .update(let f): sent.append("\(Int(t * 10)):\(f.keepsMoving ? "动" : "静")")
+                case .none: break
+                case .end: sent.append("end")
+                }
+            }
+            step(0, hidden: false)
+            for t in [hiddenAt, hiddenAt + 0.6, hiddenAt + 5, hiddenAt + 30] { step(t, hidden: true) }
+            step(hiddenAt + 60, hidden: false)
+            return sent
+        }
+        let native = LiveActivityPillPreset.native.sides
+        expectEqual([run(native, hiddenAt: 10), run(native, hiddenAt: 0.1), run(native, hiddenAt: 10, covered: true), run(.init(.cover, .elapsed)!, hiddenAt: 10)],
+                    [["start", "100:静", "700:动"], ["start", "7:静", "601:动"], ["start", "100:静", "700:动"], ["start", "100:静", "700:动"]],
+                    "实时活动音浪: 锁屏、全屏盖住时只补发一次静止的,看得见了再动起来")
+        expectEqual(run(.init(style: .coverAndLyrics), hiddenAt: 10).contains { $0.hasPrefix("100") }, false, "实时活动音浪: 原来三种样式锁屏时照旧一次不发")
     }
 
     // ---- 封面配色 ----
@@ -1038,6 +1164,25 @@ func runLiveActivityTests() {
                     "实时活动界面: 胶囊和卡片都画定好方向的那份字")
         expectEqual(sourceHas(widget, ".minimumScaleFactor("), false,
                     "实时活动界面: 胶囊里的字不让系统自动缩,底字和遮罩会缩得不一样")
+        let slots = read("lyrimuse/LiveActivity/LiveActivityPillSlots.swift"), stage = read("lyrimuse/UI/LiveActivityPreviewStage.swift")
+        expectEqual([slots.contains("clockHandRotationEffect"), strippingCommentLines(slots).contains("fixedSize("), strippingCommentLines(slots).contains("Timer")], [false, false, false],
+                    "实时活动音浪: 不用私有接口,尺寸写死")
+        let previewWave = read("lyrimuse/UI/LiveActivityPreviewWave.swift")
+        expectEqual([sourceHas(stage, ".environment(\\.liveActivityWaveStandIn) { AnyView(LiveActivityPreviewWave(wave: $0)) }"),
+                     sourceHas(slots, "else if layers > 0, let standIn {"), previewWave.contains("CAKeyframeAnimation"),
+                     strippingCommentLines(previewWave).contains("Timer"), previewWave.contains("TimeDataSource")], [true, true, true, false, false],
+                    "实时活动音浪: 设置窗口里不放计时文字,它每走一格都让整窗重新排版")
+        expectEqual([sourceHas(stage, "windowVisible && isOnScreen && !reduceMotion && LiveActivityPreviewSample.hasWaveFonts"),
+                     sourceHas(read("lyrimuse/Settings/LiveActivitySettingsRows.swift"), ".environment(\\.liveActivityWaveMoves, false)")], [true, true],
+                    "实时活动音浪: 设置里的预览看不见就停,缩略图不动")
+        let build = read("../LiveActivity/build.sh"), maker = read("../LiveActivity/make-wave-fonts.py")
+        for font in ["LyrimuseWave", "LyrimuseWaveSoft"] {
+            let size = (try? Data(contentsOf: sources.appendingPathComponent("../LiveActivity/fonts/\(font).ttf")))?.count ?? 0
+            expectEqual([size > 10_000, slots.contains("\"\(font)\""), read("../package.sh").contains("Resources/\(font).ttf")], [true, true, true], "实时活动音浪: 字体在仓库里,缺了打包会报错(\(font))")
+        }
+        expectEqual([build.contains("ATSApplicationFontsPath"), build.contains("fonts/"), maker.contains("BARS, BAR, GAP, HEIGHT = 6, 117, 78, 1000"),
+                     abs(LiveActivityPillMetrics.waveBarWidth / LiveActivityPillMetrics.waveHeight - 0.117) < 0.001, abs(LiveActivityPillMetrics.waveGap / LiveActivityPillMetrics.waveHeight - 0.078) < 0.001,
+                     LiveActivityPillMetrics.waveBars == 6], Array(repeating: true, count: 6), "实时活动音浪: 字体随扩展登记,条宽和缝宽跟静止的那排一致")
         expectEqual(sourceHas(read("../LiveActivity/Widget.swift"), "LiveActivityCard(state: context.state, isStale: context.isStale)"), true,
                     "实时活动界面: 扩展画的就是设置预览里那几个视图")
     }

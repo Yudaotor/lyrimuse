@@ -350,7 +350,7 @@ Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; ç
 
 ### Canlı Etkinlikler
 
-Kapak ve geçerli satır, macOS Canlı Etkinliği olarak görünür: Dynamic Island’ı olan MacBook Pro modellerinde Dynamic Island’da, diğer Mac’lerde menü çubuğundaki bir kapsülde. Sözcükler söylendikçe aydınlanır. Tıklayınca parça adını, sanatçıyı, geçerli satırı ve ilerlemeyi gösteren bir kart açılır. Kartın ve kapsülün üçer stili vardır; kartta nelerin görüneceğini siz seçersiniz. 30 saniye duraklatılınca kaybolur. macOS 27.3 veya sonrası ve Apple Silicon işlemcili bir Mac gerekir.
+Kapak ve geçerli satır, macOS Canlı Etkinliği olarak görünür: Dynamic Island’ı olan MacBook Pro modellerinde Dynamic Island’da, diğer Mac’lerde menü çubuğundaki bir kapsülde. Sözcükler söylendikçe aydınlanır. Tıklayınca parça adını, sanatçıyı, geçerli satırı ve ilerlemeyi gösteren bir kart açılır. Kartın üç stili vardır ve nelerin görüneceğini siz seçersiniz. Kapsülün her iki yanında kapak, hareketli ses dalgası, sözler, parça adı ve sanatçı ya da süre gösterilebilir. 30 saniye duraklatılınca kaybolur. macOS 27.3 veya sonrası ve Apple Silicon işlemcili bir Mac gerekir.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözü Görünümü › Canlı Etkinlikler › Canlı Etkinlikler
@@ -364,7 +364,9 @@ Kapak ve geçerli satır, macOS Canlı Etkinliği olarak görünür: Dynamic Isl
 - Ayarlar: Şarkı Sözü Görünümü › Canlı Etkinlikler › Kart İçeriği › Kapak Renkleri
 - Ayarlar: Şarkı Sözü Görünümü › Canlı Etkinlikler › Kart İçeriği › İlerleme Çubuğu
 - Ayarlar: Şarkı Sözü Görünümü › Canlı Etkinlikler › Kart İçeriği › Süre
-- Ayarlar: Şarkı Sözü Görünümü › Canlı Etkinlikler › Menü Çubuğu Kapsülü › Göster
+- Ayarlar: Şarkı Sözü Görünümü › Canlı Etkinlikler › Menü Çubuğu Kapsülü
+- Ayarlar: Şarkı Sözü Görünümü › Canlı Etkinlikler › Menü Çubuğu Kapsülü › Sol
+- Ayarlar: Şarkı Sözü Görünümü › Canlı Etkinlikler › Menü Çubuğu Kapsülü › Sağ
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -1107,7 +1109,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 421. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 423. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1394,6 +1396,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 421. Bir ayara 
 - **Canlı Etkinlikler**: Sözler Dynamic Island’da, Dynamic Island olmayan Mac’lerde menü çubuğunda görünür
 - **Stil**
 - **Kart İçeriği**
+- **Menü Çubuğu Kapsülü**
 
 ### Şarkı Sözü Görünümü › Canlı Etkinlikler › Kart İçeriği
 
@@ -1408,7 +1411,8 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 421. Bir ayara 
 
 ### Şarkı Sözü Görünümü › Canlı Etkinlikler › Menü Çubuğu Kapsülü
 
-- **Göster**
+- **Sol**
+- **Sağ**
 - **Genişlik**
 
 ### Şarkı Sözü Görünümü › Touch Bar

@@ -894,6 +894,7 @@
 "前进" = "İleri";
 "剩余 %@ 次收听，可稍后继续" = "%@ dinleme kaldı, daha sonra devam edebilirsiniz";
 "剩余时长" = "Kalan";
+"剩余时间" = "Kalan Süre";
 "副行" = "İkinci Satır";
 "副行：%@" = "İkinci Satır: %@";
 "功能清单" = "Özellik Listesi";
@@ -946,6 +947,7 @@
 "原文 + 读音" = "Özgün + Telaffuz";
 "原文件没有改动" = "Özgün dosya değiştirilmedi";
 "原来的 %@ 文件可以留作副本，删除前会先自动备份" = "Mevcut %@ dosyaları kopya olarak saklanabilir; silmeden önce otomatik olarak yedeklenir";
+"原生" = "Sistem Stili";
 "去 GitHub" = "GitHub’a Git";
 "去 GitHub 点个 star" = "GitHub’da Yıldız Ver";
 "去年今日收听 %@ 次，以下为循环最多的歌曲" = "Bir yıl önce bugün: %@ dinleme, en çok tekrarlanan parçalar";
@@ -1499,6 +1501,7 @@
 "已改存为 %1$@，共 %2$@ 首" = "%1$@ olarak kaydedildi, toplam %2$@ parça";
 "已改存为 %@" = "%@ olarak kaydedildi";
 "已改用自定义位置" = "Özel konum kullanılıyor";
+"已放时间" = "Geçen Süre";
 "已断开" = "Bağlı Değil";
 "已断开的屏幕" = "Bağlantısı Kesilen Ekran";
 "已断开，恢复提交到 ListenBrainz" = "Bağlantı kesildi. ListenBrainz’e göndermeyi sürdürün";
@@ -3792,6 +3795,7 @@
 "音乐 App" = "Müzik Uygulamaları";
 "音叉" = "Diyapazon";
 "音浪" = "Ses Dalgası";
+"音浪和歌词" = "Ses Dalgası ve Sözler";
 "音符" = "Nota";
 "音量" = "Ses Yüksekliği";
 "音频输出" = "Ses Çıkışı";

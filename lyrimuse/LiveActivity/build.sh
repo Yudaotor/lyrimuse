@@ -23,10 +23,12 @@ embed() {
   mkdir -p "$appex/Contents/MacOS" "$bundle/Contents/MacOS"
   cp "$products/$widget" "$appex/Contents/MacOS/$widget"
   cp "$products/$bridge" "$bundle/Contents/MacOS/$bridge"
+  mkdir "$appex/Contents/Resources"
+  cp "$here"/fonts/*.ttf "$appex/Contents/Resources/"
   # 上传成 CI 产物时会丢执行位。
   chmod 755 "$appex/Contents/MacOS/$widget" "$bundle/Contents/MacOS/$bridge"
   plist "$appex/Contents/Info.plist" "$id.live-activity" "$widget" 'XPC!' "$version" "$build" \
-    '<key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>'
+    '<key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict><key>ATSApplicationFontsPath</key><string>.</string><key>UIAppFonts</key><array><string>LyrimuseWave.ttf</string><string>LyrimuseWaveSoft.ttf</string></array>'
   plist "$bundle/Contents/Info.plist" "$id.live-activity-bridge" "$bridge" BNDL "$version" "$build" \
     '<key>NSPrincipalClass</key><string>LyrimuseLiveActivityBridge</string>'
   codesign --force --sign "$sign_id" --entitlements "$here/widget.entitlements" "$appex"
@@ -81,9 +83,9 @@ fi
 export DEVELOPER_DIR="$developer"
 unset SDKROOT
 
-shared=("$core/LiveActivityState.swift" "$core/../Lyrics/LiveActivityStyle.swift" "$here/Attributes.swift")
+shared=("$core/LiveActivityState.swift" "$core/../Lyrics/LiveActivityStyle.swift" "$core/../Lyrics/LiveActivityPillSides.swift" "$here/Attributes.swift")
 bridge_sources=("${shared[@]}" "$core/LiveActivityBridging.swift" "$here/Bridge.swift")
-widget_sources=("${shared[@]}" "$views/LiveActivityPillViews.swift" "$views/LiveActivityCardViews.swift" "$here/Widget.swift")
+widget_sources=("${shared[@]}" "$views/LiveActivityPillViews.swift" "$views/LiveActivityPillSlots.swift" "$views/LiveActivityCardViews.swift" "$here/Widget.swift")
 key="$({ cat "$0" "${bridge_sources[@]}" "${widget_sources[@]}"; xcrun swiftc --version 2>&1; xcrun --sdk macosx --show-sdk-build-version; } | shasum -a 256 | cut -c1-16)"
 cache="$HOME/Library/Caches/lyrimuse-live-activity"
 

@@ -350,7 +350,7 @@ Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ;
 
 ### Activités en direct
 
-L’illustration et la ligne en cours s’affichent comme une activité en direct de macOS : dans la Dynamic Island des MacBook Pro qui en ont une, ou dans une capsule de la barre des menus sur les autres Mac. Les mots s’illuminent au fil du chant. Cliquez dessus pour ouvrir une carte avec le titre, l’artiste, la ligne en cours et la progression. La carte et la capsule existent chacune en trois styles, et vous choisissez ce que la carte affiche. Elle disparaît après 30 secondes de pause. Nécessite macOS 27.3 ou une version ultérieure et un Mac avec Apple Silicon.
+L’illustration et la ligne en cours s’affichent comme une activité en direct de macOS : dans la Dynamic Island des MacBook Pro qui en ont une, ou dans une capsule de la barre des menus sur les autres Mac. Les mots s’illuminent au fil du chant. Cliquez dessus pour ouvrir une carte avec le titre, l’artiste, la ligne en cours et la progression. La carte existe en trois styles, et vous choisissez ce qu’elle affiche. Chaque côté de la capsule peut afficher l’illustration, une onde audio animée, les paroles, le titre et l’artiste ou le temps. Elle disparaît après 30 secondes de pause. Nécessite macOS 27.3 ou une version ultérieure et un Mac avec Apple Silicon.
 
 - Désactivée par défaut
 - Réglages : Affichage des paroles › Activités en direct › Activités en direct
@@ -364,7 +364,9 @@ L’illustration et la ligne en cours s’affichent comme une activité en direc
 - Réglages : Affichage des paroles › Activités en direct › Contenu de la carte › Couleurs de l’illustration
 - Réglages : Affichage des paroles › Activités en direct › Contenu de la carte › Barre de progression
 - Réglages : Affichage des paroles › Activités en direct › Contenu de la carte › Temps
-- Réglages : Affichage des paroles › Activités en direct › Capsule de la barre des menus › Afficher
+- Réglages : Affichage des paroles › Activités en direct › Capsule de la barre des menus
+- Réglages : Affichage des paroles › Activités en direct › Capsule de la barre des menus › Gauche
+- Réglages : Affichage des paroles › Activités en direct › Capsule de la barre des menus › Droite
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -1107,7 +1109,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 421 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 423 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1394,6 +1396,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 421 au 
 - **Activités en direct** : Les paroles s’affichent dans la Dynamic Island, ou dans la barre des menus sur les Mac qui n’en ont pas
 - **Style**
 - **Contenu de la carte**
+- **Capsule de la barre des menus**
 
 ### Affichage des paroles › Activités en direct › Contenu de la carte
 
@@ -1408,7 +1411,8 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 421 au 
 
 ### Affichage des paroles › Activités en direct › Capsule de la barre des menus
 
-- **Afficher**
+- **Gauche**
+- **Droite**
 - **Largeur**
 
 ### Affichage des paroles › Touch Bar

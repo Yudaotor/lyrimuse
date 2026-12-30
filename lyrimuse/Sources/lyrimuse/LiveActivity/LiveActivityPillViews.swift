@@ -5,13 +5,15 @@ import LyrimuseCore
 
 // 实时活动的画法:菜单栏胶囊和两边都用的零件。扩展和主程序各编一遍(`LiveActivity/build.sh`),主程序拿它画设置里的预览。
 
-/// 胶囊左侧:加宽那种两侧都是字,其余放封面。
+/// 胶囊左侧:加宽那种两侧都是字,其余放封面;自选的组合另画(`LiveActivityPillSlots.swift`)。
 struct LiveActivityPillLeading: View {
     let state: LiveActivityState
     let isStale: Bool
 
     var body: some View {
-        if state.pillStyle == .wide, !isStale {
+        if let sides = state.pillSides {
+            LiveActivityPillSlot(state: state, isStale: isStale, sides: sides, side: .leading)
+        } else if state.pillStyle == .wide, !isStale {
             WideRows(state: state, isLeading: true).padding(.leading, 10).padding(.trailing, 3)
         } else {
             LiveActivityCover(name: state.art, side: 24).padding(.leading, 5).padding(.trailing, 1)
@@ -24,7 +26,9 @@ struct LiveActivityPillTrailing: View {
     let isStale: Bool
 
     var body: some View {
-        if isStale {
+        if let sides = state.pillSides {
+            LiveActivityPillSlot(state: state, isStale: isStale, sides: sides, side: .trailing)
+        } else if isStale {
             CompactText(state: state, isStale: true)
         } else if state.pillStyle == .wide {
             // 左边放得下时右边也照样占着:整枚一会儿宽一会儿窄,会把菜单栏上别的图标推来推去。

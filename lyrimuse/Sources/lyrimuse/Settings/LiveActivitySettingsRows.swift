@@ -77,12 +77,29 @@ extension LiveActivityCardStyle {
     }
 }
 
-extension LiveActivityPillStyle {
+extension LiveActivityPillPreset {
     var displayName: String {
         switch self {
+        case .native: return L10n.t("原生")
         case .coverAndLyrics: return L10n.t("封面和歌词")
+        case .waveAndLyrics: return L10n.t("音浪和歌词")
         case .lyricsAndSecondary: return L10n.t("歌词和副行")
         case .wide: return L10n.t("加宽")
+        }
+    }
+}
+
+extension LiveActivityPillContent {
+    var displayName: String {
+        switch self {
+        case .cover: return L10n.t("封面")
+        case .wave: return L10n.t("音浪")
+        case .lyrics: return L10n.t("歌词")
+        case .lyricsAndSecondary: return L10n.t("歌词和副行")
+        case .titleAndArtist: return L10n.t("歌名和歌手")
+        case .remaining: return L10n.t("剩余时间")
+        case .elapsed: return L10n.t("已放时间")
+        case .none: return L10n.t("不显示")
         }
     }
 }
@@ -100,18 +117,20 @@ enum LiveActivityCardDefaults {
     }
 }
 
-/// 「菜单栏胶囊」那颗「恢复默认」:只管正选着的这一种的宽度。
+/// 「菜单栏胶囊」那颗「恢复默认」:左右的内容和各组合的宽度都回到出厂。
 @MainActor
 enum LiveActivityPillDefaults {
-    static let resetFields: [StyleResetField] = [.init(\.liveActivityPillWidths), .init(\.liveActivityPillStyle)]
+    static let resetFields: [StyleResetField] = [.init(\.liveActivityPillStyle), .init(\.liveActivityPillSides), .init(\.liveActivityPillWidths)]
 
     static func restoreDefaults() {
         let settings = AppSettings.shared
-        settings.liveActivityPillWidths.reset(settings.liveActivityPillStyle)
+        settings.liveActivityPillStyle = .coverAndLyrics
+        settings.liveActivityPillSides = nil
+        settings.liveActivityPillWidths = .init()
     }
 }
 
-/// 点开后的卡片用哪套样式、放哪些内容,和菜单栏胶囊的样式、宽度。
+/// 点开后的卡片用哪套样式、放哪些内容,和菜单栏胶囊左右各放什么、多宽。
 struct LiveActivityStyleCards: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var undo = StyleResetUndo.shared
@@ -123,9 +142,10 @@ struct LiveActivityStyleCards: View {
         SettingsGroupCard(title: L10n.t("样式")) {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(LiveActivityCardStyle.allCases, id: \.self) { choice in
-                    LiveActivityStyleTile(style: choice, isCurrent: choice == style,
-                                          state: LiveActivityPreviewSample.state(choice, settings: settings)) {
+                    LiveActivityTile(name: choice.displayName, isCurrent: choice == style, height: 100) {
                         settings.liveActivityCardStyle = choice
+                    } preview: {
+                        LiveActivityPreviewCard(state: LiveActivityPreviewSample.state(choice, settings: settings), scale: 0.3)
                     }
                 }
             }
@@ -133,18 +153,29 @@ struct LiveActivityStyleCards: View {
         }
         SettingsGroupCard(title: L10n.t("卡片内容"), accessory: AnyView(resetButton(.liveActivityCard))) { contentRows }
         SettingsGroupCard(title: L10n.t("菜单栏胶囊"), accessory: AnyView(resetButton(.liveActivityPill))) {
+            LiveActivityPillPresetTiles()
+                .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
             SettingsRowGroup {
                 VStack(spacing: 0) {
-                    SettingsRow(icon: "menubar.rectangle", title: L10n.t("显示"),
-                                subtitle: settings.liveActivityPillStyle == .wide ? L10n.t("可能会挤掉几个菜单栏图标") : nil,
-                                trailingWrapsBelow: true) {
-                        SettingsGlassTabPicker(selection: $settings.liveActivityPillStyle, options: LiveActivityPillStyle.allCases,
-                                               label: \.displayName, compact: true)
-                    }
+                    sideRow(.leading, icon: "rectangle.leadinghalf.inset.filled", title: L10n.t("左侧"))
                     CardDivider()
-                    LiveActivityPillWidthRow()
+                    sideRow(.trailing, icon: "rectangle.trailinghalf.inset.filled", title: L10n.t("右侧"))
+                    if settings.liveActivityPill.hasText {
+                        CardDivider()
+                        LiveActivityPillWidthRow()
+                    }
                 }
             }
+        }
+    }
+
+    private func sideRow(_ side: LiveActivityPillSides.Side, icon: String, title: String) -> some View {
+        let pill = settings.liveActivityPill
+        return SettingsRow(icon: icon, title: title) {
+            SettingsGlassMenuPicker(selection: Binding(get: { pill[side] }, set: { settings.liveActivityPill = pill.setting(side, to: $0) }),
+                                    options: LiveActivityPillContent.allCases, label: \.displayName, compact: true,
+                                    isDisabled: { !pill.canChoose($0, on: side) })
+                .fixedSize()
         }
     }
 
@@ -205,23 +236,24 @@ struct LiveActivityStyleCards: View {
     }
 }
 
-/// 正选着的那种胶囊多宽。滑杆调的是一侧的字宽,数字写整枚在菜单栏上占多宽。
+/// 正选着的那种组合多宽,两侧都没有字时不出现。滑杆调的是一侧的字宽,数字写整枚在菜单栏上占多宽。
 struct LiveActivityPillWidthRow: View {
     @ObservedObject private var settings = AppSettings.shared
     @State private var throttle = SliderCommitThrottle()
 
-    private var style: LiveActivityPillStyle { settings.liveActivityPillStyle }
-    private var textWidth: Double { throttle.value(or: Double(settings.liveActivityPillWidths[style])) }
+    private var sides: LiveActivityPillSides { settings.liveActivityPill }
+    private var textWidth: Double { throttle.value(or: Double(settings.liveActivityPillWidths[sides])) }
 
     var body: some View {
         let widest = LiveActivityPillMetrics.defaultTextWidth
-        SettingsRow(icon: "arrow.left.and.right", title: L10n.t("宽度")) {
+        SettingsRow(icon: "arrow.left.and.right", title: L10n.t("宽度"),
+                    subtitle: sides.contents.allSatisfy(\.hasText) ? L10n.t("可能会挤掉几个菜单栏图标") : nil) {
             HStack(spacing: 8) {
                 SteppedSlider(value: Binding(get: { textWidth }, set: { throttle.update($0, commit: commit) }),
-                              in: Double(LiveActivityPillMetrics.minTextWidth(style))...Double(widest), step: 2,
+                              in: Double(LiveActivityPillMetrics.minTextWidth(sides))...Double(widest), step: 2,
                               onEditingChanged: { throttle.editingChanged($0, commit: commit) })
                     .frame(width: 150)
-                StableReadout(text: String(format: L10n.t("%@pt"), "\(LiveActivityPillMetrics.barWidth(Int(textWidth), style: style))"),
+                StableReadout(text: String(format: L10n.t("%@pt"), "\(LiveActivityPillMetrics.barWidth(Int(textWidth), sides: sides))"),
                               widest: StableReadout.points(Double(LiveActivityPillMetrics.barWidth(widest, style: .wide))), font: nil, minWidth: 46)
                     .foregroundStyle(.secondary)
             }
@@ -230,31 +262,56 @@ struct LiveActivityPillWidthRow: View {
 
     private func commit(_ value: Double) {
         let width = Int(value.rounded())
-        if settings.liveActivityPillWidths[style] != width { settings.liveActivityPillWidths[style] = width }
+        if settings.liveActivityPillWidths[sides] != width { settings.liveActivityPillWidths[sides] = width }
     }
 }
 
-/// 一套样式的缩略图,画的是这一套此刻开着的内容。
-private struct LiveActivityStyleTile: View {
-    let style: LiveActivityCardStyle
+/// 菜单栏胶囊的几种现成组合。选了别的组合时一个都不亮。
+private struct LiveActivityPillPresetTiles: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    private static let rows: [[LiveActivityPillPreset]] = [[.native, .coverAndLyrics, .waveAndLyrics], [.lyricsAndSecondary, .wide]]
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ForEach(Self.rows, id: \.self) { row in
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(row, id: \.self) { preset in
+                        LiveActivityTile(name: preset.displayName, isCurrent: settings.liveActivityPill == preset.sides, height: 44) {
+                            settings.liveActivityPill = preset.sides
+                        } preview: {
+                            LiveActivityPreviewPill(state: LiveActivityPreviewSample.state(.classic, settings: settings, pill: preset.sides), scale: 0.6)
+                        }
+                    }
+                }
+            }
+        }
+        .environment(\.liveActivityWaveMoves, false)
+    }
+}
+
+/// 一格缩略图,下面写名字,选中的描边和名字换成强调色。
+private struct LiveActivityTile<Preview: View>: View {
+    let name: String
     let isCurrent: Bool
-    let state: LiveActivityState
+    let height: CGFloat
     let action: () -> Void
+    @ViewBuilder let preview: () -> Preview
 
     @State private var isHovering = false
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                LiveActivityPreviewCard(state: state, scale: 0.3)
+                preview()
                     .frame(maxWidth: .infinity)
-                    .frame(height: 100)
+                    .frame(height: height)
                     .background(OverlayDesktopSurface())
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(isCurrent ? Color.accentColor : Color.primary.opacity(isHovering ? 0.35 : 0.12),
                                       lineWidth: isCurrent ? 2 : 0.5))
-                Text(style.displayName)
+                Text(name)
                     .font(.system(size: 11, weight: isCurrent ? .semibold : .regular))
                     .foregroundStyle(isCurrent ? Color.accentColor : Color.secondary)
                     .lineLimit(2)
@@ -264,7 +321,7 @@ private struct LiveActivityStyleTile: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .accessibilityLabel(style.displayName)
+        .accessibilityLabel(name)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }

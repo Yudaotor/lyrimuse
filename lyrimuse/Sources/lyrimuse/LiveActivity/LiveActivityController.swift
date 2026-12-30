@@ -37,9 +37,11 @@ final class LiveActivityController: ObservableObject {
     private var observers: [AnyCancellable] = []
     private var wakeTimer: Timer?
     private var refreshScheduled = false
-    private var layoutPill: LiveActivityPillStyle?
+    private var layoutPill: LiveActivityPillSides?
     private var layoutPillWidth = LiveActivityPillMetrics.defaultTextWidth
     private var pillWidth = LiveActivityPillWidthSettler()
+    /// 调试用:音浪固定按这个层数画。
+    private var waveOverride: Int?
     /// 结束还没做完。桥结束时会清掉本 App 全部的活动,这期间发起的会被一起清掉,所以等它做完再看。
     private var isEnding = false
     private var isQuitting = false
@@ -66,7 +68,7 @@ final class LiveActivityController: ObservableObject {
 
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     private static let bridgeURL = Bundle.main.privateFrameworksURL?.appendingPathComponent("LyrimuseLiveActivity.bundle")
-    private static let extensionURL = Bundle.main.builtInPlugInsURL?.appendingPathComponent("LyricsActivity.appex")
+    static let extensionURL = Bundle.main.builtInPlugInsURL?.appendingPathComponent("LyricsActivity.appex")
     /// Intel 包、没有对应 SDK 时编的包里没有这两件。
     private static let componentsPresent = [bridgeURL, extensionURL].allSatisfy {
         $0.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
@@ -130,7 +132,7 @@ final class LiveActivityController: ObservableObject {
 
     /// 按胶囊宽度断句。用户关掉、连着发不出来而停着时也不断。
     private func syncLayoutBudget(on: Bool) {
-        let pill = on ? AppSettings.shared.liveActivityPillStyle : nil
+        let pill = on ? AppSettings.shared.liveActivityPill : nil
         guard pill != layoutPill || (pill != nil && pillWidth.width != layoutPillWidth) else { return }
         layoutPill = pill
         layoutPillWidth = pillWidth.width
@@ -139,8 +141,8 @@ final class LiveActivityController: ObservableObject {
 
     /// 此刻该用的宽度换进 `pillWidth`;还在拖的时候返回什么时候再来看。
     private func settlePillWidth(now: Date) -> Date? {
-        let settings = AppSettings.shared, style = settings.liveActivityPillStyle
-        return pillWidth.update(style: style, width: settings.liveActivityPillWidths[style], now: now)
+        let settings = AppSettings.shared, sides = settings.liveActivityPill
+        return pillWidth.update(sides: sides, width: settings.liveActivityPillWidths[sides], now: now)
     }
 
     private func observe() {
@@ -156,12 +158,19 @@ final class LiveActivityController: ObservableObject {
         let style: [AnyPublisher<Void, Never>] = [
             Cell.signal(s.$liveActivityCardStyle), Cell.signal(s.$liveActivityCardOptions),
             Cell.signal(s.$liveActivityCardLines), Cell.signal(s.$liveActivityPillStyle),
-            Cell.signal(s.$liveActivityPillWidths),
+            Cell.signal(s.$liveActivityPillWidths), Cell.signal(s.$liveActivityPillSides),
+        ]
+        // 只有胶囊里放着音浪时画面才跟这两项有关,别的组合算出来的内容不变、不会多发。
+        let motion: [AnyPublisher<Void, Never>] = [
+            NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)
+                .map { _ in () }.eraseToAnyPublisher(),
+            NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)
+                .map { _ in () }.eraseToAnyPublisher(),
         ]
         let screens = NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .map { _ in () }.eraseToAnyPublisher()
         observers = [
-            Publishers.MergeMany(playback + style + [screens, Cell.signal(ScreenVisibility.shared.changes),
+            Publishers.MergeMany(playback + style + motion + [screens, Cell.signal(ScreenVisibility.shared.changes),
                                              Cell.signal(FullScreenSpaceMonitor.shared.$fullScreenDisplays)])
                 .sink { [weak self] in self?.scheduleRefresh() },
         ]
@@ -348,6 +357,7 @@ final class LiveActivityController: ObservableObject {
         var source = LiveActivityFrame.Source()
         source.applyStyle(AppSettings.shared, playback: p)
         source.pillWidth = pillWidth.width
+        source.waveLayers = waveLayers
         let ahead = LocalPlaybackSource.shared.liveActivityLookahead(cardLines: source.neededCardLines) {
             LiveActivityLead.leadMs(hasExternalDisplay: external, hasWordTiming: $0)
         }
@@ -372,12 +382,21 @@ final class LiveActivityController: ObservableObject {
             artwork.prepare(image, trackKey: trackKey) { [weak self] in self?.scheduleRefresh() }
         }
         source.art = artwork.name(for: trackKey)
-        source.tint = artwork.tint(for: trackKey)
+        let colors = artwork.colors(for: trackKey)
+        source.tint = colors.card
+        source.waveTint = colors.wave
         let frame = LiveActivityFrame.make(source, now: now, measure: LineLayoutBudgets.liveActivityWidth,
                                            cardMeasure: { LineLayoutBudgets.liveActivityCardWidth($0, font: $1) })
         let rate = source.rate > 0 ? source.rate : 1
         let next = running ? ahead?.nextChangeInMs.map { now.addingTimeInterval(max(Double($0) / 1000 / rate, 0.02)) } : nil
         return (frame, next)
+    }
+
+    /// 音浪叠几层:减弱动态效果时不动,低电量模式少叠两层,约少一半耗电。
+    private var waveLayers: Int {
+        if let waveOverride { return waveOverride }
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return 0 }
+        return ProcessInfo.processInfo.isLowPowerModeEnabled ? LiveActivityState.Wave.lowPowerLayers : LiveActivityState.Wave.fullLayers
     }
 
     private static func encode(_ frame: LiveActivityFrame) -> Data? { try? JSONEncoder().encode(frame.state) }
@@ -461,8 +480,11 @@ final class LiveActivityController: ObservableObject {
         case .notice(let value): noticeOverride = value
         case .card(let value): AppSettings.shared.liveActivityCardStyle = value
         case .lines(let value): AppSettings.shared.liveActivityCardLines = value
-        case .pill(let value): AppSettings.shared.liveActivityPillStyle = value
-        case .pillWidth(let value): AppSettings.shared.liveActivityPillWidths[AppSettings.shared.liveActivityPillStyle] = value
+        case .pill(let value): AppSettings.shared.liveActivityPill = value
+        case .pillWidth(let value): AppSettings.shared.liveActivityPillWidths[AppSettings.shared.liveActivityPill] = value
+        case .wave(let value):
+            waveOverride = value
+            scheduleRefresh()
         }
     }
 
@@ -475,9 +497,11 @@ final class LiveActivityController: ObservableObject {
          "notice": notice?.rawValue ?? "", "bridgeLoaded": bridge != nil, "systemAllows": bridge.map { $0.isEnabled } ?? NSNull(),
          "starts": startCount, "updates": updateCount, "lastChange": planner.lastChange, "timer": wakeTimer.map { $0.fireDate.timeIntervalSinceNow } ?? NSNull(),
          "rows": planner.lastFrame?.state.rows.map(\.text) ?? [], "art": planner.lastFrame?.state.art ?? "",
-         "lastError": lastError ?? "", "rate": planner.lastFrame?.state.rate ?? 1, "layoutPill": layoutPill?.rawValue ?? "",
+         "lastError": lastError ?? "", "rate": planner.lastFrame?.state.rate ?? 1, "layoutPill": layoutPill?.name ?? "",
          "card": state?.cardStyle.rawValue ?? "", "cardItems": state?.drawnItems(isStale: false).rawValue ?? 0,
-         "pill": state?.pillStyle.rawValue ?? "", "pillTextWidth": state?.pillTextWidth ?? 0, "layoutPillWidth": layoutPillWidth,
+         "pill": state.map { $0.pillSides?.name ?? $0.pillStyle.rawValue } ?? "", "waveLayers": state?.wave?.movingLayers ?? NSNull(),
+         "wavePaused": state?.wave?.paused ?? false, "waveSoft": state?.wave?.soft ?? false, "waveTint": state?.wave?.tint ?? NSNull(),
+         "pillTextWidth": state?.pillTextWidth ?? 0, "layoutPillWidth": layoutPillWidth,
          "bytes": state.map(LiveActivityPayload.size) ?? 0,
          "full": state?.full?.map(\.text) ?? [], "sub": state?.sub ?? "", "pillSub": state?.pillSub ?? "",
          "before": state?.before ?? [], "after": state?.after ?? [], "tint": state?.tint ?? []]
@@ -491,7 +515,9 @@ extension LiveActivityFrame.Source {
         cardOptions = settings.liveActivityCardOptions[card]
         cardOptions.secondary = playback.shownSecondaryLine(cardOptions.secondary, fallback: LiveActivityCardOptions.secondaryFallback(card))
         cardLines = settings.liveActivityCardLines
-        pill = settings.liveActivityPillStyle
+        let sides = settings.liveActivityPill
+        pillSides = sides.style == nil ? sides : nil
+        pill = sides.textStyle
         if pill == .lyricsAndSecondary { pillSecondary = playback.shownSecondaryLine(.translation, fallback: .nextLine) }
     }
 }

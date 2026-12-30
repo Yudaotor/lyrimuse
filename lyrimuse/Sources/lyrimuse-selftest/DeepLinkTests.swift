@@ -1268,10 +1268,13 @@ func runDeepLinkTests() {
                      .debug(.liveActivity(.notice(.needsWindow))), .debug(.liveActivity(.notice(.overlap))),
                      .debug(.liveActivity(.notice(nil)))], "debug: 实时活动给不给用、开关、手动关掉、重新显示、固定提示")
         expectEqual(["card=list", "lines=7", "pill=wide", "pill-width=80"].map { link("lyrimuse://debug/live-activity?" + $0) },
-                    [.debug(.liveActivity(.card(.list))), .debug(.liveActivity(.lines(7))), .debug(.liveActivity(.pill(.wide))),
+                    [.debug(.liveActivity(.card(.list))), .debug(.liveActivity(.lines(7))), .debug(.liveActivity(.pill(.init(style: .wide)))),
                      .debug(.liveActivity(.pillWidth(80)))],
                     "debug: 实时活动换样式、行数、胶囊、胶囊宽度")
-        expectEqual(["", "?offer=maybe", "?on=yes", "?act=start", "?notice=none", "?offer=on&on=1", "?card=x", "?lines=4", "?pill=x", "?pill-width=0", "?pill-width=119", "?pill-width=a",
+        expectEqual(["pill=cover-wave", "wave=0", "wave=3", "wave=auto"].map { link("lyrimuse://debug/live-activity?" + $0) },
+                    [.debug(.liveActivity(.pill(LiveActivityPillPreset.native.sides))), .debug(.liveActivity(.wave(0))), .debug(.liveActivity(.wave(3))), .debug(.liveActivity(.wave(nil)))],
+                    "debug: 实时活动胶囊自选左右、音浪层数")
+        expectEqual(["", "?offer=maybe", "?on=yes", "?act=start", "?notice=none", "?offer=on&on=1", "?card=x", "?lines=4", "?pill=x", "?pill-width=0", "?pill-width=119", "?pill-width=a", "?pill=cover-cover", "?wave=4", "?wave=x",
                      "?pill=wide&pill-width=80", "?card=list&lines=3"]
                         .map { link("lyrimuse://debug/live-activity" + $0) }.allSatisfy { $0 == nil }, true,
                     "debug: 实时活动没带、认不出、一次带两项都不认")
@@ -2718,7 +2721,8 @@ func runDeepLinkTests() {
             .debug(.liveActivity(.offer(true))), .debug(.liveActivity(.offer(false))), .debug(.liveActivity(.offer(nil))),
             .debug(.liveActivity(.enabled(true))), .debug(.liveActivity(.enabled(false))), .debug(.liveActivity(.dismiss)),
             .debug(.liveActivity(.showAgain)), .debug(.liveActivity(.notice(.systemOff))), .debug(.liveActivity(.notice(nil))),
-            .debug(.liveActivity(.card(.focus))), .debug(.liveActivity(.lines(3))), .debug(.liveActivity(.pill(.lyricsAndSecondary))),
+            .debug(.liveActivity(.card(.focus))), .debug(.liveActivity(.lines(3))), .debug(.liveActivity(.pill(.init(style: .lyricsAndSecondary)))), .debug(.liveActivity(.pill(LiveActivityPillPreset.waveAndLyrics.sides))),
+            .debug(.liveActivity(.wave(1))), .debug(.liveActivity(.wave(nil))),
             .debug(.dockProgress(.enabled(true))), .debug(.dockProgress(.enabled(false))), .debug(.dockProgress(.showInDock(true))),
             .debug(.dockProgress(.showInDock(false))), .debug(.dockProgress(.lowPower(true))), .debug(.dockProgress(.lowPower(false))),
             .debug(.dockProgress(.lowPower(nil))), .debug(.dockProgress(.render)),

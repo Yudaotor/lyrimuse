@@ -350,7 +350,7 @@ Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs se
 
 ### Atividades ao Vivo
 
-A capa e a linha atual aparecem como uma Atividade ao Vivo do macOS: na Dynamic Island dos modelos de MacBook Pro que têm uma ou, nos outros Macs, em uma cápsula na barra de menus. As palavras se iluminam conforme são cantadas. Clique para abrir um cartão com o título, o artista, a linha atual e o progresso. O cartão e a cápsula têm três estilos cada, e você escolhe o que o cartão mostra. Ela some após 30 segundos de pausa. Requer o macOS 27.3 ou posterior e um Mac com Apple Silicon.
+A capa e a linha atual aparecem como uma Atividade ao Vivo do macOS: na Dynamic Island dos modelos de MacBook Pro que têm uma ou, nos outros Macs, em uma cápsula na barra de menus. As palavras se iluminam conforme são cantadas. Clique para abrir um cartão com o título, o artista, a linha atual e o progresso. O cartão tem três estilos, e você escolhe o que ele mostra. Cada lado da cápsula pode mostrar a capa, uma onda sonora animada, a letra, o título e o artista ou o tempo. Ela some após 30 segundos de pausa. Requer o macOS 27.3 ou posterior e um Mac com Apple Silicon.
 
 - Desativado por padrão
 - Ajustes: Exibição da letra › Atividades ao Vivo › Atividades ao Vivo
@@ -364,7 +364,9 @@ A capa e a linha atual aparecem como uma Atividade ao Vivo do macOS: na Dynamic 
 - Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Cores da capa
 - Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Barra de progresso
 - Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Tempo
-- Ajustes: Exibição da letra › Atividades ao Vivo › Cápsula da barra de menus › Mostrar
+- Ajustes: Exibição da letra › Atividades ao Vivo › Cápsula da barra de menus
+- Ajustes: Exibição da letra › Atividades ao Vivo › Cápsula da barra de menus › Esquerda
+- Ajustes: Exibição da letra › Atividades ao Vivo › Cápsula da barra de menus › Direita
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -1107,7 +1109,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 421 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 423 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1394,6 +1396,7 @@ Todos os ajustes da janela Ajustes, por local: 421 no total. Digite um nome no c
 - **Atividades ao Vivo**: A letra aparece na Dynamic Island ou, nos Macs sem ela, na barra de menus
 - **Estilo**
 - **Conteúdo do cartão**
+- **Cápsula da barra de menus**
 
 ### Exibição da letra › Atividades ao Vivo › Conteúdo do cartão
 
@@ -1408,7 +1411,8 @@ Todos os ajustes da janela Ajustes, por local: 421 no total. Digite um nome no c
 
 ### Exibição da letra › Atividades ao Vivo › Cápsula da barra de menus
 
-- **Mostrar**
+- **Esquerda**
+- **Direita**
 - **Largura**
 
 ### Exibição da letra › Touch Bar

@@ -280,6 +280,7 @@ final class SettingsSearchRouter: ObservableObject {
         case "overlay.fadeOnHover": return s.overlayFadeOnHover
         case "overlay.hoverControls": return s.overlayShowHoverControls
         case "liveActivity.list": return s.liveActivityCardStyle == .list
+        case "liveActivity.pillText": return s.liveActivityPill.hasText
         case "touchBar.artwork": return s.touchBarShowsArtwork
         case "touchBar.controls": return s.touchBarShowsControls
         case "touchBar.secondaryTranslation": return s.touchBarSecondaryLine == .translation

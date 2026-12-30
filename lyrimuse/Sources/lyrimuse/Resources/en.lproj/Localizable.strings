@@ -974,6 +974,7 @@
 "剩余 %@ 次收听，可稍后继续" = "%@ listens left, continue later";
 "剩余 %@ 次收听，可稍后继续#one" = "%@ listen left, continue later";
 "剩余时长" = "Remaining";
+"剩余时间" = "Time Remaining";
 "副行" = "Second Line";
 "副行：%@" = "Second Line: %@";
 "功能清单" = "Feature List";
@@ -1026,6 +1027,7 @@
 "原文 + 读音" = "Original + Romanization";
 "原文件没有改动" = "The original file wasn’t changed";
 "原来的 %@ 文件可以留作副本，删除前会先自动备份" = "Keep the existing %@ files as copies, or delete them. A backup is made before deleting";
+"原生" = "Native";
 "去 GitHub" = "Open GitHub";
 "去 GitHub 点个 star" = "Star on GitHub";
 "去年今日收听 %@ 次，以下为循环最多的歌曲" = "A year ago today: %@ plays, most on repeat";
@@ -1605,6 +1607,7 @@
 "已改存为 %1$@，共 %2$@ 首" = "Saved %2$@ songs as %1$@";
 "已改存为 %@" = "Saved as %@";
 "已改用自定义位置" = "Using a custom location";
+"已放时间" = "Time Elapsed";
 "已断开" = "Disconnected";
 "已断开的屏幕" = "Disconnected Display";
 "已断开，恢复提交到 ListenBrainz" = "Disconnected. Resume submitting to ListenBrainz";
@@ -3938,6 +3941,7 @@
 "音乐 App" = "Music Apps";
 "音叉" = "Tuning Fork";
 "音浪" = "Audio Wave";
+"音浪和歌词" = "Audio Wave & Lyrics";
 "音符" = "Note";
 "音量" = "Volume";
 "音频输出" = "Audio Output";

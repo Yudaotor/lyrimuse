@@ -179,12 +179,13 @@ final class LineLayoutBudgets {
     }
 
     /// 实时活动胶囊里的字:字体是定死的(`LiveActivityPillViews.swift`),开着才按它断句。`pill` 为 nil 是没开,`width` 是一侧的字排多宽。
-    static func setLiveActivity(pill: LiveActivityPillStyle?, width: Int) {
+    static func setLiveActivity(pill: LiveActivityPillSides?, width: Int) {
         LocalPlaybackSource.shared.setLineLayoutBudget(pill.map { liveActivity(pill: $0, width: width) }, for: .liveActivity)
     }
 
-    static func liveActivity(pill: LiveActivityPillStyle, width: Int) -> LineLayoutBudget {
-        LiveActivityText.budget(key: [LineBreakSurface.liveActivity, pill, width] as [AnyHashable], pill: pill, rowWidth: CGFloat(width),
+    static func liveActivity(pill sides: LiveActivityPillSides, width: Int) -> LineLayoutBudget {
+        let pill = sides.textStyle, width = sides.hasLyrics ? width : LiveActivityPillMetrics.defaultTextWidth
+        return LiveActivityText.budget(key: [LineBreakSurface.liveActivity, pill, width] as [AnyHashable], pill: pill, rowWidth: CGFloat(width),
                                 secondaryMeasure: liveActivitySecondaryWidth, measure: liveActivityWidth)
     }
 

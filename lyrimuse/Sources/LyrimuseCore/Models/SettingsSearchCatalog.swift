@@ -249,6 +249,7 @@ public enum SettingsSearchCatalog {
             RowGate(overlay, "悬停时不透明度", "overlay.fadeOnHover", "悬停时淡化"),
             RowGate(overlay, "播放控制触发区域", "overlay.hoverControls", "悬停时显示播放控制"),
             RowGate(["歌词显示", "实时活动"], "行数", "liveActivity.list", "样式"),
+            RowGate(["歌词显示", "实时活动"], "宽度", "liveActivity.pillText", "右侧"),
             RowGate(touchBar, "封面位置", "touchBar.artwork", "显示封面"),
             RowGate(touchBar, "播放控制位置", "touchBar.controls", "显示播放控制"),
             RowGate(touchBar, "无译文时", "touchBar.secondaryTranslation", "副行"),
@@ -677,7 +678,9 @@ public enum SettingsSearchCatalog {
         liveActivity("封面配色", kw: ["颜色", "背景", "跟随封面", "渐变"], group: "卡片内容"),
         liveActivity("进度条", kw: ["播放进度"], group: "卡片内容"),
         liveActivity("时间", kw: ["播放时间", "时长"], group: "卡片内容"),
-        liveActivity("显示", kw: ["胶囊", "封面和歌词", "歌词和副行", "加宽", "宽度"], group: "菜单栏胶囊"),
+        liveActivity("菜单栏胶囊", kw: ["胶囊", "预设", "原生", "封面和歌词", "音浪和歌词", "歌词和副行", "加宽", "恢复默认", "重置"]),
+        liveActivity("左侧", kw: ["胶囊", "封面", "音浪", "歌词", "歌名和歌手", "剩余时间", "已放时间"], group: "菜单栏胶囊"),
+        liveActivity("右侧", kw: ["胶囊", "封面", "音浪", "歌词", "歌名和歌手", "剩余时间", "已放时间"], group: "菜单栏胶囊"),
         liveActivity("宽度", kw: ["胶囊", "变窄", "变宽", "长度"], group: "菜单栏胶囊"),
 
         // ---- 歌词显示 › 触控栏 ----

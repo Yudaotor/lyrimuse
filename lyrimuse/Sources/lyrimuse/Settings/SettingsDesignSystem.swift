@@ -2747,6 +2747,8 @@ struct SettingsGlassMenuPicker<T: Hashable>: View {
     var truncatesTitle = false
     /// 选项再多也全部展开,只有整列比屏幕可用高度还高才滚(见 `SettingsGlassPopoverMenu.showsAllItems`)。
     var showsAllItems = false
+    /// 暂时不能选的选项:变灰、点不了,位置照留。
+    var isDisabled: (T) -> Bool = { _ in false }
 
     var body: some View {
         SettingsGlassPopoverMenu(
@@ -2754,6 +2756,7 @@ struct SettingsGlassMenuPicker<T: Hashable>: View {
             items: options,
             itemLabel: label,
             isChecked: { $0 == selection },
+            isDisabled: isDisabled,
             height: compact ? 28 : 32,
             truncatesTitle: truncatesTitle,
             showsAllItems: showsAllItems
@@ -2770,6 +2773,7 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
     let items: [Item]
     let itemLabel: (Item) -> String
     var isChecked: (Item) -> Bool = { _ in false }
+    var isDisabled: (Item) -> Bool = { _ in false }
     var height: CGFloat = 32
     var truncatesTitle = false
     /// 不按 `scrollThreshold` 封顶:整列放得下屏幕可用高度就全部展开,放不下才在该高度内滚。默认 false。
@@ -2855,6 +2859,7 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
                     shown = false
                     onPick(item)
                 }
+                .disabled(isDisabled(item))
             }
         }
         .padding(5)
@@ -3250,7 +3255,10 @@ private struct GlassPopoverMenuRow: View {
     /// 红字;悬停时底换成红色、字仍是白的。
     var destructive = false
     let action: () -> Void
-    @State private var hovered = false
+    @State private var isOver = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    private var hovered: Bool { isOver && isEnabled }
 
     var body: some View {
         Button(action: action) {
@@ -3264,6 +3272,7 @@ private struct GlassPopoverMenuRow: View {
                 Spacer(minLength: 0)
             }
             .foregroundStyle(hovered ? Color.white : destructive ? Color.red : Color.primary)
+            .opacity(isEnabled ? 1 : 0.35)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -3271,7 +3280,7 @@ private struct GlassPopoverMenuRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hovered = $0 }
+        .onHover { isOver = $0 }
     }
 }
 

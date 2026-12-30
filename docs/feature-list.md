@@ -350,7 +350,7 @@ A Dynamic Island-style capsule beside the notch at the top of the screen; Macs w
 
 ### Live Activities
 
-The artwork and the current lyric appear as a macOS Live Activity: in the Dynamic Island on MacBook Pro models that have one, or as a capsule in the menu bar on other Macs. Words light up as they are sung. Click it for a card with the title, artist, current lyric and playback progress. The card and the capsule each come in three styles, and you choose what the card shows. It goes away after 30 seconds on pause. Requires macOS 27.3 or later and a Mac with Apple Silicon.
+The artwork and the current lyric appear as a macOS Live Activity: in the Dynamic Island on MacBook Pro models that have one, or as a capsule in the menu bar on other Macs. Words light up as they are sung. Click it for a card with the title, artist, current lyric and playback progress. The card comes in three styles, and you choose what it shows. Each side of the capsule can show the artwork, an animated audio wave, lyrics, the title and artist, or the time. It goes away after 30 seconds on pause. Requires macOS 27.3 or later and a Mac with Apple Silicon.
 
 - Off by default
 - Settings: Lyrics Display › Live Activities › Live Activities
@@ -364,7 +364,9 @@ The artwork and the current lyric appear as a macOS Live Activity: in the Dynami
 - Settings: Lyrics Display › Live Activities › Card Content › Artwork Colors
 - Settings: Lyrics Display › Live Activities › Card Content › Progress Bar
 - Settings: Lyrics Display › Live Activities › Card Content › Time
-- Settings: Lyrics Display › Live Activities › Menu Bar Capsule › Show
+- Settings: Lyrics Display › Live Activities › Menu Bar Capsule
+- Settings: Lyrics Display › Live Activities › Menu Bar Capsule › Left
+- Settings: Lyrics Display › Live Activities › Menu Bar Capsule › Right
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -1107,7 +1109,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 421 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 423 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1394,6 +1396,7 @@ Every setting in the Settings window, by where it lives: 421 in all. Type a name
 - **Live Activities**: Lyrics appear in the Dynamic Island, or in the menu bar on Mac models without one
 - **Style**
 - **Card Content**
+- **Menu Bar Capsule**
 
 ### Lyrics Display › Live Activities › Card Content
 
@@ -1408,7 +1411,8 @@ Every setting in the Settings window, by where it lives: 421 in all. Type a name
 
 ### Lyrics Display › Live Activities › Menu Bar Capsule
 
-- **Show**
+- **Left**
+- **Right**
 - **Width**
 
 ### Lyrics Display › Touch Bar

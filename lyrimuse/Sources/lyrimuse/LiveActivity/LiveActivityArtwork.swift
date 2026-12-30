@@ -19,10 +19,16 @@ final class LiveActivityArtwork {
     private static let filesKey = "liveActivity.artwork"
 
     private var ledger = LiveActivityArtworkLedger()
-    /// 正显示的和刚编好的封面取的两个底色,按文件名记。
-    private var tints: [String: [Int]] = [:]
+    /// 封面取的颜色:卡片的两个底色、音浪的亮色。
+    struct Colors: Sendable {
+        var card: [Int]?
+        var wave: Int?
+    }
 
-    func tint(for track: String) -> [Int]? { name(for: track).flatMap { tints[$0] } }
+    /// 正显示的和刚编好的封面取的颜色,按文件名记。
+    private var colors: [String: Colors] = [:]
+
+    func colors(for track: String) -> Colors { name(for: track).flatMap { colors[$0] } ?? Colors() }
 
     func name(for track: String) -> String? { ledger.name(for: track) }
 
@@ -44,11 +50,11 @@ final class LiveActivityArtwork {
         let name = "s-\(stamp).jpg"
         let keep = Set([previous, name].compactMap { $0 })
         Self.queue.async {
-            let (written, tint) = Self.write(cgImage, name: name)
+            let (written, colors) = Self.write(cgImage, name: name)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    self.tints = self.tints.filter { keep.contains($0.key) }
-                    self.tints[name] = tint
+                    self.colors = self.colors.filter { keep.contains($0.key) }
+                    self.colors[name] = colors
                     if self.ledger.finish(image, name: written ? name : nil) { done() }
                 }
             }
@@ -59,7 +65,7 @@ final class LiveActivityArtwork {
     /// 清掉全部封面文件,上次运行留下的也算。删完才去掉标记:没删完就退出的,下次启动接着清。
     func clear() {
         ledger.reset()
-        tints = [:]
+        colors = [:]
         Self.queue.async {
             Self.removeAll(except: [])
             DispatchQueue.main.async {
@@ -71,14 +77,13 @@ final class LiveActivityArtwork {
         }
     }
 
-    /// 卡片「封面配色」用的两个底色。
-    nonisolated static func tint(of image: CGImage) -> [Int]? { square(image).flatMap(tint) }
+    nonisolated static func colors(of image: CGImage) -> Colors { square(image).map(colors) ?? Colors() }
 
-    nonisolated private static func tint(_ context: CGContext) -> [Int]? {
-        context.data.flatMap {
-            LiveActivityTint.colors(pixels: UnsafeRawBufferPointer(start: $0, count: context.bytesPerRow * side),
-                                    width: side, height: side, bytesPerRow: context.bytesPerRow)
-        }
+    nonisolated private static func colors(_ context: CGContext) -> Colors {
+        guard let data = context.data else { return Colors() }
+        let pixels = UnsafeRawBufferPointer(start: data, count: context.bytesPerRow * side)
+        return Colors(card: LiveActivityTint.colors(pixels: pixels, width: side, height: side, bytesPerRow: context.bytesPerRow),
+                      wave: LiveActivityTint.accent(pixels: pixels, width: side, height: side, bytesPerRow: context.bytesPerRow))
     }
 
     /// 居中裁成正方形。
@@ -94,15 +99,15 @@ final class LiveActivityArtwork {
         return context
     }
 
-    nonisolated private static func write(_ image: CGImage, name: String) -> (written: Bool, tint: [Int]?) {
-        guard let context = square(image) else { return (false, nil) }
+    nonisolated private static func write(_ image: CGImage, name: String) -> (written: Bool, colors: Colors) {
+        guard let context = square(image) else { return (false, Colors()) }
         // 这么小的图 JPEG 不到 1 毫秒,HEIC 要 20 毫秒以上,省下的一两 KB 不值。
         let data = NSMutableData()
         guard let scaled = context.makeImage(),
-              let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return (false, nil) }
+              let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return (false, Colors()) }
         CGImageDestinationAddImage(destination, scaled, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return (false, nil) }
-        return (FileIO.createDirectory(directory) && FileIO.write(data as Data, to: directory.appendingPathComponent(name)), tint(context))
+        guard CGImageDestinationFinalize(destination) else { return (false, Colors()) }
+        return (FileIO.createDirectory(directory) && FileIO.write(data as Data, to: directory.appendingPathComponent(name)), colors(context))
     }
 
     /// 只删自己起名的文件;`.heic` 是以前的版本写的。

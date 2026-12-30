@@ -350,7 +350,7 @@ Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; 
 
 ### Live-Aktivitäten
 
-Cover und aktuelle Zeile erscheinen als Live-Aktivität von macOS: auf MacBook Pro-Modellen mit Dynamic Island in der Dynamic Island, auf anderen Macs als Kapsel in der Menüleiste. Die Wörter leuchten auf, während sie gesungen werden. Ein Klick öffnet eine Karte mit Titel, Künstler, aktueller Zeile und Wiedergabefortschritt. Karte und Kapsel gibt es in je drei Stilen, und der Inhalt der Karte lässt sich einzeln auswählen. Nach 30 Sekunden Pause verschwindet sie. Erfordert macOS 27.3 oder neuer und einen Mac mit Apple Silicon.
+Cover und aktuelle Zeile erscheinen als Live-Aktivität von macOS: auf MacBook Pro-Modellen mit Dynamic Island in der Dynamic Island, auf anderen Macs als Kapsel in der Menüleiste. Die Wörter leuchten auf, während sie gesungen werden. Ein Klick öffnet eine Karte mit Titel, Künstler, aktueller Zeile und Wiedergabefortschritt. Die Karte gibt es in drei Stilen, und ihr Inhalt lässt sich einzeln auswählen. Jede Seite der Kapsel kann das Cover, eine animierte Audiowelle, den Liedtext, Titel und Künstler oder die Zeit zeigen. Nach 30 Sekunden Pause verschwindet sie. Erfordert macOS 27.3 oder neuer und einen Mac mit Apple Silicon.
 
 - Standardmäßig aus
 - Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Live-Aktivitäten
@@ -364,7 +364,9 @@ Cover und aktuelle Zeile erscheinen als Live-Aktivität von macOS: auf MacBook P
 - Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Karteninhalt › Cover-Farben
 - Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Karteninhalt › Fortschrittsbalken
 - Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Karteninhalt › Zeit
-- Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Menüleistenkapsel › Einblenden
+- Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Menüleistenkapsel
+- Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Menüleistenkapsel › Links
+- Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Menüleistenkapsel › Rechts
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -1107,7 +1109,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 421. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 423. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1394,6 +1396,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 421. Gib einen N
 - **Live-Aktivitäten**: Der Liedtext erscheint in der Dynamic Island, auf Mac-Modellen ohne Dynamic Island in der Menüleiste
 - **Stil**
 - **Karteninhalt**
+- **Menüleistenkapsel**
 
 ### Liedtext-Anzeige › Live-Aktivitäten › Karteninhalt
 
@@ -1408,7 +1411,8 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 421. Gib einen N
 
 ### Liedtext-Anzeige › Live-Aktivitäten › Menüleistenkapsel
 
-- **Einblenden**
+- **Links**
+- **Rechts**
 - **Breite**
 
 ### Liedtext-Anzeige › Touch Bar

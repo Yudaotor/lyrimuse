@@ -34,6 +34,33 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         public var displayText: String { LiveActivityState.directed(text, rtl: rtl) }
     }
 
+    /// 胶囊里的音浪。放了音浪的组合才带。
+    public struct Wave: Codable, Hashable, Sendable {
+        /// 从封面取的亮色(0xRRGGBB),没有时画白的。
+        public var tint: Int?
+        /// true = 前奏、间奏,跳得小。
+        public var soft: Bool?
+        /// 几层文字错开着叠,每层每秒换 10 次。不带 = `fullLayers`,0 = 正在放但不动(减弱动态效果、锁屏)。
+        public var layers: Int?
+        /// true = 没在放,收成一排圆点。
+        public var paused: Bool?
+
+        /// 层数就是平滑程度,也几乎就是耗电:三层每秒约 30 次。
+        public static let fullLayers = 3
+        /// 低电量模式。
+        public static let lowPowerLayers = 1
+
+        public init(tint: Int? = nil, soft: Bool = false, layers: Int = fullLayers, paused: Bool = false) {
+            self.tint = tint
+            self.soft = soft ? true : nil
+            self.layers = layers == Self.fullLayers ? nil : layers
+            self.paused = paused ? true : nil
+        }
+
+        /// 画几层;停着时 0。
+        public var movingLayers: Int { paused == true ? 0 : min(max(layers ?? Self.fullLayers, 0), Self.fullLayers) }
+    }
+
     /// 用哪套样式。全照出厂设置时整个是 nil,每一项跟出厂一样时也不带。
     public struct Look: Codable, Hashable, Sendable {
         /// `LiveActivityCardStyle` / `LiveActivityPillStyle` 的 rawValue,不认识的按默认画。
@@ -42,18 +69,23 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         public var items: Int?
         /// 歌词列表的行数。
         public var lines: Int?
+        /// 自选的组合写 `LiveActivityPillSides.name`,旧扩展不认识,按封面和歌词画。
         public var pill: String?
         /// 胶囊一侧的字排多宽,见 `LiveActivityPillMetrics`。
         public var pillWidth: Int?
 
         public init(card: LiveActivityCardStyle = .classic, items: LiveActivityCardItems? = nil,
                     lines: Int = LiveActivityCardMetrics.defaultListLines, pill: LiveActivityPillStyle = .coverAndLyrics,
-                    pillWidth: Int = LiveActivityPillMetrics.defaultTextWidth) {
+                    pillWidth: Int = LiveActivityPillMetrics.defaultTextWidth, sides: LiveActivityPillSides? = nil) {
             self.card = card == .classic ? nil : card.rawValue
             self.items = items.flatMap { $0 == .factory(card) ? nil : $0.rawValue }
             self.lines = card != .list || lines == LiveActivityCardMetrics.defaultListLines ? nil : lines
             self.pill = pill == .coverAndLyrics ? nil : pill.rawValue
             self.pillWidth = pillWidth == LiveActivityPillMetrics.defaultTextWidth ? nil : LiveActivityPillMetrics.clamped(pillWidth, style: pill)
+            if let sides, sides.style == nil {
+                self.pill = sides.name
+                self.pillWidth = pillWidth == LiveActivityPillMetrics.defaultTextWidth(sides) ? nil : LiveActivityPillMetrics.clamped(pillWidth, sides: sides)
+            }
         }
 
         public var isDefault: Bool { card == nil && items == nil && lines == nil && pill == nil && pillWidth == nil }
@@ -88,6 +120,7 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     public var after: [String]?
     /// 封面取的两个深色(0xRRGGBB),从左上到右下铺成背景。
     public var tint: [Int]?
+    public var wave: Wave?
 
     public init(
         title: String = "", artist: String = "", line: String = "", rows: [Row] = [], songStart: Date? = nil,
@@ -115,7 +148,14 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
 
     public var cardStyle: LiveActivityCardStyle { look?.card.flatMap(LiveActivityCardStyle.init) ?? .classic }
     public var pillStyle: LiveActivityPillStyle { look?.pill.flatMap(LiveActivityPillStyle.init) ?? .coverAndLyrics }
-    public var pillTextWidth: Int { LiveActivityPillMetrics.clamped(look?.pillWidth ?? LiveActivityPillMetrics.defaultTextWidth, style: pillStyle) }
+    /// 自选的组合;三种样式、读不懂的内容都是 nil。
+    public var pillSides: LiveActivityPillSides? { look?.pill.flatMap(LiveActivityPillSides.init(name:)).flatMap { $0.style == nil ? $0 : nil } }
+    public var pillTextWidth: Int {
+        if let sides = pillSides {
+            return LiveActivityPillMetrics.clamped(look?.pillWidth ?? LiveActivityPillMetrics.defaultTextWidth(sides), sides: sides)
+        }
+        return LiveActivityPillMetrics.clamped(look?.pillWidth ?? LiveActivityPillMetrics.defaultTextWidth, style: pillStyle)
+    }
     public var listLines: Int { look?.lines ?? LiveActivityCardMetrics.defaultListLines }
     /// 副行折成几行。
     public var subRowCount: Int { sub.map { $0.split(separator: "\n").count } ?? 0 }

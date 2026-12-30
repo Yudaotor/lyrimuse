@@ -661,8 +661,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 实时活动(`debug/live-activity`):`offer=on|off|auto` 假装这个版本给用 / 不给用(低于 macOS 27.3 的样子)/ 交还,跨重启保留;
         /// `on=1|0` 开关;`act=dismiss|again` 当作在系统里手动关掉了 / 点「重新显示」;
         /// `notice=system-off|dismissed|needs-window|overlap|auto` 设置页固定显示这条提示 / 交还;
-        /// `card=classic|list|focus`、`lines=3|5|7`、`pill=coverAndLyrics|lyricsAndSecondary|wide` 改设置里那几项,
-        /// `pill-width=80` 改正选着的那种胶囊一侧的字宽(窄过下限按下限)。一次只带一项。
+        /// `card=classic|list|focus`、`lines=3|5|7`、`pill=coverAndLyrics|lyricsAndSecondary|wide|<左>-<右>`(如 `cover-wave`,取值见
+        /// `LiveActivityPillContent`)改设置里那几项,`pill-width=80` 改正选着的那种胶囊一侧的字宽(窄过下限按下限);
+        /// `wave=0|1|2|3|auto` 音浪固定叠几层(0 = 减弱动态效果的样子,1 = 低电量模式的样子)/ 交还。一次只带一项。
         case liveActivity(LiveActivityDebug)
         /// Dock 图标上的播放进度(`debug/dock-progress`):`on=1|0` 开关、`dock=1|0`「在 Dock 中显示」、`low-power=on|off|auto`、
         /// `render=1` 把交给 Dock 的那张写成 `dock-tile.png`。一次只带一项。
@@ -2408,7 +2409,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.touchBarHideCollapseKey(on: on))
         case ("debug", "/live-activity"):
             guard let act = LiveActivityDebug(offer: value("offer"), on: value("on"), act: value("act"), notice: value("notice"),
-                                              card: value("card"), lines: value("lines"), pill: value("pill"), pillWidth: value("pill-width"))
+                                              card: value("card"), lines: value("lines"), pill: value("pill"), pillWidth: value("pill-width"),
+                                              wave: value("wave"))
             else { return nil }
             self = .debug(.liveActivity(act))
         case ("debug", "/dock-progress"):

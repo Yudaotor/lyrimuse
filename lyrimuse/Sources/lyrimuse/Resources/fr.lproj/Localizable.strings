@@ -974,6 +974,7 @@
 "剩余 %@ 次收听，可稍后继续" = "%@ écoutes restantes, reprise possible plus tard";
 "剩余 %@ 次收听，可稍后继续#one" = "%@ écoute restante, reprise possible plus tard";
 "剩余时长" = "Restant";
+"剩余时间" = "Temps restant";
 "副行" = "Seconde ligne";
 "副行：%@" = "Seconde ligne : %@";
 "功能清单" = "Liste des fonctionnalités";
@@ -1026,6 +1027,7 @@
 "原文 + 读音" = "Original + romanisation";
 "原文件没有改动" = "Le fichier d’origine n’a pas été modifié";
 "原来的 %@ 文件可以留作副本，删除前会先自动备份" = "Conservez les fichiers %@ existants comme copies, ou supprimez-les. Une sauvegarde est faite avant suppression";
+"原生" = "Natif";
 "去 GitHub" = "Voir GitHub";
 "去 GitHub 点个 star" = "Mettre une étoile sur GitHub";
 "去年今日收听 %@ 次，以下为循环最多的歌曲" = "Il y a un an jour pour jour : %@ écoutes, vos morceaux les plus écoutés";
@@ -1605,6 +1607,7 @@
 "已改存为 %1$@，共 %2$@ 首" = "%2$@ morceaux enregistrés en %1$@";
 "已改存为 %@" = "Enregistré en %@";
 "已改用自定义位置" = "Emplacement personnalisé utilisé";
+"已放时间" = "Temps écoulé";
 "已断开" = "Déconnecté";
 "已断开的屏幕" = "Écran déconnecté";
 "已断开，恢复提交到 ListenBrainz" = "Déconnecté. Reprenez l’envoi à ListenBrainz";
@@ -3938,6 +3941,7 @@
 "音乐 App" = "Apps de musique";
 "音叉" = "Diapason";
 "音浪" = "Onde audio";
+"音浪和歌词" = "Onde audio et paroles";
 "音符" = "Note";
 "音量" = "Volume";
 "音频输出" = "Sortie audio";

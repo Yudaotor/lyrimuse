@@ -24,16 +24,18 @@ public enum LiveActivityDebug: Equatable, Sendable {
     case showAgain
     /// 设置页固定显示这条提示;nil 交还。
     case notice(Notice?)
-    /// 换卡片样式、歌词列表行数、胶囊样式,跟设置页走同一个设置。
+    /// 换卡片样式、歌词列表行数、胶囊两侧的内容(`LiveActivityPillSides.name`),跟设置页走同一个设置。
     case card(LiveActivityCardStyle)
     case lines(Int)
-    case pill(LiveActivityPillStyle)
+    case pill(LiveActivityPillSides)
     /// 正选着的那种胶囊一侧的字排多宽。
     case pillWidth(Int)
+    /// 音浪按这个层数画,不看减弱动态效果和低电量;nil 交还。
+    case wave(Int?)
 
     public init?(offer: String?, on: String?, act: String?, notice: String?, card: String? = nil, lines: String? = nil, pill: String? = nil,
-                 pillWidth: String? = nil) {
-        guard [offer, on, act, notice, card, lines, pill, pillWidth].compactMap({ $0 }).count == 1 else { return nil }
+                 pillWidth: String? = nil, wave: String? = nil) {
+        guard [offer, on, act, notice, card, lines, pill, pillWidth, wave].compactMap({ $0 }).count == 1 else { return nil }
         if let offer {
             switch offer.lowercased() {
             case "on": self = .offer(true)
@@ -57,11 +59,18 @@ public enum LiveActivityDebug: Equatable, Sendable {
             guard let value = Int(lines), LiveActivityCardMetrics.listLineChoices.contains(value) else { return nil }
             self = .lines(value)
         } else if let pill {
-            guard let value = LiveActivityPillStyle(rawValue: pill) else { return nil }
+            guard let value = LiveActivityPillSides(name: pill) else { return nil }
             self = .pill(value)
         } else if let pillWidth {
             guard let value = Int(pillWidth), (1...LiveActivityPillMetrics.defaultTextWidth).contains(value) else { return nil }
             self = .pillWidth(value)
+        } else if let wave {
+            if wave.lowercased() == "auto" {
+                self = .wave(nil)
+            } else {
+                guard let value = Int(wave), (0...LiveActivityState.Wave.fullLayers).contains(value) else { return nil }
+                self = .wave(value)
+            }
         } else {
             let raw = notice?.lowercased() ?? ""
             if raw == "auto" {
@@ -82,8 +91,9 @@ public enum LiveActivityDebug: Equatable, Sendable {
         case .notice(let value): return ("notice", value?.rawValue ?? "auto")
         case .card(let value): return ("card", value.rawValue)
         case .lines(let value): return ("lines", String(value))
-        case .pill(let value): return ("pill", value.rawValue)
+        case .pill(let value): return ("pill", value.name)
         case .pillWidth(let value): return ("pill-width", String(value))
+        case .wave(let value): return ("wave", value.map(String.init) ?? "auto")
         }
     }
 }
