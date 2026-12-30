@@ -1430,14 +1430,14 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 423 en total. Esc
 ### Mostrar letra › Touch Bar › Diseño
 
 - **Alineación**
+- **Control Strip**: Añade, quita o reordena los botones de brillo, volumen y otros del sistema a la derecha de la Touch Bar en Ajustes del Sistema › Teclado › Ajustes de la Touch Bar…
 - **Mostrar ilustración**
 - **Posición de la ilustración**
 - **Mostrar controles de reproducción**: Anterior, Reproducir/Pausa y Siguiente, más un botón de ajustes
 - **Posición de los controles**
 - **Mostrar botón «Más»**: Tócalo para cambiar a posición de reproducción, calibración de letra, favorito, aleatorio/repetir y volumen. Se ocultan los elementos que el reproductor actual no admite
-- **Ocultar Control Strip al expandir**: La letra ocupa toda la Touch Bar. Para acceder al brillo, el volumen y otros botones del sistema, toca primero ✕ a la izquierda para contraer la letra
+- **Ocultar Control Strip al expandir**: La letra ocupa toda la Touch Bar. Para acceder al brillo, el volumen y otros botones del sistema, contrae primero la letra
 - **Ocultar botón Contraer**: El botón Contraer deja de aparecer a la izquierda de la letra. Contrae desde el extremo izquierdo de la página «Más» o con el atajo
-- **Control Strip**: Añade, quita o reordena los botones de brillo, volumen y otros del sistema a la derecha de la Touch Bar en Ajustes del Sistema › Teclado › Ajustes de la Touch Bar…
 
 ### Mostrar letra › Touch Bar › Color
 

@@ -1430,14 +1430,14 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 423 in tutto. 
 ### Visualizzazione testo › Touch Bar › Layout
 
 - **Allineamento**
+- **Control Strip**: Aggiungi, rimuovi o riordina i pulsanti di luminosità, volume e gli altri pulsanti di sistema a destra della Touch Bar in Impostazioni di Sistema › Tastiera › Impostazioni Touch Bar…
 - **Mostra illustrazione**
 - **Posizione illustrazione**
 - **Mostra controlli**: Precedente, Riproduci/Pausa e Successivo, più un pulsante impostazioni
 - **Posizione controlli**
 - **Mostra pulsante “Altro”**: Toccalo per passare a posizione di riproduzione, calibrazione del testo, Preferito, Casuale/Ripeti e volume. Le voci non supportate dal player attuale sono nascoste
-- **Nascondi Control Strip se espanso**: Il testo occupa tutta la Touch Bar. Per raggiungere luminosità, volume e altri pulsanti di sistema, tocca prima ✕ a sinistra per chiudere il testo
+- **Nascondi Control Strip se espanso**: Il testo occupa tutta la Touch Bar. Per raggiungere luminosità, volume e altri pulsanti di sistema, chiudi prima il testo
 - **Nascondi pulsante Contrai**: Il pulsante Contrai non compare più a sinistra del testo. Contrai dall’estremità sinistra della pagina “Altro” o con la scorciatoia da tastiera
-- **Control Strip**: Aggiungi, rimuovi o riordina i pulsanti di luminosità, volume e gli altri pulsanti di sistema a destra della Touch Bar in Impostazioni di Sistema › Tastiera › Impostazioni Touch Bar…
 
 ### Visualizzazione testo › Touch Bar › Colore
 

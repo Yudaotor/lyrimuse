@@ -1,7 +1,7 @@
 import AppKit
 import LyrimuseCore
 
-/// 调试深链 `debug/touchbar-more-layout`:另建一份「更多」页(七项全放,不碰展开条上那一份),放进系统排触控栏用的
+/// 调试深链 `debug/touchbar-more-layout`:另建一份「更多」页(七项全放,够占满整条的宽时带上时间,不碰展开条上那一份),放进系统排触控栏用的
 /// `NSTouchBarViewController`(私有类,系统模态条里排的也是它),按给的宽离屏排一次,报每项系统给没给显示、左缘和宽。
 /// 没有触控栏模拟器、虚拟触控栏又不重排换上去的那一页时,验「放不放得下、放不下先藏哪项」靠它(17 章决策 62)。
 /// 私有类不在时报 `available: false`。
@@ -53,6 +53,7 @@ enum TouchBarMorePageLayoutProbe {
     private static func layout(width: Double, controllerClass: NSViewController.Type, imageDirectory: URL?) -> [String: Any] {
         let source = Source()
         source.page.forcesAllItems = true
+        source.page.placement = (fullWidth: width >= TouchBarMorePage.fullPageWidth(escapeKey: false), escapeKey: false)
         source.page.refreshStates()
         let identifiers = source.page.identifiers()
         let bar = NSTouchBar()

@@ -2695,7 +2695,7 @@
 "歌词内容与 %@ 相同" = "Same lyrics and line timing as %@";
 "歌词内容与其他歌词源高度一致（2 家及以上 250 · 1 家 150），版本不符的候选不计" = "Lyrics text agrees with other sources (2+ sources 250 · 1 source 150); candidates of a different version don’t qualify";
 "歌词列表" = "Lyric List";
-"歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, tap ✕ on the left to collapse the lyrics first";
+"歌词占满整条触控栏；需要调节亮度、音量等时，请先收起歌词" = "Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, collapse the lyrics first";
 "歌词同步" = "Synced Lyrics";
 "歌词和副行" = "Lyrics & Second Line";
 "歌词和按钮" = "Lyrics & Buttons";

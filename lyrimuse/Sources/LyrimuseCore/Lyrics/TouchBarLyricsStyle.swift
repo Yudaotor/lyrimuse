@@ -107,12 +107,23 @@ public enum TouchBarLyricsStyle {
         min(1, secondaryRowOpacity(for: kind) * clampedDimLevel(dimLevel) / defaultDimLevel)
     }
 
-    /// 黑底上打折的歌词色(未唱的部分、副行):效果同在黑底上打 `opacity` 这个透明度,但压暗之后的感知亮度(Rec.709
+    /// 黑底上打折的歌词色(未唱的部分、副行的「下一句」):效果同在黑底上打 `opacity` 这个透明度,但压暗之后的感知亮度(Rec.709
     /// luma)不低于白色打同一个折 —— 封面色本来就比白暗,直接打折在黑底上发糊。不够时朝白色混到那个亮度(同
     /// `CoverAccentMath.accentForDarkBackdrop` 的提法),色相族不变、饱和度跟着变淡;白色进来就是白打这个折的灰。
     /// 结果按不透明色用,只对恒黑的触控栏底成立。见 17 章决策 30。
     public static func dimmedOnBlack(r: Double, g: Double, b: Double, opacity: Double) -> (r: Double, g: Double, b: Double) {
         CoverAccentMath.accentForDarkBackdrop(r: r * opacity, g: g * opacity, b: b * opacity, lumaFloor: opacity)
+    }
+
+    /// 副行在黑底上的颜色(不透明)。译文、读音跟主行同时显示、说的是同一句,只在歌词色上打折、不往亮里补,感知亮度恒为主行的
+    /// 那个折,不会亮过主行;「下一句」同未唱的部分,照 `dimmedOnBlack` 补亮。见 17 章决策 72。
+    public static func secondaryRowOnBlack(r: Double, g: Double, b: Double, kind: LyricSecondaryLine,
+                                           dimLevel: Double) -> (r: Double, g: Double, b: Double) {
+        let opacity = secondaryRowOpacity(for: kind, dimLevel: dimLevel)
+        switch kind {
+        case .off, .nextLine: return dimmedOnBlack(r: r, g: g, b: b, opacity: opacity)
+        case .translation, .romanization: return (r * opacity, g * opacity, b * opacity)
+        }
     }
 
     // MARK: - 展开态的版面(实测)

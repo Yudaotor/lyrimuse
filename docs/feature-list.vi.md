@@ -1430,14 +1430,14 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 423
 ### Hiển thị lời › Touch Bar › Bố cục
 
 - **Căn chỉnh**
+- **Control Strip hệ thống**: Các nút hệ thống như độ sáng, âm lượng ở bên phải Touch Bar; có thể thêm, bớt hoặc sắp xếp lại trong Cài đặt hệ thống › Bàn phím › Cài đặt Touch Bar…
 - **Hiện ảnh bìa**
 - **Vị trí ảnh bìa**
 - **Hiện điều khiển**: Nút Trước, Phát/Tạm dừng, Tiếp và nút cài đặt
 - **Vị trí nút điều khiển**
 - **Hiện nút “Thêm”**: Chạm để chuyển sang vị trí phát, hiệu chỉnh lời, Ưa thích, Xáo trộn/Lặp lại và Âm lượng. Mục nào trình phát hiện tại không hỗ trợ sẽ bị ẩn
-- **Ẩn Control Strip khi mở rộng**: Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy chạm vào ✕ ở đầu bên trái để thu gọn lời trước
+- **Ẩn Control Strip khi mở rộng**: Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy thu gọn lời trước
 - **Ẩn nút thu gọn**: Không hiện nút thu gọn ở đầu trái lời bài hát. Có thể thu gọn ở đầu trái trang “Thêm” hoặc bằng phím tắt
-- **Control Strip hệ thống**: Các nút hệ thống như độ sáng, âm lượng ở bên phải Touch Bar; có thể thêm, bớt hoặc sắp xếp lại trong Cài đặt hệ thống › Bàn phím › Cài đặt Touch Bar…
 
 ### Hiển thị lời › Touch Bar › Màu
 

@@ -2695,7 +2695,7 @@
 "歌词内容与 %@ 相同" = "Gleicher Text und gleiche Zeilenzeiten wie %@";
 "歌词内容与其他歌词源高度一致（2 家及以上 250 · 1 家 150），版本不符的候选不计" = "Text stimmt mit anderen Quellen überein (ab 2 Quellen 250 · 1 Quelle 150); Treffer einer anderen Version zählen nicht";
 "歌词列表" = "Textliste";
-"歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Der Liedtext füllt die ganze Touch Bar. Um Helligkeit, Lautstärke und andere Systemtasten zu erreichen, tippe zuerst links auf ✕, um den Text einzuklappen";
+"歌词占满整条触控栏；需要调节亮度、音量等时，请先收起歌词" = "Der Liedtext füllt die ganze Touch Bar. Um Helligkeit, Lautstärke und andere Systemtasten zu erreichen, klappe zuerst den Text ein";
 "歌词同步" = "Liedtext synchron";
 "歌词和副行" = "Text und Zweitzeile";
 "歌词和按钮" = "Liedtext und Tasten";

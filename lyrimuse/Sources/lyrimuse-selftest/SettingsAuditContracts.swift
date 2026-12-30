@@ -158,6 +158,11 @@ func runSettingsAuditContracts() {
     } else {
         expectEqual(false, true, "快捷键录制: refreshTitle 里先比标题、再作废固有尺寸")
     }
+    let names = sourceBody("func setAccessibilityNames(action: String?)", in: recorder)
+    expectEqual(sourceHas(names, "button.toolTip = clear") && sourceHas(names, "button.setAccessibilityLabel(clearName)")
+                    && sourceHas(recorder, "nsView.setAccessibilityNames(action: context.environment.settingsControlName)")
+                    && strippingCommentLines(recorder).components(separatedBy: "\"清除快捷键\"").count == 2, true,
+                "快捷键录制: 「×」的提示和读屏名跟着界面语言走,不只在创建时取一次")
     let unknown = app("Settings/UnknownPlayerNotifier.swift")
     let unknownTick = sourceBody("private func tick()", in: unknown)
     expectEqual(unknownTick.components(separatedBy: "TrustedPlayers.isAccepted($0, trusted: features.trustedPlayers)").count - 1 == 3

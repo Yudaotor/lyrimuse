@@ -169628,103 +169628,103 @@
         }
       }
     },
-    "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" : {
+    "歌词占满整条触控栏；需要调节亮度、音量等时，请先收起歌词" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Liedtext füllt die ganze Touch Bar. Um Helligkeit, Lautstärke und andere Systemtasten zu erreichen, tippe zuerst links auf ✕, um den Text einzuklappen"
+            "value" : "Der Liedtext füllt die ganze Touch Bar. Um Helligkeit, Lautstärke und andere Systemtasten zu erreichen, klappe zuerst den Text ein"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, tap ✕ on the left to collapse the lyrics first"
+            "value" : "Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, collapse the lyrics first"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La letra ocupa toda la Touch Bar. Para acceder al brillo, el volumen y otros botones del sistema, toca primero ✕ a la izquierda para contraer la letra"
+            "value" : "La letra ocupa toda la Touch Bar. Para acceder al brillo, el volumen y otros botones del sistema, contrae primero la letra"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les paroles occupent toute la Touch Bar. Pour accéder à la luminosité, au volume et aux autres boutons système, touchez d’abord ✕ à gauche pour les replier"
+            "value" : "Les paroles occupent toute la Touch Bar. Pour accéder à la luminosité, au volume et aux autres boutons système, repliez d’abord les paroles"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बोल पूरे Touch Bar में दिखते हैं। ब्राइटनेस, वॉल्यूम और दूसरे सिस्टम बटन तक पहुँचने के लिए पहले बाईं ओर ✕ पर टैप करके बोल छोटे करें"
+            "value" : "बोल पूरे Touch Bar में दिखते हैं। ब्राइटनेस, वॉल्यूम और दूसरे सिस्टम बटन तक पहुँचने के लिए पहले बोल छोटे करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il testo occupa tutta la Touch Bar. Per raggiungere luminosità, volume e altri pulsanti di sistema, tocca prima ✕ a sinistra per chiudere il testo"
+            "value" : "Il testo occupa tutta la Touch Bar. Per raggiungere luminosità, volume e altri pulsanti di sistema, chiudi prima il testo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌詞がTouch Bar全体に表示されます。明るさや音量などを調整するときは、まず左端の✕をタップして歌詞を閉じてください"
+            "value" : "歌詞がTouch Bar全体に表示されます。明るさや音量などを調整するときは、まず歌詞を閉じてください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가사가 Touch Bar 전체를 채웁니다. 밝기, 음량 등을 조절하려면 먼저 왼쪽 끝의 ✕를 탭하여 가사를 접으십시오"
+            "value" : "가사가 Touch Bar 전체를 채웁니다. 밝기, 음량 등을 조절하려면 먼저 가사를 접으십시오"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A letra ocupa a Touch Bar inteira. Para acessar brilho, volume e outros botões do sistema, toque primeiro em ✕ à esquerda para recolher a letra"
+            "value" : "A letra ocupa a Touch Bar inteira. Para acessar brilho, volume e outros botões do sistema, recolha primeiro a letra"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст занимает всю ширину Touch Bar. Чтобы изменить яркость, громкость и т. д., сначала коснитесь ✕ слева, чтобы свернуть текст"
+            "value" : "Текст занимает всю ширину Touch Bar. Чтобы изменить яркость, громкость и т. д., сначала сверните текст"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เนื้อเพลงแสดงเต็ม Touch Bar หากต้องการปรับความสว่าง ระดับเสียง และอื่นๆ ให้แตะ ✕ ทางซ้ายเพื่อยุบเนื้อเพลงก่อน"
+            "value" : "เนื้อเพลงแสดงเต็ม Touch Bar หากต้องการปรับความสว่าง ระดับเสียง และอื่นๆ ให้ยุบเนื้อเพลงก่อน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce soldaki ✕ simgesine dokunarak sözleri daraltın"
+            "value" : "Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce sözleri daraltın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст заповнює Touch Bar повністю. Щоб дістатися до яскравості, гучності та інших системних кнопок, спершу торкніться ✕ ліворуч і згорніть текст"
+            "value" : "Текст заповнює Touch Bar повністю. Щоб дістатися до яскравості, гучності та інших системних кнопок, спершу згорніть текст"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy chạm vào ✕ ở đầu bên trái để thu gọn lời trước"
+            "value" : "Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy thu gọn lời trước"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词"
+            "value" : "歌词占满整条触控栏；需要调节亮度、音量等时，请先收起歌词"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌詞佔滿整條觸控列；需要調整亮度、音量等時，請先按一下左端的 ✕ 收起歌詞"
+            "value" : "歌詞佔滿整條觸控列；需要調整亮度、音量等時，請先收起歌詞"
           }
         }
       }

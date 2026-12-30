@@ -1430,14 +1430,14 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 423. Bir ayara 
 ### Şarkı Sözü Görünümü › Touch Bar › Yerleşim
 
 - **Hizalama**
+- **Sistem Control Strip’i**: Touch Bar’ın sağındaki parlaklık, ses ve diğer sistem düğmelerini “Sistem Ayarları › Klavye › Touch Bar Ayarları…” bölümünden ekleyin, kaldırın veya yeniden sıralayın
 - **Kapağı Göster**
 - **Kapak Konumu**
 - **Denetimleri Göster**: Önceki, Çal/Duraklat ve Sonraki, ayrıca ayarlar düğmesi
 - **Denetimlerin Konumu**
 - **“Daha Fazla” Düğmesini Göster**: Dokununca çalma konumu, şarkı sözü kalibrasyonu, Favori, Karıştır/Yinele ve Ses Yüksekliği arasında geçiş yapar. Geçerli çaların desteklemediği öğeler gizlenir
-- **Genişletilmişken Control Strip’i Gizle**: Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce soldaki ✕ simgesine dokunarak sözleri daraltın
+- **Genişletilmişken Control Strip’i Gizle**: Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce sözleri daraltın
 - **Daralt Düğmesini Gizle**: Sözlerin solunda Daralt düğmesi gösterilmez. “Daha Fazla” sayfasının sol ucundan veya kestirmeyle daraltabilirsiniz
-- **Sistem Control Strip’i**: Touch Bar’ın sağındaki parlaklık, ses ve diğer sistem düğmelerini “Sistem Ayarları › Klavye › Touch Bar Ayarları…” bölümünden ekleyin, kaldırın veya yeniden sıralayın
 
 ### Şarkı Sözü Görünümü › Touch Bar › Renk
 

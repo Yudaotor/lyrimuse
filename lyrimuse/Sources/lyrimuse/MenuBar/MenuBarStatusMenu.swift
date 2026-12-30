@@ -100,8 +100,8 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
         // (口径同面板背面「歌词管理」那几项),不然偏移记在广告上、搜索对着广告标题搜。
         if !coordinator.title.isEmpty, !coordinator.isCurrentTrackAdBreak, !coordinator.isRadioTalkBreak {
             let offset = NSMenuItem()
-            // 顶层没有勾选列,标题按 16 对齐其余菜单项的文字。
-            offset.view = MenuStepperRowView.lyricsOffset(titleInset: 16)
+            // 顶层没有勾选列:图标、标题各自对齐其余菜单项的图标和文字。
+            offset.view = MenuStepperRowView.lyricsOffset(titleInset: 37, icon: "timer")
             menu.addItem(offset)
             // 词只来自文字稿的(播客单集、听书)搜到了也不显示;偏移照样能调。
             if !coordinator.currentTrackUsesTranscript {
@@ -116,6 +116,15 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
         quick.addItem(toggle(L10n.t("显示桌面悬浮歌词"), symbol: "captions.bubble",
                              on: settings.classicOverlayEnabled,
                              action: #selector(toggleClassicOverlay), shortcut: .toggleOverlay))
+        // 只有经典悬浮窗有"锁定位置"这个概念(灵动岛的位置是算出来的、贴死屏幕顶部)。
+        // 这一项是全文件唯一允许碰 .shared 的构建路径,前提就是这个 if(见文件头)。
+        if settings.classicOverlayEnabled {
+            let locked = LyricsOverlayWindowController.shared.isPositionLocked
+            // 图标跟着锁定状态换(锁上 / 打开)。
+            quick.addItem(toggle(L10n.t("锁定位置"),
+                                 symbol: locked ? "lock.fill" : "lock.open.fill",
+                                 on: locked, action: #selector(toggleLockPosition), shortcut: .toggleLockPosition))
+        }
         quick.addItem(toggle(L10n.t("显示灵动岛歌词"), symbol: SurfaceGlyph.notch.rawValue,
                              on: settings.notchOverlayEnabled,
                              action: #selector(toggleNotchOverlay), shortcut: .toggleNotchOverlayHotkey))
@@ -136,16 +145,6 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
             quick.addItem(toggle(L10n.t("显示实时活动"), symbol: LiveActivitySurface.symbolName,
                                  on: settings.showLiveActivity,
                                  action: #selector(toggleLiveActivity)))
-        }
-        // 只有经典悬浮窗有"锁定位置"这个概念(灵动岛的位置是算出来的、贴死屏幕顶部)。
-        // 这一项是全文件唯一允许碰 .shared 的构建路径,前提就是这个 if(见文件头)。
-        if settings.classicOverlayEnabled {
-            let locked = LyricsOverlayWindowController.shared.isPositionLocked
-            // 图标跟着锁定状态动态换(锁上/打开),不是固定图标 —— 跟"关于"tab 里状态图标
-            // 那套"用图标本身表达当前状态"的做法一致。
-            quick.addItem(toggle(L10n.t("锁定位置"),
-                                 symbol: locked ? "lock.fill" : "lock.open.fill",
-                                 on: locked, action: #selector(toggleLockPosition), shortcut: .toggleLockPosition))
         }
         quick.addItem(.separator())
         // 译文 / 读音跟同名快捷键一个口径:悬浮歌词、歌词窗口两份一起切,有一处开着就打勾。
@@ -217,6 +216,7 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
         // 菜单项图标按 14pt 排,跟系统自带菜单里的 SF Symbol 一个量级;不写死
         // size(那样会把非正方形的符号压变形)。符号名也可以是自画图标的名字(`SurfaceGlyph`)。
         item.image = NSImage.symbol(named: symbol, pointSize: 14, weight: .regular)
+        item.showImageAlways()
         return item
     }
 

@@ -246,7 +246,7 @@ struct NotchScrubber: View {
     }
 
     private func nudgeHelp(_ verb: String) -> String {
-        "\(verb) \(AppSettings.formattedSeconds(ms: lyricsOffsetStepMs))\(L10n.t("秒"))"
+        "\(verb) \(AppSettings.stepSeconds(ms: lyricsOffsetStepMs))"
     }
 
     /// 悬停 / 按下的底色**只能画在 10×11 这个标签尺寸上**。

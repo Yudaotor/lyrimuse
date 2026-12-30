@@ -2564,7 +2564,7 @@
 "歌词内容与 %@ 相同" = "Lời và thời gian từng dòng giống với %@";
 "歌词内容与其他歌词源高度一致（2 家及以上 250 · 1 家 150），版本不符的候选不计" = "Lời trùng khớp với các nguồn lời khác (từ 2 nguồn trở lên 250 · 1 nguồn 150); không tính kết quả khác phiên bản";
 "歌词列表" = "Danh sách lời";
-"歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy chạm vào ✕ ở đầu bên trái để thu gọn lời trước";
+"歌词占满整条触控栏；需要调节亮度、音量等时，请先收起歌词" = "Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy thu gọn lời trước";
 "歌词同步" = "Đồng bộ lời";
 "歌词和副行" = "Lời và dòng phụ";
 "歌词和按钮" = "Lời và nút";

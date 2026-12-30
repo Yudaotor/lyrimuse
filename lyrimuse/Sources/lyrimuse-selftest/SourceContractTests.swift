@@ -6977,7 +6977,7 @@ func runSourceContractIdentityTests() {
 
         // 菜单栏右键菜单(06 章决策 48):偏移跟 ⚙ 菜单同一行原地调,搜索歌词、译文 / 读音跟同名快捷键走同一个动作。
         let statusMenu = stripComments(code("MenuBar/MenuBarStatusMenu.swift"))
-        expectEqual(statusMenu.contains("offset.view = MenuStepperRowView.lyricsOffset(titleInset: 16)")
+        expectEqual(statusMenu.contains("offset.view = MenuStepperRowView.lyricsOffset(titleInset: 37, icon: \"timer\")")
                         && quickCode.contains("private func offsetRow() -> MenuStepperRowView { .lyricsOffset() }")
                         && !statusMenu.contains("nudgeLyricsOffset"), true,
                     "右键菜单: 偏移跟 ⚙ 菜单共用同一行原地调的控件,不再是点一下就关的子菜单")

@@ -1430,14 +1430,14 @@ Every setting in the Settings window, by where it lives: 423 in all. Type a name
 ### Lyrics Display › Touch Bar › Layout
 
 - **Alignment**
+- **System Control Strip**: Add, remove or reorder the brightness, volume and other system buttons on the right of the Touch Bar in System Settings › Keyboard › Touch Bar Settings…
 - **Show Artwork**
 - **Artwork Position**
 - **Show Playback Controls**: Previous, Play/Pause and Next, plus a settings button
 - **Controls Position**
 - **Show More Button**: Tap it to switch to playback position, lyrics calibration, Favorite, Shuffle/Repeat and Volume. Items the current player doesn’t support are hidden
-- **Hide Control Strip While Expanded**: Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, tap ✕ on the left to collapse the lyrics first
+- **Hide Control Strip While Expanded**: Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, collapse the lyrics first
 - **Hide Collapse Button**: The collapse button no longer appears left of the lyrics. Collapse from the left end of the More page or with the shortcut
-- **System Control Strip**: Add, remove or reorder the brightness, volume and other system buttons on the right of the Touch Bar in System Settings › Keyboard › Touch Bar Settings…
 
 ### Lyrics Display › Touch Bar › Color
 

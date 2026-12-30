@@ -2564,7 +2564,7 @@
 "歌词内容与 %@ 相同" = "Şarkı sözleri ve satır zamanlaması %@ ile aynı";
 "歌词内容与其他歌词源高度一致（2 家及以上 250 · 1 家 150），版本不符的候选不计" = "Şarkı sözü metni diğer kaynaklarla büyük ölçüde örtüşüyor (2 ve üzeri kaynak 250 · 1 kaynak 150); farklı sürümdeki adaylar sayılmaz";
 "歌词列表" = "Şarkı Sözü Listesi";
-"歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce soldaki ✕ simgesine dokunarak sözleri daraltın";
+"歌词占满整条触控栏；需要调节亮度、音量等时，请先收起歌词" = "Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce sözleri daraltın";
 "歌词同步" = "Sözler Eşzamanlı";
 "歌词和副行" = "Sözler ve İkinci Satır";
 "歌词和按钮" = "Sözler ve Düğmeler";

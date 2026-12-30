@@ -157,7 +157,6 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     private lazy var collapseButton: NSButton = {
         let button = NSButton(image: TouchBarLyricsCell.collapseImage(), target: self, action: #selector(collapseTapped))
         button.isBordered = false
-        button.setAccessibilityLabel(L10n.t("收起"))
         button.translatesAutoresizingMaskIntoConstraints = false
         return button
     }()
@@ -172,24 +171,19 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         button.wantsLayer = true
         button.layer?.cornerRadius = TouchBarLyricsCell.artworkCornerRadius
         button.layer?.masksToBounds = true
-        button.setAccessibilityLabel(L10n.t("打开歌词窗口"))
         button.translatesAutoresizingMaskIntoConstraints = false
         return button
     }()
-    /// 三键 + 一颗设置键,同一个分段控件:设置键跟着三键出没、跟着它的「位置」挪。
+    /// 三键 + 一颗设置键,同一个分段控件:设置键跟着三键出没、跟着它的「位置」挪。图标带着旁白读的名字,在 `applyLabels` 里给。
     private lazy var controls = NSSegmentedControl(
-        images: [Self.controlImage(NSImage.touchBarSkipToStartTemplateName, label: L10n.t("上一首")),
-                 Self.controlImage(NSImage.touchBarPlayTemplateName, label: L10n.t("播放/暂停")),
-                 Self.controlImage(NSImage.touchBarSkipToEndTemplateName, label: L10n.t("下一首")),
-                 Self.settingsImage()],
+        images: Array(repeating: NSImage(), count: 4),
         trackingMode: .momentary, target: self, action: #selector(controlTapped(_:)))
     /// 「⋯」键:定宽(`TouchBarLyricsStyle.moreKeyWidth`),估算歌词那一格的宽时扣得准。
     private lazy var moreButton: NSButton = {
-        let symbol = NSImage(systemSymbolName: "ellipsis", accessibilityDescription: L10n.t("更多"))
+        let symbol = NSImage(systemSymbolName: "ellipsis", accessibilityDescription: nil)
         let button = NSButton(image: symbol?.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 15, weight: .regular))
                                   ?? symbol ?? NSImage(),
                               target: self, action: #selector(moreTapped))
-        button.setAccessibilityLabel(L10n.t("更多"))
         button.translatesAutoresizingMaskIntoConstraints = false
         button.widthAnchor.constraint(equalToConstant: CGFloat(TouchBarLyricsStyle.moreKeyWidth)).isActive = true
         return button
@@ -210,6 +204,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     private var items: [NSTouchBarItem.Identifier: NSTouchBarItem] = [:]
     private var playPauseImageName: NSImage.Name?
     private var transportEnabled = [true, true, true]
+    /// 屏幕看不见、歌词那一格已经停住了(`refresh`)。
+    private var heldForHiddenScreen = false
     /// 正在显示的那一档从哪一刻起显示。
     private var displayStart = TouchBarDisplayStart()
 
@@ -310,6 +306,10 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
                 .sink { [weak self] _ in self?.scheduleRefresh() },
             settings.$touchBarLyricsAlignment.dropFirst().removeDuplicates()
                 .sink { [weak self] _ in self?.scheduleRefresh() },
+            // 换界面语言:控件的名字是建的时候取的,重设一遍;「广告中」「未在播放」这类字在 refresh 里现取。等到下一拍,
+            // 那时 `L10n` 读到的已经是新语言。
+            settings.$appLanguage.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in self?.relocalize() },
             // 自动展开 / 收起的四个开关:只换判据用的值,从下一次播放状态变化起算;关掉「暂停时自动收起」时作废等着的那一次;
             // 「输入时收起」开 / 关时起停盯焦点的那一个。逐项改,别整个重建 `Options`:暂停等多久由下面那条订阅单独写。
             Publishers.CombineLatest4(settings.$touchBarExpandOnPlay, settings.$touchBarCollapseWhenPaused,
@@ -362,6 +362,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     /// 后面是这一页的几项。
     private func applyItems() {
         if showingMorePage {
+            morePage.placement = (fullWidth: layout.fullWidth, escapeKey: layout.escapeKey)
             bar.defaultItemIdentifiers = (layout.morePageCollapseKey ? [Item.collapse] : []) + morePage.identifiers()
         } else {
             bar.defaultItemIdentifiers = layout.slots.map(Item.identifier(for:))
@@ -397,13 +398,21 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         if showingMorePage { applyItems() } else { moreTapped() }
     }
 
-    /// `debug/state` 里的一段:启用没有、展开着没有、占不占满整条、哪一页、此刻排着哪几项。没有画面的虚拟触控栏上
+    /// `debug/state` 里的一段:启用没有、展开着没有、占不占满整条、哪一页、此刻排着哪几项,歌词那一格挂着几条动画、
+    /// 「更多」页跟进度的定时器在不在跑。没有画面的虚拟触控栏上
     /// 系统不重排换上去的那一页,放不放得下看 `debug/touchbar-more-layout`。
     var debugState: [String: Any] {
         ["enabled": enabled, "visible": bar.isVisible, "fullWidth": layout.fullWidth,
          "hidesCollapseKey": layout.hidesCollapseKey, "page": showingMorePage ? "more" : "lyrics",
          "watchesFrontApp": frontAppMonitor != nil, "autoCollapsed": autoPresent.autoCollapsed.map { String(describing: $0) } ?? "",
+         "animations": Self.animationCount(in: lyricsContainer.layer), "followsProgress": morePage.followsProgress,
          "items": bar.defaultItemIdentifiers.map { TouchBarMorePageLayoutProbe.shortName($0) }]
+    }
+
+    private static func animationCount(in layer: CALayer?) -> Int {
+        guard let layer else { return 0 }
+        return (layer.animationKeys()?.count ?? 0) + animationCount(in: layer.mask)
+            + (layer.sublayers ?? []).reduce(0) { $0 + animationCount(in: $1) }
     }
 
     /// 「更多」页每有一次操作就重新计时,`TouchBarMorePage.autoReturnDelayMs` 没有操作就回到歌词那一页。
@@ -432,8 +441,6 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
 
     private func configureViews() {
         trayItem.view = trayButton
-        trayButton.setAccessibilityLabel(L10n.t("触控栏歌词"))
-
         for segment in 0..<controls.segmentCount {
             controls.setWidth(TouchBarLyricsCell.controlSegmentWidth, forSegment: segment)
         }
@@ -464,7 +471,28 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             secondaryView.heightAnchor.constraint(equalToConstant: CGFloat(TouchBarLyricsStyle.twoRowSecondaryHeight)),
         ])
         updateArtwork(TouchBarLyricsCell.placeholderArtwork)
-        updatePlayPause(playing: false)
+        applyLabels()
+    }
+
+    /// 旁白读的名字,都在这里设:建的时候一次,换界面语言时再来一次。
+    private func applyLabels() {
+        trayButton.setAccessibilityLabel(L10n.t("触控栏歌词"))
+        collapseButton.setAccessibilityLabel(L10n.t("收起"))
+        artworkButton.setAccessibilityLabel(L10n.t("打开歌词窗口"))
+        moreButton.setAccessibilityLabel(L10n.t("更多"))
+        controls.setImage(Self.controlImage(NSImage.touchBarSkipToStartTemplateName, label: L10n.t("上一首")), forSegment: 0)
+        controls.setImage(Self.controlImage(NSImage.touchBarSkipToEndTemplateName, label: L10n.t("下一首")), forSegment: 2)
+        controls.setImage(Self.settingsImage(), forSegment: 3)
+        let playing = playPauseImageName == NSImage.touchBarPauseTemplateName
+        playPauseImageName = nil
+        updatePlayPause(playing: playing)
+    }
+
+    private func relocalize() {
+        applyLabels()
+        morePage.applyLabels()
+        morePage.refreshStates()
+        scheduleRefresh()
     }
 
     private func setEnabled(_ on: Bool, presentNow: Bool) {
@@ -689,7 +717,9 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         TouchBarPrivateAPI.reassertInControlStrip(trayItem)
     }
 
+    /// 锁屏、熄屏时把歌词那一格停住,重新看得见时接着走(`refresh`);等着补的功能栏图标也在这时补。
     private func screenVisibilityChanged() {
+        scheduleRefresh()
         guard trayDisplaced, !bar.isVisible, !ScreenVisibility.shared.isHidden else { return }
         scheduleTrayReassert()
     }
@@ -935,9 +965,13 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         displayStart.update(content: content, lineIndex: TouchBarLyricsCell.displayedLineIndex(p, secondary: secondary),
                             nowMs: nowMs)
         guard bar.isVisible else { return }
+        // 锁屏、熄屏时 `bar.isVisible` 照旧是 true(系统只是把解锁提示盖在上面):停住动画,之后换句也不重画,看得见时再接上。
+        let screenHidden = ScreenVisibility.shared.isHidden
+        if screenHidden, heldForHiddenScreen { return }
+        heldForHiddenScreen = screenHidden
         let inputs = TouchBarLyricsCell.Inputs(
             startMs: displayStart.sinceMs, dwellMs: TouchBarLyricsCell.dwellMs(p, secondary: secondary),
-            isPlaying: p.lyricsClockRunning,
+            isPlaying: p.lyricsClockRunning && !screenHidden,
             timingEpoch: LyricsTimingEpoch.of(anchor: p.anchor, pausedPositionMs: p.pausedPositionMs,
                                               offsetMs: p.currentLyricsOffsetMs),
             rate: p.anchor?.rate ?? 1,
@@ -960,13 +994,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             secondaryView.isHidden = true
             return
         }
-        guard let spec = TouchBarLyricsCell.spec(for: content, inputs) else {
-            lyricsView.isHidden = true
-            secondaryView.isHidden = true
-            return
-        }
         lyricsView.isHidden = false
-        lyricsView.apply(spec: spec, nowMs: nowMs)
+        lyricsView.apply(spec: TouchBarLyricsCell.spec(for: content, inputs), nowMs: nowMs)
         // 副行这一刻没字时那一行藏起来,主行不挪位置。
         guard let row = TouchBarLyricsCell.secondarySpec(for: content, kind: secondary,
                                                          nextLineText: p.touchBarLyrics.nextText,

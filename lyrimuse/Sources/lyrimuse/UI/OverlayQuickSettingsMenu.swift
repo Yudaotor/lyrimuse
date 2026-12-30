@@ -308,6 +308,7 @@ final class MenuStepperRowView: NSView {
         var canIncrease = true
     }
 
+    private let iconView: NSImageView?
     private let titleLabel: NSTextField
     private let valueLabel = NSTextField(labelWithString: "")
     private let minusButton: MenuStepButton
@@ -319,9 +320,10 @@ final class MenuStepperRowView: NSView {
 
     /// `minus` / `plus`:SF Symbol 名 + 悬停提示(也是读屏标签)。`resetHelp` 为 nil 时没有归零键,位置仍空出来,
     /// 两行的 − / + 上下对齐。`titleInset`:标题离左边多远,要跟同一个菜单里普通菜单项的文字对齐 —— 菜单里有
-    /// 勾选列时是 22,没有时(菜单栏右键菜单的顶层)是 16。
+    /// 勾选列时是 22;菜单栏右键菜单的顶层没有勾选列、每项都带图标,是 37。`icon`:标题前面的 SF Symbol,只有菜单里别的项
+    /// 都带图标时才给,居中摆在图标那一列(`iconCenter`)。
     init(title: String, minus: (symbol: String, help: String), plus: (symbol: String, help: String),
-         resetHelp: String?, titleInset: CGFloat = 22, state: AnyPublisher<State, Never>,
+         resetHelp: String?, titleInset: CGFloat = 22, icon: String? = nil, state: AnyPublisher<State, Never>,
          onStep: @escaping (Int) -> Void, onReset: (() -> Void)?) {
         self.onStep = onStep
         self.onReset = onReset
@@ -329,6 +331,7 @@ final class MenuStepperRowView: NSView {
         minusButton = MenuStepButton(symbol: minus.symbol, help: minus.help, filled: true)
         plusButton = MenuStepButton(symbol: plus.symbol, help: plus.help, filled: true)
         resetButton = MenuStepButton(symbol: "arrow.counterclockwise", help: resetHelp, filled: false)
+        iconView = icon.flatMap { NSImage.symbol(named: $0, pointSize: 14, weight: .regular) }.map { NSImageView(image: $0) }
         // 宽度按标题算:定死 260 时按钮区占掉 158,英文「Lyrics Offset」被截成「Lyrics Off…」,读起来像「歌词已关」。
         // 菜单会撑到最宽那一项,这里只保证标题放得下。
         let titleWidth = ceil((title as NSString).size(withAttributes: [.font: NSFont.menuFont(ofSize: 0)]).width)
@@ -381,8 +384,20 @@ final class MenuStepperRowView: NSView {
             resetButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
         ])
 
+        if let iconView {
+            iconView.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(iconView)
+            NSLayoutConstraint.activate([
+                iconView.centerXAnchor.constraint(equalTo: leadingAnchor, constant: Self.iconCenter),
+                iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            ])
+        }
+
         subscription = state.sink { [weak self] in self?.apply($0) }
     }
+
+    /// 菜单项图标那一列的中线离左边多远。
+    private static let iconCenter: CGFloat = 22.5
 
     /// 标题右边那一截(间距 + − / 数值 / ＋ / 归零 + 右边距)的宽度,跟下面的约束一一对应。
     private static let controlsWidth: CGFloat = 30 + 4 + 54 + 4 + 30 + 4 + 22 + 10
@@ -399,6 +414,7 @@ final class MenuStepperRowView: NSView {
         let usable = state.canDecrease || state.canIncrease
         titleLabel.textColor = usable ? .labelColor : .disabledControlTextColor
         valueLabel.textColor = titleLabel.textColor
+        iconView?.contentTintColor = titleLabel.textColor
     }
 
     @objc private func stepDown() { onStep(-1) }
@@ -482,16 +498,16 @@ final class MenuStepButton: NSButton {
 extension MenuStepperRowView {
     /// 「歌词偏移」一行,⚙ 菜单和菜单栏右键菜单共用:值是**这首歌**那一部分(同灵动岛的偏移控件,不含设置里的
     /// 全局基准),− 延后、+ 提前,步长读设置里的「步长」;不为 0 时右边出 ↺ 归零。没有歌词可调时(`offersLyricsTimeline`,
-    /// 跟菜单栏面板、灵动岛同一条规则)整行变灰、点不动。`titleInset` 见 init。
-    static func lyricsOffset(titleInset: CGFloat = 22) -> MenuStepperRowView {
-        let step = AppSettings.shared.lyricsOffsetStepMs
-        let seconds = "\(AppSettings.formattedSeconds(ms: step))\(L10n.t("秒"))"
+    /// 跟菜单栏面板、灵动岛同一条规则)整行变灰、点不动。`titleInset`、`icon` 见 init。
+    static func lyricsOffset(titleInset: CGFloat = 22, icon: String? = nil) -> MenuStepperRowView {
+        let seconds = AppSettings.stepSeconds(ms: AppSettings.shared.lyricsOffsetStepMs)
         return MenuStepperRowView(
             title: L10n.t("歌词偏移"),
             minus: ("minus", "\(L10n.t("延后")) \(seconds)"),
             plus: ("plus", "\(L10n.t("提前")) \(seconds)"),
             resetHelp: L10n.t("重置"),
             titleInset: titleInset,
+            icon: icon,
             state: PlaybackCoordinator.shared.$trackLyricsOffsetMs
                 .combineLatest(PlaybackCoordinator.shared.offersLyricsTimeline)
                 .map { ms, usable in

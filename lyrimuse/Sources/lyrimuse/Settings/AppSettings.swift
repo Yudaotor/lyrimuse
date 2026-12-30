@@ -3847,6 +3847,9 @@ final class AppSettings: ObservableObject {
         return text
     }
 
+    /// 「提前 / 延后」那两颗键的提示里的步长("0.2s"),单位写法跟它们旁边的读数一致。
+    static func stepSeconds(ms: Int) -> String { formattedSeconds(ms: ms) + "s" }
+
     /// 带符号的秒数文案("+0.5" / "-0.2" / "0.0")。给"这个值是提前还是延后"这类双向
     /// 调整的地方用 —— formattedSeconds 只管把数字格式干净,正负号由调用方决定要不要带。
     static func signedSeconds(ms: Int) -> String {

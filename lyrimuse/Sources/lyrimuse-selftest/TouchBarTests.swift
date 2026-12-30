@@ -12,6 +12,8 @@ import LyrimuseCore
 
 private typealias Action = TouchBarHotkeyAction
 private typealias Auto = TouchBarAutoPresent
+private typealias C = TouchBarLyricsContent
+private typealias More = TouchBarMorePage
 private typealias P = TouchBarPresence
 private typealias R = RainbowLyrics
 private typealias S = TouchBarLyricsStyle
@@ -490,7 +492,29 @@ func runTouchBarTests() {
             let unsung = S.dimmedOnBlack(r: sung.r, g: sung.g, b: sung.b, opacity: 0.45)
             expectEqual(luma(unsung) < luma(sung), true, "触控栏配色: \(raw) 未唱仍比已唱暗,看得出唱到哪")
             expectEqual(strongest(unsung), strongest(sung), "触控栏配色: \(raw) 未唱跟已唱同一个色相族")
+            // 译文、读音跟主行同时亮着:不管封面多暗、暗部亮度调到多高,都不亮过主行打那一档的折。
+            for kind in [LyricSecondaryLine.translation, .romanization] {
+                for dimLevel in [0.2, 0.45, 0.6, 0.8, 1] {
+                    let row = S.secondaryRowOnBlack(r: sung.r, g: sung.g, b: sung.b, kind: kind, dimLevel: dimLevel)
+                    let cap = luma(sung) * S.secondaryRowOpacity(for: kind, dimLevel: dimLevel)
+                    expectEqual(abs(luma(row) - cap) < 1e-6 && luma(row) <= luma(sung), true,
+                                "触控栏副行: \(raw) 的 \(kind) 在暗部亮度 \(dimLevel) 时是主行的那个折,不亮过主行")
+                }
+            }
+            let next = S.secondaryRowOnBlack(r: sung.r, g: sung.g, b: sung.b, kind: .nextLine, dimLevel: 0.45)
+            expectEqual(abs(luma(next) - luma(unsung)) < 1e-9, true, "触控栏副行: 下一句跟未唱的部分同一种补亮")
         }
+    }
+
+    // ---- 整首没有词可跟时副行不占位、主行居中;有词的歌一直占着 ----
+    do {
+        for line in [LyricSecondaryLine.translation, .romanization, .nextLine] {
+            expectEqual(C.secondaryRow(line, hasTrack: true, lacksLyrics: false, isAdBreak: false), line, "触控栏副行: 有词的歌照设置那一档占着")
+            expectEqual(C.secondaryRow(line, hasTrack: true, lacksLyrics: true, isAdBreak: false), .off, "触控栏副行: 整首没有词、纯音乐时收成一行")
+            expectEqual(C.secondaryRow(line, hasTrack: true, lacksLyrics: false, isAdBreak: true), .off, "触控栏副行: 广告时收成一行")
+            expectEqual(C.secondaryRow(line, hasTrack: false, lacksLyrics: false, isAdBreak: false), .off, "触控栏副行: 没有曲目时收成一行")
+        }
+        expectEqual(C.secondaryRow(.off, hasTrack: true, lacksLyrics: false, isAdBreak: false), .off, "触控栏副行: 设置关着就没有")
     }
 
     // ---- 副行开着时的两行:各自那一格的高正好是位图高;照图层行画字的办法量墨迹,两行都不出触控栏、也不互相碰 ----
@@ -569,24 +593,24 @@ func runTouchBarTests() {
         expectEqual(TouchBarSlot.order(artworkSide: .leading, controlsSide: .leading, showsArtwork: false,
                                        showsControls: false, showsCollapseKey: false, showsMoreKey: false),
                     [.lyrics], "触控栏排列: 关掉「⋯」键就没有它")
-        expectEqual(TouchBarMorePage.items(hasDuration: true, isAdBreak: false, supportsFavorite: true, canShuffle: true, canRepeat: true, supportsVolume: true),
+        expectEqual(TouchBarMorePage.items(hasDuration: true, offersOffset: true, supportsFavorite: true, canShuffle: true, canRepeat: true, supportsVolume: true),
                     [.back, .progress, .offset, .favorite, .shuffle, .repeat, .volume], "更多页: 全都支持时七项、顺序固定")
-        expectEqual(TouchBarMorePage.items(hasDuration: false, isAdBreak: false, supportsFavorite: false, canShuffle: false, canRepeat: false,
+        expectEqual(TouchBarMorePage.items(hasDuration: false, offersOffset: true, supportsFavorite: false, canShuffle: false, canRepeat: false,
                             supportsVolume: false),
                     [.back, .offset], "更多页: 不知道时长、什么都不支持时只有返回和歌词校准")
-        expectEqual(TouchBarMorePage.items(hasDuration: true, isAdBreak: false, supportsFavorite: false, canShuffle: false, canRepeat: true,
+        expectEqual(TouchBarMorePage.items(hasDuration: true, offersOffset: true, supportsFavorite: false, canShuffle: false, canRepeat: true,
                             supportsVolume: false),
                     [.back, .progress, .offset, .repeat], "更多页: 只有循环(QQ 音乐那种)")
-        expectEqual(TouchBarMorePage.items(hasDuration: true, isAdBreak: false, supportsFavorite: false, canShuffle: true, canRepeat: true,
+        expectEqual(TouchBarMorePage.items(hasDuration: true, offersOffset: true, supportsFavorite: false, canShuffle: true, canRepeat: true,
                             supportsVolume: true),
                     [.back, .progress, .offset, .shuffle, .repeat, .volume], "更多页: 没有喜欢(Spotify 那种)")
-        expectEqual(TouchBarMorePage.items(hasDuration: true, isAdBreak: true, supportsFavorite: false, canShuffle: true, canRepeat: true,
+        expectEqual(TouchBarMorePage.items(hasDuration: true, offersOffset: false, supportsFavorite: false, canShuffle: true, canRepeat: true,
                             supportsVolume: false),
-                    [.back, .progress, .shuffle, .repeat], "更多页: 广告期间不放歌词校准")
+                    [.back, .progress, .shuffle, .repeat], "更多页: 没有歌词可调时不放歌词校准")
         expectEqual(TouchBarMorePage.autoReturnDelayMs, 8_000, "更多页: 8 秒没有操作回到歌词")
         // 不占满整条时只有约 621pt(17 章决策 48、62):七项按最窄排(滑杆那一项的留白、音量两端的喇叭都算上)要放得进,
         // 系统放不下时把最低那一档整档藏掉。
-        let all = TouchBarMorePage.items(hasDuration: true, isAdBreak: false, supportsFavorite: true, canShuffle: true,
+        let all = TouchBarMorePage.items(hasDuration: true, offersOffset: true, supportsFavorite: true, canShuffle: true,
                                          canRepeat: true, supportsVolume: true)
         expectEqual(TouchBarMorePage.narrowPageWidth, 621, "更多页: 不占满整条时给这一页 621pt")
         expectEqual(TouchBarMorePage.minimumWidth(of: all), 610, "更多页: 七项按最窄排要 610pt")
@@ -594,6 +618,33 @@ func runTouchBarTests() {
                     "更多页: 不占满整条时七项按最窄宽度排得下")
         expectEqual(TouchBarMorePage.minimumWidth(of: [.back, .offset]), 44 + 8 + 192, "更多页: 最窄宽度连间距算")
         expectEqual(TouchBarMorePage.minimumWidth(of: []), 0, "更多页: 没有项时宽 0")
+        // 占满整条时进度两边带时间;放不下、没有进度、不占满时原样,别的项一颗不少、先后不变。
+        let timed: [More.Item] = [.back, .elapsed, .progress, .remaining, .offset, .favorite, .shuffle, .repeat, .volume]
+        for escapeKey in [false, true] {
+            for durationMs in [225_000, 605_000, 7_200_000] {
+                let page = More.addingTimes(to: all, durationMs: durationMs, fullWidth: true, escapeKey: escapeKey)
+                expectEqual(page, timed, "更多页时间: 占满整条(esc \(escapeKey))、时长 \(durationMs) 时七项加时间都排得下")
+                expectEqual(More.minimumWidth(of: page, durationMs: durationMs) <= More.fullPageWidth(escapeKey: escapeKey), true,
+                            "更多页时间: 加上之后最窄宽度不超过给这一页的宽")
+            }
+        }
+        expectEqual([More.fullPageWidth(escapeKey: false), More.fullPageWidth(escapeKey: true)], [940, 941], "更多页时间: 占满整条时给这一页的宽")
+        expectEqual(More.addingTimes(to: all, durationMs: 225_000, fullWidth: false, escapeKey: false), all, "更多页时间: 不占满整条时不加")
+        expectEqual(More.addingTimes(to: [.back, .offset], durationMs: 225_000, fullWidth: true, escapeKey: false), [.back, .offset],
+                    "更多页时间: 没有进度时不加")
+        expectEqual(More.addingTimes(to: all, durationMs: 0, fullWidth: true, escapeKey: false), all, "更多页时间: 不知道时长时不加")
+        let crowded = all + all
+        expectEqual(More.addingTimes(to: crowded, durationMs: 225_000, fullWidth: true, escapeKey: false), crowded,
+                    "更多页时间: 加上就放不下时原样返回")
+        let shown = [(0, 225_400), (999, 225_400), (1_000, 225_400), (65_500, 225_400), (999_999, 225_400), (-5, 225_400)]
+            .map { More.timeTexts(positionMs: $0.0, durationMs: $0.1) }
+        expectEqual(shown.map(\.elapsed), ["0:00", "0:00", "0:01", "1:05", "3:45", "0:00"], "更多页时间: 已放")
+        expectEqual(shown.map(\.remaining), ["-3:45", "-3:45", "-3:44", "-2:40", "-0:00", "-3:45"], "更多页时间: 剩余,跟已放同一刻翻")
+        let timeFont = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
+        for (text, durationMs) in [("-0:00", 59_000), ("-8:88", 599_000), ("-88:88", 3_599_000), ("-888:88", 7_200_000)] {
+            let ink = (text as NSString).size(withAttributes: [.font: timeFont]).width
+            expectEqual(Double(ink) + 4 <= More.timeLabelWidth(durationMs: durationMs), true, "更多页时间: \(text) 在那一格里放得下")
+        }
     }
 
     // ---- 展开态从左到右:封面、三键各自摆在歌词哪一边;同一边上封面在三键左边;关掉的那项拿掉;系统不给 ✕ 时最左边加自己的收起键 ----
@@ -1341,7 +1392,7 @@ func runTouchBarTests() {
         let coordinatorSource = code(appDir.appendingPathComponent("PlaybackCoordinator.swift")) ?? ""
         let previewStage = code(appDir.appendingPathComponent("UI/TouchBarPreviewStage.swift")) ?? ""
         expectEqual(coordinatorSource.contains("var lyricsClockRunning: Bool { isPlayingNow && !(anchor?.isFrozen ?? false) }")
-                    && controller.contains("isPlaying: p.lyricsClockRunning,")
+                    && controller.contains("isPlaying: p.lyricsClockRunning && !screenHidden,")
                     && previewStage.contains("isPlaying: snapshot.lyricsClockRunning,")
                     && previewStage.contains("lyricsClockRunning: p.lyricsClockRunning,"),
                     true, "触控栏: 歌词那一格按歌词时钟停表(锚点冻住就停),本体和设置页预览同一份")
@@ -1372,11 +1423,11 @@ func runTouchBarTests() {
         // (长图当蒙版,颜色由彩虹给)。
         let dimmedColorCell = code(appDir.appendingPathComponent("TouchBar/TouchBarLyricsCell.swift")) ?? ""
         expectEqual(dimmedColorCell.contains("dimmed(inputs.color, opacity: inputs.dimLevel, inputs)")
-                        && dimmedColorCell.contains("opacity: TouchBarLyricsStyle.secondaryRowOpacity(for: kind, dimLevel: inputs.dimLevel), inputs)")
+                        && sourceHas(dimmedColorCell, "let color = inputs.rainbow ? dimmed(inputs.color, opacity: TouchBarLyricsStyle.secondaryRowOpacity(for: kind, dimLevel: inputs.dimLevel), inputs) : secondaryRowOnBlack(inputs.color, kind: kind, dimLevel: inputs.dimLevel)")
                         && dimmedColorCell.contains("inputs.rainbow ? color.withAlphaComponent(CGFloat(opacity)) : dimmedOnBlack(color, opacity: CGFloat(opacity))")
                         && !dimmedColorCell.contains("withAlphaComponent(CGFloat(inputs.dimLevel))")
                         && !dimmedColorCell.contains("withAlphaComponent(CGFloat(TouchBarLyricsStyle.secondaryRowOpacity"), true,
-                    "触控栏配色: 未唱的部分、副行打折走 dimmedOnBlack(彩虹除外)")
+                    "触控栏配色: 未唱的部分走 dimmedOnBlack、副行走 secondaryRowOnBlack(彩虹除外)")
         // 彩虹(17 章决策 54):歌词句(逐字 / 整行)和副行带上,歌名、广告、间奏、快捷键回声不带;本体和预览都按设置传;
         // 图层行换蒙版、装流动都接在排版和摆位里。
         let rainbowRow = code(appDir.appendingPathComponent("UI/OverlayScrollingLyricRow.swift")) ?? ""
@@ -1486,6 +1537,35 @@ func runTouchBarTests() {
                         && moreBar.contains("DispatchQueue.main.asyncAfter(deadline: .now() + Self.seekSettleSeconds, execute: work)")
                         && !moreBar.contains("currentLyricsOffsetMs"), true,
                     "触控栏更多页: 进度条跟着走、拖动不被盖、松手才跳、只读不叠偏移的播放位置")
+        // 时间只在占满整条时有,比进度再低一档;定时器只在这一页显示着、在放、屏幕看得见时跑;歌词校准跟有没有时间轴走。
+        expectEqual(moreBar.contains("custom.visibilityPriority = Self.timePriority")
+                        && moreBar.contains("NSTouchBarItem.Priority(rawValue: NSTouchBarItem.Priority.low.rawValue - 2)")
+                        && sourceHas(controller, "if showingMorePage { morePage.placement = (fullWidth: layout.fullWidth, escapeKey: layout.escapeKey)"), true,
+                    "触控栏更多页: 时间跟着占不占满整条,系统放不下时先藏它")
+        expectEqual(sourceHas(moreBar, "let wanted = active && PlaybackCoordinator.shared.isPlayingNow && !ScreenVisibility.shared.isHidden")
+                        && moreBar.components(separatedBy: "Timer(timeInterval:").count == 2 && !moreBar.contains("scheduledTimer")
+                        && moreBar.contains("TouchBarLyricsCell.signal(ScreenVisibility.shared.changes)"), true,
+                    "触控栏更多页: 暂停、锁屏、离开这一页时不跑定时器")
+        expectEqual(moreBar.contains("offersOffset: Self.offersOffset(p),")
+                        && sourceHas(moreBar, "!p.title.isEmpty && LyricsLineDisplay.offersTimelineControls(")
+                        && moreBar.contains("TouchBarLyricsCell.signal(p.offersLyricsTimeline)"), true,
+                    "触控栏更多页: 歌词校准只在有曲目、有歌词时间轴可调时放")
+        // 锁屏、熄屏:歌词那一格停住,之后换句也不重画;看得见时接着走。
+        expectEqual(sourceHas(sourceBody("private func screenVisibilityChanged() {", in: controller), "scheduleRefresh() guard trayDisplaced")
+                        && controller.contains("isPlaying: p.lyricsClockRunning && !screenHidden,")
+                        && sourceHas(controller, "if screenHidden, heldForHiddenScreen { return } heldForHiddenScreen = screenHidden"), true,
+                    "触控栏: 锁屏、熄屏时动画停住,看得见时接上")
+        // 控件的名字都在 applyLabels 里设,换界面语言时重设:别处不许再设一次就不管。
+        let labelsBody = sourceBody("private func applyLabels() {", in: controller), moreLabels = sourceBody("func applyLabels() {", in: moreBar)
+        expectEqual(controller.components(separatedBy: "setAccessibilityLabel(L10n.t(").count == labelsBody.components(separatedBy: "setAccessibilityLabel(L10n.t(").count
+                        && moreBar.components(separatedBy: "setAccessibilityLabel(L10n.t(").count == moreLabels.components(separatedBy: "setAccessibilityLabel(L10n.t(").count
+                        && controller.contains("settings.$appLanguage.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)")
+                        && sourceHas(controller, "private func relocalize() { applyLabels() morePage.applyLabels() morePage.refreshStates() scheduleRefresh() }"), true,
+                    "触控栏: 换界面语言时控件的名字跟着换")
+        // 设置浮层里「系统功能栏」紧跟「对齐方式」:排在开关后面时,浮层分两列的位置要滚才看得到。
+        let layoutPopover = sourceBody("struct TouchBarLayoutRows: View {", in: rows)
+        let order = ["L10n.t(\"对齐方式\")", "L10n.t(\"系统功能栏\")", "SettingsTileGrid {"].compactMap { layoutPopover.range(of: $0)?.lowerBound }
+        expectEqual(order.count == 3 && order == order.sorted(), true, "触控栏布局浮层: 系统功能栏紧跟对齐方式,在几个开关前面")
         // 审查后补的三条(决策 48):这一页没显示时状态变了不重排;进度最低、音量次之(不同档,17 章决策 62)、返回最高、
         // 每颗键定宽、两条滑杆都能缩到最窄;自动展开 / 收起等的可见状态有时限。
         expectEqual(sourceHas(moreBar, "private func stateChanged() {\n        guard active else { return }")
@@ -1522,7 +1602,7 @@ func runTouchBarTests() {
                     true, "触控栏减弱动态: 本体读系统设置、拨了当场重画")
         expectEqual(previewSource.contains("@Environment(\\.accessibilityReduceMotion) private var reduceMotion")
                         && previewSource.contains("still: reduceMotion,")
-                        && previewSource.contains("let scrolls = !reduceMotion && "), true,
+                        && sourceHas(previewSource, "let scrolls = !reduceMotion && MenuBarMarqueeRenderer.width("), true,
                     "触控栏减弱动态: 预览同本体,「横向滚动」提示也看它")
         expectEqual(structBody("TouchBarColorRows").contains(
                         "subtitle: reduceMotion ? L10n.t(\"系统已开启「减弱动态效果」，触控栏歌词不滚动、不逐字高亮\") : nil"),

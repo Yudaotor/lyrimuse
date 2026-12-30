@@ -12,7 +12,10 @@ public enum TouchBarMorePage {
         case back
         /// 播放进度:知道时长就显示,播放器不接受跳转时只显示、不能拖(同灵动岛的进度条)。
         case progress
-        /// 歌词校准:− 读数 +,步长同设置里的「微调步长」。广告期间不放(广告没有歌词可校,同灵动岛)。
+        /// 进度左边的已放时间、右边的剩余时间:只在占满整条、放得下时有(`addingTimes`)。
+        case elapsed
+        case remaining
+        /// 歌词校准:− 读数 +,步长同设置里的「微调步长」。没有歌词可调时不放(同灵动岛)。
         case offset
         case favorite
         case shuffle
@@ -38,27 +41,58 @@ public enum TouchBarMorePage {
     /// 不占满整条时给这一页的宽:系统模态条给 App 的那一块减去左端的 ✕(或自己那颗收起键)。
     public static let narrowPageWidth: Double = TouchBarLyricsStyle.systemModalWidth - TouchBarLyricsStyle.firstItemX
 
+    /// 占满整条时给这一页的宽:整条减去左端的收起键,1st generation 再减去 esc 键那一格。
+    public static func fullPageWidth(escapeKey: Bool) -> Double {
+        let bar = escapeKey ? TouchBarLyricsStyle.fullWidthModalWidthWithEscapeKey - TouchBarLyricsStyle.escapeSlotWidth
+                            : TouchBarLyricsStyle.fullWidthModalWidth
+        return bar - TouchBarLyricsStyle.firstItemX
+    }
+
+    /// 时间那两格各自的宽:按这首时长的位数定(13pt 等宽数字,剩余时间前面多一个负号),放的过程中不随数字变。
+    public static func timeLabelWidth(durationMs: Int) -> Double {
+        let digits = NotchClockPhase.mmss(ms: durationMs).filter(\.isNumber).count
+        return (Double(digits) * 8.5 + 14).rounded(.up)
+    }
+
+    /// 已放、剩余两段文字。先取整秒再相减,两边在同一刻翻,加起来恒等于总长;位置超出时长时停在末尾。
+    public static func timeTexts(positionMs: Int, durationMs: Int) -> (elapsed: String, remaining: String) {
+        let total = max(0, durationMs) / 1000
+        let played = min(max(0, positionMs) / 1000, total)
+        return (NotchClockPhase.mmss(ms: played * 1000), "-" + NotchClockPhase.mmss(ms: (total - played) * 1000))
+    }
+
+    /// 占满整条时在进度两边加上时间;没有进度、不知道时长,或者加上之后各项缩到最窄还是放不下,就原样返回。见 17 章决策 74。
+    public static func addingTimes(to items: [Item], durationMs: Int, fullWidth: Bool, escapeKey: Bool) -> [Item] {
+        guard fullWidth, durationMs > 0, let progress = items.firstIndex(of: .progress) else { return items }
+        var timed = items
+        timed.insert(.remaining, at: progress + 1)
+        timed.insert(.elapsed, at: progress)
+        return minimumWidth(of: timed, durationMs: durationMs) <= fullPageWidth(escapeKey: escapeKey) ? timed : items
+    }
+
     /// 这几项都缩到最窄时连同间距要多宽。系统放不下时把显示优先级最低的那一档整档藏掉(同一档的几项一起藏,
-    /// 不是逐项藏到放得下为止),所以全部七项按这个宽要放得进 `narrowPageWidth`(17 章决策 62)。
-    public static func minimumWidth(of items: [Item]) -> Double {
+    /// 不是逐项藏到放得下为止),所以全部七项按这个宽要放得进 `narrowPageWidth`(17 章决策 62)。`durationMs` 只有带时间时用到。
+    public static func minimumWidth(of items: [Item], durationMs: Int = 0) -> Double {
         let widths = items.map { item -> Double in
             switch item {
             case .back, .favorite, .shuffle, .repeat: return keyWidth
             case .offset: return keyWidth * 2 + offsetStackSpacing * 2 + offsetReadoutWidth
             case .progress: return progressMinWidth + sliderItemPadding
+            case .elapsed, .remaining: return timeLabelWidth(durationMs: durationMs)
             case .volume: return volumeMinWidth + sliderItemPadding + volumeAccessoriesWidth
             }
         }
         return widths.reduce(0, +) + TouchBarLyricsStyle.itemSpacing * Double(max(items.count - 1, 0))
     }
 
-    /// 这一页放哪几项:返回一直在;进度只在知道这首多长时放;歌词校准广告期间不放;喜欢、随机、循环、音量只放当前播放器
+    /// 这一页放哪几项:返回一直在;进度只在知道这首多长时放;歌词校准只在有曲目、有歌词时间轴可调时放
+    /// (`offersOffset`,规则同灵动岛和两处菜单的「歌词偏移」);喜欢、随机、循环、音量只放当前播放器
     /// 支持的(同灵动岛展开区:读数是 nil / 不能切那一档就不显示)。
-    public static func items(hasDuration: Bool, isAdBreak: Bool, supportsFavorite: Bool, canShuffle: Bool,
+    public static func items(hasDuration: Bool, offersOffset: Bool, supportsFavorite: Bool, canShuffle: Bool,
                              canRepeat: Bool, supportsVolume: Bool) -> [Item] {
         [.back]
             + (hasDuration ? [.progress] : [])
-            + (isAdBreak ? [] : [.offset])
+            + (offersOffset ? [.offset] : [])
             + (supportsFavorite ? [.favorite] : [])
             + (canShuffle ? [.shuffle] : [])
             + (canRepeat ? [.repeat] : [])

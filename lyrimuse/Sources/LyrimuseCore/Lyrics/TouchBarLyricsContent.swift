@@ -31,6 +31,13 @@ public enum TouchBarLyricsContent: Equatable {
         return false
     }
 
+    /// 副行这一刻占不占一格:整首都没有词可跟(没有曲目、纯音乐、搜完确实没有、广告)时不占,主行按一行上下居中。
+    /// 只看整首的状态:前奏、间奏、还在搜索时照旧占着,主行不逐句挪位置。见 17 章决策 73。
+    public static func secondaryRow(_ line: LyricSecondaryLine, hasTrack: Bool, lacksLyrics: Bool,
+                                    isAdBreak: Bool) -> LyricSecondaryLine {
+        hasTrack && !lacksLyrics && !isAdBreak ? line : .off
+    }
+
     /// 优先级:广告 > 歌词句 > 间奏 > 歌名 > 空。只有空白字符的行不算歌词句。
     public static func resolve(
         compactLine: SyncedLyricLine?, showsPlaceholder: Bool,

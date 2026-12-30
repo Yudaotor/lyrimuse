@@ -2695,7 +2695,7 @@
 "歌词内容与 %@ 相同" = "Mêmes paroles et minutage des lignes que %@";
 "歌词内容与其他歌词源高度一致（2 家及以上 250 · 1 家 150），版本不符的候选不计" = "Le texte concorde avec d’autres sources (2+ sources 250 · 1 source 150) ; les résultats d’une autre version ne comptent pas";
 "歌词列表" = "Liste des paroles";
-"歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Les paroles occupent toute la Touch Bar. Pour accéder à la luminosité, au volume et aux autres boutons système, touchez d’abord ✕ à gauche pour les replier";
+"歌词占满整条触控栏；需要调节亮度、音量等时，请先收起歌词" = "Les paroles occupent toute la Touch Bar. Pour accéder à la luminosité, au volume et aux autres boutons système, repliez d’abord les paroles";
 "歌词同步" = "Paroles synchronisées";
 "歌词和副行" = "Paroles et seconde ligne";
 "歌词和按钮" = "Paroles et boutons";

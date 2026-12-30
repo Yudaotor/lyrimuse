@@ -2979,7 +2979,7 @@ struct LyricsWindowView: View {
     private func miniOffsetPill(showsLabel: Bool) -> some View {
         let trackMs = playback.trackLyricsOffsetMs
         let stepMs = AppSettings.shared.lyricsOffsetStepMs
-        let stepHelp = AppSettings.formattedSeconds(ms: stepMs) + L10n.t("秒")
+        let stepHelp = AppSettings.stepSeconds(ms: stepMs)
         return HStack(spacing: 4) {
             if showsLabel {
                 Text(L10n.t("歌词"))
@@ -4397,7 +4397,7 @@ struct LyricsWindowView: View {
     private var lyricsOffsetRow: some View {
         let trackMs = playback.trackLyricsOffsetMs
         let stepMs = AppSettings.shared.lyricsOffsetStepMs
-        let stepHelp = AppSettings.formattedSeconds(ms: stepMs) + L10n.t("秒")
+        let stepHelp = AppSettings.stepSeconds(ms: stepMs)
         // 「重置」口径同菜单栏:清的是这首歌的微调,这首没调过时点了什么都不变,所以藏起来。
         return StableStepperRow(valueWidth: Self.lyricsOffsetValueWidth, showsReset: trackMs != 0) {
             Text(L10n.t("歌词时间轴"))

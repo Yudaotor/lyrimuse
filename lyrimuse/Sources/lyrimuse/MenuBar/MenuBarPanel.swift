@@ -3227,7 +3227,7 @@ private struct PanelProgressSection: View {
     }
 
     private func nudgeHelp(_ verb: String) -> String {
-        "\(verb) \(AppSettings.formattedSeconds(ms: lyricsOffsetStepMs))\(L10n.t("秒"))"
+        "\(verb) \(AppSettings.stepSeconds(ms: lyricsOffsetStepMs))"
     }
 
     private func offsetButton(_ symbol: String, help: String,

@@ -1430,14 +1430,14 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 423 au 
 ### Affichage des paroles › Touch Bar › Disposition
 
 - **Alignement**
+- **Control Strip** : Ajoutez, supprimez ou réorganisez les boutons de luminosité, de volume et autres à droite de la Touch Bar dans Réglages Système › Clavier › Réglages de la Touch Bar…
 - **Afficher l’illustration**
 - **Position de l’illustration**
 - **Commandes de lecture** : Précédent, Lecture/Pause et Suivant, plus un bouton de réglages
 - **Position des commandes**
 - **Afficher le bouton « Plus »** : Touchez-le pour passer à la position de lecture, au calibrage des paroles, Favori, Aléatoire/Répéter et Volume. Les éléments non pris en charge par le lecteur actuel sont masqués
-- **Masquer la Control Strip une fois déployé** : Les paroles occupent toute la Touch Bar. Pour accéder à la luminosité, au volume et aux autres boutons système, touchez d’abord ✕ à gauche pour les replier
+- **Masquer la Control Strip une fois déployé** : Les paroles occupent toute la Touch Bar. Pour accéder à la luminosité, au volume et aux autres boutons système, repliez d’abord les paroles
 - **Masquer le bouton Réduire** : Le bouton Réduire n’apparaît plus à gauche des paroles. Réduisez depuis l’extrémité gauche de la page « Plus » ou avec le raccourci
-- **Control Strip** : Ajoutez, supprimez ou réorganisez les boutons de luminosité, de volume et autres à droite de la Touch Bar dans Réglages Système › Clavier › Réglages de la Touch Bar…
 
 ### Affichage des paroles › Touch Bar › Couleur
 

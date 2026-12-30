@@ -133,12 +133,11 @@ struct TouchBarPreviewStage: View {
             nextLineText: isSample ? L10n.t("这里是下一句歌词示例") : snapshot.nextLineText,
             nextLineSide: isSample ? nil : snapshot.nextLineSide, inputs)
         if !previewHostVisible {
-            spec?.paused = true
+            spec.paused = true
             secondarySpec?.paused = true
         }
-        let scrolls = !reduceMotion && (TouchBarLyricsCell.text(for: content).map {
-            MenuBarMarqueeRenderer.width(of: $0, font: font) > lyricsWidth + 0.5
-        } ?? false)
+        let scrolls = !reduceMotion
+            && MenuBarMarqueeRenderer.width(of: TouchBarLyricsCell.text(for: content), font: font) > lyricsWidth + 0.5
         let rows = LyricRows(main: spec, secondary: secondarySpec, twoRows: snapshot.secondary.showsSecondaryRow,
                              readingOnTop: snapshot.secondary.readingSitsAboveMain(settings.perWordReadingPosition))
         return VStack(spacing: SectionPreviewMetrics.captionSpacing) {
@@ -516,8 +515,11 @@ final class TouchBarPreviewFeed: ObservableObject {
         let content = TouchBarLyricsCell.content(p, secondary: secondary)
         start.update(content: content, lineIndex: TouchBarLyricsCell.displayedLineIndex(p, secondary: secondary),
                      nowMs: p.lyricsTimelineMs())
+        // 没有曲目时预览演示例句,副行照设置那一档摆,不跟本体收成一行。
+        let sampleSecondary = p.shownSecondaryLine(AppSettings.shared.touchBarSecondaryLine,
+                                                   fallback: AppSettings.shared.touchBarSecondaryFallback)
         let next = Snapshot(
-            content: content, secondary: secondary,
+            content: content, secondary: content == .idle ? sampleSecondary : secondary,
             nextLineText: p.touchBarLyrics.nextText, nextLineSide: p.touchBarLyrics.nextSide,
             startMs: start.sinceMs, dwellMs: TouchBarLyricsCell.dwellMs(p, secondary: secondary),
             isPlaying: p.isPlayingNow,

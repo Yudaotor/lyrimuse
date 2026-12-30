@@ -118,10 +118,12 @@ enum TouchBarLyricsCell {
 
     /// 副行实际用哪一档:设置里选的,这首有词却一句译文 / 读音都没有时按「无译文时 / 无读音时」换成下一句或不显示
     /// (`PlaybackCoordinator.shownSecondaryLine`)。本体、预览都从这里取,之后显示哪一档、一行还是两行、
-    /// 主行字号、副行规格都认它。
+    /// 主行字号、副行规格都认它。整首没有词可跟时收成一行(`TouchBarLyricsContent.secondaryRow`)。
     static func secondary(_ p: PlaybackCoordinator, setting: LyricSecondaryLine,
                           fallback: LyricSecondaryFallback) -> LyricSecondaryLine {
-        p.shownSecondaryLine(setting, fallback: fallback)
+        TouchBarLyricsContent.secondaryRow(p.shownSecondaryLine(setting, fallback: fallback),
+                                           hasTrack: !(p.title.isEmpty && p.artist.isEmpty),
+                                           lacksLyrics: p.currentTrackLacksLyrics, isAdBreak: p.isCurrentTrackAdBreak)
     }
 
     /// 此刻显示哪一档(Core `TouchBarLyricsContent.resolve(secondary:…)`)。参数从播放状态的哪几项取,只在这里写一遍。
@@ -156,6 +158,7 @@ enum TouchBarLyricsCell {
     static func playbackChanges(_ p: PlaybackCoordinator) -> [AnyPublisher<Void, Never>] {
         [signal(p.$touchBarLyrics), signal(p.$allLines), signal(p.$rawGapWindow), signal(p.$lyricsGapMarkers),
          signal(p.$currentLineIndex), signal(p.$title), signal(p.$artist), signal(p.$isCurrentTrackAdBreak),
+         signal(p.$currentTrackLacksLyrics),
          signal(p.$isPlayingNow), signal(p.$anchor), signal(p.$pausedPositionMs),
          signal(p.$currentLyricsOffsetMs), signal(p.$artworkImage), signal(p.$highResArtworkImage),
          signal(p.$highResArtworkThumbnail)]
@@ -226,10 +229,18 @@ enum TouchBarLyricsCell {
         return NSColor(srgbRed: d.r, green: d.g, blue: d.b, alpha: 1)
     }
 
-    /// 这一档那一格显示的文字;`.idle` 是 nil(那一格整个藏起来)。
-    static func text(for content: TouchBarLyricsContent) -> String? {
+    /// 副行的颜色,见 `TouchBarLyricsStyle.secondaryRowOnBlack`。
+    static func secondaryRowOnBlack(_ color: NSColor, kind: LyricSecondaryLine, dimLevel: Double) -> NSColor {
+        let c = color.sRGBOrWhite
+        let d = TouchBarLyricsStyle.secondaryRowOnBlack(r: Double(c.redComponent), g: Double(c.greenComponent),
+                                                        b: Double(c.blueComponent), kind: kind, dimLevel: dimLevel)
+        return NSColor(srgbRed: d.r, green: d.g, blue: d.b, alpha: 1)
+    }
+
+    /// 这一档那一格显示的文字。
+    static func text(for content: TouchBarLyricsContent) -> String {
         switch content {
-        case .idle: return nil
+        case .idle: return L10n.t("未在播放")
         case .lyric(let line): return line.plainText ?? ""
         case .interlude: return interludeText
         case .track(let text): return text
@@ -237,11 +248,9 @@ enum TouchBarLyricsCell {
         }
     }
 
-    /// 交给图层行的规格(主行);`.idle` 返回 nil。
-    static func spec(for content: TouchBarLyricsContent, _ inputs: Inputs) -> OverlayScrollingLyricRow.Spec? {
+    /// 交给图层行的规格(主行)。
+    static func spec(for content: TouchBarLyricsContent, _ inputs: Inputs) -> OverlayScrollingLyricRow.Spec {
         switch content {
-        case .idle:
-            return nil
         case .lyric(let line):
             let alignment = side(inputs.alignment, duetSide: line.side)
             if let words = line.words, !words.isEmpty {
@@ -256,14 +265,14 @@ enum TouchBarLyricsCell {
                                  alignment: alignment, inputs)
             spec.rainbow = inputs.rainbow
             return spec
-        case .interlude, .track, .adBreak:
-            return pacedSpec(text(for: content) ?? "", color: secondaryColor, dwellMs: nil,
+        case .interlude, .track, .adBreak, .idle:
+            return pacedSpec(text(for: content), color: secondaryColor, dwellMs: nil,
                              alignment: side(inputs.alignment, duetSide: nil), inputs)
         }
     }
 
     /// 副行那一行的规格:副行开着、这一刻也有字时才有;nil = 那一行留空,主行不挪位置。整行一个颜色(歌词色打
-    /// `TouchBarLyricsStyle.secondaryRowOpacity` 的折,走 `dimmedOnBlack`,不做卡拉OK)。译文、读音放不下时跟主行同一个起点、按主行
+    /// `TouchBarLyricsStyle.secondaryRowOpacity` 的折,走 `secondaryRowOnBlack`,不做卡拉OK)。译文、读音放不下时跟主行同一个起点、按主行
     /// 这一句的时长配速滚,主行不是歌词句时(间奏、前奏里的歌名)按固定速度;「下一句」不滚,停在句首、尾部渐隐
     /// (`TouchBarLyricsStyle.secondaryRowScrolls`)。对齐跟主行;「自动」时「下一句」按下一句自己的声部(`nextLineSide`),同灵动岛副行。
     static func secondarySpec(for content: TouchBarLyricsContent, kind: LyricSecondaryLine, nextLineText: String?,
@@ -271,8 +280,9 @@ enum TouchBarLyricsCell {
         guard let text = content.secondaryText(kind, nextLineText: nextLineText) else { return nil }
         var row = inputs
         row.font = secondaryFont
-        let color = dimmed(inputs.color,
-                           opacity: TouchBarLyricsStyle.secondaryRowOpacity(for: kind, dimLevel: inputs.dimLevel), inputs)
+        let color = inputs.rainbow
+            ? dimmed(inputs.color, opacity: TouchBarLyricsStyle.secondaryRowOpacity(for: kind, dimLevel: inputs.dimLevel), inputs)
+            : secondaryRowOnBlack(inputs.color, kind: kind, dimLevel: inputs.dimLevel)
         let duetSide: LyricDuet.Side?
         if kind == .nextLine {
             duetSide = nextLineSide

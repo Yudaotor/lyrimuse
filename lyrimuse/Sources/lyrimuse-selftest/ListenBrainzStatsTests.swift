@@ -479,6 +479,25 @@ func runListenBrainzStatsTests() {
                     && sourceHas(dock, "static func listsListenBrainz(config: ConfigStore) -> Bool { config.isListenBrainzConfigured }")
                     && sourceHas(dock, "@objc private func openListenBrainz() { AppActions.shared.requestSettings(.account(.listenBrainz))"), true,
                     "Dock 菜单(契约): 连着 ListenBrainz 才在 Last.fm 下面多一条,点了去 ListenBrainz 页")
+        // 先后:歌词窗口、歌词管理、设置,再是两个平台,跟菜单栏右键菜单前三条一致。
+        let dockItems = [#"L10n.t("歌词窗口…")"#, #"L10n.t("歌词管理…")"#, #"L10n.t("设置…")"#, #"item("Last.fm""#, #"item("ListenBrainz""#]
+            .compactMap { dock.range(of: $0)?.lowerBound }
+        expectEqual(dockItems.count == 5 && dockItems == dockItems.sorted(), true, "Dock 菜单(契约): 歌词窗口、歌词管理、设置、Last.fm、ListenBrainz")
+        // 品牌图是按原图尺寸载进来的,菜单照图自己的尺寸画:进菜单前都拷一份定成 16pt。菜单里别处直接给图的只有自带尺寸的主题色块和 SF Symbol。
+        expectEqual(sourceHas(dock, "let size = NSSize(width: Self.brandIconSize, height: Self.brandIconSize) let icon = NSImage(size: size, flipped: false) {")
+                    && sourceHas(dock, "yRadius: rect.width * 0.22).addClip() image.draw(in: rect) return true } return makeItem(title, image: icon, selector: selector)")
+                    && dock.contains("private static let brandIconSize: CGFloat = 16")
+                    && dock.components(separatedBy: "enuItem.image = ").count == 2, true, "Dock 菜单(契约): 品牌图标定成 16pt、裁掉白角")
+        // macOS 27 的菜单默认不画图标:两个右键菜单每一项都要声明,「歌词偏移」那一行自己带图标。
+        let statusMenu = code("lyrimuse/MenuBar/MenuBarStatusMenu.swift")
+        expectEqual(sourceHas(dock, "menuItem.image = image menuItem.showImageAlways()")
+                    && sourceHas(statusMenu, "item.image = NSImage.symbol(named: symbol, pointSize: 14, weight: .regular) item.showImageAlways()")
+                    && statusMenu.components(separatedBy: ".image = ").count == 2
+                    && code("lyrimuse/MenuBar/MenuItemImageVisibility.swift").contains("#available(macOS 27.0, *)"), true,
+                    "右键菜单(契约): 每一项都声明显示图标")
+        // 「锁定位置」是桌面悬浮歌词的,紧跟它那一条。
+        let quickItems = [#"L10n.t("显示桌面悬浮歌词")"#, #"L10n.t("锁定位置")"#, #"L10n.t("显示灵动岛歌词")"#].compactMap { statusMenu.range(of: $0)?.lowerBound }
+        expectEqual(quickItems.count == 3 && quickItems == quickItems.sorted(), true, "右键菜单(契约): 锁定位置紧跟显示桌面悬浮歌词")
         // 待补交的收听:两颗连接按钮,窄到放不下退成一颗「连接账号…」进 Last.fm 页。
         let recentPanel = code("lyrimuse/UI/RecentListensPanel.swift")
         let pendingHeader = sourceBody("private var header: some View {", in: sourceBody("struct PendingListensPanel: View {", in: recentPanel))

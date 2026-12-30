@@ -188,8 +188,8 @@ struct TouchBarColorRows: View {
 struct TouchBarLayoutRows: View {
     @ObservedObject private var settings = AppSettings.shared
 
-    // 对齐方式单独一框(四档分段太宽,放不进小块),四个开关两列小块(封面、三键开着时左 / 右下拉挂在那一块上),
-    // 去系统设置那一行单独一框。说明都收进 ⓘ:往上弹的浮层只有按钮上方约 200pt,一行一个开关加副标题放不下。
+    // 对齐方式单独一框(四档分段太宽,放不进小块),去系统设置那一行跟在它后面单独一框(排在最末时浮层分两列的位置要滚才看得到),
+    // 再是几个开关两列小块(封面、三键开着时左 / 右下拉挂在那一块上)。说明都收进 ⓘ:往上弹的浮层只有按钮上方约 200pt,一行一个开关加副标题放不下。
     var body: some View {
         SettingsRowGroupStack {
             SettingsRowGroup {
@@ -198,6 +198,19 @@ struct TouchBarLayoutRows: View {
                             help: L10n.t("仅作用于能完整显示的句子；「自动」按对唱声部对齐，合唱居中，无对唱信息时靠左")) {
                     LyricsAlignmentSegmentedControl(selection: $settings.touchBarLyricsAlignment,
                                                     options: LyricsRestingAlignment.notchOptions)
+                }
+            }
+            SettingsRowGroup {
+                // 右边那排是系统的功能栏,放哪些按钮由用户在系统设置里调,App 没有接口改。链接带 `TouchBarSettings` 锚点,
+                // 直接弹出「触控栏设置…」那一层;不认这个锚点的系统停在「键盘」页,ⓘ 里写着往哪点。见 17 章决策 37。
+                SettingsRow(icon: "keyboard", title: L10n.t("系统功能栏"),
+                            help: L10n.t("触控栏右侧的亮度、音量等系统按键，可在「系统设置 › 键盘 › 触控栏设置…」中增减或调整顺序")) {
+                    Button(L10n.t("打开系统设置")) {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?TouchBarSettings") {
+                            ExternalOpener.open(url)
+                        }
+                    }
+                    .buttonBorderShape(.capsule)
                 }
             }
             SettingsTileGrid {
@@ -223,24 +236,11 @@ struct TouchBarLayoutRows: View {
                                    isOn: $settings.touchBarShowsMoreKey)
                 // 占满整条触控栏要连系统的功能栏一起收起,展开期间够不着亮度、音量;默认开(`AppSettings.defaultTouchBarHidesControlStrip`)。
                 SettingsToggleTile(icon: "arrow.left.and.right", title: L10n.t("展开时隐藏功能栏"),
-                                   help: L10n.t("歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词"),
+                                   help: L10n.t("歌词占满整条触控栏；需要调节亮度、音量等时，请先收起歌词"),
                                    isOn: $settings.touchBarHidesControlStrip)
                 // 不隐藏功能栏时左端是系统的 ✕,藏不掉,这一块不显示(17 章决策 67)。
                 if settings.touchBarHidesControlStrip {
                     TouchBarHideCollapseKeyTile()
-                }
-            }
-            SettingsRowGroup {
-                // 右边那排是系统的功能栏,放哪些按钮由用户在系统设置里调,App 没有接口改。链接带 `TouchBarSettings` 锚点,
-                // 直接弹出「触控栏设置…」那一层;不认这个锚点的系统停在「键盘」页,ⓘ 里写着往哪点。见 17 章决策 37。
-                SettingsRow(icon: "keyboard", title: L10n.t("系统功能栏"),
-                            help: L10n.t("触控栏右侧的亮度、音量等系统按键，可在「系统设置 › 键盘 › 触控栏设置…」中增减或调整顺序")) {
-                    Button(L10n.t("打开系统设置")) {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?TouchBarSettings") {
-                            ExternalOpener.open(url)
-                        }
-                    }
-                    .buttonBorderShape(.capsule)
                 }
             }
         }
