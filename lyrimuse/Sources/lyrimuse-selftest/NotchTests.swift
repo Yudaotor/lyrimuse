@@ -1618,13 +1618,14 @@ func runNotchTests() {
                               "simulatedHoverPointer = inside ? NSPoint(x: frame.midX + offset.x, y: frame.maxY - offset.y) : nil"),
                     true, "模拟悬停(契约): 模拟点出了卡片就放掉,停在卡片外不发 off=1 时之后的真指针悬停照常")
         let scrubber = sourceBody("private func scrubberAndTimes(", in: view)
-        let paint = sourceBody("Canvas { context, size in", in: scrubber)
-        expectEqual(paint.contains("context.fill(track,")
-                    && paint.contains("ProgressFillGeometry.leadingOffset(")
-                    && paint.contains("clipped.clip(to: track)")
-                    && paint.contains("clipped.fill(played,")
+        let bar = read("ProgressFillLayer.swift")
+        expectEqual(sourceHas(scrubber, "ProgressFillLayer(color: playedColor, trackColor: trackColor,")
+                    && bar.contains("ProgressFillGeometry.leadingOffset(") && bar.contains("layer?.masksToBounds = true")
+                    && bar.contains("layer?.backgroundColor = trackColor?.cgColor")
+                    && bar.contains("override func hitTest(_ point: NSPoint) -> NSView? { nil }")
+                    && !scrubber.contains("Canvas {") && !scrubber.contains("drawingGroup")
                     && !scrubber.contains(".frame(width:") && !scrubber.contains(".clipShape(Capsule())"), true,
-                    "展开区进度条: 在同一个 Canvas 内画底轨和已播段,进度不改布局宽度、不靠 offset 加胶囊裁")
+                    "展开区进度条: 底轨和已播段在同一棵图层树里,不用逐拍重画的 Canvas,进度不改布局宽度、不靠 offset 加胶囊裁,不挡拖动")
         expectEqual(controller.contains(
             "AppSettings.shared.$notchLyricRowHeight, AppSettings.shared.$notchFontSize, AppSettings.shared.$notchSecondaryLine")
                     && controller.contains("height: max(geo.notchHeight + max(lyricRowHeight, expandedLyricListHeight) + expandedExtraHeightMax,"), true,

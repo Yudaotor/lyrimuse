@@ -12,8 +12,12 @@ import SwiftUI
 /// 歌词窗口于是一直按屏幕刷新率(ProMotion 120Hz)逐帧重算显示列表、旁边的时间文字跟着每帧重新排版,
 /// 逐字填色停表的间隙也不例外。实测歌词窗口开着、播放中:SwiftUI 更新表里这条胶囊 8 秒 1500 次、
 /// 可动画 frame 1800 次。现在每秒只在拿到新位置时装一条 1 秒的线性动画,之后由渲染服务播。
+///
+/// 灵动岛展开区那条也用它,多给一个 `trackColor`:底轨是裁剪那一层自己的底色,跟已播段同一棵图层树。
 struct ProgressFillLayer: NSViewRepresentable {
     let color: NSColor
+    /// 底轨颜色;nil = 底轨由调用处另画。
+    var trackColor: NSColor?
     let fraction: Double
     /// 这一次 `fraction` 的变化要不要用 1 秒线性补过去。false = 直接到位(冷启动 / 拖动中 / 减弱动态效果)。
     let animatesChange: Bool
@@ -21,7 +25,7 @@ struct ProgressFillLayer: NSViewRepresentable {
     func makeNSView(context: Context) -> ProgressFillLayerNSView { ProgressFillLayerNSView() }
 
     func updateNSView(_ view: ProgressFillLayerNSView, context: Context) {
-        view.update(color: color, fraction: fraction, animated: animatesChange)
+        view.update(color: color, trackColor: trackColor, fraction: fraction, animated: animatesChange)
     }
 }
 
@@ -31,6 +35,7 @@ final class ProgressFillLayerNSView: NSView {
     private let fill = CALayer()
     private var fraction: Double = 0
     private var color: NSColor?
+    private var trackColor: NSColor?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -45,13 +50,17 @@ final class ProgressFillLayerNSView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    /// 只画不接鼠标:悬停、拖动由外面的 SwiftUI 手势收。
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
     private func offsetX(for f: Double) -> CGFloat {
         -ProgressFillGeometry.leadingOffset(containerWidth: bounds.width, fraction: f)
     }
 
-    func update(color: NSColor, fraction next: Double, animated: Bool) {
-        if self.color != color {
+    func update(color: NSColor, trackColor: NSColor?, fraction next: Double, animated: Bool) {
+        if self.color != color || self.trackColor != trackColor {
             self.color = color
+            self.trackColor = trackColor
             applyFillColor()
         }
         guard next != fraction else { return }
@@ -97,6 +106,7 @@ final class ProgressFillLayerNSView: NSView {
         CATransaction.setDisableActions(true)
         effectiveAppearance.performAsCurrentDrawingAppearance {
             fill.backgroundColor = color.cgColor
+            layer?.backgroundColor = trackColor?.cgColor
         }
         CATransaction.commit()
     }

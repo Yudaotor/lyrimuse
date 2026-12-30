@@ -77,22 +77,15 @@ struct NotchScrubber: View {
     /// 进度条本体 + 下面那行时间。播放态和暂停态共用,只是位置的来源不同;`ticking` 为 false 时时钟停着。
     private func scrubberAndTimes(durationMs: Int, ticking: Bool,
                                   positionMs: @escaping (Date) -> Int) -> some View {
-        VStack(spacing: 3) {
+        let playedColor = NSColor(tint.opacity(0.85))
+        let trackColor = NSColor(tint.opacity(0.18))
+        return VStack(spacing: 3) {
             FrameTimeline(minimumInterval: Self.tickInterval, paused: !ticking) { now in
-                let fraction = CGFloat(Double(positionMs(now)) / Double(durationMs))
-                // 底轨和已播段画在同一个 Canvas 里:随进度变的只有绘制位置。别改回按进度设 frame 宽度(每帧重新布局),
-                // 也别改回满宽胶囊 offset 再套 clipShape(后台换曲后已播段整条不画,见 05 章决策 144)
-                Canvas { context, size in
-                    let bounds = CGRect(origin: .zero, size: size)
-                    let track = Capsule().path(in: bounds)
-                    context.fill(track, with: .color(tint.opacity(0.18)))
-
-                    let inset = ProgressFillGeometry.leadingOffset(containerWidth: size.width, fraction: fraction)
-                    let played = Capsule().path(in: bounds.offsetBy(dx: -inset, dy: 0))
-                    var clipped = context
-                    clipped.clip(to: track)
-                    clipped.fill(played, with: .color(tint.opacity(0.85)))
-                }
+                // 底轨和已播段是同一棵图层树,随进度变的只有已播段的位移。别画成 `Canvas`:那要 SwiftUI 用 GPU 逐拍重画,播放期间
+                // 多占约 40MB(05 章决策 239);别按进度设 frame 宽度(每帧重新布局);也别用满宽胶囊 offset 再套 clipShape
+                // (后台换曲后已播段整条不画,见 05 章决策 144)
+                ProgressFillLayer(color: playedColor, trackColor: trackColor,
+                                  fraction: Double(positionMs(now)) / Double(durationMs), animatesChange: false)
             }
             .frame(height: scrubberHeight)
             // 变粗只发生在 6pt 高的槽内,不推开下面的时间行和播放键。
