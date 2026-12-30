@@ -114,7 +114,9 @@ Task {
         cfg.capturesShadowsOnly = false
         cfg.ignoreShadowsSingleWindow = true
         let s = SCStream(filter: filter, configuration: cfg, delegate: nil)
-        try s.addStreamOutput(output, type: .screen, sampleHandlerQueue: DispatchQueue(label: "cap"))
+        // 每帧清一次自动释放池:帧处理跟不上、队列一直忙时,默认的队列攒着存 PNG 的临时数据不放。
+        let queue = DispatchQueue(label: "cap", autoreleaseFrequency: .workItem)
+        try s.addStreamOutput(output, type: .screen, sampleHandlerQueue: queue)
         try await s.startCapture()
         stream = s
         print("capturing window \(wid) \(Int(win.frame.width))x\(Int(win.frame.height)) for \(seconds)s …")

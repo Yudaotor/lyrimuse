@@ -144,10 +144,13 @@ public struct BergamotModelInstaller: Sendable {
             defer { try? handle.close() }
             var hasher = SHA256()
             var total: Int64 = 0
-            while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
+            // 读出来的块是自动释放的,每块套一个池,不然整个文件留在内存里直到这段任务结束。
+            while try autoreleasepool(invoking: {
+                guard let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty else { return false }
                 hasher.update(data: chunk)
                 total += Int64(chunk.count)
-            }
+                return true
+            }) {}
             let hex = hasher.finalize().map { String(format: "%02x", $0) }.joined()
             guard total == size, hex == sha256 else { throw Failure.corrupted("\(name): \(total) bytes, sha256 \(hex)") }
         } catch let failure as Failure {

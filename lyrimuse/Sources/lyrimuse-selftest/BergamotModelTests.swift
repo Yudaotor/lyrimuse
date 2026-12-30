@@ -129,6 +129,20 @@ func runBergamotModelTests() {
     BergamotModelInstaller.sweepStaging(in: root)
     expectEqual(leftovers(), [], "启动: 清掉上次没下完的")
 
+    // 校验按 1 MiB 一块读:跨好几块、最后一块不满的,后面的块坏了的,一个字节都没有的。
+    let big = Data(repeating: 1, count: 1 << 20) + Data(repeating: 2, count: 1 << 20) + Data(repeating: 3, count: 1000)
+    func bigInstall(_ plain: Data, damage: Int? = nil) -> String {
+        let one = BergamotModelPack.File(names: ["model.bin"], url: URL(string: "https://example.invalid/big")!, downloadSize: Int64(plain.count),
+                                         downloadSHA256: sha(plain), unpackedSize: Int64(plain.count), unpackedSHA256: sha(plain))
+        var served = plain
+        if let damage { served[damage] ^= 1 }
+        let body = served
+        return install(BergamotModelPack(source: "en", target: "ja", version: "9", files: [one]),
+                       fetch: { _, destination, _ in try body.write(to: destination) }, unpack: { try fm.copyItem(at: $0, to: $1) })
+    }
+    expectEqual([bigInstall(big), bigInstall(big, damage: big.count - 1), bigInstall(big, damage: 1 << 20), bigInstall(Data())],
+                ["ok", "corrupted", "corrupted", "ok"], "校验: 跨块的文件对得上,后面的块坏一个字节就不过,空文件照样算")
+
     do {
         let engine = source("lyrimuse-engine/translate_bergamot.go")
         expectEqual(sourceBytes(engine, contain: "\"\(BergamotModelInstaller.directoryName)\""), true, "接线: 模型目录跟引擎同一个名字")

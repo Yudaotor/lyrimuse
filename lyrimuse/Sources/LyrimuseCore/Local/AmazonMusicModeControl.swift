@@ -146,22 +146,27 @@ public enum AmazonMusicModeControl {
     }
 
     /// 最后一个开播行(`CurrentPlayerSettings`)从哪个字节起;一个都没有是 0(从头读)。从末尾往回一块一块找,每块带上后一块
-    /// 开头那几个字节,标记被块边界切开也找得到。从标记本身读起就够了:设置都写在它后面。
+    /// 开头那几个字节,标记被块边界切开也找得到。从标记本身读起就够了:设置都写在它后面。读出来的块是自动释放的,
+    /// 每块套一个池,不然标记很靠前时整份日志留在内存里。
     public static func lastSettingsLineOffset(_ handle: FileHandle, end: UInt64, chunk: Int) -> UInt64 {
         let marker = Data("CurrentPlayerSettings".utf8)
         let step = UInt64(max(chunk, marker.count))
         var upper = end
         var carry = Data()
         while upper > 0 {
-            let lower = upper > step ? upper - step : 0
-            guard (try? handle.seek(toOffset: lower)) != nil,
-                  let block = try? handle.read(upToCount: Int(upper - lower)) else { return 0 }
-            let window = block + carry
-            if let hit = window.range(of: marker, options: .backwards) {
-                return lower + UInt64(hit.lowerBound - window.startIndex)
+            let found: UInt64? = autoreleasepool {
+                let lower = upper > step ? upper - step : 0
+                guard (try? handle.seek(toOffset: lower)) != nil,
+                      let block = try? handle.read(upToCount: Int(upper - lower)) else { return 0 }
+                let window = block + carry
+                if let hit = window.range(of: marker, options: .backwards) {
+                    return lower + UInt64(hit.lowerBound - window.startIndex)
+                }
+                carry = Data(block.prefix(marker.count - 1))
+                upper = lower
+                return nil
             }
-            carry = Data(block.prefix(marker.count - 1))
-            upper = lower
+            if let found { return found }
         }
         return 0
     }

@@ -2447,6 +2447,17 @@ func runPlayerIdentityTests() {
         }
         expectEqual(AmazonMusicModeControl.readSettings(logPath: split.path, scanChunk: splitChunk),
                     AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: false), "Amazon 读档: 标记被切开时读出来的设置")
+        // 直接看位置:两个开播标记取后一个,一个都没有、文件是空的都从头读。
+        let twice = splitText + start + "\n" + filler
+        let lastAt = splitText.utf8.count + (start.range(of: "CurrentPlayerSettings").map { start[..<$0.lowerBound].utf8.count } ?? 0)
+        let offsets = [twice, filler, ""].map { text -> UInt64? in
+            let url = dir.appendingPathComponent("offset.log")
+            try? Data(text.utf8).write(to: url)
+            guard let handle = FileHandle(forReadingAtPath: url.path), let end = try? handle.seekToEnd() else { return nil }
+            defer { try? handle.close() }
+            return AmazonMusicModeControl.lastSettingsLineOffset(handle, end: end, chunk: 64)
+        }
+        expectEqual(offsets, [UInt64(lastAt), 0, 0], "Amazon 读档: 两个开播标记取后一个,没有标记和空日志从头读")
         let empty = dir.appendingPathComponent("empty.log")
         try? Data(("[SystemInfo]\n" + filler).utf8).write(to: empty)
         expectEqual(AmazonMusicModeControl.readSettings(logPath: empty.path, scanChunk: 64) == nil, true, "Amazon 读档: 一条设置都没有读不出来")
