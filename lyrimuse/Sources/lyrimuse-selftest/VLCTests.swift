@@ -614,7 +614,7 @@ func runVLCTests() {
         let watcher = sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
         expectEqual([sourceHas(watcher, "VLCPlayhead.observe(merged: digest.merged, arrivedAt: arrivedAt, pausedAtArrival: digest.pausedAtArrival)"),
                      sourceHas(watcher, "if keepsPlayingState.contains(next[\"bundleIdentifier\"] as? String ?? \"\") {\nfor key in [\"playbackRate\", \"playing\"] where payload.keys.contains(key) {"),
-                     sourceHas(watcher, "union([\nVLCPlayhead.bundleID, BodianPlayhead.bundleID, PlaybackPlayer.soda.bundleIdentifier, PlaybackPlayer.plexamp.bundleIdentifier,\n])")],
+                     sourceHas(watcher, "union([\nVLCPlayhead.bundleID, BodianPlayhead.bundleID, PlaybackPlayer.soda.bundleIdentifier, PlaybackPlayer.plexamp.bundleIdentifier,\nNetEaseIPadNowPlaying.bundleID,\n])")],
                     [true, true, true], "VLC 接线: 事件流每一份读数都收进表里,合并状态给 VLC 存速率和在放")
         let coordinator = sourceText("lyrimuse/PlaybackCoordinator.swift")
         expectEqual([sourceHas(client, "|| [.video, .radio, .podcast].contains(VLCPlayerInfo.classify(snapshot))"),

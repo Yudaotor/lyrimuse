@@ -49,6 +49,19 @@ func runKugouIPadTests() {
                      aligns(KugouLiteNowPlaying.bundleID, 2.1, 3.7, 3.25), aligns(K.bundleID, nil, 2.7, 2.25), aligns(K.bundleID, 0, 8.7, 8.25)],
                     [true, true, false, false, false, true, false, false, false, false],
                     "漏开播位置: 补 0.3 和 0.56 的都认,概念版随后那份准的也认;往回跳、差得太小或太大、不是开播锚点、过了开播头几秒的不对齐")
+        func alignsBack(_ client: String?, _ anchor: Double?, _ reported: Double, _ predicted: Double) -> Bool {
+            L.alignsFollowedStart(client: client, anchorElapsed: anchor, reported: reported, predicted: predicted)
+        }
+        let lite = KugouLiteNowPlaying.bundleID
+        expectEqual([alignsBack(lite, 0.07, 1.2, 1.76), alignsBack(K.bundleID, 0.07, 1.2, 1.76), alignsBack(mac, 0.07, 1.2, 1.76), alignsBack(nil, 0.07, 1.2, 1.76),
+                     alignsBack(lite, 0.07, 1.76, 1.2), alignsBack(lite, 0.07, 1.2, 1.3), alignsBack(lite, 0.07, 1.2, 2.0),
+                     alignsBack(lite, 30, 1.2, 1.76), alignsBack(lite, 0.42, 1.2, 1.76), alignsBack(lite, nil, 1.2, 1.76), alignsBack(lite, 0.07, 8.2, 8.76)],
+                    [true, false, false, false, false, false, false, false, false, false, false],
+                    "酷狗概念版位置: 跟来的那份认出第一份本来就准,往回跳当拍对齐;别家、往前跳、差得太小或太大、不是开播锚点、过了开播头几秒的不对齐")
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let position = (try? String(contentsOfFile: sources.appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift").path, encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(position, "if Self.alignsFollowedStart(\nclient: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),\nanchorElapsed: anchorElapsedTime, reported: reported, predicted: predicted) {"),
+                    true, "酷狗概念版位置接线: 每次读数都问要不要往回对齐")
         expectEqual(PlayerBundleAliases.isInstalledForContainerReads(.kugou) { $0 == K.bundleID }, true,
                     "iPad 酷狗权限: 只装了 iPad 版时完全磁盘访问那一行也算装了(引擎读它的容器)")
         expectEqual(PlayerBundleAliases.isInstalledForContainerReads(.kugou) { $0 == mac }, true, "iPad 酷狗权限: Mac 版照旧")

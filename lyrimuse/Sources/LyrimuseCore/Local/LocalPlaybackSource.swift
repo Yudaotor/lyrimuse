@@ -1471,6 +1471,14 @@ public final class LocalPlaybackSource: ObservableObject {
         return anchorElapsed <= maxAnchorElapsed && polledStartJumpSecs.contains(reported - predicted)
     }
 
+    /// 酷狗概念版开播那份锚点先按晚到的往前挪、约 0.6 秒后跟来一份又认出它本来就准(`KugouLiteNowPlaying.First.followed`):读数往回跳
+    /// 约 0.56 秒,走伺服要六七秒才校正、还留约 0.13 秒,读到就对齐一次。只认开播头几秒、那份锚点进度 0.4 秒以内、往回跳的。见 02 章决策 467。纯函数,selftest 覆盖。
+    public nonisolated static func alignsFollowedStart(client: String?, anchorElapsed: Double?, reported: Double, predicted: Double) -> Bool {
+        guard client == KugouLiteNowPlaying.bundleID, let anchorElapsed, anchorElapsed <= KugouLiteNowPlaying.partialStartMaxElapsed,
+              reported <= polledStartAlignMaxReported else { return false }
+        return polledStartJumpSecs.contains(predicted - reported)
+    }
+
     /// 开播那份锚点补过之后的进度最多是多少(iPad 版网易云补在进度上,最多 0.45)。
     nonisolated static let polledStartMaxAnchorElapsed: Double = 0.5
     /// 酷狗概念版自然连播后约 1 秒还会来一份准的,进度 1.1~1.55。
@@ -3727,6 +3735,14 @@ public final class LocalPlaybackSource: ObservableObject {
             client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),
             anchorElapsed: anchorElapsedTime, reported: reported, predicted: predicted) {
             logger.notice("polled start aligned: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3))")
+            trackPosSeconds = reported
+            posErrEMA = 0
+            return (trackPosSeconds, true)
+        }
+        if Self.alignsFollowedStart(
+            client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),
+            anchorElapsed: anchorElapsedTime, reported: reported, predicted: predicted) {
+            logger.notice("followed start aligned: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3))")
             trackPosSeconds = reported
             posErrEMA = 0
             return (trackPosSeconds, true)

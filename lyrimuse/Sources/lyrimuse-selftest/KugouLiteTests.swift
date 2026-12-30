@@ -62,12 +62,25 @@ func runKugouLiteTests() {
         let late = frame("草原兄弟 - 秋风知我意", elapsed: 0.03, ts: 650.0, rate: 1, playing: true)
         expectEqual(K.lateStart(late, first: .init(title: "草原兄弟 - 秋风知我意", at: at(648.222271), playingStart: false)), late,
                     "酷狗概念版换歌: 新歌名之后超过 1.5 秒的不挪")
+        // 开头那份进度在 0.1 到 0.4 之间:打下时按已经放了 0.5 秒算,跟它报的进度无关。
+        func partial(_ elapsed: Double, gap: Double, then: (elapsed: Double, gap: Double)? = nil) -> [Int?] {
+            var s = K.State()
+            _ = K.normalized(frame("甲 - 乙", elapsed: nil, ts: 100, rate: nil, playing: false), state: &s)
+            let f = frame("甲 - 乙", elapsed: elapsed, ts: 100 + gap, rate: 1, playing: true)
+            _ = K.normalized(f, state: &s)
+            let next = then.map { rel(K.normalized(frame("甲 - 乙", elapsed: $0.elapsed, ts: 100 + $0.gap, rate: 1, playing: true), state: &s).timestamp) }
+            return [rel(K.normalized(f, state: &s).timestamp)] + (next.map { [$0] } ?? [])
+        }
+        expectEqual([partial(0.115, gap: 0.7), partial(0.365, gap: 0.7), partial(0.42, gap: 0.7), partial(0.2, gap: 1.6), partial(0.12, gap: 0.54), partial(0.168, gap: 0.512), partial(0.2, gap: -1)],
+                    [[100_315], [100_565], [100_700], [101_600], [100_160], [100_512], [99_000]],
+                    "酷狗概念版换歌: 开头那份进度 0.1~0.4 的按放了 0.5 秒算,更大的、1.5 秒以后的、离新歌名不到 0.53 秒的、比新歌名还早的不挪")
+        expectEqual(partial(0.2, gap: 0.7, then: (0.3, 1.3)), [100_400, 101_300], "酷狗概念版换歌: 只挪开头那一份,之后的原样")
         let far = frame("草原兄弟 - 秋风知我意", elapsed: 0.03, ts: 648.4, rate: 1, playing: true)
         expectEqual(rel(K.lateStart(far, first: .init(title: "草原兄弟 - 秋风知我意", at: at(648.222271), playingStart: false)).timestamp),
                     648_222, "酷狗概念版换歌: 挪完不早于新歌名那一帧")
         let over = frame("草原兄弟 - 秋风知我意", elapsed: 0.202, ts: 648.8, rate: 1, playing: true)
         expectEqual(K.lateStart(over, first: .init(title: "草原兄弟 - 秋风知我意", at: at(648.222271), playingStart: false)), over,
-                    "酷狗概念版换歌: 进度超过 0.1 的锚点不挪(晚多少不定)")
+                    "酷狗概念版换歌: 不是开头那份的,进度超过 0.1 不挪")
         expectEqual(rel(K.lateStart(frame(elapsed: 0.05, ts: 276.4, rate: 1, playing: true),
                                     first: .init(title: "郑智化 - 水手", at: at(275.144861), playingStart: true)).timestamp),
                     275_195, "酷狗概念版点歌: 不是跟来的那份、进度近 0 的,按开播帧加进度起算")
@@ -95,7 +108,7 @@ func runKugouLiteTests() {
             let f = frame("甲 - 乙", elapsed: elapsed, ts: 798 + gap, rate: 1, playing: true)
             return ages.map { rel(K.normalized(f, state: &s, now: at(798 + gap + $0)).timestamp) }
         }
-        expectEqual([polledLate(0.6, at: 0.149, [0.4, 2.4]), polledLate(0.6, [0.4, 2.4])], [[798_600, 798_249], [798_040, 798_040]],
+        expectEqual([polledLate(0.6, at: 0.149, [0.4, 2.4]), polledLate(0.6, [0.4, 2.4])], [[798_249, 798_249], [798_040, 798_040]],
                     "酷狗概念版换歌漏事件: 先见过新歌名那一帧的,进度超过 0.1 的也按进度补,不到的照旧挪 0.56 秒")
         expectEqual([polledLate(1.8, [0.4, 2.4]), polledLate(1.8, played: 5, [0.4, 2.4])], [[799_800, 799_320], [799_800, 799_800]],
                     "酷狗概念版换歌漏事件: 新歌名那一帧 1.5 秒之后才来的锚点同样补,这一首已经在放过的不当开播")
@@ -167,13 +180,14 @@ func runKugouLiteTests() {
         }
         expectEqual(pair(0.615, (0.819, 0.172)), [615, 615, 615], "酷狗概念版换歌: 第二份起点晚 0.65 秒,进度 0.172 也按第一份起算(《星月原野》)")
         expectEqual(pair(0.741, (0.566, 0)), [741, 741, 741], "酷狗概念版换歌: 第二份进度同为 0、晚 0.57 秒到,按第一份起算(《醉赤壁》)")
-        expectEqual(pair(0.734, (0.541, 0.528)), [187, 174, 187], "酷狗概念版换歌: 第二份跟第一份是同一条时间线,挪一样多(《我爱钱 钱爱我》,真起点 201)")
-        expectEqual(pair(0.632, (0.9, 0.7)), [832, 72, 832], "酷狗概念版换歌: 起点差 0.2 秒的两种都不算,第二份原样")
+        expectEqual(pair(0.734, (0.541, 0.528)), [174, 174, 174], "酷狗概念版换歌: 第二份跟第一份是同一条时间线,按第一份挪过的起点算(《我爱钱 钱爱我》,真起点 201)")
+        expectEqual(pair(0.663, (0.575, 0.385)), [103, 103, 103], "酷狗概念版换歌: 第二份少报 0.73 秒、起点晚 0.19 秒,也按第一份挪过的起点算(真起点 126)")
+        expectEqual(pair(0.632, (0.9, 0.55)), [982, 72, 982], "酷狗概念版换歌: 起点差 0.35 秒的两种都不算,第二份原样")
         expectEqual(pair(0.6, (1.1, 0.5)), [1200, 40, 1200], "酷狗概念版换歌: 1 秒之后才来的不算跟来的")
         var z = K.State()
         _ = K.normalized(frame("甲 - 乙", elapsed: 0, ts: 0, rate: 1, playing: true), state: &z)
         let onTime = frame("甲 - 乙", elapsed: 0.5, ts: 0.51, rate: 1, playing: true)
-        expectEqual(K.normalized(onTime, state: &z), onTime, "酷狗概念版点歌: 开播帧本身就准的,同一条时间线的第二份也不挪")
+        expectEqual(rel(K.normalized(onTime, state: &z).timestamp), 500, "酷狗概念版点歌: 开播帧本身就准的,同一条时间线的第二份按它起算")
 
         // Lyrimuse 中途启动,读到的是换歌最后那份(不挪时按暂停帧对出慢 0.58 秒)。
         var u = K.State()

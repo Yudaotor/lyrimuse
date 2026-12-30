@@ -770,4 +770,72 @@ func runNetEaseIPadTests() {
         expectEqual(sourceHas(client, "|| NetEaseIPadNowPlaying.isStartFrame(timestamp),"), true,
                     "iPad 网易云 重开同一首接线: 判陈旧重发时问这一份是不是开播那一份")
     }
+
+    // ---- 放着歌跳转:那一行的进度就是目标位置,晚约 0.47 秒;跳后头几秒的重报按它推(录到的真实行) ----
+    do {
+        N.resetForTesting()
+        defer { N.resetForTesting() }
+        var merged: [String: Any] = [:]
+        /// 喂一行,给整理过的进度(毫秒)。
+        func feed(_ payload: String, diff: Bool = true) -> Int? {
+            let line = Data("{\"type\":\"data\",\"diff\":\(diff),\"payload\":{\(payload)}}".utf8)
+            merged = MediaControlStreamWatcher.digest(line: line, merged: merged, arrivedAt: Date(timeIntervalSince1970: 1_798_541_154)).merged
+            return ms(merged)
+        }
+        func ms(_ fields: [String: Any]) -> Int? {
+            (N.normalizedFields(fields)["elapsedTime"] as? NSNumber).map { Int(($0.doubleValue * 1000).rounded()) }
+        }
+        func full(_ title: String, _ elapsed: Int, _ ts: Int, rate: Int = 1) -> Int? {
+            feed("\"bundleIdentifier\":\"\(N.bundleID)\",\"title\":\"\(title)\",\"artist\":\"某幻君/感同身受\",\"album\":\"我们想和世界谈谈\","
+                + "\"durationMicros\":174000000,\"elapsedTimeMicros\":\(elapsed),\"timestampEpochMicros\":\(ts),\"playbackRate\":\(rate),"
+                + "\"playing\":\(rate == 1)", diff: false)
+        }
+        let at = 1_798_541_154_108_163
+        func lyric() -> Int? { full("出品： bilibili音乐 X网易云音乐", 12_120_375, at - 590_820) }
+        func jump(_ elapsed: Int = 168_000_000) -> Int? { feed("\"elapsedTimeMicros\":\(elapsed),\"timestampEpochMicros\":\(at)") }
+        expectEqual([lyric(), jump(), ms(merged)], [12_120, 168_470, 168_470], "iPad 网易云 跳转: 差量那一行补 0.47 秒,再整理一次不重复补")
+        expectEqual((merged["elapsedTime"] as? NSNumber)?.doubleValue, 168, "iPad 网易云 跳转: 合并状态里留原样")
+        var polled = merged
+        polled["timestamp"] = "@\(at + 1)"
+        expectEqual(ms(polled), 168_470, "iPad 网易云 跳转: 单问那份(时刻差 1 微秒)一样补")
+        expectEqual(full("下一句", 168_720_375, at + 925_330), 169_395, "iPad 网易云 跳转: 头几秒报小了的重报按跳转那一行推")
+        expectEqual(full("对不上", 170_720_375, at + 1_000_000), 170_720, "iPad 网易云 跳转: 头几秒的重报跟推过来的差出 1 秒的照原样")
+        expectEqual(full("再下一句", 172_300_000, at + 4_200_000), 172_300, "iPad 网易云 跳转: 过了头几秒的重报照原样")
+        expectEqual([lyric(), full("又一句", 100_000_000, at)], [12_120, 100_470], "iPad 网易云 跳转: 整帧来的跳转一样补")
+        expectEqual(full("差得远", 105_000_000, at + 1_000_000), 105_470, "iPad 网易云 跳转: 紧接着又跳一次,按新的那次补")
+        expectEqual([lyric(), jump(40_370_000)], [12_120, 40_840], "iPad 网易云 跳转: 跳到带小数的位置一样补")
+        expectEqual([lyric(), full("再一句", 144_227_000, at)], [12_120, 144_227], "iPad 网易云 跳转: 带小数又换了歌名的是逐句重报,不补")
+        expectEqual([lyric(), jump(12_400_000), lyric(), jump(13_650_000), lyric(), jump(13_750_000)],
+                    [12_120, 12_400, 12_120, 13_650, 12_120, 14_220],
+                    "iPad 网易云 跳转: 带小数、离推过来的不到 1 秒的是逐句重报,不补")
+        expectEqual([lyric(), jump(), full("停了", 169_000_000, at + 1_000_000, rate: 0)], [12_120, 168_470, 169_000],
+                    "iPad 网易云 跳转: 跳后头几秒暂停,暂停帧原样")
+        expectEqual(feed("\"playing\":true"), 169_000, "iPad 网易云 跳转: 只翻在放的那一行原样")
+        expectEqual(feed("\"playbackRate\":1,\"timestampEpochMicros\":\(at + 2_500_000)"), 169_000, "iPad 网易云 跳转: 随后恢复播放,不算停着的那截")
+        expectEqual([lyric(), jump(), feed("\"playbackRate\":1,\"timestampEpochMicros\":\(at + 300_000)")], [12_120, 168_470, 168_000],
+                    "iPad 网易云 跳转: 不带进度的新时间戳是恢复播放,原样")
+        expectEqual([full("停着", 12_000_000, at - 1_000_000, rate: 0), jump(), feed("\"playbackRate\":1,\"playing\":true")], [12_000, 168_000, 168_000],
+                    "iPad 网易云 跳转: 停着跳转不补,恢复之后也不补")
+        expectEqual([lyric(), jump(0)], [12_120, 0], "iPad 网易云 跳转: 回到开头那一行的不当跳转")
+        _ = lyric(); _ = jump()
+        N.noteBareStart(timestamp: "@\(at + 2_000_000)", full: true)
+        let sought = ms(merged)
+        merged["elapsedTime"] = 0.0; merged["timestamp"] = "@\(at + 2_000_000)"
+        expectEqual([ms(merged), sought], [Int((N.fullStartLead * 1000).rounded()), 168_000],
+                    "iPad 网易云 跳转: 之后开播,按开播算、跳转作废")
+        let before: [String: Any] = ["bundleIdentifier": N.bundleID, "album": "甲", "duration": 174.0, "timestamp": "@1", "elapsedTime": 12.0,
+                                     "playing": true, "playbackRate": 1]
+        func seeks(_ change: [String: Any], from: [String: Any] = [:]) -> Bool {
+            let was = before.merging(from) { $1 }
+            return N.isSeek(payload: change, before: was, merged: was.merging(change) { $1 })
+        }
+        expectEqual([seeks(["elapsedTime": 40.0, "timestamp": "@2"]), seeks(["elapsedTime": 40.0]), seeks(["timestamp": "@2"]),
+                     seeks(["elapsedTime": 40.0, "timestamp": "@1"]), seeks(["elapsedTime": 40.0, "timestamp": "@2", "album": "乙"]),
+                     seeks(["elapsedTime": 40.0, "timestamp": "@2", "duration": 200.0]),
+                     seeks(["elapsedTime": 40.0, "timestamp": "@2"], from: ["playing": false]),
+                     seeks(["elapsedTime": 40.0, "timestamp": "@2", "playing": true], from: ["playing": false]),
+                     seeks(["elapsedTime": 40.0, "timestamp": "@2"], from: ["bundleIdentifier": mac])],
+                    [true, false, false, false, false, false, false, false, false],
+                    "iPad 网易云 跳转: 少了进度或时间戳、时间戳没换、换了专辑或时长、之前没在放、Mac 版的都不算")
+    }
 }
