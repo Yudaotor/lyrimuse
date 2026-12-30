@@ -92,29 +92,46 @@ public enum EnrichTitleAliases {
         }
     }
 
-    /// E2 按需取的剥好的正文:先看上一轮记下的,没有再经 `load` 读原文、剥一遍。`used` 是这一轮用到的那些,
+    /// E2 按需取的剥好的正文:先看上一轮记下的,没有再经 `load` 读原文、剥一遍。`settled()` 是这一轮用到的那些,
     /// 下一轮只带它们过去,缓存换代之后不再比对的自然丢掉。读不到原文给 nil,那一份不参与比对。
     public struct StoredBodies {
-        public private(set) var used: [LyricsRef: String] = [:]
         public private(set) var loads = 0
-        private let remembered: [LyricsRef: String]
+        private var reused: Set<LyricsRef> = []
+        private var fresh: [LyricsRef: String] = [:]
+        private let remembered: StringTable
         private let load: (LyricsRef) -> String?
 
-        public init(remembered: [LyricsRef: String], load: @escaping (LyricsRef) -> String?) {
+        public init(remembered: StringTable, load: @escaping (LyricsRef) -> String?) {
             self.remembered = remembered
             self.load = load
         }
 
+        private static func tableKey(_ ref: LyricsRef) -> String { "\(ref.crc)|\(ref.key)" }
+
         public mutating func body(for ref: LyricsRef) -> String? {
-            if let b = used[ref] ?? remembered[ref] {
-                used[ref] = b
+            if let b = fresh[ref] { return b }
+            if let b = remembered[Self.tableKey(ref)] {
+                reused.insert(ref)
                 return b
             }
             loads += 1
             guard let text = load(ref) else { return nil }
             let b = EnrichTitleAliases.lyricsBody(text)
-            used[ref] = b
+            fresh[ref] = b
             return b
+        }
+
+        /// 这一轮用到的正文,给下一轮当 `remembered`。跟上一轮一样时原样给回,不重写。
+        public func settled() -> StringTable {
+            if fresh.isEmpty, reused.count == remembered.count { return remembered }
+            var all: [String: String] = [:]
+            all.reserveCapacity(fresh.count + reused.count)
+            for ref in reused {
+                let key = Self.tableKey(ref)
+                all[key] = remembered[key]
+            }
+            for (ref, body) in fresh { all[Self.tableKey(ref)] = body }
+            return StringTable(all)
         }
     }
 

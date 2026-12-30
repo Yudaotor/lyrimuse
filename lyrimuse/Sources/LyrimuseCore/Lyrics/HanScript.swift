@@ -381,25 +381,10 @@ public enum PlayCountFold {
     /// (版本相等/不等)都无条件调用 `rebuildPrimaryCreditFamilies`,每次启动都用当前 `familyKey` 重新分组。
     public static let foldVersion = 12
 
-    /// key 的 memo:单次 key 要走 2 次 NFKC + 2 次 ICU 繁简
-    /// transform(各自新建 CFMutableString),几十 µs 量级;而每次刷新最近记录都对同一批
-    /// 行反复算。输入是有限集合(用户听过的写法),按原始串缓存。上锁而不是挂 @MainActor:
-    /// 现有调用方都在主线程,但这个类型在 LyrimuseCore,不该替它锁死并发前提。
-    /// 只增不清:一条 ~100 字节,进程生命周期内到不了需要淘汰的量级。
-    private static let cacheLock = NSLock()
-    nonisolated(unsafe) private static var keyCache: [String: String] = [:]
-
+    /// 贵的两半(NFKC、繁简)各有记忆表(`artistKeyMemo`、`foldMemo`),这里只拼起来;整串别再记一份,三万首的库那一张表
+    /// 就占 6 MB(见 15 章决策 228)。
     public static func key(artist: String, title: String) -> String {
-        let raw = artist + "\u{1F}" + title
-        cacheLock.lock()
-        let hit = keyCache[raw]
-        cacheLock.unlock()
-        if let hit { return hit }
-        let value = stripSpaces(normalized(artist)) + "|" + foldTitle(title)
-        cacheLock.lock()
-        keyCache[raw] = value
-        cacheLock.unlock()
-        return value
+        artistKey(artist) + "|" + foldTitle(title)
     }
 
     /// 查「写法族」用的键:歌手先归合唱首位(mergeArtist),再把罗马字写法折到中文本名(canonicalArtist,本机推断的歌手别名表);

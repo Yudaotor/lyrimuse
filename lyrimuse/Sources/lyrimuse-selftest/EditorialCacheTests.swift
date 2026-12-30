@@ -9,6 +9,7 @@ private typealias C = EditorialNotesDiskCache
 private typealias G = LastfmEditorialInfo.RetryGate
 
 private struct Page: Codable, Equatable { let text: String? }
+private struct Want { var v: String?; var at: Date; var missing: Bool }
 
 @MainActor
 func runEditorialCacheTests() {
@@ -87,6 +88,68 @@ func runEditorialCacheTests() {
         _ = big.snapshotForSave(now: t0.addingTimeInterval(TimeInterval(C.maxEntries)))
         expectEqual(big.count, C.maxEntries, "简介落盘: 超过上限丢掉多出来的")
         expectEqual(big.lookup("k0", as: Int.self, now: t0) == nil, true, "简介落盘: 丢的是最早取到的")
+    }
+
+    // ---- 映射表存法跟普通字典逐步对照:记、改、过期、存盘、重读,查到的和文件里的都一样 ----
+    do {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-editorial-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("cache.json")
+        var rng = SeededGenerator(seed: 54)
+        var want: [String: Want] = [:]
+        var c = C()
+        var now = t0
+        let texts = ["", "引号\" 反斜杠\\ 换行\n", "emoji 🎧", "é", String(repeating: "长", count: 3000), "</script>\u{2028}"]
+        var differs = 0, fileDiffers = 0, mostUnsettled = 0
+        func alive(_ w: Want) -> Bool { now.timeIntervalSince(w.at) < (w.missing ? 7 : 30) * day }
+        for round in 0..<12 {
+            for _ in 0..<150 {
+                let key = "zh|页|\(Int.random(in: 0..<900, using: &rng))"
+                let v = Int.random(in: 0..<4, using: &rng) == 0 ? nil : texts.randomElement(using: &rng)! + "\(round)"
+                let missing = v == nil || Int.random(in: 0..<5, using: &rng) == 0
+                c.store(key, v, missing: missing, now: now)
+                want[key] = Want(v: v, at: now, missing: missing)
+            }
+            guard let data = c.snapshotForSave(now: now) else { differs += 1; continue }
+            mostUnsettled = max(mostUnsettled, c.unsettledCount)
+            C.write(data, to: url)
+            let file = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            let entries = file?["entries"] as? [String: [String: Any]] ?? [:]
+            let live = want.filter { alive($0.value) }
+            if file?["version"] as? Int != 1 || Set(entries.keys) != Set(live.keys) { fileDiffers += 1 }
+            for (k, w) in live where entries[k]?["at"] as? Double != w.at.timeIntervalSince1970
+                || (entries[k]?["m"] as? Bool ?? false) != (w.missing && w.v != nil) || (entries[k]?["v"] == nil) != (w.v == nil) {
+                fileDiffers += 1
+            }
+            if round % 4 == 3 { c = C(C.read(url, now: now)) }
+            now = now.addingTimeInterval(3 * day)
+            for i in 0..<900 {
+                let key = "zh|页|\(i)"
+                let got = c.lookup(key, as: String.self, now: now)
+                let expected: String?? = want[key].flatMap { alive($0) ? .some($0.v) : nil }
+                if got != expected { differs += 1 }
+            }
+        }
+        expectEqual([differs, fileDiffers], [0, 0], "简介落盘: 映射表存法跟普通字典逐步对照,查到的和写出的文件都一样")
+        expectEqual(mostUnsettled <= 64, true, "简介落盘: 新记的攒多了并进映射表")
+    }
+
+    // ---- 取快照之后又记下的,换上排好的那份时留着 ----
+    do {
+        let c = C()
+        for i in 0..<100 { c.store("k\(i)", "old", now: t0) }
+        guard let snapshot = c.takeSnapshot(now: t0), let settled = snapshot.settled() else {
+            expectEqual(false, true, "简介落盘: 一百条新记的要重排")
+            return
+        }
+        c.store("k1", "new", now: t0)
+        c.store("k100", "new", now: t0)
+        c.adopt(settled, from: snapshot)
+        expectEqual([c.count, c.unsettledCount], [101, 2], "简介落盘: 换上之后只剩取快照之后记的没并")
+        expectEqual([c.lookup("k0", as: String.self, now: t0), c.lookup("k1", as: String.self, now: t0),
+                     c.lookup("k100", as: String.self, now: t0)], [.some("old"), .some("new"), .some("new")],
+                    "简介落盘: 取快照之后记下的不被换掉")
+        expectEqual(c.dirty, true, "简介落盘: 取快照之后记下的下一次还要写")
     }
 
     // ---- Last.fm 兜底没问成:key 被拒时所有键歇一小时,别的失败只歇这个键 10 分钟,问成了清掉 ----

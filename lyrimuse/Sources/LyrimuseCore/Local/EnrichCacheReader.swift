@@ -2375,7 +2375,7 @@ public enum EnrichCacheReader {
     /// 算 `cachedAliasTables` 那一刻引擎编目结论文件的样子,同上(上送写法那一层读它)。
     private static var rewriteCatalogStamp: ScrobbleRewriteFamilies.Stamp?
     /// 上一轮 E2 比对用到的、剥好的正文(按 key + body_crc 记),下一轮只剥新的(见 `EnrichTitleAliases.StoredBodies`)。
-    private static var aliasLyricsBodies: [EnrichTitleAliases.LyricsRef: String] = [:]
+    private static var aliasLyricsBodies: StringTable = [:]
 
     /// 在后台算两张表,算完缓存并返回。跟 cachedEntries 同寿命(采纳新一版时别名输入变了、或者引擎那三份 MusicBrainz
     /// 缓存变了就作废,见 adopt)。
@@ -2405,7 +2405,7 @@ public enum EnrichCacheReader {
         let remembered = aliasLyricsBodies
         let dir = bodiesDir
         let (tables, used) = await Task.detached(priority: .utility) {
-            () -> (LocalAliasTables, [EnrichTitleAliases.LyricsRef: String]) in
+            () -> (LocalAliasTables, StringTable) in
             var inputs: [EnrichTitleAliases.Entry] = []
             inputs.reserveCapacity(entries.count)
             for (key, entry) in entries {
@@ -2430,7 +2430,7 @@ public enum EnrichCacheReader {
             let tables = deriveLocalAliasTables(entries: inputs, caches: ArtistIdentityCaches.load(), rewrites: ScrobbleRewriteFamilies.load(),
                                                 cataloguedArtists: ScrobbleRewriteDisplay.loadCataloguedArtists(),
                                                 storedBody: { bodies.body(for: $0) })
-            return (tables, bodies.used)
+            return (tables, bodies.settled())
         }.value
         aliasLyricsBodies = used
         if gen == aliasTablesGeneration, cachedEntries != nil {

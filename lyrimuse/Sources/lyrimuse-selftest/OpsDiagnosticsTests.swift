@@ -1828,17 +1828,21 @@ func runOpsDiagnosticsTests() {
                     "主歌词不常驻: E2 从正文引用取正文,推出的别名跟直接给原文一样")
         expectEqual(Set(asked), Set(refs[0...1]), "主歌词不常驻: E2 只读真进入比对的那几份正文")
         asked.removeAll()
-        var second = A.StoredBodies(remembered: first.used) { ref in asked.append(ref); return texts[ref] }
+        var second = A.StoredBodies(remembered: first.settled()) { ref in asked.append(ref); return texts[ref] }
         expectEqual(A.derive(inputs, storedBody: { second.body(for: $0) }), ["方大同": ["blackhole": "黑洞里"]],
                     "主歌词不常驻: 带着上一轮剥好的正文再推一次,结果不变")
         expectEqual(asked.isEmpty && second.loads == 0 && first.loads == 2, true,
                     "主歌词不常驻: 上一轮剥好的正文这一轮直接用,不再读盘")
-        expectEqual(Set(second.used.keys), Set(refs[0...1]), "主歌词不常驻: 带到下一轮的只有这一轮用到的那几份")
-        var third = A.StoredBodies(remembered: second.used) { _ in lrcHant }
+        expectEqual(second.settled(), first.settled(), "主歌词不常驻: 这一轮用到的跟上一轮一样,带到下一轮的也一样")
+        var part = A.StoredBodies(remembered: first.settled()) { texts[$0] }
+        _ = [part.body(for: refs[1]), part.body(for: refs[2])]
+        expectEqual(Set(part.settled().dictionary.keys), ["2|方大同|黑洞里|", "3|陶喆|Melody|"],
+                    "主歌词不常驻: 带到下一轮的只有这一轮用到的那几份")
+        var third = A.StoredBodies(remembered: second.settled()) { _ in lrcHant }
         _ = third.body(for: A.LyricsRef(key: refs[1].key, crc: 9))
         expectEqual(third.loads, 1, "主歌词不常驻: 正文变了(body_crc 不同)就重新读")
         var missing = A.StoredBodies(remembered: [:]) { _ in nil }
-        expectEqual(missing.body(for: refs[0]) == nil && missing.used.isEmpty, true,
+        expectEqual(missing.body(for: refs[0]) == nil && missing.settled().count == 0, true,
                     "主歌词不常驻: 正文小文件读不到,那一份不参与比对")
 
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

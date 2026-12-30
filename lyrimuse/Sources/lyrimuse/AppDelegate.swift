@@ -200,10 +200,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let bundleIDs = AppIconCache.prefetchBundleIDs()
             await AppIconCache.shared.prefetch(bundleIDs: bundleIDs)
         }
-        // 封面/头像全走 AsyncImage(内部用 URLSession.shared),它吃的是 URLCache.shared,
-        // 默认容量小得可怜 —— 最近记录展开到 100 行再切个 tab 回来,九十多张封面全部
-        // 重新下载。给共享缓存一个像样的容量,磁盘部分跨启动依然有效。
-        URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 256 << 20)
+        // 封面 / 头像的响应存在磁盘那一份里,跨启动有效,切个 tab 回来不重新下载。内存部分只留一点:解好的图另有
+        // `ImageMemoryCache`,原始响应再在内存里放一份是白占(见 15 章决策 228)。
+        URLCache.shared = URLCache(memoryCapacity: 1 << 20, diskCapacity: 256 << 20)
         // 焦点被网页视频占着且没有可用的定向通路(AppleScript / QQ 辅助功能菜单)时,播放控制不发,
         // 给一声提示音说明这次没生效。见 MusicPlaybackController.ControlRoute.withheld。
         MusicPlaybackController.onControlWithheld = { reason in

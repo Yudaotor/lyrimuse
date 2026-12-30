@@ -82,7 +82,11 @@ enum EditorialDisk {
             let url = url
             writeQueue.async {
                 let ok = snapshot.encoded().map { EditorialNotesDiskCache.write($0, to: url) } ?? false
-                Task { @MainActor in EditorialDisk.saveFinished(ok) }
+                let settled = snapshot.settled()
+                Task { @MainActor in
+                    if let settled { cache.adopt(settled, from: snapshot) }
+                    EditorialDisk.saveFinished(ok)
+                }
             }
         }
     }
