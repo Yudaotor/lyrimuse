@@ -20,6 +20,8 @@ struct StreetVoiceClock {
     static let carryToleranceSecs = 1.0
     /// 锚点值差在这以内算同一个值。
     static let sameElapsedSecs = 0.05
+    /// 换歌前最后一拍离现在这么近才算一直在看着它放,头一份读数是 0 秒时才当漏了带旧进度的那一帧。
+    static let missedCarryMaxGapSecs = 6.0
     /// 同一份锚点推出的起点抖动在这以内。
     static let sameStartSecs = 0.1
 
@@ -33,6 +35,8 @@ struct StreetVoiceClock {
     private var openingRepeatTaken = false
     /// 已把紧跟旧进度读数的那份 0 帧按补发扣过;之后补发间隔里再来的 0 帧照收,窗口内更晚的不追。
     private var openingAfterCarryTaken = false
+    /// 换歌时头一份读到的就是 0 秒:在放时换歌的第一帧一定带着上一首的进度(见 02 章决策 465),没见到就是漏了,这份 0 帧按补发扣。
+    private var missedCarry = false
     /// 换歌第一帧带过来的上一首进度;这一首后面锚点值还是它的(含加载中的暂停帧)都按位置 0 算。
     private var carryElapsed: Double?
     /// 自己发的跳转:跳转前那份锚点没换之前,位置从目标起算。`at` 为 nil = 暂停中跳的,恢复那一拍才开始走。
@@ -45,7 +49,11 @@ struct StreetVoiceClock {
         let raw = anchorElapsed ?? reported
         let anchorAt = now.addingTimeInterval(-(reported - raw) / rate)
         let readStart = now.addingTimeInterval(-reported / rate)
-        if key != self.key { switchTrack(to: key, firstElapsed: raw, anchorAt: anchorAt) }
+        if key != self.key {
+            let watched = last.map { $0.playing && now.timeIntervalSince($0.at) < Self.missedCarryMaxGapSecs } ?? false
+            switchTrack(to: key, firstElapsed: raw, anchorAt: anchorAt)
+            missedCarry = watched && raw < Self.sameElapsedSecs
+        }
         let afterCarry = lastRaw.map { isCarry($0) || (carryElapsed != nil && last?.playing == false && $0 < Self.sameElapsedSecs) } ?? false
         lastRaw = raw
         let isNewAnchor = lastAnchor.map {
@@ -75,6 +83,8 @@ struct StreetVoiceClock {
     mutating func pausedPosition(key: String, anchorElapsed: Double?, reported: Double, now: Date) -> Double {
         let raw = anchorElapsed ?? reported
         if key != self.key { switchTrack(to: key, firstElapsed: raw, anchorAt: now) }
+        // 漏了换歌帧、扣过那一份之后又停住的是在加载,放起来那份 0 帧才是真开播,照收。
+        if missedCarry { missedCarry = false; openingRepeatTaken = false }
         lastRaw = raw
         let position: Double
         if isCarry(raw) {
@@ -132,6 +142,12 @@ struct StreetVoiceClock {
             streetVoiceClockLogger.notice("streetvoice clock: zero anchor after carried-over progress taken minus \(Self.openingRepeatLagSecs, format: .fixed(precision: 2))s")
             return
         }
+        if isZero, missedCarry, lastAnchor == nil {
+            startAt = readStart.addingTimeInterval(-Self.openingRepeatLagSecs)
+            openingRepeatTaken = true
+            streetVoiceClockLogger.notice("streetvoice clock: switch frame missed, zero anchor taken minus \(Self.openingRepeatLagSecs, format: .fixed(precision: 2))s")
+            return
+        }
         startAt = readStart
         openingRepeatTaken = false
         openingAfterCarryTaken = false
@@ -142,6 +158,7 @@ struct StreetVoiceClock {
         self.key = key
         startAt = nil
         lastAnchor = nil
+        missedCarry = false
         openingRepeatTaken = false
         openingAfterCarryTaken = false
         seekHold = nil

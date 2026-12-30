@@ -182,7 +182,7 @@ func runPositionReplayTests() {
         rig.tick(mediaControl(id, "A", anchor: 60, elapsed: 60, duration: 0), at: at(5))
         expectEqual(near(rig.shown(at: at(6)), 61), true, "街声跟随新的播放位置")
         rig.tick(mediaControl(id, "B", anchor: 0, elapsed: 0, duration: 0), at: at(6))
-        expectEqual(near(rig.shown(at: at(7)), 1), true, "街声换歌时从新位置计时")
+        expectEqual(near(rig.shown(at: at(7)), 1.35), true, "街声换歌时从新位置计时,没见到带旧进度的那一帧就按补发扣 0.35 秒")
         rig.tick(.forReplay(title: "C", artist: "守夜人", duration: nil, elapsedTime: 8, playing: true,
                             bundleIdentifier: id, anchorElapsedTime: 8), at: at(8))
         expectEqual(near(rig.shown(at: at(9)), 9), true, "街声未报专辑和时长也能推进")
@@ -2551,6 +2551,42 @@ private func replayStreetVoiceClock() {
         for t in [1.05, 2, 5] { rig.tick(frame("乙", 0, 1.040, t), at: at(s0 + t)) }
         let shown = rig.shown(at: at(s0 + 10))
         expectEqual(near(shown, 10, 0.05), true, "回放·街声下一首: 第三份 0 帧不再追(\(fmt(shown)))")
+    }
+    // 漏了带旧进度的那一帧:轮询头一份读到的就是 0 帧(同 next2 的序列,拿掉第一帧)。
+    for (name, seen, later) in [("补发那份", 0.392, nil), ("之后还来一份", 0.392, 1.040), ("只见到第三份", 0.35, 3.771)] as [(String, Double, Double?)] {
+        let rig = ReplayRig("streetvoice-missed-\(name)")
+        for t in [-20.0, -10, -1] { rig.tick(frame("甲", 0, -23.684, t), at: at(s0 + t)) }
+        for t in [0.95] { rig.tick(frame("乙", 0, seen, t), at: at(s0 + t)) }
+        for t in [2.9, 4.9] { rig.tick(frame("乙", 0, (later.map { $0 < t } ?? false) ? later! : seen, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 10))
+        expectEqual(near(shown, 10, 0.05), true, "回放·街声漏了换歌帧(\(name)): 头一份 0 帧扣 0.35 秒(\(fmt(shown)))")
+    }
+    for (name, gap) in [("刚启动", nil), ("隔了很久", 60.0)] as [(String, Double?)] {
+        let rig = ReplayRig("streetvoice-missed-not-\(name)")
+        if let gap { rig.tick(frame("甲", 0, -90, -gap), at: at(s0 - gap)) }
+        for t in [1.0, 3, 5] { rig.tick(frame("乙", 0, 0, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 10))
+        expectEqual(near(shown, 10, 0.02), true, "回放·街声(\(name)): 没一直看着的头一份 0 帧原样采用(\(fmt(shown)))")
+    }
+    do {
+        // 旧歌停着时换过去的,头一份 0 帧就是真开播。
+        let rig = ReplayRig("streetvoice-missed-not-停着")
+        for t in [-20.0, -10] { rig.tick(frame("甲", 0, -23.684, t), at: at(s0 + t)) }
+        rig.tick(frame("甲", 21, -2.7, -1, playing: false), at: at(s0 - 1))
+        for t in [1.0, 3, 5] { rig.tick(frame("乙", 0, 0, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 10))
+        expectEqual(near(shown, 10, 0.02), true, "回放·街声(停着时换歌): 头一份 0 帧原样采用(\(fmt(shown)))")
+    }
+    do {
+        // 换歌帧带旧进度、补发那份收过,之后停一下再来的 0 帧照旧不采用。
+        let rig = ReplayRig("streetvoice-carry-pause")
+        for t in [-20.0, -10, -1] { rig.tick(frame("甲", 0, -23.684, t), at: at(s0 + t)) }
+        rig.tick(frame("乙", 23.534, -0.150, -0.14), at: at(s0 - 0.14))
+        rig.tick(frame("乙", 0, 0.392, 0.40), at: at(s0 + 0.40))
+        rig.tick(frame("乙", 0, 1.2, 1.21, playing: false), at: at(s0 + 1.21))
+        for t in [1.75, 3, 5] { rig.tick(frame("乙", 0, 1.74, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 10))
+        expectEqual(near(shown, 10, 0.05), true, "回放·街声换歌帧见到了又停过一下: 迟到的 0 帧照旧不采用(\(fmt(shown)))")
     }
     do {
         let rig = ReplayRig("streetvoice-late-zero")
