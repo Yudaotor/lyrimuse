@@ -50,7 +50,7 @@ public enum KugouLiteNowPlaying {
     /// 那份锚点的进度最多是多少。别放宽:超过它的不是晚一个固定的数,按打下时放了多久算(见 `partialStartMaxElapsed`)。
     static let lateStartElapsedSecs: Double = 0.1
     /// 开头那份锚点进度超过 `lateStartElapsedSecs`、到这里为止的,按打下时已经放了 `missedStartPlayedSecs` 算
-    /// (15 次里 13 次是 0.42~0.62 秒,其余 2 次 0.31、0.33)。见 02 章决策 467。
+    /// (19 次里 16 次是 0.42~0.62 秒,其余 3 次 0.26、0.31、0.33,会挪过头,跟前面那些分不开)。见 02 章决策 467。
     static let partialStartMaxElapsed: Double = 0.4
     /// 上面那种锚点,离新歌名那一帧不到这么久的不挪:打下时只放了 0.20~0.28 秒(4 次,离歌名 0.506~0.527;要挪的最近 0.535)。
     static let partialStartMinAfterTitleSecs: TimeInterval = 0.53
