@@ -873,7 +873,7 @@ func runCacheKeyTests() {
         let claimed = entry(#"{"reported":{"x":{"title":"Song (#6)"}}}"#)
         let better = entry(#"{"lyrics":"[00:01.00]x","lyrics_score":900}"#)
         let claimedBetter = entry(#"{"lyrics":"[00:01.00]x","lyrics_score":900,"reported":{"x":{"title":"Song (#6)"}}}"#)
-        let cases: [(String, [String: EnrichCacheEntry], String, String?)] = [
+        let cases: [(String, EnrichEntries, String, String?)] = [
             ("带译名的写法用旧条目", ["A|不散的筵席|B": plain], "A|不散的筵席（I Miss You）|B", "A|不散的筵席|B"),
             ("旧条目是另一种写法的", ["A|Song|B": claimed], "A|Song (#11)|B", nil),
             ("不带括号的写法用带译名的那条", ["A|不散的筵席（I Miss You）|B": plain], "A|不散的筵席|B", "A|不散的筵席（I Miss You）|B"),

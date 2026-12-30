@@ -146,7 +146,7 @@ func runSongVersionsTests() {
                           aliases: [LRCParser.HeaderIdentity(title: "缠绵是首诗", artist: "方大同")]).lines.count, 3,
                     "显示的行: 别的写法也要歌名歌手两段都对上才删")
         func entry(_ json: String) -> EnrichCacheEntry { try! JSONDecoder().decode(EnrichCacheEntry.self, from: Data(json.utf8)) }
-        let all = ["Khalil Fong|The Poet's Lover|This Love": entry(#"{"song":"s_1"}"#), "方大同|诗人的情人|爱爱爱": entry(#"{"song":"s_1"}"#),
+        let all: EnrichEntries = ["Khalil Fong|The Poet's Lover|This Love": entry(#"{"song":"s_1"}"#), "方大同|诗人的情人|爱爱爱": entry(#"{"song":"s_1"}"#),
                    "方大同|诗人的情人|愛愛愛": entry(#"{"song":"s_1"}"#), "别人|别的歌|": entry(#"{"song":"s_2"}"#)]
         expectEqual(EnrichCacheReader.headerAliases(song: "s_1", ownKey: "Khalil Fong|The Poet's Lover|This Love", in: all),
                     [LRCParser.HeaderIdentity(title: "诗人的情人", artist: "方大同")], "显示的行: 同曲条目的歌名歌手按写法键取、不含自己、去重")

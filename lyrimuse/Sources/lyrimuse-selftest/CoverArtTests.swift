@@ -47,7 +47,7 @@ func runCoverArtTests() {
             "Imagine Dragons|Warriors|Warriors (Official Anthem of League of Legends 2014 World Championship)": "https://cover/warriors",
             "英雄联盟|Aphelios, the Weapon of the Faithful|Aphelios, the Weapon of the Faithful": "https://cover/aphelios",
         ]
-        let index = R.coverIndexByArtistTitle(covers)
+        let index = StringTable(R.coverIndexByArtistTitle(covers))
         func cover(_ artist: String, _ title: String) -> String? {
             R.coverURLString(in: index, artist: artist, title: title)
         }
@@ -64,7 +64,7 @@ func runCoverArtTests() {
         expectEqual(cover("英雄联盟", "Aphelios, the Weapon of the Faithful"), "https://cover/aphelios",
                     "封面兜底: 单人写法照旧命中(同一个主歌手下的另一首)")
         // 反方向:行里是完整合唱写法、缓存里只有主歌手 —— 查询侧也归并一次
-        let single = R.coverIndexByArtistTitle(["Daniel Caesar|Toronto 2014|NEVER ENOUGH": "https://cover/toronto"])
+        let single = StringTable(R.coverIndexByArtistTitle(["Daniel Caesar|Toronto 2014|NEVER ENOUGH": "https://cover/toronto"]))
         expectEqual(R.coverURLString(in: single, artist: "Daniel Caesar & Mustafa", title: "Toronto 2014"),
                     "https://cover/toronto", "封面兜底: 反方向(行是合唱、缓存是单人)也要命中")
         // 精确写法优先:别让合唱条目的图盖掉同名单人条目自己的图
@@ -72,10 +72,10 @@ func runCoverArtTests() {
             "英雄联盟|RISE|The Music of League of Legends": "https://cover/exact",
             "英雄联盟 & Mako|RISE|RISE": "https://cover/collab",
         ])
-        expectEqual(R.coverURLString(in: both, artist: "英雄联盟", title: "RISE"), "https://cover/exact",
+        expectEqual(R.coverURLString(in: StringTable(both), artist: "英雄联盟", title: "RISE"), "https://cover/exact",
                     "封面兜底: 精确歌手写法优先于合唱别名")
         // K/DA 那类名字自带斜杠的不能被劈开(mergeArtist 已有守卫,这里守住它别被绕过)
-        let kda = R.coverIndexByArtistTitle(["K/DA|POP/STARS|POP/STARS": "https://cover/kda"])
+        let kda = StringTable(R.coverIndexByArtistTitle(["K/DA|POP/STARS|POP/STARS": "https://cover/kda"]))
         expectEqual(R.coverURLString(in: kda, artist: "K/DA", title: "POP/STARS"), "https://cover/kda",
                     "封面兜底: K/DA 不会被斜杠劈成 K")
 

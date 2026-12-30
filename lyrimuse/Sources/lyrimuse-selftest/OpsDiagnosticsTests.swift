@@ -1870,34 +1870,36 @@ func runOpsDiagnosticsTests() {
         let a = #"{"x|1|a":{"lyrics":"l","body_crc":5,"cover_url":"c1","duration_secs":100},"x|2|a":{"cover_url":"c2","spotify_url":"s"},"# +
             #""x|3|a":{"duration_secs":200},"y\u0026z|4|":{"ts":1}}"#
         let base = EnrichIndexDiff.full(data(a))
-        expectEqual(base?.fingerprints != nil, true, "增量采纳: 基线整份解码并算出校验值表")
-        if let base, let baseFP = base.fingerprints {
+        expectEqual(base?.entries.hasSums, true, "增量采纳: 基线整份解码并算出校验值表")
+        if let base {
         let b = #"{"x|1|a":{"body_crc":5,"cover_url":"c1","duration_secs":100},"x|2|a":{"cover_url":"c2","spotify_url":"s2"},"# +
             #""y\u0026z|4|":{"ts":1},"x|5|a":{"ts":3}}"#
-        let inc = EnrichIndexDiff.incremental(data(b), entries: base.entries, fingerprints: baseFP)
+        let inc = EnrichIndexDiff.incremental(data(b), entries: base.entries)
         let full = EnrichIndexDiff.full(data(b))
         // 每条一批跟全部一批结果一样;哪条解不开、有重名的 key 就整个不给,由调用方整份解。
         for size in [1, 90, 1 << 19] {
             let parts = EnrichIndexDiff.decodeInBatches(data(b), batchBytes: size)
-            expectEqual(parts.map { Set($0.entries.keys) }, ["x|1|a", "x|2|a", "y&z|4|", "x|5|a"], "分批解码: 每批 \(size) 字节,条目一条不少")
+            expectEqual(parts.map { Set($0.keys) }, ["x|1|a", "x|2|a", "y&z|4|", "x|5|a"], "分批解码: 每批 \(size) 字节,条目一条不少")
             expectEqual(parts?.fingerprints != nil && parts?.fingerprints == EnrichIndexDiff.fingerprints(of: data(b)), true,
                         "分批解码: 每批 \(size) 字节,校验值表跟单独算的一样")
-            expectEqual(parts?.entries["x|2|a"]?.coverURL, "c2", "分批解码: 每批 \(size) 字节,内容对得上")
+            expectEqual(parts?["x|2|a"]?.coverURL, "c2", "分批解码: 每批 \(size) 字节,内容对得上")
         }
         for bad in [#"{"a":{"ts":1},"b":{"ts":"x"}}"#, #"{"a":{"ts":1},"a":{"ts":2}}"#, #"{"a":{"ts":1}"#] {
             expectEqual(EnrichIndexDiff.decodeInBatches(data(bad), batchBytes: 1) == nil, true, "分批解码: \(bad) 整个不给")
         }
-        expectEqual(EnrichIndexDiff.decodeInBatches(data("{}"))?.entries.count, 0, "分批解码: 空库给空字典")
+        expectEqual(EnrichIndexDiff.decodeInBatches(data("{}"))?.count, 0, "分批解码: 空库给空的一份")
         expectEqual(inc?.changedKeys, ["x|1|a", "x|2|a", "x|3|a", "x|5|a"], "增量采纳: 改了 / 新增 / 删掉的 key 都认出来")
-        expectEqual(inc?.fingerprints != nil && inc?.fingerprints == full?.fingerprints, true,
+        expectEqual(inc?.entries.fingerprints != nil && inc?.entries.fingerprints == full?.entries.fingerprints, true,
                     "增量采纳: 校验值表跟整份解码算出来的一样")
         expectEqual(inc.map { Set($0.entries.keys) }, full.map { Set($0.entries.keys) }, "增量采纳: 条目集合跟整份解码一样")
-        expectEqual(inc?.entries["y&z|4|"] === base.entries["y&z|4|"], true, "增量采纳: 没变的条目沿用原来那个实例,不重新解")
+        expectEqual(inc?.entries.deltaCount, 3, "增量采纳: 只重新解了改的和新增的那几条,没变的沿用原来那张表")
+        expectEqual(inc?.entries["y&z|4|"] != nil, true, "增量采纳: 没变的条目读得到")
+        expectEqual(inc?.entries["x|3|a"] == nil, true, "增量采纳: 删掉的条目查不到")
         expectEqual(inc?.entries["x|1|a"]?.hasLyrics, false, "增量采纳: 变了的条目按新的一版解")
         expectEqual(inc.map { [$0.derivedInputsChanged, $0.aliasInputsChanged] }, [true, true], "增量采纳: 有增删时派生索引和别名表都要重建")
 
         func onlyChange(_ from: String, _ to: String) -> EnrichIndexDiff.Refresh? {
-            EnrichIndexDiff.incremental(data(a.replacingOccurrences(of: from, with: to)), entries: base.entries, fingerprints: baseFP)
+            EnrichIndexDiff.incremental(data(a.replacingOccurrences(of: from, with: to)), entries: base.entries)
         }
         let spotify = onlyChange(#""spotify_url":"s""#, #""spotify_url":"s9""#)
         expectEqual(spotify.map { [$0.derivedInputsChanged, $0.aliasInputsChanged] }, [false, false],
@@ -1914,16 +1916,16 @@ func runOpsDiagnosticsTests() {
         let apple = onlyChange(#""spotify_url":"s""#, #""spotify_url":"s","apple_music_url":"https://music.apple.com/cn/album/x/1?i=2""#)
         expectEqual(apple.map { [$0.derivedInputsChanged, $0.aliasInputsChanged] }, [false, true],
                     "增量采纳: Apple 链接变了,只作废别名表(同专辑不同歌曲 id 的否决看它)")
-        expectEqual(EnrichIndexDiff.refresh(data(#"{"a":"#), entries: base.entries, fingerprints: baseFP) == nil, true,
+        expectEqual(EnrichIndexDiff.refresh(data(#"{"a":"#), entries: base.entries) == nil, true,
                     "增量采纳: 新的一版切不开、整份也解不开 → nil,保留旧缓存")
-        expectEqual(EnrichIndexDiff.refresh(data(b), entries: nil, fingerprints: nil).map { $0.changedKeys == nil }, true,
+        expectEqual(EnrichIndexDiff.refresh(data(b), entries: nil).map { $0.changedKeys == nil }, true,
                     "增量采纳: 没有上一版就整份解")
         }
 
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let reader = (try? String(contentsOf: sources.appendingPathComponent("LyrimuseCore/Local/EnrichCacheReader.swift"),
                                   encoding: .utf8)) ?? ""
-        expectEqual(sourceBytes(reader, contain: "EnrichIndexDiff.refresh($0, entries: base.entries, fingerprints: base.fingerprints)"),
+        expectEqual(sourceBytes(reader, contain: "EnrichIndexDiff.refresh($0, entries: base.entries)"),
                     true, "增量采纳(契约): 后台刷新先试增量")
         expectEqual(sourceBytes(reader, contain: "if refresh.changedKeys != nil, contentGeneration != base.generation { return }"), true,
                     "增量采纳(契约): 增量结果回主线程时换过代就作废")
