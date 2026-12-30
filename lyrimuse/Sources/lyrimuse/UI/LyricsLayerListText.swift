@@ -8,7 +8,7 @@ import LyrimuseCore
 /// 一段字的剪影和其中单个字形的剪影都从同一条 CoreText 行画、同一条基线,长音强调逐字形错开时拼回去跟整段逐像素重合。
 ///
 /// 剪影、辉光、单色的整段字一律画成单通道遮罩(每像素只有透明度一个字节),颜色交给图层:画成 RGBA 的话同一首歌的位图
-/// 大四倍,而且 App 自己一份、交给渲染服务再拷一份(见 07 章决策 115)。
+/// 大四倍(见 07 章决策 115)。画好的图经 `PackedBitmap` 压着存,图层提交之后进程里只剩 Core Animation 那一份像素。
 enum LyricsLayerListText {
     static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     /// 字形四周至少多留的这一圈(点):字形越出行框(上下伸部分、斜体、长音强调的放大)时不被位图边缘切掉。
@@ -117,7 +117,7 @@ enum LyricsLayerListText {
         }
         if part != .all, runs.isEmpty { return nil }
         let pad = m.pad
-        return draw(width: m.width + 2 * pad, height: m.height + 2 * pad, scale: scale, mask: part != .color) { ctx in
+        return draw(width: m.width + 2 * pad, height: m.height + 2 * pad, scale: scale, mask: part != .color, packed: true) { ctx in
             // 坐标系先翻回 y 向上、原点放在基线起点,文字矩阵用恒等。别改成只把文字矩阵翻成 (1, −1):字形自己的竖直偏移
             // (阿拉伯文叠在字母上下的元音符号、连写时上下错开的字母)会跟着翻反,kasra 画到字母上面、整个词往下沉(见 07 章决策 220)。
             ctx.translateBy(x: pad, y: pad + m.ascent)
@@ -166,7 +166,7 @@ enum LyricsLayerListText {
         vImageBoxConvolve_Planar8(&input, &second, nil, 0, 0, box, box, 0, flags)
         vImageBoxConvolve_Planar8(&second, &first, nil, 0, 0, box, box, 0, flags)
         vImageBoxConvolve_Planar8(&first, &second, nil, 0, 0, box, box, 0, flags)
-        return b.makeImage()
+        return PackedBitmap.image(from: b) ?? b.makeImage()
     }
 
     /// 一段排好的多行字:文字框的高,和画好的图。
@@ -250,7 +250,7 @@ enum LyricsLayerListText {
         for y in top..<bottom {
             memcpy(dst + (y - top) * out.bytesPerRow, bytes + y * image.bytesPerRow + lo * bpp, (hi - lo) * bpp)
         }
-        guard let cropped = out.makeImage() else { return (image, 0, 0) }
+        guard let cropped = PackedBitmap.image(from: out) ?? out.makeImage() else { return (image, 0, 0) }
         return (cropped, lo, top)
     }
 
@@ -263,8 +263,9 @@ enum LyricsLayerListText {
                         space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     }
 
-    /// 空白位图上画一笔。坐标系左上为原点、y 向下。
-    private static func draw(width: CGFloat, height: CGFloat, scale: CGFloat, mask: Bool, body: (CGContext) -> Void) -> CGImage? {
+    /// 空白位图上画一笔。坐标系左上为原点、y 向下。`packed`:这张图直接挂上图层、不再加工,压着存(`PackedBitmap`)。
+    private static func draw(width: CGFloat, height: CGFloat, scale: CGFloat, mask: Bool, packed: Bool = false,
+                             body: (CGContext) -> Void) -> CGImage? {
         let pxW = Int((width * scale).rounded(.up)), pxH = Int((height * scale).rounded(.up))
         guard pxW > 0, pxH > 0, let ctx = canvas(pxW, pxH, mask: mask) else { return nil }
         ctx.translateBy(x: 0, y: CGFloat(pxH))
@@ -273,6 +274,6 @@ enum LyricsLayerListText {
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
         body(ctx)
         NSGraphicsContext.current = previous
-        return ctx.makeImage()
+        return (packed ? PackedBitmap.image(from: ctx) : nil) ?? ctx.makeImage()
     }
 }
