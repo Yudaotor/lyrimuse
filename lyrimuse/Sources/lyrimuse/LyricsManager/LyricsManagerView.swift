@@ -3149,7 +3149,7 @@ struct LyricsManagerView: View {
                 ForEach(FillSweepProgressText.lines(status, fallbackSecondsPerTrack: isFull
                         ? fullScanFallbackSecondsPerTrack
                         : FillSweepProgressText.fillSecondsPerTrack(gapSecs: FeatureSettingsStore.shared.lyricsSweepGapSecs)),
-                        id: \.self) { Text($0) }
+                        id: \.self) { MenuBlankIconLabel(title: $0) }
             } header: {
                 Text(FillSweepProgressText.title(status))
             }
@@ -3214,17 +3214,17 @@ struct LyricsManagerView: View {
             // 一首都没搜的那一轮也不给,除非是断网停下的 —— 那时要说清楚为什么停。
             // 自动那一轮因为低电量模式停着时另起一行说。
             if status?.isPausedLowPower == true {
-                Section { Text(FillSweepProgressText.pausedLowPower) }
+                Section { MenuBlankIconLabel(title: FillSweepProgressText.pausedLowPower) }
             }
             if let status, status.finishedAt != nil, !status.isFullScan,
                status.done > 0 || status.isOffline {
                 Section {
-                    Text(String(format: L10n.t("上次自动匹配 %1$@ 首，找到 %2$@ 首"), "\(status.done)", "\(status.filled)"))
+                    MenuBlankIconLabel(title: String(format: L10n.t("上次自动匹配 %1$@ 首，找到 %2$@ 首"), "\(status.done)", "\(status.filled)"))
                     // 停下的两种情形另说一句,免得"搜了 12 首"被当成全部。
                     if status.isOffline {
-                        Text(L10n.t("因网络不可用已停止"))
+                        MenuBlankIconLabel(title: L10n.t("因网络不可用已停止"))
                     } else if status.cancelled == true {
-                        Text(L10n.t("已手动停止"))
+                        MenuBlankIconLabel(title: L10n.t("已手动停止"))
                     }
                 }
             }

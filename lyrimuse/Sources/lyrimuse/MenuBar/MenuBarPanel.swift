@@ -2423,9 +2423,9 @@ private struct MenuBarPanelView: View {
             .gesture(tileDragGesture(p))
             .actionContextMenu {
                 ForEach(p.tile.sizes, id: \.self) { size in
-                    Toggle(size.panelName, isOn: Binding(
+                    Toggle(isOn: Binding(
                         get: { size == p.size },
-                        set: { if $0 { updateLayout { $0.resize(p.tile, to: size) } } }))
+                        set: { if $0 { updateLayout { $0.resize(p.tile, to: size) } } })) { MenuBlankIconLabel(title: size.panelName) }
                 }
                 Divider()
                 Button(L10n.t("移除"), systemImage: "minus.circle") { updateLayout { $0.remove(p.tile) } }

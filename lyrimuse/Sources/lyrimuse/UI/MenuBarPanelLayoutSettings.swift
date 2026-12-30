@@ -484,7 +484,7 @@ struct MenuBarPanelLayoutRows: View {
 struct PanelLayoutAction: Identifiable {
     let id: String
     let title: String
-    /// 动作项的图标;勾选项(`checked` 非 nil)不配。
+    /// 动作项的图标;勾选项(`checked` 非 nil)不给,菜单里画占位图。
     var symbol: String?
     var checked: Bool?
     /// 菜单里这一项前面画一道分隔线。
@@ -500,7 +500,7 @@ struct PanelLayoutActionMenu: View {
         ForEach(actions) { action in
             if action.divided { Divider() }
             if let checked = action.checked {
-                Toggle(action.title, isOn: Binding(get: { checked }, set: { if $0 { action.run() } }))
+                Toggle(isOn: Binding(get: { checked }, set: { if $0 { action.run() } })) { MenuBlankIconLabel(title: action.title) }
             } else if let symbol = action.symbol {
                 Button(action.title, systemImage: symbol, action: action.run)
             }

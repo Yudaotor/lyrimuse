@@ -3963,8 +3963,8 @@ private extension View {
 
     /// 待补交清单一行的右键菜单:「删除」,跟行末的删除按钮同一个动作。
     func pendingListenDeleteMenu(busy: Bool, action: @escaping () -> Void) -> some View {
-        contextMenu {
-            Button(L10n.t("删除"), role: .destructive, action: action)
+        actionContextMenu {
+            Button(L10n.t("删除"), systemImage: "trash", role: .destructive, action: action)
                 .disabled(busy)
         }
     }

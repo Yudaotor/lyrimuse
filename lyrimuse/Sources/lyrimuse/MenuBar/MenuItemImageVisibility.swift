@@ -20,8 +20,26 @@ extension NSImage {
     }
 }
 
+/// 带图标的菜单里没有自己图标的项(打勾项、灰色说明行)用它当标签:配一张透明占位图,标题才跟带图标的项对齐(系统按分隔线
+/// 分段决定留不留图标列,整段没图标就不留)。分节小标题(`Section` 的 `header`)不用,系统本来就不缩进它。占位图跟动作项的图标同一种画法、同样大小。
+struct MenuBlankIconLabel: View {
+    let title: String
+
+    var body: some View {
+        Label { Text(title) } icon: { Image(nsImage: .menuIconBlank) }
+    }
+}
+
+extension NSImage {
+    /// `MenuBlankIconLabel` 的占位图,尺寸取动作项里「移除」那枚。
+    @MainActor static let menuIconBlank: NSImage = {
+        let size = menuIcon("minus.circle")?.size ?? NSSize(width: 15, height: 15)
+        return NSImage(size: size, flipped: false) { _ in true }
+    }()
+}
+
 extension View {
-    /// 动作类右键菜单:每一项带图标(`Button` / `Label` 都要给 `systemImage`)。macOS 27 的菜单默认不画图标,要声明图标和文字都要。
+    /// 动作类右键菜单:每一项带图标(`Button` / `Label` 都要给 `systemImage`,打勾项和说明行用 `MenuBlankIconLabel`)。macOS 27 的菜单默认不画图标,要声明图标和文字都要。
     /// 选取值、靠勾选表示的菜单不配图标,直接用 `.contextMenu`。
     func actionContextMenu<Items: View>(@ViewBuilder _ items: () -> Items) -> some View {
         contextMenu { items().labelStyle(.titleAndIcon) }
