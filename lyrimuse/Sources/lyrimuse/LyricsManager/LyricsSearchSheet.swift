@@ -1845,7 +1845,8 @@ struct LyricsSearchSheet: View {
     private var moreMenuButton: some View {
         Menu {
             Button { chooseImportFiles() } label: {
-                Label(L10n.t("导入文件…"), systemImage: "square.and.arrow.down")
+                // 菜单里的 Label 默认不画图标,要声明图标和文字都要。
+                Label(L10n.t("导入文件…"), systemImage: "square.and.arrow.down").labelStyle(.titleAndIcon)
             }
             .disabled(importing)
         } label: {

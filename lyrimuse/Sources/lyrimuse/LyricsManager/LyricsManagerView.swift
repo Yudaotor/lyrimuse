@@ -1645,7 +1645,8 @@ struct LyricsManagerView: View {
             .buttonBorderShape(.capsule)
             .iconButtonName(showRefreshedFeedback ? L10n.t("已刷新") : L10n.t("刷新"))
             Menu {
-                libraryMenu
+                // macOS 27 的菜单默认不画 Label 的图标,要声明图标和文字都要。
+                libraryMenu.labelStyle(.titleAndIcon)
             } label: {
                 Text(Image(systemName: "ellipsis"))
             }
@@ -2273,7 +2274,7 @@ struct LyricsManagerView: View {
         let visible = orderedVisibleKeys(keys)
         if keys.isEmpty {
             guard !selectableFiltered.isEmpty else { return [] }
-            return [.action(String(format: L10n.t("全选 %@ 首"), selectableFiltered.count.formatted())) {
+            return [.action(String(format: L10n.t("全选 %@ 首"), selectableFiltered.count.formatted()), symbol: "checklist") {
                 listSelectionChanged(Set(selectableFiltered.map(\.key)))
             }]
         } else if visible.count == 1, let summary = store.summary(forKey: visible[0]) {
@@ -2289,33 +2290,33 @@ struct LyricsManagerView: View {
         // 正在编辑的这首跟详情页那两颗按钮一样点不了:换回来的词会整个重载编辑缓冲。别的歌走 select(),有没保存的改动先问。
         let editingThis = editMode != .preview && editingKey == summary.key
         var items: [LyricsManagerListMenuItem] = [
-            .action(L10n.t("搜索候选歌词"), enabled: !(rematchRunningKey != nil || editingThis)) { openSearch(for: summary.key) },
-            .action(L10n.t("重新自动匹配"), enabled: !(rematchBlocked || editingThis)) { startRematch(for: summary.key) },
+            .action(L10n.t("搜索候选歌词"), symbol: "magnifyingglass", enabled: !(rematchRunningKey != nil || editingThis)) { openSearch(for: summary.key) },
+            .action(L10n.t("重新自动匹配"), symbol: "wand.and.stars", enabled: !(rematchBlocked || editingThis)) { startRematch(for: summary.key) },
         ]
         if summary.hasDecision {
-            items.append(.action(L10n.t("解析决策")) { openDecision(for: summary.key) })
+            items.append(.action(L10n.t("解析决策"), symbol: "list.number") { openDecision(for: summary.key) })
         }
         items.append(.separator)
         // 纯音乐标记同样:保存修改时引擎见到有词就撤掉标记,编辑中标上的会在保存那一下静默没了。
         if summary.isInstrumental {
-            items.append(.action(L10n.t("取消纯音乐标记"), enabled: !editingThis) {
+            items.append(.action(L10n.t("取消纯音乐标记"), symbol: "pianokeys.inverse", enabled: !editingThis) {
                 Task { await setInstrumental(summary.key, false) }
             })
         } else {
-            items.append(.action(L10n.t("标为纯音乐"), enabled: !editingThis) {
+            items.append(.action(L10n.t("标为纯音乐"), symbol: "pianokeys", enabled: !editingThis) {
                 Task { await setInstrumental(summary.key, true) }
             })
         }
-        items.append(.action(L10n.t("拷贝歌名与歌手")) { copySongName(summary) })
+        items.append(.action(L10n.t("拷贝歌名与歌手"), symbol: "doc.on.doc") { copySongName(summary) })
         if summary.hasLyrics {
-            items.append(.action(L10n.t("在访达中显示歌词文件")) { revealLyricsFile(summary.key) })
-            items.append(.action(L10n.t("在外部编辑器中编辑歌词")) {
+            items.append(.action(L10n.t("在访达中显示歌词文件"), symbol: "folder") { revealLyricsFile(summary.key) })
+            items.append(.action(L10n.t("在外部编辑器中编辑歌词"), symbol: "square.and.pencil") {
                 LyricsExternalEditor.shared.open(artist: summary.artist, title: summary.shownTitle, album: summary.album, key: summary.key)
             })
         }
         items.append(.separator)
         // 跟批量删除、⌘⌫ 走同一条 requestDelete → 侧栏那个确认弹窗的路径:只留一处弹窗,文案/统计/快照逻辑不会两处漂移。
-        items.append(.action(L10n.t("删除本地记录…")) { requestDelete([summary.key]) })
+        items.append(.action(L10n.t("删除本地记录…"), symbol: "trash") { requestDelete([summary.key]) })
         return items
     }
 
@@ -2326,14 +2327,14 @@ struct LyricsManagerView: View {
             .map(\.key)
         var items: [LyricsManagerListMenuItem] = []
         if !retryable.isEmpty {
-            items.append(.action(String(format: L10n.t("重新自动匹配选中的 %@ 首"), retryable.count.formatted()),
+            items.append(.action(String(format: L10n.t("重新自动匹配选中的 %@ 首"), retryable.count.formatted()), symbol: "wand.and.stars",
                                  enabled: !(fillSweepStatus?.running == true || fillSweepPending)) {
                 requestFillSweep(retryable)
             })
         }
-        items.append(.action(L10n.t("全部标为纯音乐"), enabled: !(markingInstrumental || editingAny(keys))) { markInstrumental(keys) })
+        items.append(.action(L10n.t("全部标为纯音乐"), symbol: "pianokeys", enabled: !(markingInstrumental || editingAny(keys))) { markInstrumental(keys) })
         items.append(.separator)
-        items.append(.action(String(format: L10n.plural("删除选中的 %@ 条…", count: keys.count), keys.count.formatted())) {
+        items.append(.action(String(format: L10n.plural("删除选中的 %@ 条…", count: keys.count), keys.count.formatted()), symbol: "trash") {
             requestDelete(picked)
         })
         return items

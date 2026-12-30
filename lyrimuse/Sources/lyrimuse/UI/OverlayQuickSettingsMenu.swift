@@ -53,9 +53,6 @@ final class OverlayQuickSettingsMenu: NSObject, NSMenuDelegate {
         menu.removeAllItems()
         let settings = AppSettings.shared
 
-        menu.addItem(stepperItem(offsetRow()))
-        menu.addItem(stepperItem(fontSizeRow()))
-        menu.addItem(.separator())
         // 这三项跟设置页「歌词显示 › 悬浮歌词」的「内容」浮层同名、同图标、写同一个值(悬浮歌词自己那份,
         // 不连带歌词窗口,见 04 章决策 42)。
         menu.addItem(toggle(L10n.t("译文"), symbol: "text.bubble",
@@ -108,10 +105,16 @@ final class OverlayQuickSettingsMenu: NSObject, NSMenuDelegate {
                 menu.addItem(item)
             }
         }
+
+        // 最上面两行自己画,图标和标题要对齐系统画的那些项;有没有勾选列要等上面几项都放好才知道,所以最后才插进来。
+        let column: MenuStepperRowView.IconColumn = menu.items.contains { $0.state == .on } ? .quickSettingsChecked : .quickSettings
+        for (index, item) in [stepperItem(offsetRow(column)), stepperItem(fontSizeRow(column)), .separator()].enumerated() {
+            menu.insertItem(item, at: index)
+        }
     }
 
     /// 「简繁转换」子菜单——lyrimuse 是三态(不转换/简体/繁体),跟参考图里看起来的单行不一样,
-    /// 三态放不进一个可勾选行,做成子菜单。
+    /// 三态放不进一个可勾选行,做成子菜单。三项都是取值,不配图标(「位置」同)。
     private func chineseVariantMenu(_ settings: AppSettings) -> NSMenu {
         let m = NSMenu()
         m.autoenablesItems = false
@@ -173,13 +176,15 @@ final class OverlayQuickSettingsMenu: NSObject, NSMenuDelegate {
         return item
     }
 
-    private func offsetRow() -> MenuStepperRowView { .lyricsOffset() }
+    private func offsetRow(_ column: MenuStepperRowView.IconColumn) -> MenuStepperRowView { .lyricsOffset(column: column) }
 
     /// 「字号」一行:悬浮歌词主歌词行字号,每下 ±2pt,范围跟设置页那根滑杆同一份(`overlayFontSizeRange`)。
-    private func fontSizeRow() -> MenuStepperRowView {
+    private func fontSizeRow(_ column: MenuStepperRowView.IconColumn) -> MenuStepperRowView {
         let range = AppSettings.overlayFontSizeRange
         return MenuStepperRowView(
             title: L10n.t("字号"),
+            icon: "textformat.size",
+            column: column,
             minus: ("textformat.size.smaller", L10n.t("缩小字号")),
             plus: ("textformat.size.larger", L10n.t("放大字号")),
             resetHelp: nil,
@@ -210,10 +215,8 @@ final class OverlayQuickSettingsMenu: NSObject, NSMenuDelegate {
         let item = NSMenuItem(title: title, action: selector, keyEquivalent: "")
         item.target = self
         item.isEnabled = true
-        if !symbol.isEmpty, let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) {
-            item.image = image.withSymbolConfiguration(
-                NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)) ?? image
-        }
+        item.image = .menuIcon(symbol)
+        item.showImageAlways()
         return item
     }
 
@@ -308,7 +311,23 @@ final class MenuStepperRowView: NSView {
         var canIncrease = true
     }
 
-    private let iconView: NSImageView?
+    /// 图标和标题摆在哪:要跟同一个菜单里系统画的那些项对齐。系统按菜单里最宽的那枚图标定图标列的宽,有打勾的项时整体再往右让出
+    /// 勾选列,所以各个菜单不一样(macOS 27 上实测)。改了菜单里的图标要重新量。
+    struct IconColumn {
+        /// 图标的中线离左边多远。
+        let iconCenter: CGFloat
+        /// 标题离左边多远。
+        let titleInset: CGFloat
+
+        /// 菜单栏右键菜单的顶层,没有打勾的项。
+        static let statusMenu = IconColumn(iconCenter: 22.5, titleInset: 37)
+        /// ⚙ 菜单,译文、读音、下一句都没打勾。最宽的是「读音」那枚。
+        static let quickSettings = IconColumn(iconCenter: 23, titleInset: 38)
+        /// ⚙ 菜单,那三项里有打勾的。
+        static let quickSettingsChecked = IconColumn(iconCenter: 37, titleInset: 52)
+    }
+
+    private let iconView: NSImageView
     private let titleLabel: NSTextField
     private let valueLabel = NSTextField(labelWithString: "")
     private let minusButton: MenuStepButton
@@ -319,11 +338,9 @@ final class MenuStepperRowView: NSView {
     private var subscription: AnyCancellable?
 
     /// `minus` / `plus`:SF Symbol 名 + 悬停提示(也是读屏标签)。`resetHelp` 为 nil 时没有归零键,位置仍空出来,
-    /// 两行的 − / + 上下对齐。`titleInset`:标题离左边多远,要跟同一个菜单里普通菜单项的文字对齐 —— 菜单里有
-    /// 勾选列时是 22;菜单栏右键菜单的顶层没有勾选列、每项都带图标,是 37。`icon`:标题前面的 SF Symbol,只有菜单里别的项
-    /// 都带图标时才给,居中摆在图标那一列(`iconCenter`)。
-    init(title: String, minus: (symbol: String, help: String), plus: (symbol: String, help: String),
-         resetHelp: String?, titleInset: CGFloat = 22, icon: String? = nil, state: AnyPublisher<State, Never>,
+    /// 两行的 − / + 上下对齐。`icon`:标题前面的 SF Symbol;它和标题的位置见 `IconColumn`。
+    init(title: String, icon: String, column: IconColumn, minus: (symbol: String, help: String),
+         plus: (symbol: String, help: String), resetHelp: String?, state: AnyPublisher<State, Never>,
          onStep: @escaping (Int) -> Void, onReset: (() -> Void)?) {
         self.onStep = onStep
         self.onReset = onReset
@@ -331,11 +348,11 @@ final class MenuStepperRowView: NSView {
         minusButton = MenuStepButton(symbol: minus.symbol, help: minus.help, filled: true)
         plusButton = MenuStepButton(symbol: plus.symbol, help: plus.help, filled: true)
         resetButton = MenuStepButton(symbol: "arrow.counterclockwise", help: resetHelp, filled: false)
-        iconView = icon.flatMap { NSImage.symbol(named: $0, pointSize: 14, weight: .regular) }.map { NSImageView(image: $0) }
+        iconView = NSImageView(image: .menuIcon(icon, pointSize: Self.iconPointSize) ?? NSImage())
         // 宽度按标题算:定死 260 时按钮区占掉 158,英文「Lyrics Offset」被截成「Lyrics Off…」,读起来像「歌词已关」。
         // 菜单会撑到最宽那一项,这里只保证标题放得下。
         let titleWidth = ceil((title as NSString).size(withAttributes: [.font: NSFont.menuFont(ofSize: 0)]).width)
-        let width = max(260, titleInset + titleWidth + 12 + Self.controlsWidth)
+        let width = max(260, column.titleInset + titleWidth + 12 + Self.controlsWidth)
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 30))
         autoresizingMask = [.width]
 
@@ -357,14 +374,16 @@ final class MenuStepperRowView: NSView {
         resetButton.action = #selector(reset)
         resetButton.isHidden = true
 
-        let views: [NSView] = [titleLabel, minusButton, valueLabel, plusButton, resetButton]
+        let views: [NSView] = [iconView, titleLabel, minusButton, valueLabel, plusButton, resetButton]
         for view in views {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
         // 数值定宽:「0.0s」变「+10.5s」时两侧按钮不跟着挪。
         NSLayoutConstraint.activate([
-            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: titleInset),
+            iconView.centerXAnchor.constraint(equalTo: leadingAnchor, constant: column.iconCenter),
+            iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: column.titleInset),
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
             minusButton.leadingAnchor.constraint(greaterThanOrEqualTo: titleLabel.trailingAnchor, constant: 12),
             minusButton.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -384,20 +403,14 @@ final class MenuStepperRowView: NSView {
             resetButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
         ])
 
-        if let iconView {
-            iconView.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(iconView)
-            NSLayoutConstraint.activate([
-                iconView.centerXAnchor.constraint(equalTo: leadingAnchor, constant: Self.iconCenter),
-                iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            ])
-        }
-
         subscription = state.sink { [weak self] in self?.apply($0) }
     }
 
-    /// 菜单项图标那一列的中线离左边多远。
-    private static let iconCenter: CGFloat = 22.5
+    /// macOS 27 的菜单把图标缩小一号画,这一行自己画的跟着小一号,不然比别的项大一圈。
+    private static let iconPointSize: CGFloat = {
+        if #available(macOS 27.0, *) { return 11 }
+        return 14
+    }()
 
     /// 标题右边那一截(间距 + − / 数值 / ＋ / 归零 + 右边距)的宽度,跟下面的约束一一对应。
     private static let controlsWidth: CGFloat = 30 + 4 + 54 + 4 + 30 + 4 + 22 + 10
@@ -414,7 +427,7 @@ final class MenuStepperRowView: NSView {
         let usable = state.canDecrease || state.canIncrease
         titleLabel.textColor = usable ? .labelColor : .disabledControlTextColor
         valueLabel.textColor = titleLabel.textColor
-        iconView?.contentTintColor = titleLabel.textColor
+        iconView.contentTintColor = titleLabel.textColor
     }
 
     @objc private func stepDown() { onStep(-1) }
@@ -498,16 +511,16 @@ final class MenuStepButton: NSButton {
 extension MenuStepperRowView {
     /// 「歌词偏移」一行,⚙ 菜单和菜单栏右键菜单共用:值是**这首歌**那一部分(同灵动岛的偏移控件,不含设置里的
     /// 全局基准),− 延后、+ 提前,步长读设置里的「步长」;不为 0 时右边出 ↺ 归零。没有歌词可调时(`offersLyricsTimeline`,
-    /// 跟菜单栏面板、灵动岛同一条规则)整行变灰、点不动。`titleInset`、`icon` 见 init。
-    static func lyricsOffset(titleInset: CGFloat = 22, icon: String? = nil) -> MenuStepperRowView {
+    /// 跟菜单栏面板、灵动岛同一条规则)整行变灰、点不动。
+    static func lyricsOffset(column: IconColumn) -> MenuStepperRowView {
         let seconds = AppSettings.stepSeconds(ms: AppSettings.shared.lyricsOffsetStepMs)
         return MenuStepperRowView(
             title: L10n.t("歌词偏移"),
+            icon: "timer",
+            column: column,
             minus: ("minus", "\(L10n.t("延后")) \(seconds)"),
             plus: ("plus", "\(L10n.t("提前")) \(seconds)"),
             resetHelp: L10n.t("重置"),
-            titleInset: titleInset,
-            icon: icon,
             state: PlaybackCoordinator.shared.$trackLyricsOffsetMs
                 .combineLatest(PlaybackCoordinator.shared.offersLyricsTimeline)
                 .map { ms, usable in

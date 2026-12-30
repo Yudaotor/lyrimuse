@@ -25,6 +25,8 @@ public enum TouchBarMorePage {
 
     /// 这一页没有操作多久回到歌词那一页。
     public static let autoReturnDelayMs = 8_000
+    /// 除了返回没有别的项之后,过多久才拿掉「⋯」键:换歌、换播放器的空当里歌名和时长会空一下,当场拿掉的话键和歌词那一格的宽会闪。
+    public static let emptySettleMs = 1_000
     /// 这一页每颗键的宽(同三键的一格)。不占满整条时只有约 621pt,按默认宽度排,末尾几项会被系统藏掉(17 章决策 48)。
     public static let keyWidth: Double = 44
     /// 歌词校准中间那一格读数的宽:英文「Lyrics +10.0s」13pt 等宽数字放得下。
@@ -98,4 +100,7 @@ public enum TouchBarMorePage {
             + (canRepeat ? [.repeat] : [])
             + (supportsVolume ? [.volume] : [])
     }
+
+    /// 除了返回还有没有别的项。没有时歌词那一页不放「⋯」键,正停在这一页就回到歌词(17 章决策 76)。
+    public static func offersActions(_ items: [Item]) -> Bool { items.contains { $0 != .back } }
 }

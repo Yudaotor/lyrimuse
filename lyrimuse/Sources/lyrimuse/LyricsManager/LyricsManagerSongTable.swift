@@ -459,14 +459,14 @@ final class LyricsManagerListNowPlaying: ObservableObject {
     }
 }
 
-/// 列表右键菜单的一项。表格自己建 NSMenu(App 最低支持 macOS 14.0,`NSHostingMenu` 要 14.4)。
+/// 列表右键菜单的一项,每项都带图标(`symbol`,同一个动作跟详情页、搜索歌词窗口的按钮同一枚)。表格自己建 NSMenu(App 最低支持 macOS 14.0,`NSHostingMenu` 要 14.4)。
 enum LyricsManagerListMenuItem {
-    case action(String, enabled: Bool = true, perform: @MainActor () -> Void)
+    case action(String, symbol: String, enabled: Bool = true, perform: @MainActor () -> Void)
     case separator
 
     var debugTitle: String {
         switch self {
-        case let .action(title, enabled, _): return enabled ? title : "(\(title))"
+        case let .action(title, _, enabled, _): return enabled ? title : "(\(title))"
         case .separator: return "-"
         }
     }
@@ -476,13 +476,15 @@ enum LyricsManagerListMenuItem {
         switch self {
         case .separator:
             return .separator()
-        case let .action(title, enabled, perform):
+        case let .action(title, symbol, enabled, perform):
             let target = LyricsManagerMenuAction(perform)
             let item = NSMenuItem(title: title, action: #selector(LyricsManagerMenuAction.run), keyEquivalent: "")
             item.target = target
             // NSMenuItem 只弱引用 target,挂在 representedObject 上让它跟菜单项同生共死。
             item.representedObject = target
             item.isEnabled = enabled
+            item.image = .menuIcon(symbol)
+            item.showImageAlways()
             return item
         }
     }

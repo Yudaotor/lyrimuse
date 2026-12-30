@@ -6944,11 +6944,8 @@ func runSourceContractIdentityTests() {
 
         // ⚙ 菜单排法(04 章决策 60):偏移、字号两行在最上面,菜单里原地调;控制条开关不进菜单。
         let quickCode = stripComments(quick)
-        let offsetAt = quickCode.range(of: "menu.addItem(stepperItem(offsetRow()))")?.lowerBound
-        let fontAt = quickCode.range(of: "menu.addItem(stepperItem(fontSizeRow()))")?.lowerBound
-        let translationAt = quickCode.range(of: "menu.addItem(toggle(L10n.t(\"译文\")")?.lowerBound
-        expectEqual(offsetAt != nil && fontAt != nil && translationAt != nil
-                        && offsetAt! < fontAt! && fontAt! < translationAt!, true,
+        expectEqual(sourceHas(sourceBody("private func rebuild(_ menu: NSMenu) {", in: quickCode),
+                              "in [stepperItem(offsetRow(column)), stepperItem(fontSizeRow(column)), .separator()].enumerated() { menu.insertItem(item, at: index) }"), true,
                     "⚙ 菜单: 歌词偏移、字号两行排在译文之前")
         expectEqual(quickCode.contains("overlayShowHoverControls"), false,
                     "⚙ 菜单: 不放「悬停时显示控制条」(菜单只能从控制条打开,关掉就回不来)")
@@ -6977,8 +6974,8 @@ func runSourceContractIdentityTests() {
 
         // 菜单栏右键菜单(06 章决策 48):偏移跟 ⚙ 菜单同一行原地调,搜索歌词、译文 / 读音跟同名快捷键走同一个动作。
         let statusMenu = stripComments(code("MenuBar/MenuBarStatusMenu.swift"))
-        expectEqual(statusMenu.contains("offset.view = MenuStepperRowView.lyricsOffset(titleInset: 37, icon: \"timer\")")
-                        && quickCode.contains("private func offsetRow() -> MenuStepperRowView { .lyricsOffset() }")
+        expectEqual(statusMenu.contains("offset.view = MenuStepperRowView.lyricsOffset(column: .statusMenu)")
+                        && quickCode.contains("private func offsetRow(_ column: MenuStepperRowView.IconColumn) -> MenuStepperRowView { .lyricsOffset(column: column) }")
                         && !statusMenu.contains("nudgeLyricsOffset"), true,
                     "右键菜单: 偏移跟 ⚙ 菜单共用同一行原地调的控件,不再是点一下就关的子菜单")
         expectEqual(statusMenu.contains("@objc private func searchLyrics() { AppActions.shared.openLyricsQuickSearch?() }")

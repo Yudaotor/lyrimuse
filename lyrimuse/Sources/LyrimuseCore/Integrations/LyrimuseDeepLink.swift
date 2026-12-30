@@ -668,7 +668,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// Dock 图标上的播放进度(`debug/dock-progress`):`on=1|0` 开关、`dock=1|0`「在 Dock 中显示」、`low-power=on|off|auto`、
         /// `render=1` 把交给 Dock 的那张写成 `dock-tile.png`。一次只带一项。
         case dockProgress(DockProgressDebug)
-        /// 触控栏换到「更多」页 / 回到歌词页(`debug/touchbar-more?page=more|lyrics[&items=all]`),同点「⋯」键、点返回;
+        /// 触控栏换到「更多」页 / 回到歌词页(`debug/touchbar-more?page=more|lyrics[&items=all]`),同点「⋯」键、点返回(那一页除了返回没有别的项时不换过去,`items=all` 除外);
         /// `items=all` 时七项全放、不看播放器支持哪几项,不碰播放器验这一页放不放得下。展开条收着时只换页、不展开。
         case touchBarMorePage(open: Bool, allItems: Bool)
         /// 把「更多」页七项按给的宽离屏排一次,报系统藏掉了哪几项(`debug/touchbar-more-layout?width=621,940`,逗号分隔,

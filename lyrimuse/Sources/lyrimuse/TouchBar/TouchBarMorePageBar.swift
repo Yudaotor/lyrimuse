@@ -125,6 +125,28 @@ final class TouchBarMorePageBar {
         volumeItem.slider.setAccessibilityLabel(L10n.t("音量"))
     }
 
+    /// 除了返回还有没有别的项。
+    var hasActions: Bool { TouchBarMorePage.offersActions(currentItems()) }
+
+    /// `hasActions` 的变化,决定「⋯」键放不放:先报此刻的;有了当场报,没了等 `TouchBarMorePage.emptySettleMs` 还是没有才报。
+    func offersActions() -> AnyPublisher<Bool, Never> {
+        let initial = hasActions
+        return Self.itemSignals()
+            .receive(on: DispatchQueue.main)
+            .map { [weak self] in self?.hasActions ?? false }
+            .prepend(initial)
+            .removeDuplicates()
+            .map { has in
+                has ? Just(true).eraseToAnyPublisher()
+                    : Just(false).delay(for: .milliseconds(TouchBarMorePage.emptySettleMs), scheduler: DispatchQueue.main)
+                        .eraseToAnyPublisher()
+            }
+            .switchToLatest()
+            .prepend(initial)
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
+
     /// 此刻这一页该放哪几项,并记下来。
     func identifiers() -> [NSTouchBarItem.Identifier] {
         shown = currentItems()
@@ -182,11 +204,8 @@ final class TouchBarMorePageBar {
     func observations() -> [AnyCancellable] {
         let p = PlaybackCoordinator.shared
         return [
-            Publishers.MergeMany(TouchBarLyricsCell.signal(p.$isFavorited), TouchBarLyricsCell.signal(p.$playbackMode),
-                                 TouchBarLyricsCell.signal(p.$playbackModeOptions), TouchBarLyricsCell.signal(p.$soundVolume),
-                                 TouchBarLyricsCell.signal(p.$trackLyricsOffsetMs),
-                                 TouchBarLyricsCell.signal(p.$currentDurationMs),
-                                 TouchBarLyricsCell.signal(p.offersLyricsTimeline), TouchBarLyricsCell.signal(p.$title))
+            Publishers.Merge3(Self.itemSignals(), TouchBarLyricsCell.signal(p.$playbackMode),
+                              TouchBarLyricsCell.signal(p.$trackLyricsOffsetMs))
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] in self?.stateChanged() },
             // 暂停时没有定时器,停在哪、拖到哪靠这几条跟;屏幕重新看得见时当场跟上。
@@ -196,6 +215,15 @@ final class TouchBarMorePageBar {
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] in self?.positionChanged() },
         ]
+    }
+
+    /// 放哪几项看的那几样变了(`currentItems`)。
+    private static func itemSignals() -> AnyPublisher<Void, Never> {
+        let p = PlaybackCoordinator.shared
+        return Publishers.MergeMany(TouchBarLyricsCell.signal(p.$isFavorited), TouchBarLyricsCell.signal(p.$playbackModeOptions),
+                                    TouchBarLyricsCell.signal(p.$soundVolume), TouchBarLyricsCell.signal(p.$currentDurationMs),
+                                    TouchBarLyricsCell.signal(p.offersLyricsTimeline), TouchBarLyricsCell.signal(p.$title))
+            .eraseToAnyPublisher()
     }
 
     private func stateChanged() {

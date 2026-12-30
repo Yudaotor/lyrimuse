@@ -64,6 +64,7 @@ struct TouchBarPreviewStage: View {
     @State private var collapseHotkeyRecorded = TouchBarCollapseHotkey.isRecorded
 
     /// 「隐藏收起键」此刻生效没有,判据同本体(`TouchBarSlot.hidesCollapseKey`):生效时不画左端的收起键,后面那一排贴左缘。
+    /// 「⋯」键在预览里只看设置,不看此刻「更多」页空不空(本体空着时不放):不然没在放歌时拨「显示更多按钮」预览没有反应。
     private var hidesCollapseKey: Bool {
         TouchBarSlot.hidesCollapseKey(
             requested: settings.touchBarHidesCollapseKey,

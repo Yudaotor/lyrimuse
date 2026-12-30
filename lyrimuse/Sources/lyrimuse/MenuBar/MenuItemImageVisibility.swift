@@ -9,3 +9,12 @@ extension NSMenuItem {
         setValue(1, forKey: "preferredImageVisibility")
     }
 }
+
+extension NSImage {
+    /// 菜单项前面的图标;名字是空串(不配图标的项)时是 nil。`textformat` 这一族在中日韩系统上会画成汉字(「格式」「大小」),
+    /// 又宽又不像图标,钉成拉丁样式;`character.bubble` 照旧跟系统语言。
+    @MainActor static func menuIcon(_ name: String, pointSize: CGFloat = 14) -> NSImage? {
+        guard !name.isEmpty, let image = symbol(named: name, pointSize: pointSize, weight: .regular) else { return nil }
+        return name.hasPrefix("textformat") ? image.withLocale(Locale(identifier: "en")) : image
+    }
+}

@@ -37,7 +37,7 @@ func runOverlayGuideTests() {
     expectEqual(handle.contains(".allowsHitTesting(false)") && frame.contains(".allowsHitTesting(false)"), true, "框线与把手: 只是记号,不接事件")
 
     // ---- 菜单里的偏移 ----
-    let row = sourceBody("static func lyricsOffset(titleInset: CGFloat = 22, icon: String? = nil) -> MenuStepperRowView {", in: menu)
+    let row = sourceBody("static func lyricsOffset(column: IconColumn) -> MenuStepperRowView {", in: menu)
     expectEqual(row.contains(".combineLatest(PlaybackCoordinator.shared.offersLyricsTimeline)")
                     && sourceHas(row, "canReset: usable && ms != 0,\ncanDecrease: usable, canIncrease: usable)"), true,
                 "偏移菜单: 没有歌词可调时 −、＋、归零都不可用,规则跟面板和灵动岛同一份,菜单开着时也跟着变")

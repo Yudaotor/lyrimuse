@@ -28,7 +28,8 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "touchb
 /// 看得见了再补上。
 ///
 /// 「⋯」键(最右端,默认显示)把整条换成「更多」那一页:播放进度、歌词校准、喜欢、随机 / 循环、音量(`TouchBarMorePageBar`);
-/// 点返回、8 秒没有操作、收起、换歌时回到歌词那一页(17 章决策 47)。
+/// 点返回、8 秒没有操作、收起、换歌时回到歌词那一页(17 章决策 47)。那一页除了返回没有别的项时(没在放歌,播放器又没有喜欢、
+/// 随机、循环、音量),「⋯」键不放,正停在那一页就回到歌词(17 章决策 76)。
 ///
 /// 设置(同一段里):卡拉OK效果、跟随封面、字号、显示封面 / 播放控制 / 「⋯」键(连同各自的位置)、对齐方式、副行、
 /// 展开时隐藏功能栏、自动展开 / 收起、在指定 App 中收起,改了当场生效;自动展开 / 收起从下一次播放状态变化起算。
@@ -144,7 +145,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         let page = TouchBarMorePageBar()
         page.onBack = { [weak self] in self?.showLyricsPage(reason: "back") }
         page.onInteraction = { [weak self] in self?.restartMoreReturn() }
-        page.onItemsChanged = { [weak self] in self?.applyItems() }
+        page.onItemsChanged = { [weak self] in self?.morePageItemsChanged() }
         return page
     }()
 
@@ -257,7 +258,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             Publishers.CombineLatest4(
                 Publishers.CombineLatest4(settings.$touchBarShowsArtwork, settings.$touchBarArtworkSide,
                                           settings.$touchBarShowsControls, settings.$touchBarControlsSide),
-                settings.$touchBarHidesControlStrip.combineLatest(settings.$touchBarShowsMoreKey,
+                settings.$touchBarHidesControlStrip.combineLatest(settings.$touchBarShowsMoreKey
+                                                                      .combineLatest(morePage.offersActions()) { $0 && $1 },
                                                                   settings.$touchBarHidesCollapseKey,
                                                                   TouchBarCollapseHotkey.recordedPublisher()),
                 Self.appIsActive(), availability.$hasEscapeKey)
@@ -369,8 +371,13 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         }
     }
 
+    /// 「更多」页放哪几项变了:还有别的项就重排,只剩返回就回到歌词那一页(「⋯」键随后自己拿掉)。
+    private func morePageItemsChanged() {
+        if morePage.hasActions { applyItems() } else { showLyricsPage(reason: "nothing to show") }
+    }
+
     @objc private func moreTapped() {
-        guard !showingMorePage else { return }
+        guard !showingMorePage, morePage.hasActions else { return }
         showingMorePage = true
         PlaybackCoordinator.shared.refreshExtendedControls()
         morePage.refreshStates()

@@ -101,7 +101,7 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
         if !coordinator.title.isEmpty, !coordinator.isCurrentTrackAdBreak, !coordinator.isRadioTalkBreak {
             let offset = NSMenuItem()
             // 顶层没有勾选列:图标、标题各自对齐其余菜单项的图标和文字。
-            offset.view = MenuStepperRowView.lyricsOffset(titleInset: 37, icon: "timer")
+            offset.view = MenuStepperRowView.lyricsOffset(column: .statusMenu)
             menu.addItem(offset)
             // 词只来自文字稿的(播客单集、听书)搜到了也不显示;偏移照样能调。
             if !coordinator.currentTrackUsesTranscript {

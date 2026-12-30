@@ -700,6 +700,21 @@ func runTouchBarTests() {
                     "触控栏隐藏收起键: 「⋯」键关着又没录快捷键时不藏")
         expectEqual(Slot.hasOtherCollapseRoute(showsMoreKey: false, hotkeyRecorded: false), false,
                     "触控栏隐藏收起键: 没有别的收起入口时设置页置灰")
+        // 「更多」页只剩返回时「⋯」键不放:左端的收起键照旧露着,录了快捷键才还藏。
+        let nothing = TouchBarMorePage.items(hasDuration: false, offersOffset: false, supportsFavorite: false, canShuffle: false, canRepeat: false, supportsVolume: false)
+        expectEqual(nothing == [.back] && !TouchBarMorePage.offersActions(nothing) && !TouchBarMorePage.offersActions([]), true, "触控栏更多键: 只剩返回时没有可做的")
+        for only in 0..<6 {
+            let items = TouchBarMorePage.items(hasDuration: only == 0, offersOffset: only == 1, supportsFavorite: only == 2, canShuffle: only == 3,
+                                               canRepeat: only == 4, supportsVolume: only == 5)
+            expectEqual(items.count == 2 && TouchBarMorePage.offersActions(items), true, "触控栏更多键: 多一项就放「⋯」键(\(only))")
+        }
+        for hotkey in [false, true] {
+            let more = TouchBarMorePage.offersActions(nothing)
+            let hidden = Slot.hidesCollapseKey(requested: true, fullWidth: true, showsMoreKey: more, hotkeyRecorded: hotkey)
+            expectEqual(Slot.order(artworkSide: .leading, controlsSide: .leading, showsArtwork: true, showsControls: true, showsCollapseKey: !hidden, showsMoreKey: more),
+                        (hotkey ? [] : [.collapse]) + [.artwork, .controls, .lyrics], "触控栏更多键: 没有「⋯」键又没录快捷键时收起键还在")
+        }
+        expectEqual((500...2_000).contains(TouchBarMorePage.emptySettleMs), true, "触控栏更多键: 空一小会儿不闪,停下来后也不久留")
         expectEqual(TouchBarSide.allCases.map(\.rawValue), ["leading", "trailing"],
                     "触控栏排列: rawValue 是存量配置的一部分,别动")
     }
@@ -1546,6 +1561,25 @@ func runTouchBarTests() {
                         && moreBar.components(separatedBy: "Timer(timeInterval:").count == 2 && !moreBar.contains("scheduledTimer")
                         && moreBar.contains("TouchBarLyricsCell.signal(ScreenVisibility.shared.changes)"), true,
                     "触控栏更多页: 暂停、锁屏、离开这一页时不跑定时器")
+        // 只剩返回时不放「⋯」键(17 章决策 76):设置和「更多」页有没有东西一起算,收起键的去留用算完的那个;没了要稳一会儿才拿掉。
+        expectEqual(sourceHas(controller, "settings.$touchBarHidesControlStrip.combineLatest(settings.$touchBarShowsMoreKey .combineLatest(morePage.offersActions()) { $0 && $1 },")
+                        && controller.components(separatedBy: "settings.$touchBarShowsMoreKey").count == 2
+                        && controller.contains("requested: hideCollapseRequested, fullWidth: fullWidth, showsMoreKey: showsMore,")
+                        && sourceHas(controller, "showsCollapseKey: collapse && !hidesCollapse, showsMoreKey: showsMore)"), true,
+                    "触控栏更多页: 只剩返回时不放「⋯」键,收起键跟着露出来")
+        expectEqual(controller.contains("page.onItemsChanged = { [weak self] in self?.morePageItemsChanged() }")
+                        && sourceHas(controller, "if morePage.hasActions { applyItems() } else { showLyricsPage(reason: \"nothing to show\") }")
+                        && sourceHas(controller, "guard !showingMorePage, morePage.hasActions else { return }"), true,
+                    "触控栏更多页: 停在这一页时只剩返回就回到歌词,空着时点不进来")
+        let offers = sourceBody("func offersActions() -> AnyPublisher<Bool, Never> {", in: moreBar)
+        expectEqual(moreBar.contains("var hasActions: Bool { TouchBarMorePage.offersActions(currentItems()) }")
+                        && sourceHas(offers, "Self.itemSignals() .receive(on: DispatchQueue.main)")
+                        && sourceHas(offers, "has ? Just(true).eraseToAnyPublisher() : Just(false).delay(for: .milliseconds(TouchBarMorePage.emptySettleMs), scheduler: DispatchQueue.main)")
+                        && sourceHas(offers, ".switchToLatest() .prepend(initial) .removeDuplicates()"), true,
+                    "触控栏更多页: 有东西当场报,没了稳一会儿再报")
+        let itemSignals = sourceBody("private static func itemSignals() -> AnyPublisher<Void, Never> {", in: moreBar)
+        expectEqual(["p.$isFavorited", "p.$playbackModeOptions", "p.$soundVolume", "p.$currentDurationMs", "p.offersLyricsTimeline", "p.$title"].filter { !itemSignals.contains("signal(\($0))") }, [],
+                    "触控栏更多页: 决定放哪几项的读数都订了")
         expectEqual(moreBar.contains("offersOffset: Self.offersOffset(p),")
                         && sourceHas(moreBar, "!p.title.isEmpty && LyricsLineDisplay.offersTimelineControls(")
                         && moreBar.contains("TouchBarLyricsCell.signal(p.offersLyricsTimeline)"), true,

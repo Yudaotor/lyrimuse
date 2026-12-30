@@ -55,7 +55,8 @@ public enum TouchBarSlot: Hashable, Sendable {
     }
 
     /// 藏了歌词页的收起键还收得起来:「⋯」键在(点开「更多」页,左端有收起键),或录了「展开/收起触控栏歌词」快捷键。
-    /// 设置页那个开关拨不拨得动也看它。
+    /// 本体给的 `showsMoreKey` 是此刻真放着没有(「更多」页空着时不放,`TouchBarMorePage.offersActions`);设置页那个开关拨不拨得动
+    /// 也看它,给的是「显示更多按钮」那个设置。
     public static func hasOtherCollapseRoute(showsMoreKey: Bool, hotkeyRecorded: Bool) -> Bool {
         showsMoreKey || hotkeyRecorded
     }

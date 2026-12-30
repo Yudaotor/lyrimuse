@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import LyrimuseCore
 
 // ListenBrainz 收听统计(只读)与「收听数据源」:回包解析、限速闸、今天 / 近 7 天的计数窗口、最近收听翻页、
@@ -495,6 +495,46 @@ func runListenBrainzStatsTests() {
                     && statusMenu.components(separatedBy: ".image = ").count == 2
                     && code("lyrimuse/MenuBar/MenuItemImageVisibility.swift").contains("#available(macOS 27.0, *)"), true,
                     "右键菜单(契约): 每一项都声明显示图标")
+        // 悬浮歌词的 ⚙ 菜单、歌词管理列表的右键菜单同样每一项都声明;⚙ 菜单另外给主题那几项换成色条。
+        let gearMenu = code("lyrimuse/UI/OverlayQuickSettingsMenu.swift")
+        let songTable = code("lyrimuse/LyricsManager/LyricsManagerSongTable.swift")
+        expectEqual(sourceHas(gearMenu, "item.image = .menuIcon(symbol) item.showImageAlways() return item")
+                    && gearMenu.components(separatedBy: "NSMenuItem(").count == 3 && gearMenu.components(separatedBy: "item.view = view").count == 2
+                    && sourceHas(gearMenu, "let item = makeItem(theme.name, symbol: \"\", selector: #selector(applyColorTheme(_:))) item.representedObject = theme item.image = theme.swatchImage()")
+                    && sourceHas(songTable, "item.image = .menuIcon(symbol) item.showImageAlways() return item")
+                    && songTable.components(separatedBy: "NSMenuItem(").count == 2, true, "⚙ 菜单、歌词管理右键菜单(契约): 每一项都声明显示图标")
+        // 全仓自己建的菜单项只有这几处,新加的要一起声明。
+        let menuItemFiles = appCodeFiles.filter { $0.label.hasPrefix("lyrimuse/") && sourceBytes($0.text, contain: "NSMenuItem(title:") }
+        expectEqual(menuItemFiles.map { ($0.label as NSString).lastPathComponent }.sorted(), ["DockMenu.swift", "LyricsManagerSongTable.swift", "MenuBarStatusMenu.swift", "OverlayQuickSettingsMenu.swift"],
+                    "菜单图标(契约): 自己建菜单项的只有这四个文件")
+        expectEqual(menuItemFiles.filter { !strippingCommentLines($0.text).contains(".showImageAlways()") }.map(\.label), [], "菜单图标(契约): 自己建的菜单项都声明显示图标")
+        // 同一个菜单里要么每项都有图标、要么都没有:⚙ 菜单不配图标的只有取值那两个子菜单和换成色条的主题;右键菜单的图标名是必填参数。
+        let withoutIcon = ["private func chineseVariantMenu(_ settings: AppSettings) -> NSMenu {", "private func placementMenu(_ settings: AppSettings) -> NSMenu {",
+                           "private func colorThemeItem(_ theme: ColorTheme, checked: Bool) -> NSMenuItem {"]
+            .map { sourceBody($0, in: gearMenu).components(separatedBy: "symbol: \"\"").count - 1 }
+        expectEqual(withoutIcon == [3, 3, 1] && gearMenu.components(separatedBy: "symbol: \"\"").count - 1 == 7, true, "⚙ 菜单(契约): 除了取值的子菜单,每一项都有图标")
+        // 两个菜单、菜单栏右键菜单用到的图标都画得出来、有尺寸。
+        let symbolSource = [gearMenu, statusMenu, dock, sourceBody("private func listMenu(_ keys: Set<String>) -> [LyricsManagerListMenuItem] {", in: code("lyrimuse/LyricsManager/LyricsManagerView.swift")),
+                            sourceBody("private func singleItemMenu(_ summary: EnrichCacheStore.Summary) -> [LyricsManagerListMenuItem] {", in: code("lyrimuse/LyricsManager/LyricsManagerView.swift")),
+                            sourceBody("private func multiItemMenu(_ keys: [String]) -> [LyricsManagerListMenuItem] {", in: code("lyrimuse/LyricsManager/LyricsManagerView.swift"))].joined(separator: "\n")
+        let symbols = Set(symbolSource.matches(of: #/(?:symbol|icon): "([a-z0-9.]+)"/#).map { String($0.output.1) })
+        expectEqual(symbols.isSuperset(of: ["timer", "textformat.size", "magnifyingglass", "pianokeys", "trash", "checklist"]) && symbols.count > 20, true, "菜单图标: 认得出各菜单用的图标")
+        expectEqual(symbols.filter { name in
+            guard let size = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.size else { return true }
+            return size.width < 4 || size.height < 4 || size.width > 40 || size.height > 40
+        }.sorted(), [], "菜单图标: 每个名字都画得出图、有尺寸")
+        // 自己画的那两行(偏移、字号)带图标,按有没有勾选列摆;textformat 一族钉成拉丁样式,不然中日韩系统上画成汉字、列宽跟着变。
+        expectEqual(sourceHas(gearMenu, "let column: MenuStepperRowView.IconColumn = menu.items.contains { $0.state == .on } ? .quickSettingsChecked : .quickSettings")
+                    && sourceHas(gearMenu, "[stepperItem(offsetRow(column)), stepperItem(fontSizeRow(column)), .separator()].enumerated() { menu.insertItem(item, at: index) }")
+                    && sourceHas(gearMenu, "iconView.centerXAnchor.constraint(equalTo: leadingAnchor, constant: column.iconCenter)")
+                    && sourceHas(gearMenu, "titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: column.titleInset)")
+                    && sourceHas(gearMenu, "title: L10n.t(\"歌词偏移\"), icon: \"timer\", column: column,") && sourceHas(gearMenu, "title: L10n.t(\"字号\"), icon: \"textformat.size\", column: column,")
+                    && code("lyrimuse/MenuBar/MenuItemImageVisibility.swift").contains(#"name.hasPrefix("textformat") ? image.withLocale(Locale(identifier: "en")) : image"#), true,
+                    "⚙ 菜单(契约): 偏移、字号两行的图标和标题跟别的项对齐")
+        // SwiftUI 菜单里配了图标的也要声明,不然只出字。
+        expectEqual(sourceHas(code("lyrimuse/LyricsManager/LyricsManagerView.swift"), "libraryMenu.labelStyle(.titleAndIcon)")
+                    && sourceHas(code("lyrimuse/LyricsManager/LyricsSearchSheet.swift"), #"Label(L10n.t("导入文件…"), systemImage: "square.and.arrow.down").labelStyle(.titleAndIcon)"#), true,
+                    "「⋯」菜单(契约): 歌词库和搜索歌词的「⋯」显示配好的图标")
         // 「锁定位置」是桌面悬浮歌词的,紧跟它那一条。
         let quickItems = [#"L10n.t("显示桌面悬浮歌词")"#, #"L10n.t("锁定位置")"#, #"L10n.t("显示灵动岛歌词")"#].compactMap { statusMenu.range(of: $0)?.lowerBound }
         expectEqual(quickItems.count == 3 && quickItems == quickItems.sorted(), true, "右键菜单(契约): 锁定位置紧跟显示桌面悬浮歌词")
