@@ -50,7 +50,7 @@ private struct ThemeSampleLyric: View {
                 width: .default,
                 color: Color(hexWithAlpha: theme.textStrokeColorHex, fallback: .black.opacity(0.65))
             ) {
-                sample(halves)
+                silhouette(halves)
             }
         // 描边往两侧各多画一圈,横向少留一点,窄格里少缩一档。
         .padding(.horizontal, theme.textStrokeEnabled ? 6 : 8)
@@ -71,10 +71,28 @@ private struct ThemeSampleLyric: View {
             ? AnyShapeStyle(Color.white.opacity(RainbowLyrics.unsungOpacity))
             : Self.style(hex: theme.karaokeUnsungColorHex, followsCover: theme.karaokeUnsungFollowsCoverArt,
                          fallback: .white.opacity(0.35)))
-        return (sung + unsung)
-        .font(.system(size: 15, weight: .semibold))
-        .lineLimit(1)
-        .minimumScaleFactor(0.75)
+        return Self.fitted(sung + unsung)
+    }
+
+    /// 描边的剪影。两半的透明度不一样,各画一层实色字、再整层打折:透明度写在字色里的话,离屏画时换了字体的字会乘两次。
+    /// 每层都带着另一半(透明),缩字的比例和落点才跟显示的那份一样。
+    private func silhouette(_ halves: (sung: String, unsung: String)) -> some View {
+        func alpha(_ hex: String, _ followsCover: Bool, _ fallback: Color) -> Double {
+            followsCover ? 1 : Double(NSColor(Color(hexWithAlpha: hex, fallback: fallback)).alphaComponent)
+        }
+        let sung = theme.rainbow ? 1 : alpha(theme.foregroundColorHex, theme.followsCoverArt, .white)
+        let unsung = theme.rainbow ? RainbowLyrics.unsungOpacity
+            : alpha(theme.karaokeUnsungColorHex, theme.karaokeUnsungFollowsCoverArt, .white.opacity(0.35))
+        return ZStack {
+            Self.fitted(Text(halves.sung) + Text(halves.unsung).foregroundStyle(.clear)).opacity(sung)
+            Self.fitted(Text(halves.sung).foregroundStyle(.clear) + Text(halves.unsung)).opacity(unsung)
+        }
+    }
+
+    private static func fitted(_ text: Text) -> some View {
+        text.font(.system(size: 15, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
     }
 
     private static func style(hex: String, followsCover: Bool, fallback: Color) -> AnyShapeStyle {

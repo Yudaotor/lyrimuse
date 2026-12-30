@@ -72,7 +72,7 @@ func runOverlayTests() {
                     "上下交替(契约): 没有下一句时空一行、「•••」撑到一行歌词的高,另一行不挪")
         // 换行模式下 SwiftUI 一行字比图层行的行高式子矮 2～3pt:画 SwiftUI 字的格子占位也用同字体的隐藏字。
         let placeholder = sourceBody("@ViewBuilder private func alternatePlaceholder(font: Font, nsFont: NSFont, text: Bool) -> some View", in: view)
-        expectEqual(sourceHas(placeholder, "lyricStroke(Text(verbatim: \"X\").font(font)).hidden()")
+        expectEqual(sourceHas(placeholder, "Text(verbatim: \"X\").font(font).padding(playback.textStrokeInset).hidden()")
                     && sourceHas(placeholder, "Color.clear.frame(height: playback.scrollRowHeight(nsFont))")
                     && sourceHas(sourceBody("private func alternateMainRowIsText(words: [SyncedLyricWord]?) -> Bool", in: view),
                                  "playback.lineOverflow != .scroll && (words?.isEmpty ?? true)")
@@ -1771,10 +1771,10 @@ func runOverlayTests() {
                     "译文颜色: 上下交替的下一句同色,读音不变,SwiftUI、配速和下一句图层按同一条件开彩虹")
         // `lyricStroke` 的 translation 默认 false,漏传照样编译,彩虹会盖掉自定义的译文色。
         let still = sourceBody("private func stillUpcomingText", in: overlay)
-        expectEqual(sourceHas(sourceBody("private var translationRow: some View", in: overlay), ".overlayLineFit(playback.lineOverflow), translation: true)")
-                        && sourceHas(alternate, ".overlayLineFit(playback.lineOverflow), translation: translation)")
-                        && sourceHas(still, "lyricStroke(base, translation: translation)")
-                        && sourceHas(still, "alignment: .leading), translation: translation)"), true,
+        expectEqual(sourceHas(sourceBody("private var translationRow: some View", in: overlay), ".overlayLineFit(playback.lineOverflow), ink: playback.displayTranslationColor, translation: true)")
+                        && sourceHas(alternate, ".overlayLineFit(playback.lineOverflow), ink: color, translation: translation)")
+                        && sourceHas(still, "lyricStroke(base, ink: color, translation: translation)")
+                        && sourceHas(still, "alignment: .leading), ink: color, translation: translation)"), true,
                     "译文颜色: SwiftUI 画译文的四处描边都带上译文标记,彩虹不盖自定义色")
         expectEqual(sourceHas(colorRows, "PlaybackCoordinator.shared.displayForegroundColor.overlayTranslation.hexStringWithAlpha")
                         && sourceHas(colorRows, ".disabled(!settings.overlayShowTranslation)"), true,
@@ -1883,9 +1883,10 @@ func runOverlayTests() {
         expectEqual(sourceCount(overlay, ".lyricsTextStroke(playback.textStrokeEnabled,"),
                     sourceCount(overlay, ".lyricsTextStroke(playback.textStrokeEnabled, width: playback.textStrokeWidth,"),
                     "描边粗细接线: SwiftUI 描边每一处都传这一档")
-        expectEqual(sourceCount(overlay, ".modifier(LyricStrokeRainbow("),
+        expectEqual(sourceCount(overlay, "LyricStrokeRainbow(rainbow:"),
                     sourceCount(overlay, "strokeEnabled: playback.textStrokeEnabled, strokeWidth: playback.textStrokeWidth,"),
                     "描边粗细接线: 彩虹那条描边也传这一档")
+        strokeMaskTests()
         // 图层那条(滚动模式、换行模式的逐字行)只经 `layerStroke` 拿颜色和档。
         expectEqual([sourceCount(overlay, "stroke: playback.layerStroke,") >= 5, sourceHas(overlay, "? NSColor(playback.textStrokeColor)")],
                     [true, false],
@@ -2016,7 +2017,7 @@ func runOverlayTests() {
                      sourceHas(wrapLayout, "var rows = breakWidths.map {\n            WrapLayoutMath.rows(sizes: cache.sizes, breakWidths: $0")],
                     [true, true, true, true, true, true, true],
                     "下一句断行: 逐词列和逐字的下一句按开唱后主行的字宽、同一个量法定断点")
-        expectEqual([sourceHas(preview, "lyricStroke(upcomingWordRows(words, color: color))"),
+        expectEqual([sourceHas(preview, "lyricStroke(upcomingWordRows(words), ink: color)"),
                      sourceHas(preview, "ScaledWidthProposal(ratio: nextLineBreakWidthRatio, inset: strokeInset,\n                                unscaledWidth: nextLineMainNaturalWidth.map { $0 + strokeInset * 2 }) {\n                lyricStroke(Text(LyricTextDirection.directed(next))")],
                     [true, true], "下一句断行: 换行模式下逐字的下一句走按主行断点的那一支,整行文字按宽度比收窄,收窄套在描边外面")
         expectEqual(OverlayCardGeometry.previewBreakWidth(width: 404.8, ratio: 0.7, inset: 2.4, unscaledWidth: 380), 404.8,

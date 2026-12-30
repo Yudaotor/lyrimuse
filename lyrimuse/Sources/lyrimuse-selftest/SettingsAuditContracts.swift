@@ -314,7 +314,7 @@ func runSettingsAuditContracts() {
 
     // ---- 悬浮歌词 / 灵动岛设置的排版 ----
     let gallery = app("UI/OverlayThemeGallery.swift")
-    expectEqual(sourceHas(gallery, "return (sung + unsung)") && !sourceBody("private func sample(", in: gallery).contains("HStack"), true,
+    expectEqual(sourceHas(gallery, "return Self.fitted(sung + unsung)") && !sourceBody("private func sample(", in: gallery).contains("HStack"), true,
                 "主题卡: 示例字两半拼成一个 Text,整串一起缩放")
     expectEqual(sourceHas(sourceBody("private var totalHeight: CGFloat", in: notchStage), "(Self.toolbarHeight + Self.toolbarSpacing) * 2 + stageHeight")
                 && !notchStage.contains("caption(stageWidth:"), true,

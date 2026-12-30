@@ -1,7 +1,7 @@
 import AppKit
 import LyrimuseCoreBase
 
-/// 图层行的描边:颜色和粗细档。四周预留 `inset` 跟换行模式那条 `OptionalTextStroke` 的 padding 同一个量。
+/// 图层行的描边:颜色和粗细档。四周预留 `inset` 跟换行模式那条 `LyricTextStroke` 的 padding 同一个量。
 public struct LyricLayerStroke: Equatable {
     public var color: NSColor
     public var width: OverlayTextStrokeWidth

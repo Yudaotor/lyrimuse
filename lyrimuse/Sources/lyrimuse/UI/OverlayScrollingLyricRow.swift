@@ -27,7 +27,7 @@ import SwiftUI
 // 从右往左的行(`LyricTextDirection`):排版、填色、滚动都照从左往右算,长图里每个词、每段读音在自己的格子里
 // 镜像着画,再由 mirrorLayer 把整行翻回来 —— 两次镜像抵消,字是正的,词序、填色、滚动方向一起变成从右往左。
 // 尾部渐隐和对齐方式按视觉位置跟着镜像(见 `place`)。
-// 描边必须跟换行模式(`OptionalTextStroke`)同一个算法、同一组参数(`LyricsTextStrokeMetrics`、同一档
+// 描边必须跟换行模式(`LyricTextStroke`)同一个算法、同一组参数(`LyricsTextStrokeMetrics`、同一档
 // `OverlayTextStrokeWidth`):剪影高斯模糊 σ = 这一档的 points,再按 alphaRamp 拉成实心轮廓。别换成 AppKit 的 `.strokeWidth` ——
 // 那是沿轮廓居中描的细线,粗细和形状都跟换行模式对不上。
 @MainActor
@@ -106,7 +106,7 @@ final class OverlayLyricScrollView: NSView {
     private var imageWidth: CGFloat = 0
     /// 长图位图按哪个倍率画的,0 = 还没画过。
     private var imageScale: CGFloat = 0
-    /// 长图四周的预留 = 描边预留(开着 = 这一档的 `OverlayTextStrokeWidth.inset`,同 `OptionalTextStroke` 的
+    /// 长图四周的预留 = 描边预留(开着 = 这一档的 `OverlayTextStrokeWidth.inset`,同 `LyricTextStroke` 的
     /// padding)+ 阴影出血 `bleed`。
     private var inset: CGFloat = 0
     /// 阴影出血:长图四周多留的这一圈只为了装下阴影,**不参与排版** —— 摆位时整张图往外挪
@@ -785,8 +785,7 @@ enum OverlayRowRaster {
     }
 
     /// 描边:剪影高斯模糊 σ = 这一档的 points,透明度按 `LyricsTextStrokeMetrics.alphaRamp` 拉成实心轮廓、
-    /// 再乘描边色 —— 跟 `OptionalTextStroke`(Canvas `.colorMatrix` + `.blur(radius:)`)同一个算法、
-    /// 同一组参数。模糊结果裁回长图范围,对应那边 Canvas 裁在"内容 + inset"之内。
+    /// 再乘描边色,跟 SwiftUI 文字那条(`LyricTextStroke`)同一段 `LyricStrokeMask.expand`。模糊结果裁回长图范围。
     private static func drawStroke(_ g: OverlayRowGeometry, spec: OverlayScrollingLyricRow.Spec,
                                    stroke: LyricLayerStroke) -> CGImage? {
         let scale = g.scale
@@ -800,18 +799,13 @@ enum OverlayRowRaster {
         ctx.draw(silhouette, in: CGRect(x: 0, y: 0, width: w, height: h))
         let count = w * h
         let px = data.bindMemory(to: UInt8.self, capacity: count * 4)
-        let blurred = PlaneFilter.blur((0..<count).map { Float(px[$0 * 4 + 3]) / 255 }, width: w, height: h,
-                                       sigma: Double(width * scale), edge: .clamp)
-        // 拉伸在浮点的模糊结果上做:外沿那段透明度只有百分之几,先落成 8 位就只剩几级。
-        let ramp = LyricsTextStrokeMetrics.alphaRamp(width: width, scale: scale)
-        let lo = Float(ramp.lo), k = Float(1 / (ramp.hi - ramp.lo))
+        let mask = LyricStrokeMask.expand(px + 3, stride: 4, width: w, height: h, sigma: width, scale: scale)
         // 预乘 alpha:每个分量 = 描边色(已预乘)× mask。
         let alpha = rgb.alphaComponent
         let fill = [rgb.redComponent * alpha, rgb.greenComponent * alpha, rgb.blueComponent * alpha, alpha]
             .map { Float(min(max($0, 0), 1)) * 255 }
         for i in 0..<count {
-            let m = min(1, max(0, (blurred[i] - lo) * k))
-            for c in 0..<4 { px[i * 4 + c] = UInt8((fill[c] * m).rounded()) }
+            for c in 0..<4 { px[i * 4 + c] = UInt8((fill[c] * mask[i]).rounded()) }
         }
         return ctx.makeImage()
     }

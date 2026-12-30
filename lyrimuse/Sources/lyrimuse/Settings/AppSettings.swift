@@ -1611,8 +1611,7 @@ final class AppSettings: ObservableObject {
     // 加个描边提高辨识度。纯展示开关,LyricsOverlayView 每次渲染都直接读这个值,不需要
     // 像 lockPosition/hideDuringScreenCapture 那样额外调用某个单例的方法"生效"。
     //
-    // 描边(非模糊阴影)效果参考了 katagaki/DJDX 仓库的 Canvas+alphaThreshold+blur
-    // 技术(见 LyricsOverlayView.swift 的 OptionalTextStroke)。UserDefaults key 没有
+    // 效果是实心描边,不是模糊阴影(见 LyricTextStroke.swift)。UserDefaults key 没有
     // 保留旧名做迁移——本机单用户的本地设置,旧值语义已经对不上新的渲染方式,不如直接
     // 改名、重新走一遍默认值。
     @Published var textStrokeEnabled: Bool {

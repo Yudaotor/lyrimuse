@@ -2968,20 +2968,29 @@ func runSourceContractSurfaceTests() {
             }
             // 截断的那一行先撑满再描边,否则描边剪影在另一个宽度上截断、轮廓对不上字。
             if let a = view.range(of: "private func stillUpcomingText"), let b = view.range(of: "/// 按显示时长配速的图层行") {
-                expectEqual(String(view[a.upperBound..<b.lowerBound]).contains("lyricStroke(base.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading), translation: translation)"), true,
+                expectEqual(String(view[a.upperBound..<b.lowerBound]).contains("lyricStroke(base.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading), ink: color, translation: translation)"), true,
                             "描边: 不滚的那一行截断时先撑满整行再描边")
             } else {
                 expectEqual(true, false, "描边: 找不到 stillUpcomingText(改名了?)")
             }
             // 换行模式那条 SwiftUI 描边跟滚动模式的图层描边同一组参数。
-            expectEqual(view.contains("self.width = width.points"), true,
+            let stroke = (read("UI/LyricTextStroke.swift") ?? "").components(separatedBy: "\n")
+                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            expectEqual(sourceCount(stroke, "width: width.points"), 2,
                         "描边: SwiftUI 那条的粗细取设置里那一档(`OverlayTextStrokeWidth`)")
-            expectEqual(view.contains("LyricsTextStrokeMetrics.alphaRamp(width: width, scale: scale)")
-                        && view.contains(".colorMatrix(Self.alphaRampMatrix(width: width, scale: displayScale))"), true,
-                        "描边: SwiftUI 那条的外沿过渡读共享参数、按这一档和屏幕比例取")
-            // 硬阈值 = 外沿二值化,1x 屏上成锯齿;8 位画布同理只剩几级。
-            expectEqual(view.contains(".alphaThreshold(") || !view.contains("Canvas(colorMode: .linear)"), false,
-                        "描边: SwiftUI 那条不用硬阈值、画布用浮点存储")
+            expectEqual(sourceHas(stroke, "LyricStrokeMask.expand(px, width: w, height: h, sigma: width, scale: scale, opacity: opacity)"), true,
+                        "描边: SwiftUI 那条跟图层行共用同一段模糊加拉伸")
+            // Canvas、`.blur`、取 `cgImage` 都走系统的 GPU 渲染器,换一句进程内存冲高几十 MB(04 章决策 150)。
+            expectEqual(["Canvas", ".blur(", ".alphaThreshold(", "cgImage", "nsImage"].filter { stroke.contains($0) }, [],
+                        "描边: SwiftUI 那条在 CPU 上出图,不走 GPU 渲染器")
+            // 半透明的混排文字离屏画时,换了字体的字透明度乘两次、描边变细:剪影用实色,字色的透明度乘进结果。
+            expectEqual(sourceHas(stroke, "silhouette\n.foregroundStyle(.black)\n.padding(width * 2)")
+                        && sourceHas(stroke, "$0.resolve(in: environment).opacity"), true,
+                        "描边: 剪影用实色画,字色透明度另乘")
+            // 描边颜色只在贴图时上:颜色进了出图那一层的字段,改色、跟随封面渐变时每一步都要重画。
+            let raster = sourceBody("private struct LyricStrokeRaster<Silhouette: View>: View {", in: stroke)
+            expectEqual(!raster.isEmpty && !raster.contains(": Color") && !raster.contains("foregroundStyle(color") && sourceHas(raster, ".renderingMode(.template)"), true,
+                        "描边: 颜色不进位图")
             // 内容变高、窗口还没跟上的那几帧:没有 minHeight: 0,frame 取内容高度、被宿主垂直居中,整块上跳。
             expectEqual(view.contains(".frame(minHeight: 0, maxHeight: .infinity, alignment: playback.placementMode.anchorsBottom ? .bottom : .top)"), true,
                         "悬浮高度: 根视图贴锚边那条 frame 必须带 minHeight: 0(否则换行变高时整块跳一下)")
@@ -3060,10 +3069,8 @@ func runSourceContractSurfaceTests() {
             // 暂停时外推要冻住,否则停着也会每 250ms 判一次漂移重装。
             expectEqual(row.contains("if spec?.paused == true { return installed }"), true,
                         "图层滚动行: 暂停时 predictedMs 冻在装动画那一刻")
-            expectEqual(row.contains("let width = stroke.width.points") && row.contains("sigma: Double(width * scale)"), true,
-                        "描边: 图层那条的模糊半径取同一档(跟换行模式同一个 σ)")
-            expectEqual(row.contains("LyricsTextStrokeMetrics.alphaRamp(width: width, scale: scale)"), true,
-                        "描边: 图层那条的外沿过渡读共享参数、按这一档和位图比例取")
+            expectEqual(row.contains("let width = stroke.width.points") && row.contains("LyricStrokeMask.expand(") && row.contains("sigma: width, scale: scale"), true,
+                        "描边: 图层那条取同一档粗细,跟换行模式共用同一段模糊加拉伸")
         } else {
             expectEqual(true, false, "图层滚动行: 读不到 UI/OverlayScrollingLyricRow.swift(路径挪了?)")
         }
@@ -6906,6 +6913,7 @@ func runSourceContractIdentityTests() {
                     "主题: 命名 / 改名 / 删除确认摆在「我的配色主题」标题行右侧,不另起一行(浮层高度封顶,多一行就得滚动)")
         let gallery = stripComments(code("UI/OverlayThemeGallery.swift"))
         expectEqual(gallery.contains(".lyricsTextStroke("), true, "主题预览卡: 描边跟悬浮窗同一个实现")
+        expectEqual(sourceHas(gallery, ") {\nsilhouette(halves)\n}"), true, "主题预览卡: 描边剪影用实色分层画,不拿半透明的字")
         expectEqual(gallery.contains("theme.karaokeUnsungColorHex"), true, "主题预览卡: 示例歌词后半截用未唱色")
         expectEqual(gallery.contains("if theme.backgroundGlass { shape.fill(theme.glassIntensity.material) }"), true,
                     "主题预览卡: 毛玻璃主题按主题的浓淡画出材质")

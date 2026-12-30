@@ -115,13 +115,13 @@ func runReadingPositionTests() {
     expectEqual([sourceCount(overlay, "readingPosition: playback.readingPosition,"),
                  sourceHas(overlay, "s.$perWordReadingPosition.removeDuplicates().sink { [weak self] in self?.readingPosition = $0 }") ? 1 : 0,
                  sourceHas(sourceBody("private func upcomingGroupColumns(", in: overlay),
-                           "if !above { upcomingGroupReading(g, color: color)") ? 1 : 0],
+                           "if !above { upcomingGroupReading(g)") ? 1 : 0],
                 [3, 1, 1], "注音位置: 悬浮歌词当前句(滚动 / 换行)、上下交替的下一句、下一句逐词列都跟设置")
     // 下一句逐词列的读音格、间距(读音在下方时连同字格)按开唱后图层行等比缩小,换句动画起步那一帧字和读音不竖直错开
     // (04 章决策 125、128)。
     let columns = sourceBody("private func upcomingGroupColumns(", in: overlay)
     let cell = sourceBody("private var upcomingReadingCell: OverlayRowLayout.UpcomingReadingCell", in: overlay)
-    let readingCell = "upcomingGroupReading(g, color: color) .padding(.bottom, cell.bottomInset) .frame(height: cell.height, alignment: .bottom)"
+    let readingCell = "upcomingGroupReading(g) .padding(.bottom, cell.bottomInset) .frame(height: cell.height, alignment: .bottom)"
     expectEqual([sourceHas(columns, "VStack(alignment: .leading, spacing: cell.gap) {"),
                  sourceHas(columns, "if above { " + readingCell + " }"),
                  sourceHas(columns, "cellHeight: cell.mainHeight)")

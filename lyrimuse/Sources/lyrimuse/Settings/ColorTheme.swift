@@ -9,7 +9,7 @@ import Foundation
 // 「跟随封面」进主题,是为了让全新安装的那套配置(文字色跟随封面 + 白描边)本身就是一套可以
 // 套回去的主题(「默认」,排第一)。
 // textStrokeEnabled/textStrokeColorHex 对应的渲染效果是实心描边(非模糊阴影,见
-// LyricsOverlayView.swift 的 OptionalTextStroke)。
+// LyricTextStroke.swift)。
 //
 // 未唱色必须跟文字色同一套:两者是逐字歌词里同一行的两半,只换一半就会出现"浅色卡片配淡白未唱色"
 // 这种在白底上看不见的组合(见 04 章决策 33)。

@@ -3,7 +3,7 @@ import LyrimuseCoreBase
 
 /// 悬浮歌词文字描边的粗细(「颜色」那一组「描边粗细」),三档。
 ///
-/// 档位定的是剪影模糊的 σ(`points`),描边外沿离字边约 2.3σ。换行模式(`OptionalTextStroke`)、滚动模式
+/// 档位定的是剪影模糊的 σ(`points`),描边外沿离字边约 2.3σ。换行模式(`LyricTextStroke`)、滚动模式
 /// (`OverlayScrollingLyricRow`)、按描边预留算的排版(行高、卡片自然宽、读音两侧留白、断句宽度)和 OBS 页都读同一档,
 /// 两种模式粗细一致。只有桌面悬浮歌词(和画它的编辑台预览)、OBS 页用,配色主题不带它。见 04 章决策 106。
 public enum OverlayTextStrokeWidth: String, Codable, Hashable, CaseIterable, Sendable, Identifiable {
