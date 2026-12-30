@@ -12,7 +12,6 @@ import (
 	"net/http"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -21,6 +20,8 @@ import (
 	"sync"
 	"time"
 	"unicode"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 机器翻译兜底:歌词源自带社区译文时一律用社区译文,没有才机翻补上。
@@ -1873,7 +1874,7 @@ func onDeviceTranslate(ctx context.Context, source, target string, lines []strin
 		return nil, fmt.Errorf("marshal translate request: %w", err)
 	}
 
-	cmd := exec.CommandContext(ctx, bin)
+	cmd := spawn.CommandContext(ctx, bin)
 	cmd.Stdin = bytes.NewReader(payload)
 	out, err := cmd.Output()
 	// helper 用退出码非 0 表示"没翻成",但原因写在 stdout 的 JSON 里 —— 先解析再判错,

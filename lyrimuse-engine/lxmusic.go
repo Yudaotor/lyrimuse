@@ -11,13 +11,14 @@ import (
 	"net/http"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 洛雪音乐(lx-music-desktop,开源的 Electron 播放器)自己的本地数据,只读,读不动当没有:
@@ -209,7 +210,7 @@ func lxMusicSQL(ctx context.Context, query string, out any) error {
 	}
 	// net/url 组 URI:路径里的 #、?、%、空格要转义,不然 sqlite 按 URI 拆开,打开的是别的文件(同 queryQQLocalSongs)。
 	uri := (&neturl.URL{Scheme: "file", Path: db, RawQuery: "mode=ro"}).String()
-	raw, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
+	raw, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
 	if err != nil {
 		if sqliteSchemaMismatch(err) {
 			noteParserUnrecognized("lx-music-library", sqliteErrorDetail(err))

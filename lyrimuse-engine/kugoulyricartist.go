@@ -3,10 +3,11 @@ package main
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 酷狗 3.3.2 把**当前这一句歌词**发布成 MediaRemote 的 artist。
@@ -134,7 +135,7 @@ type kugouLocalTrack struct {
 func kugouReadNowPlaying(path string) (kugouLocalTrack, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), kugouNowPlayingTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", path).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", path).Output()
 	if err != nil {
 		noteLocalCacheReadFailure("kugou", path)
 		return kugouLocalTrack{}, false

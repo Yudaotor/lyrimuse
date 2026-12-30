@@ -7,11 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 罗马音预生成。
@@ -109,7 +110,7 @@ func runLyricsRomanizeRaw(req any, timeout time.Duration) ([]byte, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin)
+	cmd := spawn.CommandContext(ctx, bin)
 	cmd.Stdin = bytes.NewReader(payload)
 	return cmd.Output()
 }

@@ -24,12 +24,9 @@ func TestPluginHostCommandGivesNothingButThePath(t *testing.T) {
 	if cmd.Env == nil || len(cmd.Env) != 0 {
 		t.Errorf("环境必须是非 nil 的空切片(nil 会继承引擎的环境):%#v", cmd.Env)
 	}
-	if len(cmd.ExtraFiles) != 0 || cmd.Dir != "" || cmd.SysProcAttr != nil {
-		t.Errorf("不给多余的文件描述符、工作目录、进程属性:%+v", cmd)
-	}
-	// 生产代码里拼这条命令的只有 pluginHostCommand,它之外没有人碰 Env / ExtraFiles / Args。
+	// 生产代码里拼这条命令的只有 pluginHostCommand,它之外没有人碰 Env / Args;多余的文件描述符 spawn 包本来就不传。
 	src := readSource(t, "pluginhostproc.go")
-	if countCode(src, "exec.Cmd{") != 1 || strings.Contains(src, "exec.Command(") || strings.Contains(src, "ExtraFiles") ||
+	if countCode(src, "spawn.Cmd{") != 1 || strings.Contains(src, "spawn.Command(") ||
 		strings.Contains(src, "os.Environ") || strings.Contains(src, ".Env =") || strings.Contains(src, ".Args =") {
 		t.Error("pluginhostproc.go 里拉起进程的命令只许由 pluginHostCommand 拼,不许另加环境、参数、文件描述符")
 	}

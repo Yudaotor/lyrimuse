@@ -9,10 +9,11 @@ import (
 	"io/fs"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 给「播客」单集的文字稿对时用的两份材料:Apple 给原版音频做的指纹(`.shazamsignature`),和这一次放的整份音频。
@@ -200,7 +201,7 @@ func lookUpPodcastMedia(dir, episode string) (media podcastMediaLocation) {
 		"JOIN ZMTMEDIAENCLOSURE m ON m.ZEPISODE = e.Z_PK WHERE e.ZSTORETRACKID = " + episode +
 		" ORDER BY m.ZLOCALURL IS NULL, m.Z_PK = e.ZCURRENTMEDIAENCLOSURE DESC LIMIT 1"
 	uri := (&neturl.URL{Scheme: "file", Path: filepath.Join(tmp, name), RawQuery: "mode=rw"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
 	if err != nil {
 		return media
 	}
@@ -263,7 +264,7 @@ func storePodcastMaterial(name string, clone func(tmp string) error) (string, in
 
 // clonePodcastFile:APFS 上是 clonefile,不占空间;别的卷退回整份复制。
 func clonePodcastFile(src, dst string) error {
-	if exec.Command("/bin/cp", "-c", src, dst).Run() == nil {
+	if spawn.Command("/bin/cp", "-c", src, dst).Run() == nil {
 		return nil
 	}
 	return copyPodcastCacheFile(src, dst)

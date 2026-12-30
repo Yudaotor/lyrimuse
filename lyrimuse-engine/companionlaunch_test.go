@@ -257,7 +257,7 @@ func TestEngineProcessIsNotTheApp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(src), `exec.CommandContext(ctx, "pgrep", "-x", name)`) {
+	if !strings.Contains(string(src), `spawn.CommandContext(ctx, "pgrep", "-x", name)`) {
 		t.Error("isProcessRunning 要用 pgrep -x 精确匹配,不然 lyrimuse 会命中 lyrimuse-engine")
 	}
 }

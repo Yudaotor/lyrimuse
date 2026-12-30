@@ -55,7 +55,7 @@ func TestLyricSourceBudgetsUseCancelAfter(t *testing.T) {
 				continue
 			}
 			window := strings.Join(lines[i:min(i+6, len(lines))], "\n")
-			if strings.Contains(window, "exec.CommandContext(") {
+			if strings.Contains(window, "spawn.CommandContext(") {
 				continue
 			}
 			t.Errorf("%s:%d 打歌词源的时间预算改用 withCancelAfter: %s", f, i+1, strings.TrimSpace(line))

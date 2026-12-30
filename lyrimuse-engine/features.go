@@ -11,12 +11,13 @@ import (
 	"log/slog"
 	"maps"
 	"os"
-	"os/exec"
 	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 各歌词源的 key——跟 enrich.go 里 lyricCandidate.source/scoredLyricCandidateResult.
@@ -975,7 +976,7 @@ var systemLanguageLast atomic.Pointer[string]
 
 // querySystemLanguageQuery 可换,只为单测。
 var querySystemLanguageQuery = func(ctx context.Context) ([]byte, error) {
-	return exec.CommandContext(ctx, "defaults", "read", "-g", "AppleLocale").Output()
+	return spawn.CommandContext(ctx, "defaults", "read", "-g", "AppleLocale").Output()
 }
 
 func querySystemLanguageCode() string {

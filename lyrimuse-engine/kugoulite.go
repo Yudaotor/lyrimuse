@@ -3,10 +3,11 @@ package main
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 酷狗概念版(com.kugou.kgyouth,App 按 Mac 版认,引擎拿到的是 Mac 版的 bundle id)的播放队列在它自己容器的
@@ -116,7 +117,7 @@ func kugouLiteLoadQueue() (list []kugouLiteSong, current kugouLiteSong, hint int
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), kugouUpcomingQueryTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", path).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", path).Output()
 	if err != nil || len(out) > kugouQueuePlistMaxBytes {
 		return nil, kugouLiteSong{}, -1, false
 	}

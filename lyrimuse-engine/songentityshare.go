@@ -10,12 +10,13 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 歌曲实体阶段 3:歌词按实体同步。开关 songEntitySharing()(`lyrimuse-features.json` 的 `song_entity_share_lyrics`,
@@ -1263,7 +1264,7 @@ func songShareFullBackup(now time.Time) (string, error) {
 		if _, err := os.Stat(src); errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		if out, err := exec.Command("/bin/cp", "-c", "-R", src, dst).CombinedOutput(); err != nil {
+		if out, err := spawn.Command("/bin/cp", "-c", "-R", src, dst).CombinedOutput(); err != nil {
 			return "", fmt.Errorf("cp %s: %v: %s", src, err, strings.TrimSpace(string(out)))
 		}
 	}

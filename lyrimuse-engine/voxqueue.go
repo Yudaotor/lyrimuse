@@ -9,10 +9,11 @@ import (
 	"log"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // VOX 的播放列表:脚本接口不给,存在它沙盒容器里的 CoreData 库(voxdb.storedata)。免费版只有一个默认列表
@@ -133,7 +134,7 @@ func voxPlaylistRows() ([]voxUpcomingRow, bool) {
 	defer cancel()
 	// mode=ro 的理由同 kugouUpcomingFromSQLite:只读,撞上它写库就直接失败、退回。
 	uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, voxUpcomingSQL).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, voxUpcomingSQL).Output()
 	if err != nil {
 		noteLocalCacheReadFailure("vox", path)
 		if sqliteSchemaMismatch(err) {

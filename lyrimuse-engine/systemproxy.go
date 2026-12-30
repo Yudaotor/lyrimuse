@@ -6,11 +6,12 @@ import (
 	"net"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // ---- 读 macOS 系统代理设置 ----
@@ -85,7 +86,7 @@ func readSystemProxyURL() *neturl.URL {
 var scutilProxyURL = func() *neturl.URL {
 	ctx, cancel := context.WithTimeout(context.Background(), systemProxyReadTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "/usr/sbin/scutil", "--proxy").Output()
+	out, err := spawn.CommandContext(ctx, "/usr/sbin/scutil", "--proxy").Output()
 	if err != nil {
 		return nil
 	}

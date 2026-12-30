@@ -7,10 +7,11 @@ import (
 	"fmt"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // Spotube 的播放队列:没有脚本接口,读它存在本机的队列文件 `spotube_audio_player_queue.preferences_pb`
@@ -286,7 +287,7 @@ func spotubeLegacyUpcoming(artist, title string, n int) ([]upcomingTrack, bool) 
 	defer cancel()
 	// mode=ro 的理由同 kugouUpcomingFromSQLite:只读,撞上它写库就直接失败、退回。
 	uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, spotubeLegacySQL).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, spotubeLegacySQL).Output()
 	if err != nil {
 		if sqliteSchemaMismatch(err) {
 			noteParserUnrecognized("spotube-legacy-queue", sqliteErrorDetail(err))

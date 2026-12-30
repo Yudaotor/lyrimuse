@@ -8,12 +8,13 @@ import (
 	"log"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 酷狗的**当前**播放队列:userCurrentPlayList.plist。
@@ -168,7 +169,7 @@ func kugouLoadQueue(artist, title string) (list []kugouQueueSong, pos int, handl
 	ctx, cancel := context.WithTimeout(context.Background(), kugouUpcomingQueryTimeout)
 	defer cancel()
 	// 文件现在就是 XML,但 plist 随时可能被客户端存成二进制;统一过一遍 plutil,同 QQ 那条路。
-	out, err := exec.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", path).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", path).Output()
 	if err != nil {
 		noteLocalCacheReadFailure("kugou", path)
 		return nil, -1, false
@@ -354,7 +355,7 @@ func kugouPlayMode(source string) (mode int64, known bool) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), kugouUpcomingQueryTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "/usr/bin/plutil", "-extract", "playMode", "raw", "-o", "-", path).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/plutil", "-extract", "playMode", "raw", "-o", "-", path).Output()
 	if err != nil {
 		return 0, false
 	}
@@ -410,7 +411,7 @@ func kugouLibraryQuery(query string, dst any) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), kugouUpcomingQueryTimeout)
 	defer cancel()
 	uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
 	if err != nil {
 		noteLocalCacheReadFailure("kugou", path)
 		if sqliteSchemaMismatch(err) {
@@ -539,7 +540,7 @@ func kugouQueueSongIn(path, query, artist, title string, durationSecs float64) (
 	ctx, cancel := context.WithTimeout(context.Background(), kugouUpcomingQueryTimeout)
 	defer cancel()
 	uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
 	if err != nil {
 		return kugouQueueSongRow{}, false
 	}

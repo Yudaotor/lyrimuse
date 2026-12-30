@@ -7,11 +7,12 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 酷我音乐的「喜欢」状态:这首在不在当前账号的「我喜欢听」。App 按酷我「编辑」菜单的收藏/取消收藏写,读交给这里
@@ -100,7 +101,7 @@ func kuwoFavorited(title, artist string) (state kuwoFavoriteState, ok bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), kuwoFavoriteQueryTimeout)
 	defer cancel()
 	uri := (&url.URL{Scheme: "file", Path: cloud, RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-init", "/dev/null", "-batch", uri,
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-init", "/dev/null", "-batch", uri,
 		kuwoFavoriteQuery(title, artist, lyric, queue)).Output()
 	if err != nil {
 		if sqliteSchemaMismatch(err) {

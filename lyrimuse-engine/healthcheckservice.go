@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // healthcheck 里的「后台服务」和「文件夹权限」两项。healthcheck 是单独起的一次性进程,不经过常驻服务,
@@ -66,7 +68,7 @@ func topLevelLaunchdField(line string) (key, value string, ok bool) {
 
 // launchctlPrint 跑一次 `launchctl print`,返回退出码和 stdout。单测换成假的。
 var launchctlPrint = func(target string) (int, string) {
-	out, err := exec.Command("/bin/launchctl", "print", target).Output()
+	out, err := spawn.Command("/bin/launchctl", "print", target).Output()
 	var exitErr *exec.ExitError
 	switch {
 	case err == nil:

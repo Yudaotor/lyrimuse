@@ -11,10 +11,11 @@ import (
 	"io/fs"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 歌词写回:把歌词管理里一首歌的歌词写进它的本地音频文件(MP3 / WAV / AIFF 的 ID3v2 USLT、FLAC / OGG / Opus 的 Vorbis
@@ -373,9 +374,9 @@ func cloneForWriteback(real string) (string, error) {
 	if _, err := os.Lstat(clone); err == nil {
 		return "", wbErrf(wbErrIO, "temporary file already exists")
 	}
-	if out, err := exec.Command("/bin/cp", "-c", "-p", real, clone).CombinedOutput(); err != nil {
+	if out, err := spawn.Command("/bin/cp", "-c", "-p", real, clone).CombinedOutput(); err != nil {
 		_ = os.Remove(clone)
-		if out2, err2 := exec.Command("/bin/cp", "-p", real, clone).CombinedOutput(); err2 != nil {
+		if out2, err2 := spawn.Command("/bin/cp", "-p", real, clone).CombinedOutput(); err2 != nil {
 			_ = os.Remove(clone)
 			return "", wbErrf(wbErrIO, "copy: %v %s / %v %s", err, bytes.TrimSpace(out), err2, bytes.TrimSpace(out2))
 		}

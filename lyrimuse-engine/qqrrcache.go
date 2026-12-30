@@ -9,8 +9,9 @@ import (
 	"log"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"strings"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // QQ 音乐客户端自己缓存在本机的逐字歌词 —— QQ 源取逐字歌词的另一条路。
@@ -122,7 +123,7 @@ func qqRRCacheQuery(path, query, sql string) ([]byte, error) {
 	defer cancel()
 	// 路径里带空格("Application Support"),用 net/url 组 URI 才会转义成 %20。
 	uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: query}).String()
-	return exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
+	return spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
 }
 
 // qqArchivedString 解开 NSKeyedArchiver 归档的一个字符串(根对象就是它)。不是这个形状返回空串。
@@ -132,7 +133,7 @@ func qqArchivedString(blob []byte) string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), qqLocalQueryTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", "-")
+	cmd := spawn.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", "-")
 	cmd.Stdin = bytes.NewReader(blob)
 	out, err := cmd.Output()
 	if err != nil {

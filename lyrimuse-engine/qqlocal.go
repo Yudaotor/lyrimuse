@@ -9,10 +9,11 @@ import (
 	"math"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // QQ 音乐客户端自己的本地曲库 —— QQ 源"拿 songmid"这一步的快速路径。
@@ -125,7 +126,7 @@ func queryQQLocalSongsMode(ctx context.Context, dbPath, query string) ([]qqLocal
 	// 用 net/url 组 URI 而不是手工拼:真实路径里带空格("Application Support"),必须转义成
 	// %20,否则 sqlite3 收到的是被截断的文件名。
 	uri := (&neturl.URL{Scheme: "file", Path: dbPath, RawQuery: query}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, qqLocalSongsSQL).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, qqLocalSongsSQL).Output()
 	if err != nil {
 		return nil, err
 	}
@@ -492,7 +493,7 @@ func qqLoadPlayingList(artist, title string) (qqPlayingList, bool) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), qqLocalQueryTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", path).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", path).Output()
 	if err != nil {
 		// plutil 对读不到的文件是退出码非零 + stderr,拿不到 fs.ErrPermission(见 noteLocalCacheReadFailure)。
 		noteLocalCacheReadFailure("qq", path)

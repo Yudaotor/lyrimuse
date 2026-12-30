@@ -4,11 +4,12 @@ import (
 	"context"
 	"log"
 	"log/slog"
-	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // companionLaunch 是"打开当前选定的播放器(features().Players)时顺带唤起 Lyrimuse"这个
@@ -215,7 +216,7 @@ var processSnapshotEnv = []string{"LC_ALL=en_US.UTF-8", "PATH=/usr/bin:/bin"}
 func processSnapshot() (map[string][]int, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/bin/ps", "-axco", "pid=,comm=")
+	cmd := spawn.CommandContext(ctx, "/bin/ps", "-axco", "pid=,comm=")
 	cmd.Env = processSnapshotEnv
 	out, err := cmd.Output()
 	if err != nil {
@@ -250,7 +251,7 @@ func parseProcessList(out string) map[string][]int {
 func isProcessRunning(name string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	return exec.CommandContext(ctx, "pgrep", "-x", name).Run() == nil
+	return spawn.CommandContext(ctx, "pgrep", "-x", name).Run() == nil
 }
 
 // companionLaunchProcessNames 是这一轮要盯的可执行文件名列表。选中集合里有「自动识别」时(不管
@@ -321,7 +322,7 @@ func launchLyrimuseApp() {
 		return
 	}
 	// bundle id 来自 paths.go appBundleID()(环境变量可覆盖,缺省正式 id),上面按可执行名 `lyrimuse` 查"在不在跑"。
-	cmd := exec.Command("open", "--background", "-b", appBundleID())
+	cmd := spawn.Command("open", "--background", "-b", appBundleID())
 	if err := cmd.Start(); err != nil {
 		slog.Warn("companion launch: failed to open Lyrimuse.app", "err", err)
 		return

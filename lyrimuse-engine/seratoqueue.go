@@ -8,11 +8,12 @@ import (
 	"log"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // Serato DJ 的 Prepare 面板:DJ 拖进去、准备接着放的候选,存在它的历史库 master.sqlite(WAL 模式)里。面板是 container 表里
@@ -213,7 +214,7 @@ func seratoQuery(path, sql string) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), seratoQueryTimeout)
 		defer cancel()
 		uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: query}).String()
-		return exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
+		return spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
 	}
 	out, err := run("mode=ro")
 	if err == nil {

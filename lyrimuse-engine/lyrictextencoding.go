@@ -3,10 +3,11 @@ package main
 import (
 	"bytes"
 	"context"
-	"os/exec"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 歌词文本进缓存之前必须是合法 UTF-8。正文小文件按 encoding/json 落盘,它把每个非法字节换成 U+FFFD;内存里那份
@@ -192,7 +193,7 @@ var eucKRToUTF8 = func(data []byte) ([]byte, error) { return iconvToUTF8("CP949"
 func iconvToUTF8(from string, data []byte) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/iconv", "-f", from, "-t", "UTF-8")
+	cmd := spawn.CommandContext(ctx, "/usr/bin/iconv", "-f", from, "-t", "UTF-8")
 	cmd.Stdin = bytes.NewReader(data)
 	return cmd.Output()
 }

@@ -9,10 +9,11 @@ import (
 	"io/fs"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // iPad 版酷狗自然连播时偶尔只报下一首的第一份锚点(旧歌名下、新时长、进度归零),新歌名到下一次暂停才报。App 认出这种情形时
@@ -62,7 +63,7 @@ func kugouIPadQueueEntries(path string) ([]kugouIPadQueueEntry, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), kugouUpcomingQueryTimeout)
 	defer cancel()
 	uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, kugouIPadQueueSQL(kugouUpcomingSQL)).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, kugouIPadQueueSQL(kugouUpcomingSQL)).Output()
 	if err != nil {
 		return nil, false
 	}
@@ -132,7 +133,7 @@ func kugouIPadReadShuffle(path string, songs int) (int, float64) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), kugouUpcomingQueryTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "/usr/bin/plutil", "-extract", "currentPlayListRandomState", "raw", "-o", "-", path).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/plutil", "-extract", "currentPlayListRandomState", "raw", "-o", "-", path).Output()
 	if err != nil {
 		return -1, 0
 	}

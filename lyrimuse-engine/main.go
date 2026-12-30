@@ -298,6 +298,7 @@ func main() {
 	setLyricSourcesPath(featureFlagsPath)
 	// 回收目标降到 GOGC=50(gctune.go),赶在加载缓存之前:加载那一下的临时分配最多。
 	tuneDaemonGC()
+	warmDaemonThreads(daemonWarmThreads)
 	// 曲目元信息缓存落盘在 config 同目录，重启后不重解析同一首歌。
 	evictBodiesWhileLoading() // 补回的正文读完就只留位置,见 bodytext.go
 	loadEnrichCache(filepath.Join(filepath.Dir(*cfgPath), clientName+"-enrich-cache.json"))
@@ -513,6 +514,8 @@ func main() {
 	startupStep("migrateInstrumentalPlaceholders", migrateInstrumentalPlaceholders)
 	// 按组重搜的那条写法,最近一次评估改成共享那一轮(见 songsharelatest.go)。只动解析决策两槽;排在决策明细挪去旁路目录之前。
 	startupStep("migrateShareLatestDecisions", migrateShareLatestDecisions)
+	// 导出要把整库列一遍,前面几十步迁移读过的正文这时都没用了:先还掉,别叠在它上面。
+	startupStep("releaseSpareMemory", releaseSpareMemory)
 	startupStep("exportLyricsFiles", exportLyricsFiles)
 	// 判决记录的候选明细挪到旁路目录(decisionstore.go)。
 	startupStep("externalizeDecisions", externalizeDecisionsAtStartup)
@@ -523,6 +526,7 @@ func main() {
 	startupStep("refreshEnrichIndex", refreshEnrichIndexAtStartup)
 	// 启动迁移、导入、导出都跑完了:它们读回来、改过的正文,跟小文件逐字节相同的都退回,之后用到再读(bodytext.go)。
 	startupStep("enableBodyEviction", enableBodyEviction)
+	startupStep("releaseSpareMemory", releaseSpareMemory)
 	// 启动迁移跑完了,从这里起 lyrics_dir 可以热切换;启动期间要是改过它,这一步当场补上。
 	enableLyricsDirSwitch()
 	// 本地收听日志:刻意**不带** lastfm-/lb- 这类账号域前缀 —— 这份日志存在的全部意义

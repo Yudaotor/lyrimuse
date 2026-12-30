@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -18,6 +17,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 送翻选行按语种判(10 章决策 85):歌词跟目标语言用同一套文字时(德语歌配英语目标、乌克兰语歌配俄语目标、中文歌配
@@ -488,7 +489,7 @@ func detectLanguagesOnDevice(ctx context.Context, texts []string) ([]songLangGue
 	if err != nil {
 		return nil, fmt.Errorf("marshal detect request: %w", err)
 	}
-	cmd := exec.CommandContext(ctx, bin)
+	cmd := spawn.CommandContext(ctx, bin)
 	cmd.Stdin = bytes.NewReader(payload)
 	out, runErr := cmd.Output()
 	return parseDetectOutput(out, runErr, len(texts))

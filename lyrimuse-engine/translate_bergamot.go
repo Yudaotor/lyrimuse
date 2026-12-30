@@ -8,11 +8,12 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // Bergamot(Firefox 的本机翻译引擎):机翻链里的一级,默认顺序在 Google 之后、MyMemory 之前,先后由翻译来源列表定。默认关。
@@ -171,7 +172,7 @@ func runBergamotHelper(ctx context.Context, source, target string, lines []strin
 	if err != nil {
 		return bergamotReply{}, fmt.Errorf("marshal translate request: %w", err)
 	}
-	cmd := exec.CommandContext(ctx, bin)
+	cmd := spawn.CommandContext(ctx, bin)
 	cmd.Stdin = bytes.NewReader(payload)
 	out, runErr := cmd.Output()
 	return parseBergamotReply(out, runErr, len(lines))

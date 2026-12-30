@@ -8,12 +8,13 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 导出用的最终读音:.roma.lrc 写屏上实际显示的那份,而不是 LyricsRoma 原样。屏上那几道修正(源读音覆盖不到八成整份不用、
@@ -155,7 +156,7 @@ var exportRomaHelper = func(items []exportRomaItem) ([]exportRomaResult, int, er
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), romanizeHelperTimeout+time.Duration(len(items))*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin)
+	cmd := spawn.CommandContext(ctx, bin)
 	cmd.Stdin = bytes.NewReader(payload)
 	out, err := cmd.Output()
 	if err != nil {

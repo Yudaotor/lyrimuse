@@ -9,13 +9,14 @@ import (
 	"log"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // Cog 的播放列表:脚本接口只给当前那一条,列表存在它沙盒容器里的 CoreData 库(DataModel.sqlite,WAL 模式)。
@@ -365,7 +366,7 @@ func cogQuery(path, sql string) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), cogQueryTimeout)
 		defer cancel()
 		uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: query}).String()
-		return exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
+		return spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
 	}
 	out, err := run("mode=ro")
 	if err == nil {
@@ -437,7 +438,7 @@ func cogArchivedDict(blob []byte) (map[string][]string, bool) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cogQueryTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", "-")
+	cmd := spawn.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", "-")
 	cmd.Stdin = bytes.NewReader(blob)
 	out, err := cmd.Output()
 	if err != nil {
@@ -530,7 +531,7 @@ func cogModesFromPrefs(path string) (cogModes, bool) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cogQueryTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", "-")
+	cmd := spawn.CommandContext(ctx, "/usr/bin/plutil", "-convert", "xml1", "-o", "-", "-")
 	cmd.Stdin = bytes.NewReader(data)
 	out, err := cmd.Output()
 	if err != nil {

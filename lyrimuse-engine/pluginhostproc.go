@@ -4,12 +4,13 @@ import (
 	"bufio"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // plugin-host 进程本身:引擎怎么找到那个可执行文件、怎么拉起它、怎么读它的三个标准流、怎么回收它。监管(沙箱复核、
@@ -65,8 +66,8 @@ func pluginHostExecutableIn(dir string) (string, error) {
 // pluginHostCommand 拼出拉起 plugin-host 的那条命令:不给参数;环境是空的(Env 是非 nil 的空切片,nil 会继承引擎的
 // 环境);不给多余的文件描述符。三个标准流由 launchPluginHost 接上。沙箱里环境变量原样继承、套沙箱之前打开的文件
 // 描述符之后照样能用,所以这三样都不许多给。
-func pluginHostCommand(path string) *exec.Cmd {
-	return &exec.Cmd{Path: path, Args: []string{path}, Env: []string{}}
+func pluginHostCommand(path string) *spawn.Cmd {
+	return &spawn.Cmd{Path: path, Args: []string{path}, Env: []string{}}
 }
 
 // pluginHostExit 是一个 plugin-host 进程怎么结束的。
@@ -88,7 +89,7 @@ type pluginHostHandle interface {
 
 // pluginHostProcess 是真的那一个进程。三个标准流各是一根管道,父进程这头只留 stdin 的写端、stdout 和 stderr 的读端。
 type pluginHostProcess struct {
-	cmd    *exec.Cmd
+	cmd    *spawn.Cmd
 	stdin  *os.File
 	stdout *os.File
 

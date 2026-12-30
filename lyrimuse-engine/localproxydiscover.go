@@ -8,11 +8,12 @@ import (
 	"io"
 	"net"
 	neturl "net/url"
-	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // ---- 「代理」自动档:找本机代理软件监听的端口 ----
@@ -73,7 +74,7 @@ func runListLocal(name string, args ...string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), localProxyListTimeout)
 	defer cancel()
 	// 退出码不是 0 也照样用已经输出的部分:lsof 碰到个别进程读不了时会带着结果返回 1。
-	out, _ := exec.CommandContext(ctx, name, args...).Output()
+	out, _ := spawn.CommandContext(ctx, name, args...).Output()
 	return string(out)
 }
 

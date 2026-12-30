@@ -9,13 +9,14 @@ import (
 	"math"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 网易云客户端自己的本地曲库 —— netease 源"拿 songID"这一步的快速路径。
@@ -169,7 +170,7 @@ func queryNeteaseLocalTable(ctx context.Context, dbPath, query string) ([]neteas
 	ctx, cancel := context.WithTimeout(ctx, neteaseLocalQueryTimeout)
 	defer cancel()
 	uri := (&neturl.URL{Scheme: "file", Path: dbPath, RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
 	if err != nil {
 		return nil, neteaseLocalRowsRead{}, err
 	}

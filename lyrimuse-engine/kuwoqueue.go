@@ -9,11 +9,12 @@ import (
 	"log"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 酷我的播放列表:容器里 Caches/DocumentData/kwmusic.db 的 PlayList 表,就是它「播放列表」面板里那一份,按 ID 升序
@@ -64,7 +65,7 @@ func kuwoLoadQueue() ([]kuwoQueueRow, bool) {
 	defer cancel()
 	// mode=ro:库是回滚日志模式(没有 -wal / -shm),只读打开不建任何文件;撞上客户端写锁就失败、fail-soft。
 	uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, kuwoQueueSQL).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, kuwoQueueSQL).Output()
 	if err != nil {
 		noteLocalCacheReadFailure("kuwo", path)
 		if sqliteSchemaMismatch(err) {

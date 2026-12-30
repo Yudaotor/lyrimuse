@@ -9,12 +9,13 @@ import (
 	"math"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 街声(StreetVoice 中国版)的本机歌曲缓存:客户端用 Core Data 把列表里、在放的歌存进容器里的 streetvoice_<版本>.sqlite
@@ -213,7 +214,7 @@ func streetVoiceQueryRows[T any](copyPath, query, parser string) ([]T, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), neteaseLocalQueryTimeout)
 	defer cancel()
 	uri := (&neturl.URL{Scheme: "file", Path: copyPath}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
 	if err != nil {
 		if sqliteSchemaMismatch(err) {
 			noteParserUnrecognized(parser, sqliteErrorDetail(err))

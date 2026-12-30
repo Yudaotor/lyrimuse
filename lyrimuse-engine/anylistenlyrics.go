@@ -6,13 +6,14 @@ import (
 	"log"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // any-listen(跨平台私人音乐播放服务,桌面版是 Electron 壳)自己的歌词库,只读,读不动当没有:
@@ -80,7 +81,7 @@ func anyListenSQL(ctx context.Context, query string, out any) error {
 	// net/url 组 URI:路径里的 #、?、%、空格要转义,不然 sqlite 按 URI 拆开,打开的是别的文件(同 lxMusicSQL)。
 	run := func(mode string) ([]byte, error) {
 		uri := (&neturl.URL{Scheme: "file", Path: db, RawQuery: mode}).String()
-		return exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
+		return spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
 	}
 	raw, err := run("mode=ro")
 	if err != nil {

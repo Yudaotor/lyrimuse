@@ -14,6 +14,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 凭据保险箱:账号 token、推送地址与密钥、Apple Music 用户令牌存在登录钥匙串的一个条目里,不在 config.json。
@@ -148,7 +150,7 @@ func readKeychainItem(service, account string) ([]byte, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), credentialVaultTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, credentialVaultSecurity, args...)
+	cmd := spawn.CommandContext(ctx, credentialVaultSecurity, args...)
 	cmd.WaitDelay = credentialVaultWaitDelay
 	out, err := cmd.Output()
 	if ctx.Err() != nil {

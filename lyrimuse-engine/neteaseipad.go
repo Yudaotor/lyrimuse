@@ -9,12 +9,13 @@ import (
 	"log"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // iPad 版网易云(iOS 应用跑在 Apple 芯片 Mac 上,bundle id com.netease.cloudmusic;App 按网易云 Mac 版认)的本地数据跟 Mac 版
@@ -142,7 +143,7 @@ func neteaseIPadQuery(path, query string) ([]byte, error) {
 	defer cancel()
 	// 路径里可能带空格,用 net/url 组 URI 才会转义。
 	uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: query}).String()
-	return exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, neteaseIPadNowPlayingSQL).Output()
+	return spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, neteaseIPadNowPlayingSQL).Output()
 }
 
 // sqliteWALStamp:WAL 模式的库和它 -wal 的修改时间、大小,两份都没变就是内容没变。只看主文件不行:检查点之前新写的只在 -wal 里。

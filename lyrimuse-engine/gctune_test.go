@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -9,6 +10,7 @@ import (
 
 func TestTuneDaemonGC(t *testing.T) {
 	defer debug.SetGCPercent(debug.SetGCPercent(100))
+	defer daemonMemory.Store(daemonMemory.Load())
 	t.Setenv("GOGC", "")
 	tuneDaemonGC()
 	if got := debug.SetGCPercent(100); got != daemonGCPercent {
@@ -35,5 +37,25 @@ func TestMainTunesGCBeforeLoadingEnrichCache(t *testing.T) {
 	}
 	if lock := strings.Index(s, "acquireSingleInstanceLock("); lock < 0 || lock > tune {
 		t.Fatalf("tuneDaemonGC() 要在常驻路径里(拿单实例锁之后),一次性子命令不改回收目标")
+	}
+}
+
+// 归还空页是一次完整回收:只有常驻进程做,一次性子命令不为它多花。
+func TestReleaseSpareMemoryOnlyInDaemon(t *testing.T) {
+	defer daemonMemory.Store(daemonMemory.Load())
+	forced := func() uint32 {
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		releaseSpareMemory()
+		runtime.ReadMemStats(&after)
+		return after.NumForcedGC - before.NumForcedGC
+	}
+	daemonMemory.Store(false)
+	if n := forced(); n != 0 {
+		t.Errorf("一次性子命令回收了 %d 次", n)
+	}
+	daemonMemory.Store(true)
+	if n := forced(); n != 1 {
+		t.Errorf("常驻进程该回收一次,实际 %d 次", n)
 	}
 }

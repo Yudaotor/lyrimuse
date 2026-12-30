@@ -9,13 +9,14 @@ import (
 	"math"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // 酷狗客户端自己下载在本地的逐字歌词 —— 酷狗源的快速路径。
@@ -692,7 +693,7 @@ func kugouUpcomingFromDB(path, query string, mac bool, artist, title string, n i
 	// mode=ro + net/url 组 URI 的理由同 queryQQLocalSongs:路径里带空格要转义,
 	// 只读快照撞上客户端写锁就直接失败、fail-soft 退回。
 	uri := (&neturl.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
 	if err != nil {
 		if mac {
 			noteLocalCacheReadFailure("kugou", path)

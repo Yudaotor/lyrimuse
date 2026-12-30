@@ -11,12 +11,13 @@ import (
 	"log"
 	neturl "net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/spawn"
 )
 
 // Apple Podcasts 单集的文字稿:「播客」App 放到有文字稿的单集时,自己把逐词时间轴的 TTML 下载到本机。这里只读它落在本机的
@@ -350,7 +351,7 @@ func queryPodcastTranscriptURLCache(dir, episode string) []byte {
 	ctx, cancel := context.WithTimeout(context.Background(), podcastTranscriptQueryTimeout)
 	defer cancel()
 	uri := (&neturl.URL{Scheme: "file", Path: filepath.Join(tmp, "Cache.db"), RawQuery: "mode=ro"}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
+	out, err := spawn.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
 	if err != nil || len(bytes.TrimSpace(out)) == 0 {
 		return nil
 	}
