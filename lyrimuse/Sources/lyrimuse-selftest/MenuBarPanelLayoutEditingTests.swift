@@ -270,10 +270,10 @@ func checkMenuBarPanelLayoutEditing() {
                 "设置面板组: 底栏项的动作清单有左移、右移、移除")
     let tileView = sourceBody("private func editableTile(_ p: MenuBarPanelLayout.Placement) -> some View {", in: rows)
     let chipView = sourceBody("private func footerChip(_ item: MenuBarPanelLayout.FooterItem, actions: [PanelLayoutAction]) -> some View {", in: rows)
-    expectEqual(sourceHas(tileView, "let actions = tileActions(p)") && sourceHas(tileView, ".contextMenu { PanelLayoutActionMenu(actions: actions) }")
+    expectEqual(sourceHas(tileView, "let actions = tileActions(p)") && sourceHas(tileView, ".actionContextMenu { PanelLayoutActionMenu(actions: actions) }")
                 && sourceHas(tileView, ".accessibilityActions {\nForEach(actions.filter { $0.checked != true }) { action in\nButton(action.title, action: action.run)")
                 && sourceHas(rows, "footerChip(item, actions: footerActions(item))")
-                && sourceHas(chipView, ".contextMenu { PanelLayoutActionMenu(actions: actions) }")
+                && sourceHas(chipView, ".actionContextMenu { PanelLayoutActionMenu(actions: actions) }")
                 && sourceHas(chipView, ".accessibilityActions {\nForEach(actions) { action in\nButton(action.title, action: action.run)"), true,
                 "设置面板组: 格子、底栏项的右键菜单和 VoiceOver 动作取同一份清单(VoiceOver 不列已经是的那一档)")
     let menu = sourceBody("struct PanelLayoutActionMenu: View {", in: settingsFile)

@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 extension NSMenuItem {
     /// 让这一项的图标在 macOS 27 上也画出来:那一版的菜单默认不画菜单项图标,要逐项声明。更早的系统本来就画,什么都不做。
@@ -16,5 +17,13 @@ extension NSImage {
     @MainActor static func menuIcon(_ name: String, pointSize: CGFloat = 14) -> NSImage? {
         guard !name.isEmpty, let image = symbol(named: name, pointSize: pointSize, weight: .regular) else { return nil }
         return name.hasPrefix("textformat") ? image.withLocale(Locale(identifier: "en")) : image
+    }
+}
+
+extension View {
+    /// 动作类右键菜单:每一项带图标(`Button` / `Label` 都要给 `systemImage`)。macOS 27 的菜单默认不画图标,要声明图标和文字都要。
+    /// 选取值、靠勾选表示的菜单不配图标,直接用 `.contextMenu`。
+    func actionContextMenu<Items: View>(@ViewBuilder _ items: () -> Items) -> some View {
+        contextMenu { items().labelStyle(.titleAndIcon) }
     }
 }

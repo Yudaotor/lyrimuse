@@ -254,8 +254,8 @@ struct NotchQuickActionsEditor: View {
             set: { inside in if inside { dropTarget = slot } else if dropTarget == slot { dropTarget = nil } })) { providers in
             receive(providers) { payload in drop(payload, on: slot) }
         }
-        .contextMenu {
-            if action != nil { Button(L10n.t("移除")) { clear(slot) } }
+        .actionContextMenu {
+            if action != nil { Button(L10n.t("移除"), systemImage: "minus.circle") { clear(slot) } }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(action?.displayName ?? L10n.t("空格子"))

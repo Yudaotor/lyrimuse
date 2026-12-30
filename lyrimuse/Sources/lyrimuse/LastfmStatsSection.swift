@@ -291,48 +291,48 @@ struct LastfmStatsSection: View {
     static func appLinksMenu(_ links: ChartAppLinks?, artistName: String, track: LXMusicLinks.Track? = nil,
                              search: String? = nil) -> some View {
         if let url = links?.appleMusic {
-            Button(L10n.t("在 Apple Music 中打开")) { Self.openInMusic(url) }
+            Button(L10n.t("在 Apple Music 中打开"), systemImage: "arrow.up.forward.app") { Self.openInMusic(url) }
         } else if let url = links?.artistPages?.appleMusic {
-            Button(L10n.t("在 Apple Music 中打开")) { Self.openInMusic(url) }
+            Button(L10n.t("在 Apple Music 中打开"), systemImage: "arrow.up.forward.app") { Self.openInMusic(url) }
         } else if let links, links.artistMBID != nil || links.artistAlbum != nil {
-            Button(L10n.t("在 Apple Music 中打开")) {
+            Button(L10n.t("在 Apple Music 中打开"), systemImage: "arrow.up.forward.app") {
                 Self.openArtistInMusic(name: artistName, mbid: links.artistMBID, album: links.artistAlbum)
             }
         }
         if let url = links?.spotify ?? links?.artistPages?.spotify, Self.isInstalled(.spotify) {
-            Button(String(format: L10n.t("在 %@ 中打开"), "Spotify")) { SpotifyReveal.open(url) }
+            Button(String(format: L10n.t("在 %@ 中打开"), "Spotify"), systemImage: "arrow.up.forward.app") { SpotifyReveal.open(url) }
         } else if let mbid = links?.artistMBID, Self.isInstalled(.spotify) {
-            Button(String(format: L10n.t("在 %@ 中打开"), "Spotify")) { Self.openArtistInSpotify(mbid: mbid) }
+            Button(String(format: L10n.t("在 %@ 中打开"), "Spotify"), systemImage: "arrow.up.forward.app") { Self.openArtistInSpotify(mbid: mbid) }
         }
         if let url = links?.kkbox, Self.isInstalled(.kkbox) {
-            Button(String(format: L10n.t("在 %@ 中打开"), "KKBOX")) { ExternalOpener.open(url) }
+            Button(String(format: L10n.t("在 %@ 中打开"), "KKBOX"), systemImage: "arrow.up.forward.app") { ExternalOpener.open(url) }
         }
         // Kaset 只有「从这首开始放」一种外部入口(会换掉它当前的队列),所以写「播放」不写「打开」。
         if let url = links?.kaset, Self.isInstalled(.kaset) {
-            Button(String(format: L10n.t("在 %@ 中播放"), "Kaset")) { ExternalOpener.open(url) }
+            Button(String(format: L10n.t("在 %@ 中播放"), "Kaset"), systemImage: "play") { ExternalOpener.open(url) }
         }
         // Pear Desktop 经本机接口插在当前这首后面(「播放」再按一次下一首),不换掉它的队列;只在它开着、接口能用时出。
         if let pear = Self.pearTarget(links: links, track: track) {
-            Button(String(format: L10n.t("在 %@ 中播放"), PlaybackPlayer.pearDesktop.displayName)) { Self.playInPear(pear, now: true) }
-            Button(String(format: L10n.t("添加到 %@ 的稍后播放"), PlaybackPlayer.pearDesktop.displayName)) {
+            Button(String(format: L10n.t("在 %@ 中播放"), PlaybackPlayer.pearDesktop.displayName), systemImage: "play") { Self.playInPear(pear, now: true) }
+            Button(String(format: L10n.t("添加到 %@ 的稍后播放"), PlaybackPlayer.pearDesktop.displayName), systemImage: "text.line.last.and.arrowtriangle.forward") {
                 Self.playInPear(pear, now: false)
             }
         }
         // QQ 音乐同样只有「播放这一首」一种外部入口,点击时才去查链接要的数字歌曲 ID。
         if let mid = links?.qqSongMID, Self.isInstalled(.qqMusic) {
-            Button(String(format: L10n.t("在 %@ 中播放"), PlaybackPlayer.qqMusic.displayName)) { Self.playInQQMusic(mid: mid) }
+            Button(String(format: L10n.t("在 %@ 中播放"), PlaybackPlayer.qqMusic.displayName), systemImage: "play") { Self.playInQQMusic(mid: mid) }
         }
         if let track, Self.isInstalled(.lxMusic),
            let play = LXMusicLinks.searchPlayURL(track, playLater: false),
            let later = LXMusicLinks.searchPlayURL(track, playLater: true) {
-            Button(String(format: L10n.t("在 %@ 中播放"), PlaybackPlayer.lxMusic.displayName)) { ExternalOpener.open(play) }
-            Button(String(format: L10n.t("添加到 %@ 的稍后播放"), PlaybackPlayer.lxMusic.displayName)) {
+            Button(String(format: L10n.t("在 %@ 中播放"), PlaybackPlayer.lxMusic.displayName), systemImage: "play") { ExternalOpener.open(play) }
+            Button(String(format: L10n.t("添加到 %@ 的稍后播放"), PlaybackPlayer.lxMusic.displayName), systemImage: "text.line.last.and.arrowtriangle.forward") {
                 Self.openInBackground(later)
                 Task.detached(priority: .utility) { LXMusicPlayLater.record(track) }
             }
         }
         if let search, Self.isInstalled(.lxMusic), let url = LXMusicLinks.searchURL(keywords: search) {
-            Button(String(format: L10n.t("在 %@ 中搜索"), PlaybackPlayer.lxMusic.displayName)) { ExternalOpener.open(url) }
+            Button(String(format: L10n.t("在 %@ 中搜索"), PlaybackPlayer.lxMusic.displayName), systemImage: "magnifyingglass") { ExternalOpener.open(url) }
         }
     }
 
@@ -1568,7 +1568,7 @@ private struct ChartRowContextMenu<Menu: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         if enabled {
-            content.contextMenu { menu() }
+            content.actionContextMenu { menu() }
         } else {
             content
         }

@@ -596,7 +596,7 @@ func runListenBrainzHistoryTests() {
                     "页头胶囊: 各状态的字沿用原来收听历史卡那几句,进行中转圈,失败带「重试」")
         expectEqual(!sourceBytes(section, contain: "historyCard") && !sourceBytes(section, contain: "historySubtitle")
                     && sourceHas(sourceBody("private var statsCard: some View {", in: section),
-                                 #".contextMenu { Button(L10n.t("重新读取全部收听历史")) { history.resync() } .disabled(!history.canResync) } .settingsSearchHighlight(title: L10n.t("收听历史"))"#)
+                                 #".actionContextMenu { Button(L10n.t("重新读取全部收听历史"), systemImage: "arrow.clockwise") { history.resync() } .disabled(!history.canResync) } .settingsSearchHighlight(title: L10n.t("收听历史"))"#)
                     && sourceHas(section, #"statsCard .task(id: stats.user ?? "") { history.ensureSynced(force: false) }"#)
                     && sourceHas(sync, "var canResync: Bool { ready && debugPreview == nil && syncTask == nil && owner.endpoint != nil }"), true,
                     "统计段: 没有收听历史卡;统计卡右键重新读取全部收听历史(同步在跑时不能点),设置搜索「收听历史」落在统计卡;进「统计」段照旧起同步")
@@ -897,7 +897,7 @@ func runListenBrainzHistoryTests() {
         let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
         let lfSection = code("lyrimuse/LastfmStatsSection.swift")
         expectEqual(sourceHas(lbSection, "hasExtra: stats.canDelete(t)) {")
-                    && sourceHas(lbSection, #"Button(L10n.t("删除这条收听…"), role: .destructive) { stats.requestDelete(t) }"#)
+                    && sourceHas(lbSection, #"Button(L10n.t("删除这条收听…"), systemImage: "trash", role: .destructive) { stats.requestDelete(t) }"#)
                     && sourceHas(lbSection, ".modifier(DeleteListenAlerts(stats: stats))")
                     && sourceHas(lbSection, #"Text(String(format: L10n.t("将从 ListenBrainz 删除「%@」的这次收听，整点后生效"), row.title))"#), true,
                     "接线: ListenBrainz 最近记录右键删除,确认框写明整点后生效")

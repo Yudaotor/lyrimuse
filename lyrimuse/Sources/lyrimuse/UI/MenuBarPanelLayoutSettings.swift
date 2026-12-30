@@ -141,7 +141,7 @@ struct MenuBarPanelLayoutRows: View {
             handleScale: Self.scale)
             .opacity(draggingTile == p.tile ? 0.3 : 1)
             .gesture(tileDragGesture(p))
-            .contextMenu { PanelLayoutActionMenu(actions: actions) }
+            .actionContextMenu { PanelLayoutActionMenu(actions: actions) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(p.tile.panelTitle)
             .accessibilityValue(p.size.panelName)
@@ -163,11 +163,11 @@ struct MenuBarPanelLayoutRows: View {
             }
         }
         for direction in MenuBarPanelLayout.NudgeDirection.allCases where base.canNudge(p.tile, direction) {
-            actions.append(PanelLayoutAction(id: "nudge-\(direction.rawValue)", title: direction.panelTitle, divided: actions.count == p.tile.sizes.count) {
+            actions.append(PanelLayoutAction(id: "nudge-\(direction.rawValue)", title: direction.panelTitle, symbol: direction.panelSymbol, divided: actions.count == p.tile.sizes.count) {
                 edit { $0.nudge(p.tile, direction) }
             })
         }
-        actions.append(PanelLayoutAction(id: "remove", title: L10n.t("移除"), divided: true) { edit { $0.remove(p.tile) } })
+        actions.append(PanelLayoutAction(id: "remove", title: L10n.t("移除"), symbol: "minus.circle", divided: true) { edit { $0.remove(p.tile) } })
         return actions
     }
 
@@ -318,8 +318,8 @@ struct MenuBarPanelLayoutRows: View {
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(SettingsGlassHoverButtonStyle(cornerRadius: 8))
-        .contextMenu {
-            Button(L10n.t("添加")) { edit { $0.add(tile, size: .small) } }
+        .actionContextMenu {
+            Button(L10n.t("添加"), systemImage: "plus") { edit { $0.add(tile, size: .small) } }
         }
         .accessibilityLabel(tile.panelTitle)
         .accessibilityAction(named: L10n.t("添加")) { edit { $0.add(tile, size: .small) } }
@@ -379,16 +379,18 @@ struct MenuBarPanelLayoutRows: View {
         let footer = settings.menuBarPanelLayout.footer
         var actions: [PanelLayoutAction] = []
         if footer.first != item {
-            actions.append(PanelLayoutAction(id: "left", title: MenuBarPanelLayout.NudgeDirection.left.panelTitle) {
+            actions.append(PanelLayoutAction(id: "left", title: MenuBarPanelLayout.NudgeDirection.left.panelTitle,
+                                             symbol: MenuBarPanelLayout.NudgeDirection.left.panelSymbol) {
                 edit { $0.nudgeFooter(item, by: -1) }
             })
         }
         if footer.last != item {
-            actions.append(PanelLayoutAction(id: "right", title: MenuBarPanelLayout.NudgeDirection.right.panelTitle) {
+            actions.append(PanelLayoutAction(id: "right", title: MenuBarPanelLayout.NudgeDirection.right.panelTitle,
+                                             symbol: MenuBarPanelLayout.NudgeDirection.right.panelSymbol) {
                 edit { $0.nudgeFooter(item, by: 1) }
             })
         }
-        actions.append(PanelLayoutAction(id: "remove", title: L10n.t("移除"), divided: !actions.isEmpty) {
+        actions.append(PanelLayoutAction(id: "remove", title: L10n.t("移除"), symbol: "minus.circle", divided: !actions.isEmpty) {
             edit { $0.removeFooter(item) }
         })
         return actions
@@ -417,7 +419,7 @@ struct MenuBarPanelLayoutRows: View {
             .scaleEffect(0.85)
             .offset(x: -4, y: -7)
         }
-        .contextMenu { PanelLayoutActionMenu(actions: actions) }
+        .actionContextMenu { PanelLayoutActionMenu(actions: actions) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.panelTitle)
         .accessibilityActions {
@@ -482,6 +484,8 @@ struct MenuBarPanelLayoutRows: View {
 struct PanelLayoutAction: Identifiable {
     let id: String
     let title: String
+    /// 动作项的图标;勾选项(`checked` 非 nil)不配。
+    var symbol: String?
     var checked: Bool?
     /// 菜单里这一项前面画一道分隔线。
     var divided = false
@@ -497,8 +501,8 @@ struct PanelLayoutActionMenu: View {
             if action.divided { Divider() }
             if let checked = action.checked {
                 Toggle(action.title, isOn: Binding(get: { checked }, set: { if $0 { action.run() } }))
-            } else {
-                Button(action.title, action: action.run)
+            } else if let symbol = action.symbol {
+                Button(action.title, systemImage: symbol, action: action.run)
             }
         }
     }
@@ -511,6 +515,15 @@ extension MenuBarPanelLayout.NudgeDirection {
         case .down: return L10n.t("下移")
         case .left: return L10n.t("左移")
         case .right: return L10n.t("右移")
+        }
+    }
+
+    var panelSymbol: String {
+        switch self {
+        case .up: return "arrow.up"
+        case .down: return "arrow.down"
+        case .left: return "arrow.left"
+        case .right: return "arrow.right"
         }
     }
 }

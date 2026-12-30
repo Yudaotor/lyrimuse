@@ -9424,8 +9424,8 @@ private struct AboutSettingsTab: View {
                     .foregroundStyle(.secondary)
                     .help(String(format: L10n.t("无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址"), FeedbackLinks.feedbackEmail))
                     .accessibilityLabel(L10n.t("邮件反馈"))
-                    .contextMenu {
-                        Button(L10n.t("拷贝邮箱地址")) { FeedbackReporter.copyEmailAddress() }
+                    .actionContextMenu {
+                        Button(L10n.t("拷贝邮箱地址"), systemImage: "doc.on.doc") { FeedbackReporter.copyEmailAddress() }
                     }
             }
             CardDivider()

@@ -2991,9 +2991,10 @@ struct SettingsGlassSuggestionMenu: View {
 }
 
 /// 玻璃浮层菜单里的一条:动作、破坏性动作(红字,同系统菜单的 `role: .destructive`)、分隔线,或一条不可点的说明(作用范围这类)。
+/// `symbol` 是标题前的图标:同一份菜单的动作要么都给、要么都不给。
 enum SettingsGlassMenuEntry {
-    case action(String, () -> Void)
-    case destructiveAction(String, () -> Void)
+    case action(String, symbol: String? = nil, () -> Void)
+    case destructiveAction(String, symbol: String? = nil, () -> Void)
     case divider
     case note(String)
 }
@@ -3009,13 +3010,13 @@ struct SettingsGlassMenuEntries: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(entries.indices, id: \.self) { index in
                 switch entries[index] {
-                case let .action(title, action):
-                    GlassPopoverMenuRow(title: title, checked: false, showsCheck: false) {
+                case let .action(title, symbol, action):
+                    GlassPopoverMenuRow(title: title, symbol: symbol, checked: false, showsCheck: false) {
                         dismiss()
                         NestedLoopLaunch.nextTurn(action)
                     }
-                case let .destructiveAction(title, action):
-                    GlassPopoverMenuRow(title: title, checked: false, showsCheck: false, destructive: true) {
+                case let .destructiveAction(title, symbol, action):
+                    GlassPopoverMenuRow(title: title, symbol: symbol, checked: false, showsCheck: false, destructive: true) {
                         dismiss()
                         NestedLoopLaunch.nextTurn(action)
                     }
@@ -3250,6 +3251,7 @@ private struct SettingsGlassHoverButtonBody: View {
 /// `SettingsGlassPopoverMenu` 浮层里的一行:左边勾、悬停时整行强调色,跟系统菜单的手感一致。动作菜单那一列不留勾的位置。
 private struct GlassPopoverMenuRow: View {
     let title: String
+    var symbol: String?
     let checked: Bool
     var showsCheck = true
     /// 红字;悬停时底换成红色、字仍是白的。
@@ -3267,6 +3269,10 @@ private struct GlassPopoverMenuRow: View {
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .semibold))
                         .opacity(checked ? 1 : 0)
+                }
+                if let symbol {
+                    Image(systemName: symbol).font(.system(size: 12)).frame(width: 16)
+                        .accessibilityHidden(true)
                 }
                 Text(title).font(.system(size: 13)).lineLimit(1)
                 Spacer(minLength: 0)

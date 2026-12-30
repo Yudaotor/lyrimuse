@@ -33,13 +33,13 @@ enum ControlNameGate {
                                      "accessibilityRepresentation"]
     static let textFields: Set<String> = ["TextField", "SecureField"]
     /// 把里面的图标和文字合成一个元素的闭包。
-    static let combiningContainers: Set<String> = ["Button", "Label", "Link", "Toggle", "ChipButton", "Menu", "contextMenu"]
+    static let combiningContainers: Set<String> = ["Button", "Label", "Link", "Toggle", "ChipButton", "Menu", "contextMenu", "actionContextMenu"]
     /// 同上,带名字的尾随闭包(`label: { … }`)。后面没有冒号的不算:`if let icon { … }` 不是闭包。
     static let combiningLabels: Set<String> = ["label", "icon"]
     static let besideWords: Set<String> = ["Text", "VStack", "TextField", "SecureField", "Slider", "RangeSlider"]
     static let titled: Set<String> = ["Toggle", "Stepper", "Picker", "TextField", "SecureField", "ColorPicker", "DatePicker"]
     /// 系统自己画、名字取外层的闭包。
-    static let systemContainers: Set<String> = ["Menu", "contextMenu"]
+    static let systemContainers: Set<String> = ["Menu", "contextMenu", "actionContextMenu"]
 
     static func offenders(in files: [GlassControlGate.SourceFile]) -> (checked: Int, offenders: [String]) {
         var checked = 0

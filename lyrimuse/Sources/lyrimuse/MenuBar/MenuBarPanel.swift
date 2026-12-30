@@ -2421,14 +2421,14 @@ private struct MenuBarPanelView: View {
             // 拖着的那格在要落的位置留个淡影,跟着指针走的是上面那层 `draggedTileCopy`。
             .opacity(draggingTile == p.tile ? 0.3 : 1)
             .gesture(tileDragGesture(p))
-            .contextMenu {
+            .actionContextMenu {
                 ForEach(p.tile.sizes, id: \.self) { size in
                     Toggle(size.panelName, isOn: Binding(
                         get: { size == p.size },
                         set: { if $0 { updateLayout { $0.resize(p.tile, to: size) } } }))
                 }
                 Divider()
-                Button(L10n.t("移除")) { updateLayout { $0.remove(p.tile) } }
+                Button(L10n.t("移除"), systemImage: "minus.circle") { updateLayout { $0.remove(p.tile) } }
             }
             .offset(x: frame.minX, y: frame.minY)
     }

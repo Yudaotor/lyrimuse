@@ -107,8 +107,8 @@ struct ListenBrainzStatsSection: View {
                 LastfmStatsSection.retryRow { stats.refreshBaseline(force: true) }
             }
         }
-        .contextMenu {
-            Button(L10n.t("重新读取全部收听历史")) { history.resync() }
+        .actionContextMenu {
+            Button(L10n.t("重新读取全部收听历史"), systemImage: "arrow.clockwise") { history.resync() }
                 .disabled(!history.canResync)
         }
         .settingsSearchHighlight(title: L10n.t("收听历史"))
@@ -284,7 +284,7 @@ struct ListenBrainzStatsSection: View {
         .rowHoverHighlight()
         .trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album,
                            hasExtra: stats.canDelete(t)) {
-            Button(L10n.t("删除这条收听…"), role: .destructive) { stats.requestDelete(t) }
+            Button(L10n.t("删除这条收听…"), systemImage: "trash", role: .destructive) { stats.requestDelete(t) }
         }
     }
 

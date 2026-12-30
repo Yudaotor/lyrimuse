@@ -4125,8 +4125,8 @@ struct LyricsManagerView: View {
                 Text(summary.shownTitle)
                     .font(.system(size: 28, weight: .bold))
                     .lineLimit(2)
-                    .contextMenu {
-                        Button(L10n.t("拷贝")) {
+                    .actionContextMenu {
+                        Button(L10n.t("拷贝"), systemImage: "doc.on.doc") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(summary.shownTitle, forType: .string)
                         }

@@ -29,7 +29,7 @@ enum GlassControlGate {
 
     /// 这些调用的闭包里的控件由系统画(菜单项、弹窗按钮、工具栏),不挂玻璃。
     static let systemContainers: Set<String> = [
-        "Menu", "contextMenu", "alert", "confirmationDialog", "toolbar", "ToolbarItem", "ToolbarItemGroup",
+        "Menu", "contextMenu", "actionContextMenu", "alert", "confirmationDialog", "toolbar", "ToolbarItem", "ToolbarItemGroup",
         "CommandMenu", "CommandGroup", "commands", "swipeActions", "MenuBarExtra", "dialogSuppressionToggle",
         "accessibilityActions", "trackAppLinksMenu", "ChartRowContextMenu", "settingsIconMenu",
     ]

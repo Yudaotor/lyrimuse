@@ -101,6 +101,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "player-query", summary: "App 代引擎跑的播放器查询:请求判定 / 固定脚本的守卫 / 网页队列 JS / 契约键名", run: runPlayerQueryTests),
     TestGroup(name: "player-picker", summary: "选择播放器网格:摆哪几张卡 / 「更多播放器」", run: runPlayerPickerTests),
     TestGroup(name: "lastfm", summary: "Last.fm:第 N 次听 / 写法族 / 分页 / 计次规则 / 最近记录 feed", run: runLastfmTests),
+    TestGroup(name: "menu-icons", summary: "动作类右键菜单与「⋯」菜单每一项都带图标 / 取值类菜单名单", run: runMenuIconTests),
     TestGroup(name: "listenbrainz", summary: "ListenBrainz 收听统计:解析 / 限速闸 / 今天与近 7 天 / 翻页 / 统计来源自动档 / 积压 / 共用展示面只经数据源", run: runListenBrainzStatsTests),
     TestGroup(name: "listenbrainz-cache", summary: "ListenBrainz 缓存与请求量:重定向图片按原地址另存(本机服务器) / 限速队列前台优先 / 三请求基线 / 没人看只刷尾段 / Token 校验与记忆 / 最近收听页缓存 / 快照恢复卡头", run: runListenBrainzCacheTests),
     TestGroup(name: "listenbrainz-charts", summary: "ListenBrainz 榜单与足迹:各档范围 / 统计解析与 204 / 名次升降 / 落后提示与重取 / 歌手地区 / 自然月年 / 收听合计 / 写法合并 / 歌手展开 / 共用展示面与右键切换来源", run: runListenBrainzChartsTests),

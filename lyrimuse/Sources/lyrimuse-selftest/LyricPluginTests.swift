@@ -1241,26 +1241,26 @@ private func lyricPluginListPage() {
     expectEqual(sourceHas(row, #"Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }"#), true, "来源行: 再确认一次就能用的有「重新确认…」")
     expectEqual(sourceHas(row, #"SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).glassEntries) .accessibilityLabel(L10n.t("更多"))"#), true,
                 "来源行: 行尾「⋯」的项取自共用的菜单定义,带「详情…」")
-    expectEqual(sourceHas(row, ".contextMenu { LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).contextMenuItems }"), true,
+    expectEqual(sourceHas(row, ".actionContextMenu { LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).contextMenuItems }"), true,
                 "来源行: 右键菜单取自同一份菜单定义,带「详情…」")
     let menu = sourceBody("struct LyricPluginActionMenu {", in: page)
     for (title, call) in [("详情…", "showDetail"), ("在访达中显示", "store.revealInFinder(plugin)"), ("删除…", "store.requestDelete(plugin.id)")] {
         expectEqual(sourceHas(menu, #".action(L10n.t("\#(title)")"#) && sourceHas(menu, call), true, "动作菜单: 有「\(title)」")
         expectEqual(sourceCount(page, #"L10n.t("\#(title)")"#), 1, "动作菜单: 「\(title)」只在共用的菜单定义里写一处")
     }
-    expectEqual(sourceHas(menu, #"if let showDetail { items.append(.action(L10n.t("详情…"), destructive: false, showDetail)) }"#)
+    expectEqual(sourceHas(menu, #"if let showDetail { items.append(.action(L10n.t("详情…"), symbol: "info.circle", destructive: false, showDetail)) }"#)
                     && menu.range(of: "L10n.t(\"详情…\")")?.lowerBound ?? menu.endIndex < menu.range(of: "store.canCheckForUpdate(plugin)")?.lowerBound ?? menu.startIndex, true,
                 "动作菜单: 「详情…」只在调用方给了 showDetail 时有,排第一项")
-    expectEqual(sourceHas(menu, "if store.canCheckForUpdate(plugin) { let title = store.pendingUpdate(plugin) != nil ? L10n.t(\"更新…\") : L10n.t(\"检查更新\") items.append(.action(title, destructive: false) { store.checkForUpdate(plugin.id) }) }"), true,
+    expectEqual(sourceHas(menu, "if store.canCheckForUpdate(plugin) { let title = store.pendingUpdate(plugin) != nil ? L10n.t(\"更新…\") : L10n.t(\"检查更新\") let symbol = store.pendingUpdate(plugin) != nil ? \"arrow.down.circle\" : \"arrow.triangle.2.circlepath\" items.append(.action(title, symbol: symbol, destructive: false) { store.checkForUpdate(plugin.id) }) }"), true,
                 "动作菜单: 检查更新只在有更新地址时有,已经查到新版时写「更新…」、点了开更新面板")
     expectEqual(sourceCount(page, #"L10n.t("检查更新")"#), 2, "动作菜单: 「检查更新」只在菜单定义和详情信息表地址后面那颗按钮里写")
-    expectEqual(sourceHas(menu, #"items.append(.action(L10n.t("删除…"), destructive: true) {"#)
-                    && sourceHas(menu, "case let .action(title, destructive, perform): destructive ? .destructiveAction(title, perform) : .action(title, perform)")
-                    && sourceHas(menu, "Button(title, role: destructive ? .destructive : nil, action: perform)"), true,
+    expectEqual(sourceHas(menu, #"items.append(.action(L10n.t("删除…"), symbol: "trash", destructive: true) {"#)
+                    && sourceHas(menu, "case let .action(title, symbol, destructive, perform): destructive ? .destructiveAction(title, symbol: symbol, perform) : .action(title, symbol: symbol, perform)")
+                    && sourceHas(menu, "Button(title, systemImage: symbol, role: destructive ? .destructive : nil, action: perform)"), true,
                 "动作菜单: 「⋯」和右键菜单都按同一张表逐项画,「删除…」在两种菜单里都是破坏性的红字")
     let design = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/SettingsDesignSystem.swift")
     expectEqual(sourceHas(sourceBody("struct SettingsGlassMenuEntries: View {", in: design),
-                          "case let .destructiveAction(title, action): GlassPopoverMenuRow(title: title, checked: false, showsCheck: false, destructive: true) {")
+                          "case let .destructiveAction(title, symbol, action): GlassPopoverMenuRow(title: title, symbol: symbol, checked: false, showsCheck: false, destructive: true) {")
                     && sourceHas(sourceBody("private struct GlassPopoverMenuRow: View {", in: design),
                                  ".foregroundStyle(hovered ? Color.white : destructive ? Color.red : Color.primary)"), true,
                 "动作菜单: 玻璃浮层里的破坏性动作画红字,悬停红底白字")

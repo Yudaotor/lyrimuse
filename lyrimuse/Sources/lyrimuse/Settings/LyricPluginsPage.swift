@@ -551,7 +551,7 @@ private struct LyricPluginRow: View {
         .settingsHoverRow(cornerRadius: 10)
         .contentShape(Rectangle())
         .onTapGesture(perform: showDetail)
-        .contextMenu { LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).contextMenuItems }
+        .actionContextMenu { LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).contextMenuItems }
     }
 
     private func showDetail() { store.pendingSheet = .detail(plugin.id) }
@@ -564,7 +564,7 @@ private struct LyricPluginRow: View {
 @MainActor
 struct LyricPluginActionMenu {
     enum Item {
-        case action(String, destructive: Bool, () -> Void)
+        case action(String, symbol: String, destructive: Bool, () -> Void)
         case divider
     }
 
@@ -574,15 +574,16 @@ struct LyricPluginActionMenu {
          beforeDelete: @escaping () -> Void = {}) {
         var items: [Item] = []
         if let showDetail {
-            items.append(.action(L10n.t("详情…"), destructive: false, showDetail))
+            items.append(.action(L10n.t("详情…"), symbol: "info.circle", destructive: false, showDetail))
         }
         if store.canCheckForUpdate(plugin) {
             let title = store.pendingUpdate(plugin) != nil ? L10n.t("更新…") : L10n.t("检查更新")
-            items.append(.action(title, destructive: false) { store.checkForUpdate(plugin.id) })
+            let symbol = store.pendingUpdate(plugin) != nil ? "arrow.down.circle" : "arrow.triangle.2.circlepath"
+            items.append(.action(title, symbol: symbol, destructive: false) { store.checkForUpdate(plugin.id) })
         }
-        items.append(.action(L10n.t("在访达中显示"), destructive: false) { store.revealInFinder(plugin) })
+        items.append(.action(L10n.t("在访达中显示"), symbol: "folder", destructive: false) { store.revealInFinder(plugin) })
         items.append(.divider)
-        items.append(.action(L10n.t("删除…"), destructive: true) {
+        items.append(.action(L10n.t("删除…"), symbol: "trash", destructive: true) {
             beforeDelete()
             store.requestDelete(plugin.id)
         })
@@ -593,7 +594,8 @@ struct LyricPluginActionMenu {
     var glassEntries: [SettingsGlassMenuEntry] {
         items.map { item in
             switch item {
-            case let .action(title, destructive, perform): destructive ? .destructiveAction(title, perform) : .action(title, perform)
+            case let .action(title, symbol, destructive, perform):
+                destructive ? .destructiveAction(title, symbol: symbol, perform) : .action(title, symbol: symbol, perform)
             case .divider: .divider
             }
         }
@@ -603,8 +605,8 @@ struct LyricPluginActionMenu {
     @ViewBuilder var contextMenuItems: some View {
         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
             switch item {
-            case let .action(title, destructive, perform):
-                Button(title, role: destructive ? .destructive : nil, action: perform)
+            case let .action(title, symbol, destructive, perform):
+                Button(title, systemImage: symbol, role: destructive ? .destructive : nil, action: perform)
             case .divider:
                 Divider()
             }

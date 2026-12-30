@@ -331,9 +331,9 @@ struct NotificationChannelsCard: View {
         .contentShape(Rectangle())
         .onTapGesture { editing = channel }
         .keyboardPressable { editing = channel }
-        .contextMenu {
-            Button(L10n.t("编辑…")) { editing = channel }
-            Button(L10n.t("删除…"), role: .destructive) { pendingDelete = channel }
+        .actionContextMenu {
+            Button(L10n.t("编辑…"), systemImage: "square.and.pencil") { editing = channel }
+            Button(L10n.t("删除…"), systemImage: "trash", role: .destructive) { pendingDelete = channel }
         }
         .help(status.help ?? "")
     }
