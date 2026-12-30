@@ -28,6 +28,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | Funzione | Dove attivarla |
 |---|---|
 | [I testi di Apple Music](#feature-apple-music-lyrics) | Impostazioni › Testo › Fonte › Fonti dei testi |
+| [Testi per album in un solo file](#feature-single-file-album) | Impostazioni › Testo › Fonte › Testi per album in un solo file |
 | [Usa i testi già salvati dal player](#feature-player-local-lyrics) | Impostazioni › Player › Permessi e servizi › Accesso completo al disco |
 | [Preferisci il testo del file del brano](#feature-prefer-local-file-lyrics) | Impostazioni › Testo › Fonte › Preferisci il testo del file del brano |
 | [Scrivere il testo nei file dei brani](#feature-lyrics-writeback) | Impostazioni › Lab › Scrivi automaticamente nei file dei brani |
@@ -128,6 +129,15 @@ Legge la coda del player e cerca in anticipo i testi dei prossimi brani; quando 
 - Attiva di default
 - Impostazioni: Testo › Fonte › Prepara brani successivi
 - Impostazioni: Player › Permessi e servizi › Accesso completo al disco
+
+<a id="feature-single-file-album"></a>
+
+### Testi per album in un solo file
+
+Quando un file audio contiene un intero album o una raccolta, controlla prima il catalogo Apple e poi MusicBrainz per identificare brani e durate e passare al testo di ciascun brano man mano che la riproduzione avanza; se nessuno corrisponde, mantiene il brano originale. Disattivato per impostazione predefinita.
+
+- Disattivata di default
+- Impostazioni: Testo › Fonte › Testi per album in un solo file
 
 <a id="feature-player-local-lyrics"></a>
 
@@ -1085,7 +1095,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 407 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 408 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1096,6 +1106,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 407 in tutto. 
 - **Condividi testo tra voci dello stesso brano**: Una copia per la stessa registrazione tra player e versioni dell’album; anche le modifiche si sincronizzano
 - **Blocca testi scelti a mano**: Il testo scelto manualmente non viene mai sostituito dall’associazione automatica
 - **Prepara brani successivi**: Recupera in anticipo il testo dei brani in arrivo
+- **Testi per album in un solo file**: Controlla prima il catalogo Apple e poi MusicBrainz per identificare brani e durate di un album o una raccolta in un solo file e cambiare il testo; se nessuno dei due corrisponde, mantiene il brano originale
 
 ### Testo › Lingua
 

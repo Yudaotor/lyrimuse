@@ -56,6 +56,11 @@ public enum MusicPlaybackController {
             completion?(route)
             return
         }
+        if case .seek(let parentMs) = LocalPlaybackSource.shared.singleFileAlbumControlDecision(.next) {
+            let route = LocalPlaybackSource.shared.seekSingleFileAlbumParent(toMs: parentMs)
+            completion?(route)
+            return
+        }
         dispatch(appleScript: #"tell application "Music" to next track"#,
                  spotifyScript: #"tell application "Spotify" to next track"#,
                  kasetScript: #"tell application "Kaset" to next track"#,
@@ -73,6 +78,11 @@ public enum MusicPlaybackController {
         guard !LocalPlaybackSource.shared.blockedCommands.contains(.previous) else {
             // 先调再交:写进 `completion?(…)` 的括号里,没传 completion 时整句不求值,提示音和日志都没有。
             let route = withhold("previous-track", reason: "the player marks it as unavailable")
+            completion?(route)
+            return
+        }
+        if case .seek(let parentMs) = LocalPlaybackSource.shared.singleFileAlbumControlDecision(.previous) {
+            let route = LocalPlaybackSource.shared.seekSingleFileAlbumParent(toMs: parentMs)
             completion?(route)
             return
         }

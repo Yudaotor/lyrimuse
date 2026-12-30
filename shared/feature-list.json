@@ -332,6 +332,56 @@
           ]
         },
         {
+          "id": "single-file-album",
+          "title": {
+            "en": "Lyrics for single-file albums",
+            "zh-Hans": "专辑唱片单文件歌词识别",
+            "zh-Hant": "專輯唱片單檔歌詞辨識",
+            "ja": "アルバム単一ファイルの歌詞認識",
+            "ko": "앨범 단일 파일 가사 인식",
+            "es": "Letras para álbumes en un solo archivo",
+            "fr": "Paroles pour albums en fichier unique",
+            "de": "Liedtexte für Alben in einer Datei",
+            "it": "Testi per album in un solo file",
+            "pt-BR": "Letras para álbuns em arquivo único",
+            "vi": "Lời cho album trong một tệp",
+            "ru": "Тексты для альбомов одним файлом",
+            "uk": "Тексти для альбомів одним файлом",
+            "th": "เนื้อเพลงสำหรับอัลบั้มแบบไฟล์เดียว",
+            "tr": "Tek dosyalı albümler için şarkı sözleri",
+            "hi": "एक फ़ाइल वाले एल्बम के लिए बोल"
+          },
+          "desc": {
+            "en": "When an audio file contains a whole album or compilation, checks Apple’s catalog first and then MusicBrainz to identify its tracks and durations, then switches to each track’s lyrics as playback advances; if neither matches, keeps the original track. Off by default.",
+            "zh-Hans": "播放整张专辑或精选集合成的单文件音频时，先查 Apple 曲库，再用 MusicBrainz 识别其中的曲目与时长，播到哪首就切换到哪首的歌词；均未命中时保持原曲目。默认关闭。",
+            "zh-Hant": "播放整張專輯或精選集合成的單檔音訊時，先查 Apple 曲庫，再用 MusicBrainz 辨識其中的曲目與時長，播到哪首就切換到哪首的歌詞；皆未命中時保留原曲目。預設關閉。",
+            "ja": "アルバムやベスト盤全体が 1 つの音声ファイルになっている場合、まず Apple のカタログ、次に MusicBrainz を検索して収録曲と長さを特定し、再生位置に合わせて曲ごとの歌詞に切り替えます。どちらでも見つからなければ元の曲のままです。既定ではオフです。",
+            "ko": "앨범이나 베스트 앨범 전체가 하나의 오디오 파일로 되어 있으면 Apple 카탈로그를 먼저 확인한 다음 MusicBrainz에서 수록곡과 길이를 식별해 재생 위치에 맞춰 곡별 가사로 전환합니다. 둘 다 일치하지 않으면 원래 곡을 유지합니다. 기본값은 꺼짐입니다.",
+            "es": "Cuando un archivo de audio reúne un álbum o recopilatorio completo, consulta primero el catálogo de Apple y luego MusicBrainz para identificar las pistas y duraciones y cambiar a la letra de cada pista al avanzar la reproducción; si ninguno coincide, mantiene la pista original. Desactivado de forma predeterminada.",
+            "fr": "Quand un fichier audio réunit un album ou une compilation complet, consulte d’abord le catalogue Apple, puis MusicBrainz pour identifier les pistes et leur durée et passer aux paroles de chaque titre au fil de la lecture\u00a0; s’ils ne correspondent pas, conserve le titre d’origine. Désactivé par défaut.",
+            "de": "Wenn eine Datei ein ganzes Album oder eine Sammlung enthält, prüft Lyrimuse zuerst den Apple-Katalog und dann MusicBrainz, um Titel und Dauer zu erkennen und beim Abspielen zum jeweiligen Liedtext zu wechseln; passt keiner, bleibt der ursprüngliche Titel. Standardmäßig deaktiviert.",
+            "it": "Quando un file audio contiene un intero album o una raccolta, controlla prima il catalogo Apple e poi MusicBrainz per identificare brani e durate e passare al testo di ciascun brano man mano che la riproduzione avanza; se nessuno corrisponde, mantiene il brano originale. Disattivato per impostazione predefinita.",
+            "pt-BR": "Quando um arquivo de áudio reúne um álbum ou coletânea inteira, consulta primeiro o catálogo da Apple e depois o MusicBrainz para identificar as faixas e durações e trocar para a letra de cada faixa conforme a reprodução avança; se nenhum corresponder, mantém a faixa original. Desativado por padrão.",
+            "vi": "Khi một tệp âm thanh chứa cả album hoặc tuyển tập, Lyrimuse tra cứu danh mục Apple trước, rồi MusicBrainz để nhận dạng các bài và thời lượng rồi chuyển sang lời của từng bài theo tiến độ phát; nếu cả hai đều không khớp thì giữ nguyên bài gốc. Mặc định tắt.",
+            "ru": "Если аудиофайл содержит целый альбом или сборник, Lyrimuse сначала проверяет каталог Apple, затем MusicBrainz, чтобы определить треки и их длительность, и переключает текст по ходу воспроизведения; если оба источника не дали совпадения, остается исходный трек. По умолчанию выключено.",
+            "uk": "Якщо аудіофайл містить цілий альбом або збірку, Lyrimuse спершу перевіряє каталог Apple, потім MusicBrainz, щоб визначити треки та їхню тривалість, і перемикає текст у міру відтворення; якщо жоден варіант не збігся, залишається початковий трек. Типово вимкнено.",
+            "th": "เมื่อไฟล์เสียงมีอัลบั้มหรืออัลบั้มรวมทั้งชุดอยู่จริง Lyrimuse จะตรวจสอบแคตตาล็อก Apple ก่อน แล้วจึงใช้ MusicBrainz ระบุเพลงและความยาวจากนั้นเปลี่ยนไปใช้เนื้อเพลงของแต่ละเพลงตามตำแหน่งที่เล่น หากทั้งสองไม่ตรงกันจะคงเพลงเดิม ปิดเป็นค่าเริ่มต้น",
+            "tr": "Bir ses dosyası koca bir albüm veya derleme içerdiğinde Lyrimuse önce Apple kataloğuna, ardından MusicBrainz’e bakar; parçaları ve sürelerini belirleyip oynatma ilerledikçe her parçanın sözlerine geçer. İkisi de eşleşmezse özgün parçayı korur. Varsayılan olarak kapalıdır.",
+            "hi": "जब कोई ऑडियो फ़ाइल पूरा एल्बम या संकलन हो, तो Lyrimuse पहले Apple कैटलॉग, फिर MusicBrainz से ट्रैक और उनकी अवधि पहचानकर चलाने की स्थिति के अनुसार गीत के बोल बदलता है; दोनों में मेल न मिलने पर मूल ट्रैक बनाए रखता है। डिफ़ॉल्ट रूप से बंद।"
+          },
+          "default": "off",
+          "check": {
+            "featureFlag": "lyricsSingleFileAlbum"
+          },
+          "settings": [
+            [
+              "歌词",
+              "来源",
+              "专辑唱片单文件歌词识别"
+            ]
+          ]
+        },
+        {
           "id": "player-local-lyrics",
           "title": {
             "en": "Use the lyrics your player already saved",

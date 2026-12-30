@@ -28,6 +28,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | Fonctionnalité | Où l’activer |
 |---|---|
 | [Les paroles d’Apple Music](#feature-apple-music-lyrics) | Réglages › Paroles › Source › Sources de paroles |
+| [Paroles pour albums en fichier unique](#feature-single-file-album) | Réglages › Paroles › Source › Paroles pour albums en fichier unique |
 | [Utiliser les paroles déjà enregistrées par le lecteur](#feature-player-local-lyrics) | Réglages › Lecteur › Autorisations et services › Accès complet au disque |
 | [Privilégier les paroles du fichier](#feature-prefer-local-file-lyrics) | Réglages › Paroles › Source › Privilégier les paroles du fichier |
 | [Écrire les paroles dans les fichiers des morceaux](#feature-lyrics-writeback) | Réglages › Labo › Écrire automatiquement dans les fichiers des morceaux |
@@ -128,6 +129,15 @@ Lit la file d’attente de votre lecteur et cherche à l’avance les paroles de
 - Activée par défaut
 - Réglages : Paroles › Source › Préparer les morceaux suivants
 - Réglages : Lecteur › Autorisations et services › Accès complet au disque
+
+<a id="feature-single-file-album"></a>
+
+### Paroles pour albums en fichier unique
+
+Quand un fichier audio réunit un album ou une compilation complet, consulte d’abord le catalogue Apple, puis MusicBrainz pour identifier les pistes et leur durée et passer aux paroles de chaque titre au fil de la lecture ; s’ils ne correspondent pas, conserve le titre d’origine. Désactivé par défaut.
+
+- Désactivée par défaut
+- Réglages : Paroles › Source › Paroles pour albums en fichier unique
 
 <a id="feature-player-local-lyrics"></a>
 
@@ -1085,7 +1095,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 407 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 408 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1096,6 +1106,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 407 au 
 - **Partager les paroles entre entrées d’un morceau** : Une seule copie par enregistrement, quels que soient le lecteur et l’édition de l’album ; les modifications suivent
 - **Verrouiller les paroles choisies** : Les paroles choisies manuellement ne sont jamais remplacées par l’association automatique
 - **Préparer les morceaux suivants** : Récupère à l’avance les paroles des morceaux à venir
+- **Paroles pour albums en fichier unique** : Consulte d’abord le catalogue Apple, puis MusicBrainz pour identifier les pistes et leur durée d’un album ou d’une compilation en fichier unique et changer les paroles, puis conserve la piste d’origine si aucun ne correspond
 
 ### Paroles › Langue
 

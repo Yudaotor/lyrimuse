@@ -28,6 +28,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | Recurso | Onde ativar |
 |---|---|
 | [As letras do próprio Apple Music](#feature-apple-music-lyrics) | Ajustes › Letra › Origem › Fontes de letras |
+| [Letras para álbuns em arquivo único](#feature-single-file-album) | Ajustes › Letra › Origem › Letras para álbuns em arquivo único |
 | [Usar a letra que o seu player já salvou](#feature-player-local-lyrics) | Ajustes › Player › Permissões e serviços › Acesso Total ao Disco |
 | [Preferir a letra do arquivo da música](#feature-prefer-local-file-lyrics) | Ajustes › Letra › Origem › Preferir a letra do arquivo da música |
 | [Gravar a letra nos arquivos das músicas](#feature-lyrics-writeback) | Ajustes › Labs › Gravar automaticamente nos arquivos das músicas |
@@ -128,6 +129,15 @@ Lê a fila do seu player e busca com antecedência a letra das próximas música
 - Ativado por padrão
 - Ajustes: Letra › Origem › Pré-carregar próximas músicas
 - Ajustes: Player › Permissões e serviços › Acesso Total ao Disco
+
+<a id="feature-single-file-album"></a>
+
+### Letras para álbuns em arquivo único
+
+Quando um arquivo de áudio reúne um álbum ou coletânea inteira, consulta primeiro o catálogo da Apple e depois o MusicBrainz para identificar as faixas e durações e trocar para a letra de cada faixa conforme a reprodução avança; se nenhum corresponder, mantém a faixa original. Desativado por padrão.
+
+- Desativado por padrão
+- Ajustes: Letra › Origem › Letras para álbuns em arquivo único
 
 <a id="feature-player-local-lyrics"></a>
 
@@ -1085,7 +1095,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 407 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 408 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1096,6 +1106,7 @@ Todos os ajustes da janela Ajustes, por local: 407 no total. Digite um nome no c
 - **Compartilhar letra entre entradas da música**: Uma cópia por gravação em todos os players e versões de álbum; edições também são sincronizadas
 - **Bloquear letra escolhida à mão**: A letra escolhida manualmente nunca é substituída pela busca automática
 - **Pré-carregar próximas músicas**: Obtém com antecedência a letra das próximas músicas
+- **Letras para álbuns em arquivo único**: Consulta primeiro o catálogo da Apple e depois o MusicBrainz para identificar as faixas e durações de um álbum ou coletânea em arquivo único e trocar a letra; se nenhum corresponder, mantém a faixa original
 
 ### Letra › Idioma
 

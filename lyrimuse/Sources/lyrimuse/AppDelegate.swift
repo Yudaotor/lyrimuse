@@ -281,6 +281,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LocalPlaybackSource.shared.japaneseReading = settings.japaneseReadingStyle
         LocalPlaybackSource.shared.splitsLongLyricLines = settings.splitLongLyricLines
         LocalPlaybackSource.shared.mergesShortLyricLines = settings.mergeShortLyricLines
+        // 「专辑唱片单文件歌词识别」由设置页保存,Core 的 LocalPlaybackSource 读不到它:
+        // 启动先镜像一次,后续改动由订阅补上;必须赶在 PlaybackCoordinator.start() 前。
+        let features = FeatureSettingsStore.shared
+        LocalPlaybackSource.shared.singleFileAlbumEnabled = features.lyricsSingleFileAlbum
+        features.$lyricsSingleFileAlbum
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] enabled in
+                MainActor.assumeIsolated {
+                    guard self != nil else { return }
+                    LocalPlaybackSource.shared.singleFileAlbumEnabled = enabled
+                }
+            }
+            .store(in: &cancellables)
         LineLayoutBudgets.shared.start()
         // 校准名单里还没记「校正值对着哪份歌词」的,按现有的单曲偏移补记一次;引擎靠它让同一首歌的别的写法跟着那份
         // 歌词、读穿那个偏移(18 章决策 27)。之后播放到它时 syncPinToOffset 照常更新。
@@ -337,7 +351,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         //
         // 往前只能提到这里,不能再往前:PlaybackCoordinator.start() 依赖上面这几行刚灌完的
         // Core 单例快照(LocalPlaybackSource.chineseVariant/
-        // romanizationScripts/showsTranslation、BrowserPositionProbe.platformBrowserPairs、
+        // romanizationScripts/showsTranslation/singleFileAlbumEnabled、BrowserPositionProbe.platformBrowserPairs、
         // BrowserAutomationPermission.manuallyAddedFamilies)——提前到这些赋值之前的话,
         // PlaybackCoordinator 启动时读到的还是默认值,用户配置的这几项设置每次启动都要等到去设置页里
         // 改一下才生效。往后的中文歌词粘性标记订阅、悬浮歌词/灵动岛窗口创建、通知中心注册、

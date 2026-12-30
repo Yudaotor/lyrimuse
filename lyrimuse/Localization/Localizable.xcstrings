@@ -383706,6 +383706,208 @@
         }
       }
     },
+    "专辑唱片单文件歌词识别" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songtexte für Alben in einer Datei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics for single-file albums"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letras para álbumes en un solo archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paroles pour albums en fichier unique"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक फ़ाइल वाले एल्बम के लिए बोल पहचान"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testi per album in un solo file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アルバム単一ファイルの歌詞認識"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 단일 파일 가사 인식"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letras para álbuns em arquivo único"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тексты для альбомов одним файлом"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จดจำเนื้อเพลงอัลบั้มแบบไฟล์เดียว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tek dosyalı albümler için şarkı sözü tanıma"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тексти для альбомів одним файлом"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận dạng lời cho album trong một tệp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专辑唱片单文件歌词识别"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專輯唱片單檔歌詞辨識"
+          }
+        }
+      }
+    },
+    "先查 Apple 曲库，再用 MusicBrainz 识别单文件专辑或精选集的曲目与时长并切换歌词；均未命中时保持原曲目" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüft zuerst den Apple-Katalog und dann MusicBrainz, um Titel und Dauer eines ganzen Albums oder einer Sammlung in einer Datei zu erkennen und den Liedtext zu wechseln; bleibt beim ursprünglichen Titel, wenn keiner passt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks Apple’s catalog, then MusicBrainz, to identify the tracks and durations in a single-file album or compilation and switch lyrics; keeps the original track if neither matches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta primero el catálogo de Apple y luego MusicBrainz para identificar las pistas y duraciones de un álbum o recopilatorio en un solo archivo y cambiar la letra; si ninguno coincide, mantiene la pista original"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulte d’abord le catalogue Apple, puis MusicBrainz pour identifier les pistes et leur durée d’un album ou d’une compilation en fichier unique et changer les paroles, puis conserve la piste d’origine si aucun ne correspond"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहले Apple कैटलॉग फिर MusicBrainz से एक-फ़ाइल वाले एल्बम या संग्रह के ट्रैक और उनकी अवधि पहचानकर गीत के बोल बदलता है, दोनों में मेल न मिलने पर मूल ट्रैक बनाए रखता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla prima il catalogo Apple e poi MusicBrainz per identificare brani e durate di un album o una raccolta in un solo file e cambiare il testo; se nessuno dei due corrisponde, mantiene il brano originale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず Apple のカタログ、次に MusicBrainz を検索して単一ファイルのアルバムやベスト盤の曲と長さを特定し、再生に合わせて歌詞を切り替えます。どちらでも見つからなければ元の曲のまま"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 카탈로그를 먼저 확인한 다음 MusicBrainz에서 단일 파일 앨범이나 베스트 앨범의 곡과 길이를 식별해 가사를 전환하며, 둘 다 일치하지 않으면 원래 곡을 유지합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta primeiro o catálogo da Apple e depois o MusicBrainz para identificar as faixas e durações de um álbum ou coletânea em arquivo único e trocar a letra; se nenhum corresponder, mantém a faixa original"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала проверяет каталог Apple, затем MusicBrainz, чтобы определить треки и их длительность в альбоме или сборнике одним файлом и переключать текст; если оба источника не дали совпадения, оставляет исходный трек"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบแคตตาล็อก Apple ก่อน แล้วจึงใช้ MusicBrainz ระบุเพลงและความยาวในอัลบั้มหรืออัลบั้มรวมแบบไฟล์เดียวและเปลี่ยนเนื้อเพลง หากทั้งสองไม่ตรงกันจะคงเพลงเดิม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce Apple kataloğuna, ardından MusicBrainz’e bakar; tek dosyalı bir albüm veya derlemedeki parçaları ve sürelerini belirleyip sözleri değiştirir, ikisi de eşleşmezse özgün parçayı korur"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу перевіряє каталог Apple, потім MusicBrainz, щоб визначити треки та їхню тривалість в альбомі або збірці одним файлом і перемикати текст; якщо жоден варіант не збігся, залишає початковий трек"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tra cứu danh mục Apple trước, rồi MusicBrainz để nhận dạng các bài và thời lượng trong album hoặc tuyển tập dạng một tệp rồi chuyển lời; nếu cả hai đều không khớp thì giữ nguyên bài gốc"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先查 Apple 曲库，再用 MusicBrainz 识别单文件专辑或精选集的曲目与时长并切换歌词；均未命中时保持原曲目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先查 Apple 曲庫，再用 MusicBrainz 辨識單檔專輯或精選集的曲目與時長並切換歌詞；皆未命中時保留原曲目"
+          }
+        }
+      }
+    },
     "已暂停：低电量模式" : {
       "extractionState" : "manual",
       "localizations" : {

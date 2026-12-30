@@ -542,6 +542,7 @@
 "专辑 A→Z" = "Álbum A→Z";
 "专辑 Z→A" = "Álbum Z→A";
 "专辑吻合" = "Álbum coincidente";
+"专辑唱片单文件歌词识别" = "Letras para álbumes en un solo archivo";
 "专辑封面" = "Ilustración del álbum";
 "专辑榜" = "Álbumes principales";
 "专辑榜，按「每类列出」的条数，一行一张" = "Álbumes principales, tantos como «Elementos por lista», uno por línea";
@@ -754,6 +755,7 @@
 "先在导出网站导出收听记录" = "Primero exporta tus escuchas en un sitio de exportación";
 "先在导出网站导出，再在下方选择文件" = "Primero exporta en un sitio de exportación y luego elige el archivo abajo";
 "先暂停提交，收听照样记录在本机，最后补交" = "Primero pausa el envío. Las escuchas se guardan en este Mac y se envían al final";
+"先查 Apple 曲库，再用 MusicBrainz 识别单文件专辑或精选集的曲目与时长并切换歌词；均未命中时保持原曲目" = "Consulta primero el catálogo de Apple y luego MusicBrainz para identificar las pistas y duraciones de un álbum o recopilatorio en un solo archivo y cambiar la letra; si ninguno coincide, mantiene la pista original";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Se contrae mientras el cursor está en un campo de texto para mostrar los candidatos del método de entrada y las sugerencias de escritura, y se expande al salir. Requiere el permiso de «Accesibilidad»";
 "光盘" = "Disco";
 "免费、格式支持很全的本地音乐播放器" = "Reproductor de música local gratuito que reproduce casi cualquier formato";

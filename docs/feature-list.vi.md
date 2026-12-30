@@ -28,6 +28,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | Tính năng | Bật ở đâu |
 |---|---|
 | [Lời bài hát của chính Apple Music](#feature-apple-music-lyrics) | Cài đặt › Lời bài hát › Nguồn › Nguồn lời bài hát |
+| [Lời cho album trong một tệp](#feature-single-file-album) | Cài đặt › Lời bài hát › Nguồn › Nhận dạng lời cho album trong một tệp |
 | [Dùng lời mà trình phát đã lưu sẵn](#feature-player-local-lyrics) | Cài đặt › Trình phát › Quyền & dịch vụ › Quyền truy cập đầy đủ vào ổ đĩa |
 | [Ưu tiên lời trong tệp bài hát](#feature-prefer-local-file-lyrics) | Cài đặt › Lời bài hát › Nguồn › Ưu tiên lời trong tệp bài hát |
 | [Ghi lời vào tệp bài hát](#feature-lyrics-writeback) | Cài đặt › Thử nghiệm › Tự động ghi vào tệp bài hát |
@@ -128,6 +129,15 @@ Lyrimuse đọc hàng đợi của trình phát và tìm trước lời cho vài
 - Bật theo mặc định
 - Cài đặt: Lời bài hát › Nguồn › Xử lý trước bài sắp phát
 - Cài đặt: Trình phát › Quyền & dịch vụ › Quyền truy cập đầy đủ vào ổ đĩa
+
+<a id="feature-single-file-album"></a>
+
+### Lời cho album trong một tệp
+
+Khi một tệp âm thanh chứa cả album hoặc tuyển tập, Lyrimuse tra cứu danh mục Apple trước, rồi MusicBrainz để nhận dạng các bài và thời lượng rồi chuyển sang lời của từng bài theo tiến độ phát; nếu cả hai đều không khớp thì giữ nguyên bài gốc. Mặc định tắt.
+
+- Tắt theo mặc định
+- Cài đặt: Lời bài hát › Nguồn › Nhận dạng lời cho album trong một tệp
 
 <a id="feature-player-local-lyrics"></a>
 
@@ -1085,7 +1095,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 407 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 408 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1096,6 +1106,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 407
 - **Dùng chung lời cho các mục cùng bài**: Cùng một bản thu dùng chung một bản lời trên mọi trình phát và phiên bản album, chỉnh sửa thủ công cũng đồng bộ
 - **Khóa lời đã chọn thủ công**: Lời chọn thủ công không bao giờ bị thay khi tự động khớp
 - **Xử lý trước bài sắp phát**: Lấy trước lời cho các bài sắp phát
+- **Nhận dạng lời cho album trong một tệp**: Tra cứu danh mục Apple trước, rồi MusicBrainz để nhận dạng các bài và thời lượng trong album hoặc tuyển tập dạng một tệp rồi chuyển lời; nếu cả hai đều không khớp thì giữ nguyên bài gốc
 
 ### Lời bài hát › Ngôn ngữ
 

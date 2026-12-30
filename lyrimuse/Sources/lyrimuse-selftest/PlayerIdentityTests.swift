@@ -708,8 +708,8 @@ func runPlayerIdentityTests() {
             expectEqual(coordinator.contains("MusicPlaybackController.playPause(resumeOnly: resumeOnly) { [weak self] route in")
                         && coordinator.contains("guard let route, let self, LocalPlaybackSource.shared.lastResolvedBundleID == targetBundleID else { return }")
                         && coordinator.contains("isPlayingSmoothed = MusicPlaybackController.shownPlayingAfterPlayPause(")
-                        && sourceHas(source, "guard let route = MusicPlaybackController.seek(toSeconds: seconds, preferAppleScript: resolvedIsAppleMusic,\n"
-                                           + "                                                       kasetWasPlaying: kasetWasPlaying, pausedBundleID: pausedBundleID) else { return false }"),
+                        && sourceHas(source, "guard let route = MusicPlaybackController.seek(toSeconds: parentSeconds, preferAppleScript: resolvedIsAppleMusic,\n"
+                                           + "                                                       kasetWasPlaying: kasetWasPlaying, pausedBundleID: pausedBundleID) else { return nil }"),
                         true, "控制分派(契约): 没发出去时不乐观翻转播放状态、不挪屏上进度")
             expectEqual(client.contains("fallbackViaAppleScript = viaAppleScript")
                         && client.contains("let fallbackScriptTarget = fallbackActive && fallbackViaAppleScript ? lastAcceptedDirectQueryTarget?.player : channelFallbackPlayer"), true,
@@ -743,7 +743,7 @@ func runPlayerIdentityTests() {
             let source = src("LyrimuseCore/Local/LocalPlaybackSource.swift")
             expectEqual(source.contains("Self.acceptsSeek(bundleID: lastSnapshot?.bundleIdentifier, adBreak: isCurrentTrackAdBreak, blocked: blockedCommands)"), true,
                         "拖进度(契约): 实例属性带上这一刻是不是广告")
-            expectEqual(source.contains("        noteSeekSent(target: seconds, previous: trackPosSeconds, route: route, at: now)\n"), true,
+            expectEqual(source.contains("        noteSeekSent(target: seconds, previous: previousSeconds, route: route, at: now)\n"), true,
                         "跳转核对(契约): 发出去之后记日志、排一次核对")
             for (path, label) in [("lyrimuse/UI/NotchLyricsView.swift", "灵动岛"), ("lyrimuse/MenuBar/MenuBarPanel.swift", "菜单栏面板"),
                                   ("lyrimuse/UI/LyricsWindowView.swift", "歌词窗口")] {

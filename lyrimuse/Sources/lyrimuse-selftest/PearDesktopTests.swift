@@ -260,7 +260,7 @@ func runPearDesktopTests() {
         expectEqual(LocalPlaybackSource.adSharesTrackIdentity(bundleID: PlaybackPlayer.pearDesktop.bundleIdentifier), false,
                     "Pear 接线: 广告有自己的身份,播放状态如实写 ad(引擎不搜词、不记收听)")
         let source = src("LocalPlaybackSource.swift")
-        expectEqual(sourceHas(source, "youtubeMusicVideoID: Self.youtubeMusicVideoID(bundleID: bundleID, trackKey: snapshot.trackKey),"), true,
+        expectEqual(sourceHas(source, "youtubeMusicVideoID: projected ? nil : Self.youtubeMusicVideoID(bundleID: bundleID, trackKey: snapshot.trackKey),"), true,
                     "Pear 接线: 播放状态带上 Pear 的 videoId(引擎按它取歌词、拼链接)")
         expectEqual(sourceHas(source, "case PlaybackPlayer.pearDesktop.bundleIdentifier: return PearDesktopAPI.shared.videoID(forTrackKey: trackKey)"),
                     true, "Pear 接线: videoId 来自本机接口按曲目记下的那份")

@@ -28,6 +28,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | Feature | Where to turn it on |
 |---|---|
 | [Apple Music's own lyrics](#feature-apple-music-lyrics) | Settings › Lyrics › Source › Lyrics Sources |
+| [Lyrics for single-file albums](#feature-single-file-album) | Settings › Lyrics › Source › Lyrics for single-file albums |
 | [Use the lyrics your player already saved](#feature-player-local-lyrics) | Settings › Player › Permissions & Services › Full Disk Access |
 | [Prefer lyrics from the song file](#feature-prefer-local-file-lyrics) | Settings › Lyrics › Source › Prefer Lyrics from the Song File |
 | [Write lyrics into song files](#feature-lyrics-writeback) | Settings › Labs › Write to Song Files Automatically |
@@ -128,6 +129,15 @@ Reads your player's queue and finds lyrics for the next few songs ahead of time;
 - On by default
 - Settings: Lyrics › Source › Pre-Resolve Upcoming Tracks
 - Settings: Player › Permissions & Services › Full Disk Access
+
+<a id="feature-single-file-album"></a>
+
+### Lyrics for single-file albums
+
+When an audio file contains a whole album or compilation, checks Apple’s catalog first and then MusicBrainz to identify its tracks and durations, then switches to each track’s lyrics as playback advances; if neither matches, keeps the original track. Off by default.
+
+- Off by default
+- Settings: Lyrics › Source › Lyrics for single-file albums
 
 <a id="feature-player-local-lyrics"></a>
 
@@ -1085,7 +1095,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 407 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 408 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1096,6 +1106,7 @@ Every setting in the Settings window, by where it lives: 407 in all. Type a name
 - **Share Lyrics Across Entries of a Song**: One copy for the same recording across players and album versions; edits sync too
 - **Lock Hand-Picked Lyrics**: Lyrics you pick manually are never replaced by auto-matching
 - **Pre-Resolve Upcoming Tracks**: Fetches lyrics for upcoming songs in advance
+- **Lyrics for single-file albums**: Checks Apple’s catalog, then MusicBrainz, to identify the tracks and durations in a single-file album or compilation and switch lyrics; keeps the original track if neither matches
 
 ### Lyrics › Language
 

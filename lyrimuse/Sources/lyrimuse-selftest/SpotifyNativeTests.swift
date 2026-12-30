@@ -509,9 +509,9 @@ func runSpotifyNativeTests() {
             return strippingCommentLines(text)
         }
         let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift"), client = code("LyrimuseCore/Local/MediaControlClient.swift")
-        expectEqual(sourceHas(sourceBody("private func publishPlaybackState(", in: source), "spoken: spotifyEpisode\n? true :"), true,
+        expectEqual(sourceHas(sourceBody("private func publishPlaybackState(", in: source), "spoken: projected ? nil : spotifyEpisode\n? true :"), true,
                     "Spotify 单集接线: 换到单集那一拍就写明是有声内容,引擎不先当歌搜词")
-        expectEqual(sourceHas(sourceBody("private func apply(_ rawSnapshot: MediaControlSnapshot) {", in: source),
+        expectEqual(sourceHas(sourceBody("private func apply(_ parentSnapshot: MediaControlSnapshot) {", in: source),
                               "isSpotifyNative: isSpotifyNative && !isSpotifyEpisode,"), true,
                     "Spotify 单集接线: 专辑空的单集不判成广告")
         expectEqual(sourceHas(sourceBody("private static func fetchSpotifySnapshot() -> MediaControlSnapshot? {", in: client),
@@ -522,7 +522,7 @@ func runSpotifyNativeTests() {
         expectEqual(publish.contains("pendingUntil("), false, "Spotify 网页版单集接线: 没认出来也立刻写给引擎,歌不多等")
         expectEqual(sourceHas(publish, "let spokenPending = !spotifyEpisode && spotifyTrackID == nil\n&& SpotifyWebEpisodeProbe.shared.undecided("), true,
                     "Spotify 网页版单集接线: 没认出来时标给引擎,有曲目 ID 的是歌不标")
-        expectEqual(sourceHas(publish, "spokenPending: spokenPending ? true : nil,"), true, "Spotify 网页版单集接线: 标记交给播放状态")
+        expectEqual(sourceHas(publish, "spokenPending: !projected && spokenPending ? true : nil,"), true, "Spotify 网页版单集接线: 标记交给播放状态")
         expectEqual(sourceHas(sourceBody("public func spokenAudioPendingUntil(", in: source), "SpotifyWebEpisodeProbe.shared.pendingUntil("), true,
                     "Spotify 网页版单集接线: 没认出来之前不推 Discord")
         expectEqual(client.contains("let mediaControl = spotifyEpisodeFromNotice(mediaControl)"), true,

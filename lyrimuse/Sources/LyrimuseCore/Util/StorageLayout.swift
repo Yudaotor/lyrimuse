@@ -124,6 +124,7 @@ public enum StorageLayout {
         "lyrimuse-lastfm-history-checkpoint.json", "lyrimuse-lastfm-recent-pages.json", "lyrimuse-lastfm-stats-cache.json",
         "lyrimuse-lastfm-title-forms.json", "lyrimuse-library-digest.json",
         "lyrimuse-listenbrainz-charts-cache.json", "lyrimuse-listenbrainz-stats-cache.json",
+        "lyrimuse-single-file-album-cache.json",
         // ListenBrainz 收听历史同 Last.fm 那几份:清掉后重新导出或逐页读回来(12 章决策 137)
         "lyrimuse-listenbrainz-history.json", "lyrimuse-listenbrainz-history-checkpoint.json", "lyrimuse-listenbrainz-history-v1.json",
     ]

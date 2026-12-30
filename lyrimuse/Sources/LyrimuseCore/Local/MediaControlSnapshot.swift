@@ -300,6 +300,28 @@ public struct MediaControlSnapshot: Decodable {
             .carryingExtras(from: self)
     }
 
+    public func withSingleFileAlbumTrack(
+        title: String, artist: String, album: String, durationMs: Int64, startMs: Int64
+    ) -> MediaControlSnapshot {
+        let start = Double(startMs) / 1000
+        return MediaControlSnapshot(
+            title: title, artist: artist, album: album, duration: Double(durationMs) / 1000,
+            elapsedTime: elapsedTime.map { max(0, $0 - start) }, playing: playing, playbackRate: playbackRate,
+            isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
+            anchorElapsedTime: anchorElapsedTime.map { max(0, $0 - start) },
+            isRadio: isRadio, capturedAt: capturedAt)
+            .carryingExtras(from: self)
+    }
+
+    public func withSingleFileAlbumParentElapsed(_ position: Double, capturedAt: Date) -> MediaControlSnapshot {
+        MediaControlSnapshot(
+            title: title, artist: artist, album: album, duration: duration,
+            elapsedTime: position, playing: playing, playbackRate: playbackRate,
+            isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
+            anchorElapsedTime: position, isRadio: isRadio, capturedAt: capturedAt)
+            .carryingExtras(from: self)
+    }
+
     /// 汽水非会员试听换回原曲口径的副本:时长换成整首,位置与原始锚点都加上试听段起点。
     /// 唯一的用处是 `PlayerPreviewFix`。写成显式方法而不是就地用合成的 memberwise init,理由同 `withAlbum`。
     public func withPreviewOffset(start: Double, fullDuration: Double) -> MediaControlSnapshot {
