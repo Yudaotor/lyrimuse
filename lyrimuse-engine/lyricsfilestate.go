@@ -2,7 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"hash/crc32"
+	"hash/maphash"
+	"io"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -31,6 +34,16 @@ type lyricsFileStamp struct {
 	Src uint32 `json:"r,omitempty"`
 }
 
+// lyricsFileStamps 每个文件的戳,键是文件名(lyricsStateName)的摘要:几万个文件名不必常驻,落盘时名字从目录列表里来。
+// 摘要的种子每个进程一换,只在内存里用。
+type lyricsFileStamps map[uint64]lyricsFileStamp
+
+var lyricsStateSeed = maphash.MakeSeed()
+
+func lyricsStateKey(name string) uint64 {
+	return maphash.String(lyricsStateSeed, lyricsStateName(name))
+}
+
 type lyricsFileStateFile struct {
 	Dir   string                     `json:"dir"`
 	Files map[string]lyricsFileStamp `json:"files"`
@@ -42,7 +55,7 @@ type lyricsFileStateFile struct {
 var (
 	lyricsFileStateMu    sync.Mutex
 	lyricsFileStateDir   string
-	lyricsFileStateFiles map[string]lyricsFileStamp
+	lyricsFileStateFiles lyricsFileStamps
 	lyricsFileStateReady bool // 已经按 lyricsFileStateDir 读过盘
 	// lyricsFileStateTrusted:手上的记录描述的就是这个文件夹(从盘上读到了它的记录,或者这个进程对它做完过一次全量导出)。
 	// 记录丢了、换了文件夹时为 false:导入把每个文件都当成可能改过,但不能当成「用户导出之后改过」。
@@ -67,17 +80,75 @@ func lyricsFileStateEnabled(dir string) bool {
 	if lyricsFileStateReady && lyricsFileStateDir == dir {
 		return true
 	}
-	lyricsFileStateDir, lyricsFileStateFiles, lyricsFileStateReady = dir, map[string]lyricsFileStamp{}, true
+	lyricsFileStateDir, lyricsFileStateFiles, lyricsFileStateReady = dir, lyricsFileStamps{}, true
 	lyricsFileStateTrusted = false
-	var f lyricsFileStateFile
-	if raw, err := os.ReadFile(path); err == nil && json.Unmarshal(raw, &f) == nil && f.Dir == dir && f.Files != nil {
-		lyricsFileStateFiles, lyricsFileStateTrusted = f.Files, true
-		if len(f.WordFormats) > 0 && lyricsWordFormatsApplied.Load() == nil {
-			applied := resolveLyricsWordFormats(f.WordFormats)
+	if at, files, formats, err := readLyricsFileState(path); err == nil && at == dir && files != nil {
+		lyricsFileStateFiles, lyricsFileStateTrusted = files, true
+		if len(formats) > 0 && lyricsWordFormatsApplied.Load() == nil {
+			applied := resolveLyricsWordFormats(formats)
 			lyricsWordFormatsApplied.Store(&applied)
 		}
 	}
 	return true
+}
+
+// readLyricsFileState 读落盘的记录(lyricsFileStateFile 的写法),逐个文件解,整份文件和整张名字表都不留在内存里。
+// 解不开就整份作废。
+func readLyricsFileState(path string) (dir string, files lyricsFileStamps, formats []string, err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	defer f.Close()
+	dec := json.NewDecoder(f)
+	err = decodeJSONObject(dec, func(field string) error {
+		switch field {
+		case "dir":
+			return dec.Decode(&dir)
+		case "word_formats":
+			return dec.Decode(&formats)
+		case "files":
+			files = lyricsFileStamps{}
+			return decodeJSONObject(dec, func(name string) error {
+				var s lyricsFileStamp
+				if err := dec.Decode(&s); err != nil {
+					return err
+				}
+				files[lyricsStateKey(name)] = s
+				return nil
+			})
+		}
+		var skip json.RawMessage
+		return dec.Decode(&skip)
+	})
+	if err != nil {
+		return "", nil, nil, err
+	}
+	return dir, files, formats, nil
+}
+
+// decodeJSONObject 逐个键走完 dec 接下来的那个对象,value 负责把这个键的值读掉。
+func decodeJSONObject(dec *json.Decoder, value func(key string) error) error {
+	if t, err := dec.Token(); err != nil {
+		return err
+	} else if t != json.Delim('{') {
+		return fmt.Errorf("expected an object, got %v", t)
+	}
+	for dec.More() {
+		t, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		key, ok := t.(string)
+		if !ok {
+			return fmt.Errorf("expected a key, got %v", t)
+		}
+		if err := value(key); err != nil {
+			return err
+		}
+	}
+	_, err := dec.Token()
+	return err
 }
 
 // lyricsFileStateTrustedFor:记录描述的是 dir 这个文件夹,记录里没有、或者跟记录不一致的文件才是导出之后被动过的。
@@ -103,7 +174,7 @@ func lyricsFileUnchanged(dir, name string, info fs.FileInfo) (uint32, bool) {
 	if !lyricsFileStateReady || lyricsFileStateDir != dir || info == nil {
 		return 0, false
 	}
-	s, ok := lyricsFileStateFiles[lyricsStateName(name)]
+	s, ok := lyricsFileStateFiles[lyricsStateKey(name)]
 	if !ok || s.Size != info.Size() || s.ModNs != info.ModTime().UnixNano() {
 		return 0, false
 	}
@@ -120,7 +191,7 @@ func recordLyricsFileFrom(dir, name string, info fs.FileInfo, crc, src uint32) {
 	if lyricsFileStateReady && lyricsFileStateDir == dir && info != nil {
 		s := lyricsStampOf(info, crc)
 		s.Src = src
-		lyricsFileStateFiles[lyricsStateName(name)] = s
+		lyricsFileStateFiles[lyricsStateKey(name)] = s
 	}
 }
 
@@ -134,14 +205,14 @@ func lyricsFileUnchangedFrom(dir, name string, info fs.FileInfo, src uint32) boo
 	}
 	lyricsFileStateMu.Lock()
 	defer lyricsFileStateMu.Unlock()
-	return lyricsFileStateFiles[lyricsStateName(name)].Src == src
+	return lyricsFileStateFiles[lyricsStateKey(name)].Src == src
 }
 
 func forgetLyricsFile(dir, name string) {
 	lyricsFileStateMu.Lock()
 	defer lyricsFileStateMu.Unlock()
 	if lyricsFileStateReady && lyricsFileStateDir == dir {
-		delete(lyricsFileStateFiles, lyricsStateName(name))
+		delete(lyricsFileStateFiles, lyricsStateKey(name))
 	}
 }
 
@@ -160,17 +231,15 @@ func saveLyricsFileState(dir string, present map[string]fs.FileInfo) {
 	for _, f := range lyricsWordFormatsInUse() {
 		out.WordFormats = append(out.WordFormats, string(f))
 	}
-	for name, s := range lyricsFileStateFiles {
-		if _, ok := present[name]; ok {
+	for name := range present {
+		if s, ok := lyricsFileStateFiles[lyricsStateKey(name)]; ok {
 			out.Files[name] = s
 		}
 	}
 	lyricsFileStateMu.Unlock()
-	raw, err := json.Marshal(out)
-	if err != nil {
-		return
-	}
-	if err := writeFileAtomic(path, raw); err != nil {
+	files := out.Files
+	out.Files = map[string]lyricsFileStamp{}
+	if err := writeFileAtomicFrom(path, func(w io.Writer) error { return writeJSONWithMap(w, out, "files", files) }); err != nil {
 		slog.Warn("lyrics file state: save failed", "err", err)
 		return
 	}

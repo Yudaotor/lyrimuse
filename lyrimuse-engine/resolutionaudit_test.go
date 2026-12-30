@@ -104,7 +104,7 @@ func TestResolutionAuditContracts(t *testing.T) {
 		{read("coversweep.go"), "timer := newWallTimer(coverSweepInitialDelay)", "补封面定时器按墙钟"},
 		{read("lyricsfillsweep.go"), "next := newWallTimer(lyricsFillSweepFirstDelay(lyricsFullScanActive()))", "补空定时器按墙钟"},
 		{enrich, "if base, variant := durationVariantBaseKey(*cur); variant && base == key {", "正在播的从时长变体挪回基条目"},
-		{read("lyricsexport.go"), "func exportLyricsFilesMatching(onlyFolds map[string]bool) {\n\tlyricsExportMu.Lock()\n\tdefer lyricsExportMu.Unlock()", "导出整段串行"},
+		{read("lyricsexport.go"), "func exportLyricsFilesMatching(onlyFolds map[uint64]bool) {\n\tlyricsExportMu.Lock()\n\tdefer lyricsExportMu.Unlock()", "导出整段串行"},
 	} {
 		if !containsCode(c.src, c.snippet) {
 			t.Error(c.why)

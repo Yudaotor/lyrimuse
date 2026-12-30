@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"hash/crc32"
+	"hash/maphash"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -95,7 +96,7 @@ func exportLyricsFilesFor(keys ...string) {
 	if len(keys) == 0 {
 		return
 	}
-	folds := make(map[string]bool, len(keys))
+	folds := make(map[uint64]bool, len(keys))
 	for _, k := range keys {
 		folds[lyricsFileFold(k)] = true
 	}
@@ -110,28 +111,30 @@ func lyricsDisambiguatedBase(key string) string {
 	return fmt.Sprintf("%s~%06x", sanitizeLyricsFilename(key), sum&0xFFFFFF)
 }
 
-// lyricsFileFold 是"文件系统会认成同一份文件"的分组键,见下面碰撞消歧那段。只取决于 key,按 key 记住:每次提交歌词
+// lyricsFileFold 是"文件系统会认成同一份文件"的分组键(折叠后文件名的摘要,只在本进程里比),见下面碰撞消歧那段。只取决于 key,按 key 记住:每次提交歌词
 // (exportLyricsFilesFor)都要给整个缓存的 key 各算一遍。条目数超过 lyricsFoldMemoMax 整张清掉重来。
 const lyricsFoldMemoMax = 64 << 10
 
 var (
 	lyricsFoldMemoMu sync.RWMutex
-	lyricsFoldMemo   = map[string]string{}
+	lyricsFoldMemo   = map[uint64]uint64{} // 键是 key 的摘要
+	lyricsFoldSeed   = maphash.MakeSeed()
 )
 
-func lyricsFileFold(key string) string {
+func lyricsFileFold(key string) uint64 {
+	k := maphash.String(lyricsFoldSeed, key)
 	lyricsFoldMemoMu.RLock()
-	v, ok := lyricsFoldMemo[key]
+	v, ok := lyricsFoldMemo[k]
 	lyricsFoldMemoMu.RUnlock()
 	if ok {
 		return v
 	}
-	v = strings.ToLower(sanitizeLyricsFilename(key))
+	v = maphash.String(lyricsFoldSeed, strings.ToLower(sanitizeLyricsFilename(key)))
 	lyricsFoldMemoMu.Lock()
 	if len(lyricsFoldMemo) >= lyricsFoldMemoMax {
-		lyricsFoldMemo = map[string]string{}
+		lyricsFoldMemo = map[uint64]uint64{}
 	}
-	lyricsFoldMemo[key] = v
+	lyricsFoldMemo[k] = v
 	lyricsFoldMemoMu.Unlock()
 	return v
 }
@@ -142,7 +145,7 @@ var lyricsExportMu sync.Mutex
 
 // exportLyricsFilesMatching:onlyFolds 为 nil 时导出全部条目,否则只对分组键在其中的条目读写文件。
 // 碰撞分组始终按全部条目计算。
-func exportLyricsFilesMatching(onlyFolds map[string]bool) {
+func exportLyricsFilesMatching(onlyFolds map[uint64]bool) {
 	lyricsExportMu.Lock()
 	defer lyricsExportMu.Unlock()
 	dir := lyricsDir()
@@ -305,7 +308,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 	// (sanitizeLyricsFilename 结果统一转小写)分组,组内 ≥2 个不同 key 撞车的,给
 	// 全部 key(不只是从第二个开始)都加一个确定性哈希后缀——用哈希而非遇到顺序决定,
 	// 不受 Go map 遍历顺序(每次进程重启都随机)影响,同一个 key 每次都落在同一个文件名。
-	perFold := make(map[string]int, len(jobs))
+	perFold := make(map[uint64]int, len(jobs))
 	for i := range jobs {
 		perFold[lyricsFileFold(jobs[i].key)]++
 	}

@@ -111,7 +111,7 @@ func TestLyricsFileStateSkipsUnchangedFiles(t *testing.T) {
 		t.Fatalf("A 内容变了应重写: %q", cur)
 	}
 	lyricsFileStateMu.Lock()
-	_, stale := lyricsFileStateFiles[filepath.Base(trPath)]
+	_, stale := lyricsFileStateFiles[lyricsStateKey(filepath.Base(trPath))]
 	lyricsFileStateMu.Unlock()
 	if stale {
 		t.Fatal("删掉的文件不该还在记录里")

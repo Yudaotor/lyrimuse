@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -515,6 +516,17 @@ func writeFileAtomic(path string, b []byte) error {
 	return err
 }
 
+// writeFileAtomicFrom 同 writeFileAtomic,内容由 fill 边编边写,不用先在内存里攒出整份。fill 可能被调两次(缓存目录被删掉、建回来
+// 再写);它报错就不留下任何文件。
+func writeFileAtomicFrom(path string, fill func(io.Writer) error) error {
+	err := writeFileAtomicOnceFrom(path, fill)
+	if err != nil && recreateCacheDirFor(path, err) {
+		err = writeFileAtomicOnceFrom(path, fill)
+	}
+	noteFileErr("write", path, err)
+	return err
+}
+
 // writeFileAtomicUnlogged 同 writeFileAtomic,失败不记日志。缓存目录被删掉了就建回来再写一次(recreateCacheDirFor)。
 func writeFileAtomicUnlogged(path string, b []byte) error {
 	err := writeFileAtomicOnce(path, b)
@@ -525,11 +537,23 @@ func writeFileAtomicUnlogged(path string, b []byte) error {
 }
 
 func writeFileAtomicOnce(path string, b []byte) error {
+	return writeFileAtomicOnceFrom(path, func(w io.Writer) error {
+		_, err := w.Write(b)
+		return err
+	})
+}
+
+func writeFileAtomicOnceFrom(path string, fill func(io.Writer) error) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp.*")
 	if err != nil {
 		return err
 	}
-	if _, err := tmp.Write(b); err != nil {
+	w := bufio.NewWriterSize(tmp, 64<<10)
+	err = fill(w)
+	if err == nil {
+		err = w.Flush()
+	}
+	if err != nil {
 		tmp.Close()
 		os.Remove(tmp.Name())
 		return err

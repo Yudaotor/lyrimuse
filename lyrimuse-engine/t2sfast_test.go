@@ -1,6 +1,7 @@
 package main
 
 import (
+	"hash/maphash"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -99,9 +100,9 @@ func TestNormLooseMemo(t *testing.T) {
 // lyricsFileFold 的记忆跟现算一致(第二次起走记忆)。
 func TestLyricsFileFoldMemo(t *testing.T) {
 	for _, k := range []string{"A|Song|B", "陈奕迅|浮夸|U87", "AC/DC|Back In Black|Back In Black"} {
-		want := strings.ToLower(sanitizeLyricsFilename(k))
+		want := maphash.String(lyricsFoldSeed, strings.ToLower(sanitizeLyricsFilename(k)))
 		if first, again := lyricsFileFold(k), lyricsFileFold(k); first != want || again != want {
-			t.Errorf("lyricsFileFold(%q) = %q / %q, want %q", k, first, again, want)
+			t.Errorf("lyricsFileFold(%q) = %x / %x, want %x", k, first, again, want)
 		}
 	}
 }
