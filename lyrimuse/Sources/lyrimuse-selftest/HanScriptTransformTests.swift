@@ -35,4 +35,20 @@ func runHanScriptTransformTests() {
                              ("繁转简", HanScriptTransform.unsortedGroups(toTraditional: false))] {
         expectEqual(unsorted, [], "简繁规则: \(name)的表按键排好、没有重复")
     }
+    // 简繁转换只走自带的表:找系统要一次转换器,它就常驻几 MB。注释里写名字不算。
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    let names = ["Hans-Hant", "Hant-Hans", "Simplified-Traditional", "Traditional-Simplified"]
+    var scanned = 0, direct: [String] = []
+    for target in ["LyrimuseCoreBase", "LyrimuseCore", "lyrimuse"] {
+        for case let url as URL in FileManager.default.enumerator(at: sources.appendingPathComponent(target), includingPropertiesForKeys: nil) ?? .init()
+        where url.pathExtension == "swift" {
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+            scanned += 1
+            guard names.contains(where: { sourceBytes(text, contain: $0) }) else { continue }
+            for line in text.split(separator: "\n") where names.contains(where: { sourceBytes(line, contain: "\"\($0)\"") }) {
+                if !line.drop(while: { $0 == " " }).hasPrefix("//") { direct.append(url.lastPathComponent) }
+            }
+        }
+    }
+    if scanned > 0 { expectEqual(direct, [], "简繁转换: 不直接用系统的转换器") }
 }
