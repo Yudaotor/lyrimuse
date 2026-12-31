@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lyrimuse vs LyricsX vs Lyric Fever (2026): perbandingan aplikasi lirik desktop di Mac</title>
-<meta name="description" content="Apakah LyricsX masih dikembangkan? Lyrimuse, LyricsX, dan Lyric Fever dibandingkan baris demi baris: pemutar, sumber lirik, sinkronisasi per kata, terjemahan, dan syarat sistem.">
+<title>LyricsX di 2027: masih dikembangkan? Dibandingkan dengan Lyrimuse dan Lyric Fever</title>
+<meta name="description" content="LyricsX yang asli tidak punya rilis baru sejak 2022, tapi fork dari komunitas masih diperbarui. Perbandingan LyricsX, Lyrimuse, dan Lyric Fever, serta cara memindahkan lirikmu.">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/id/compare/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/compare/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/compare/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202612292235" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1784,16 +1784,115 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 }
 @media (max-height: 800px) and (hover: hover) { .dl-lang .lang-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
 @media (max-width: 480px) { .dl-lang { position: static; } .dl-lang .dl-menu { top: calc(100% - 2px); right: 16px; } }
-</style>
+
+.dsk-shot { margin: 40px auto 0; padding: 0 24px; text-align: center; }
+.dsk-shot img { display: block; width: min(var(--w), 100%); height: auto; margin: 0 auto; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(60, 20, 60, .45); }
+.dsk-shot figcaption { margin: 14px auto 0; max-width: 36em; font-size: 13.5px; line-height: 1.6; color: var(--ink-3); }
+.dsk-steps-shot { margin: 28px auto 0; padding: 0; }
+.dsk-more .app-card p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.dsk-more .app-card p.dsk-go { margin: 14px 0 0; font-size: 14.5px; }
+.dsk-go a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.dsk-go a:hover { text-decoration-thickness: 2px; }
+.dsk-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: step; }
+.dsk-steps li { counter-increment: step; }
+.dsk-steps h3::before { content: counter(step); display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px;
+  border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-size: 14px; font-weight: 700; vertical-align: 2px; }
+.dsk-steps h3 { margin: 0 0 10px; font-size: 18px; line-height: 1.35; letter-spacing: -.01em; }
+.dsk-steps p { margin: 0; font-size: 15px; line-height: 1.65; color: var(--ink-2); }
+@media (max-width: 980px) { .dsk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .dsk-steps { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-color-scheme: dark) { .dsk-shot img { box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(0, 0, 0, .9); } }
+.sp-lead { margin: -8px 0 24px; max-width: 44em; font-size: 17px; line-height: 1.65; color: var(--ink-2); }
+.sp-lead.solo { margin-bottom: 0; }
+.sp-lead a, .sp-src a, .qa-item p a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.app-card p.sp-src { margin: 12px 0 0; font-size: 14.5px; }
+.sp-fig { margin: 0 auto 28px; padding: 0; }
+.sp-svc tbody th { width: 24%; }
+.sp-svc td:nth-of-type(2) { width: 38%; }
+.app-card p.sp-body { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.qa-item code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; white-space: nowrap; }
+.sp-now { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* headings stay whole-word: Korean breaks at spaces, Japanese at phrases where the browser can tell them */
+:is(h1, h2, h3):lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
+:is(h1, h2, h3):lang(ja) { word-break: auto-phrase; }
+/* a ten-character Chinese line cannot wrap (keep-all) and is wider than a 320px phone at the 32px floor */
+@media (max-width: 340px) { .sub-h1:lang(zh) { font-size: 26px; } }
+@media (max-width: 980px) { .sp-now { grid-template-columns: minmax(0, 1fr); } }</style>
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/id/compare/">
 <meta property="og:locale" content="id_ID">
-<meta property="og:title" content="Lyrimuse vs LyricsX vs Lyric Fever (2026): perbandingan aplikasi lirik desktop di Mac">
-<meta property="og:description" content="Tiga aplikasi lirik open source untuk Mac, dibandingkan berdasarkan apa yang tertulis di repositori masing-masing.">
+<meta property="og:title" content="LyricsX di 2027: masih dikembangkan? Dibandingkan dengan Lyrimuse dan Lyric Fever">
+<meta property="og:description" content="LyricsX, Lyrimuse, dan Lyric Fever dibandingkan satu per satu, serta keadaan LyricsX sekarang.">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-id.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "id",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Apakah LyricsX masih dikembangkan?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yang asli tidak. Rilis terakhirnya v1.6.3, tanggal 29 April 2022. Fork dari komunitas masih, dan merilis v1.13.2 pada 29 Desember 2026."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Apakah jalan di macOS terbaru?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Waktu kami coba, v1.6.3 yang asli bisa dibuka di macOS 27, tapi tampilan liriknya tidak kami periksa. Beberapa pengguna melaporkan bahwa di macOS 15 dan 26 lirik di desktop terpotong di sebelah kanan, dan di aplikasi aslinya ini tidak pernah diperbaiki. Fork-nya butuh macOS 14 atau lebih baru."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Di mana mengunduh LyricsX?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yang asli ada di halaman rilis GitHub dan di Homebrew: brew install --cask lyricsx. Fork-nya punya halaman rilis sendiri."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Mana yang cocok untukmu?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Mau tetap memakai LyricsX dan Mac kamu memakai macOS 14 atau lebih baru: fork dari komunitas. Lebih sering mendengarkan di Spotify atau Apple Music, memakai macOS 15 atau lebih baru, dan suka lirik layar penuh: Lyric Fever. Memakai Amazon Music, NetEase Cloud Music, QQ Music, atau YouTube Music di browser, atau mau lirik di notch atau scrobble ke Last.fm: Lyrimuse. Mac kamu memakai macOS 13 atau lebih lama: hanya LyricsX asli yang bisa dipakai."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "File apa saja yang bisa diimpor Lyrimuse?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "File .lrcx dari LyricsX, juga LRC, enhanced LRC, TTML, QRC, KRC, YRC, dan teks biasa. Kalau terjemahan sebuah .lrc ada di file .tr.lrc terpisah, keduanya dipasangkan berdasarkan nama. Subfolder juga ikut."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Bisakah Lyrimuse memantau foldernya?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Bisa. Jadikan Watched Folder di Settings › Lyrics › Lyrics Library, dan file baru akan diimpor sendiri. Lagu yang sudah punya lirik tidak berubah."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Apakah ketiganya gratis?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Ya, dan ketiganya open source: Lyrimuse dengan GPL-3.0, LyricsX dengan MPL-2.0, dan Lyric Fever dengan MIT."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-compare">
@@ -1842,16 +1941,28 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <main id="top">
 <section class="sub-head">
   <p class="k">Perbandingan</p>
-  <h1 class="sub-h1"><span>Lyrimuse, LyricsX, dan Lyric Fever,</span> <span>berdampingan.</span></h1>
-  <p class="sub-lede">Tiga aplikasi lirik open source untuk Mac, dibandingkan berdasarkan apa yang tertulis di repositori, README, dan catatan rilis masing-masing.</p>
-  <p class="sub-meta">Dicek pada: 24 Desember 2026</p>
+  <h1 class="sub-h1"><span>LyricsX, Lyrimuse, dan Lyric Fever,</span> <span>dibandingkan satu per satu.</span></h1>
+  <p class="sub-lede">Tiga aplikasi lirik open source untuk Mac. LyricsX sekarang ada dua versi: aplikasi aslinya dan fork yang dikelola komunitas.</p>
+  <p class="sub-meta">Dicek pada: 1 Januari 2027</p>
 </section>
-<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-3.0 · v1.16.0 · macOS 14+</p><p>30 pemutar, termasuk aplikasi Tiongkok, dan YouTube Music atau Spotify di browser. 18 sumber lirik dinilai bersama. Lirik di lima tempat di layar, termasuk Touch Bar, dan di HP atau tablet juga.</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-2.0 · v1.6.3 · macOS 10.11+</p><p>Aplikasi lirik Mac yang sudah lama ada, untuk Apple Music, Spotify, dan beberapa pemutar lokal. Rilis terakhirnya keluar pada April 2022.</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15+</p><p>Dibangun di sekitar Spotify dan Apple Music, dengan tampilan layar penuh dan popup karaoke. Liriknya terutama dari Spotify.</p></article></section>
+<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-⁠3.0 · v1.16.0 · macOS 14+</p><p>30 pemutar, termasuk aplikasi Tiongkok, dan YouTube Music atau Spotify di browser. 18 sumber lirik dinilai bersama. Lirik di lima tempat di layar, termasuk Touch Bar, dan di HP atau tablet juga.</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-⁠2.0 · asli v1.6.3 · fork v1.13.2</p><p>Aplikasi lirik lama di Mac, untuk Apple Music, Spotify, dan beberapa pemutar lokal. Aplikasi aslinya berhenti di v1.6.3 pada April 2022. Fork dari komunitas masih berlanjut, dengan rilis terbaru pada Desember 2026.</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15+</p><p>Dibangun di sekitar Spotify dan Apple Music, dengan tampilan layar penuh dan popup karaoke. Liriknya terutama dari Spotify.</p></article></section>
 <p class="callout cmp-callout"><strong>Keterangan:</strong> halaman ini dikelola oleh pembuat Lyrimuse. Setiap isi tabel berasal dari repositori, README, atau catatan rilis proyek itu sendiri. Tanda strip berarti bahan publiknya tidak menyebut kemampuan itu, bukan berarti tidak bisa. Menemukan kesalahan? <a href="https://github.com/Yudaotor/lyrimuse/issues">Buka issue</a>.</p>
+<section class="cmp-sec">
+  <h2 class="sec-h">Bagaimana keadaan LyricsX sekarang?</h2>
+  <div class="cmp-qa sp-now"><div class="qa-item"><h3>Apakah LyricsX masih dikembangkan?</h3><p>Yang asli tidak. Rilis terakhirnya <a href="https://github.com/ddddxxx/LyricsX/releases">v1.6.3</a>, tanggal 29 April 2022. <a href="https://github.com/MxIris-LyricsX-Project/LyricsX">Fork dari komunitas</a> masih, dan merilis v1.13.2 pada 29 Desember 2026.</p></div><div class="qa-item"><h3>Apakah jalan di macOS terbaru?</h3><p>Waktu kami coba, v1.6.3 yang asli bisa dibuka di macOS 27, tapi tampilan liriknya tidak kami periksa. Beberapa pengguna melaporkan bahwa di macOS 15 dan 26 lirik di desktop terpotong di sebelah kanan, dan di aplikasi aslinya ini tidak pernah diperbaiki. Fork-nya butuh macOS 14 atau lebih baru.</p></div><div class="qa-item"><h3>Di mana mengunduh LyricsX?</h3><p>Yang asli ada di <a href="https://github.com/ddddxxx/LyricsX/releases">halaman rilis GitHub</a> dan di Homebrew: <code>brew install --cask lyricsx</code>. Fork-nya punya <a href="https://github.com/MxIris-LyricsX-Project/LyricsX/releases">halaman rilis sendiri</a>.</p></div></div>
+</section>
 <section class="cmp-sec" id="table">
   <h2 class="sec-h">Baris demi baris</h2>
-  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">Fitur</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">Lisensi</th><td data-label="Lyrimuse" class="me">GPL-3.0</td><td data-label="LyricsX">MPL-2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">Rilis terbaru</th><td data-label="Lyrimuse" class="me">v1.16.0 (Desember 2026)</td><td data-label="LyricsX">v1.6.3 (April 2022)</td><td data-label="Lyric Fever">v3.3 (November 2025)</td></tr><tr><th scope="row">Syarat</th><td data-label="Lyrimuse" class="me">macOS 14 atau lebih baru, Apple Silicon dan Intel</td><td data-label="LyricsX">macOS 10.11 atau lebih baru</td><td data-label="Lyric Fever">macOS 15 atau lebih baru</td></tr><tr><th scope="row">Instalasi</th><td data-label="Lyrimuse" class="me">Homebrew (tap milik pembuatnya) atau DMG. Tidak dinotarisasi Apple, jadi saat pertama dibuka dari DMG perlu System Settings → Privacy &amp; Security → Open Anyway; Homebrew membereskannya sendiri</td><td data-label="LyricsX">Repositori cask utama Homebrew, atau unduhan dari GitHub</td><td data-label="Lyric Fever">Repositori cask utama Homebrew, atau DMG</td></tr><tr><th scope="row">Pemutar</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, aplikasi YouTube Music Kaset, Pear Desktop, dan ytm-rs, serta buku audio WeRead. Pilih beberapa, atau biarkan mengikuti yang sedang berbunyi. Transkrip podcast dari Apple Podcasts dan Spotify tampil kata demi kata</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">Pemutar web</th><td data-label="Lyrimuse" class="me">YouTube Music dan pemutar web Spotify, mengikuti posisi sebenarnya di halaman. Browser berbasis Firefox butuh ekstensi Lyrimuse</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Sumber lirik</th><td data-label="Lyrimuse" class="me">18: NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison, dan Apple Music setelah kamu menghubungkan akun</td><td data-label="LyricsX">Beberapa, lewat komponen LyricsKit miliknya</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">Cara memilih lirik</th><td data-label="Lyrimuse" class="me">Setiap kandidat dari setiap sumber dinilai dengan satu skala (judul, artis, album, durasi, timing per kata, dan lainnya). Skor setiap lagu bisa dibuka, dan lirik yang kamu pilih sendiri tetap dipakai</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">Spotify dulu, lalu LRCLIB, lalu NetEase</td></tr><tr><th scope="row">Sinkronisasi kata demi kata</th><td data-label="Lyrimuse" class="me">Ya, dari berbagai sumber, termasuk timing per kata milik Apple Music dan koleksi AMLL yang disusun manual</td><td data-label="LyricsX">Ya, kalau sumbernya punya</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Terjemahan</th><td data-label="Lyrimuse" class="me">Terjemahan dari sumbernya dulu, kalau tidak ada baru terjemahan mesin ke 20 bahasa, default-nya mati: fitur terjemahan Apple atau Bergamot langsung di Mac kamu, Google, MyMemory, Microsoft, DeepL atau Niutrans dengan key milikmu sendiri, atau model AI, sesuai urutan yang kamu atur</td><td data-label="LyricsX">Menampilkan terjemahan dari sumbernya</td><td data-label="Lyric Fever">Fitur terjemahan Apple langsung di Mac, dengan bahasa asal per lagu</td></tr><tr><th scope="row">Cara baca</th><td data-label="Lyrimuse" class="me">Romaji atau kana untuk bahasa Jepang, romanisasi untuk bahasa Korea, pinyin untuk Mandarin, dan Jyutping untuk Kanton, plus 18 bahasa lain seperti Rusia, Yunani, dan Thai dengan romanisasi resmi masing-masing. Ditentukan baris demi baris, dan setiap bahasa punya sakelarnya sendiri. Lirik Hokkien juga bisa menampilkan cara baca</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">Romanisasi untuk bahasa Jepang</td></tr><tr><th scope="row">Mandarin Sederhana dan Tradisional</th><td data-label="Lyrimuse" class="me">Bisa dikonversi ke dua arah, terpisah dari bahasa antarmuka</td><td data-label="LyricsX">Ya</td><td data-label="Lyric Fever">Ya, termasuk varian Hong Kong dan Taiwan</td></tr><tr><th scope="row">Duet</th><td data-label="Lyrimuse" class="me">Baris dipisah per penyanyi kalau sumbernya menandai siapa yang bernyanyi</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Riwayat mendengarkan</th><td data-label="Lyrimuse" class="me">Scrobbling ke Last.fm dan ListenBrainz, riwayat mendengarkan lokal, chart, dan heatmap setahun</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Tempat lirik tampil</th><td data-label="Lyrimuse" class="me">Mengambang di desktop, di bawah notch, di menu bar, di Touch Bar, dan di jendela lirik yang bisa diperkecil jadi pemutar mini. Jendela liriknya juga bisa dibuka di browser HP atau tablet, dan OBS bisa menampilkan liriknya sebagai browser source</td><td data-label="LyricsX">Di desktop, di menu bar, dan di Touch Bar</td><td data-label="Lyric Fever">Di menu bar, layar penuh, dan popup karaoke</td></tr><tr><th scope="row">Status Discord</th><td data-label="Lyrimuse" class="me">Lagu, artis, album, sampul, dan progresnya di profil Discord kamu, plus baris yang sedang dinyanyikan kalau kamu mau. Default-nya mati, dan hanya berhubungan dengan aplikasi Discord di Mac kamu</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Bahasa antarmuka</th><td data-label="Lyrimuse" class="me">Inggris, Mandarin Sederhana, Mandarin Tradisional, Jepang, Korea, Spanyol, Prancis, Jerman, Italia, Portugis Brasil, Vietnam, Rusia, Ukraina, Thai, Turki, Hindi</td><td data-label="LyricsX">Banyak, diterjemahkan komunitas di Crowdin</td><td data-label="Lyric Fever">Inggris, Mandarin Sederhana, Mandarin Tradisional</td></tr></tbody></table></div>
-  <p class="tbl-note">Tanda strip berarti bahan publik proyek itu tidak menyebutkannya. Lyric Fever dibandingkan sesuai versi rilisnya, v3.3; cabang utamanya punya lebih banyak sumber lirik dan timing per kata yang belum masuk rilis.</p>
+  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">Fitur</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">Lisensi</th><td data-label="Lyrimuse" class="me">GPL-⁠3.0</td><td data-label="LyricsX">MPL-⁠2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">Rilis terbaru</th><td data-label="Lyrimuse" class="me">v1.16.0 (Desember 2026)</td><td data-label="LyricsX">Asli: v1.6.3 (April 2022). Fork: v1.13.2 (Desember 2026)</td><td data-label="Lyric Fever">v3.3 (November 2025)</td></tr><tr><th scope="row">Syarat</th><td data-label="Lyrimuse" class="me">macOS 14 atau lebih baru, Apple Silicon dan Intel</td><td data-label="LyricsX">Asli: macOS 10.11 atau lebih baru. Fork: macOS 14 atau lebih baru</td><td data-label="Lyric Fever">macOS 15 atau lebih baru</td></tr><tr><th scope="row">Instalasi</th><td data-label="Lyrimuse" class="me">Homebrew (tap milik pembuatnya) atau DMG. Tidak dinotarisasi Apple, jadi saat pertama dibuka dari DMG perlu System Settings → Privacy &amp; Security → Open Anyway; Homebrew membereskannya sendiri</td><td data-label="LyricsX">Asli: repositori cask utama Homebrew atau unduhan GitHub. Fork: tap Homebrew sendiri atau GitHub</td><td data-label="Lyric Fever">Repositori cask utama Homebrew, atau DMG</td></tr><tr><th scope="row">Pemutar</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, aplikasi YouTube Music Kaset, Pear Desktop, dan ytm-rs, serta buku audio WeRead. Pilih beberapa, atau biarkan mengikuti yang sedang berbunyi. Transkrip podcast dari Apple Podcasts dan Spotify tampil kata demi kata</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian. Pemutar lain lewat pengaturan yang mengikuti Now Playing di sistem</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">Pemutar web</th><td data-label="Lyrimuse" class="me">YouTube Music dan pemutar web Spotify, mengikuti posisi sebenarnya di halaman. Browser berbasis Firefox butuh ekstensi Lyrimuse</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Sumber lirik</th><td data-label="Lyrimuse" class="me">18: NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison, dan Apple Music setelah kamu menghubungkan akun</td><td data-label="LyricsX">Asli: beberapa sumber, lewat komponen LyricsKit. Fork: NetEase, QQ Music, Kugou, LRCLIB, Spotify, ditambah Musixmatch dan Apple Music dengan token milikmu sendiri</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">Cara memilih lirik</th><td data-label="Lyrimuse" class="me">Setiap kandidat dari setiap sumber dinilai dengan satu skala (judul, artis, album, durasi, timing per kata, dan lainnya). Skor setiap lagu bisa dibuka, dan lirik yang kamu pilih sendiri tetap dipakai</td><td data-label="LyricsX">Fork: menurut skor kecocokan, urutan sumber, atau keduanya</td><td data-label="Lyric Fever">Spotify dulu, lalu LRCLIB, lalu NetEase</td></tr><tr><th scope="row">Sinkronisasi kata demi kata</th><td data-label="Lyrimuse" class="me">Ya, dari berbagai sumber, termasuk timing per kata milik Apple Music dan koleksi AMLL yang disusun manual</td><td data-label="LyricsX">Ya, kalau sumbernya punya</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Terjemahan</th><td data-label="Lyrimuse" class="me">Terjemahan dari sumbernya dulu, kalau tidak ada baru terjemahan mesin ke 20 bahasa, default-nya mati: fitur terjemahan Apple atau Bergamot langsung di Mac kamu, Google, MyMemory, Microsoft, DeepL atau Niutrans dengan key milikmu sendiri, atau model AI, sesuai urutan yang kamu atur</td><td data-label="LyricsX">Menampilkan terjemahan bawaan sumbernya. Fork juga bisa melengkapi yang belum ada dengan terjemahan Apple di macOS 26 atau lebih baru, atau layanan yang kompatibel dengan OpenAI</td><td data-label="Lyric Fever">Fitur terjemahan Apple langsung di Mac, dengan bahasa asal per lagu</td></tr><tr><th scope="row">Cara baca</th><td data-label="Lyrimuse" class="me">Romaji atau kana untuk bahasa Jepang, romanisasi untuk bahasa Korea, pinyin untuk Mandarin, dan Jyutping untuk Kanton, plus 18 bahasa lain seperti Rusia, Yunani, dan Thai dengan romanisasi resmi masing-masing. Ditentukan baris demi baris, dan setiap bahasa punya sakelarnya sendiri. Lirik Hokkien juga bisa menampilkan cara baca</td><td data-label="LyricsX">Kana untuk bahasa Jepang. Fork juga punya romaji</td><td data-label="Lyric Fever">Romanisasi untuk bahasa Jepang</td></tr><tr><th scope="row">Mandarin Sederhana dan Tradisional</th><td data-label="Lyrimuse" class="me">Bisa dikonversi ke dua arah, terpisah dari bahasa antarmuka</td><td data-label="LyricsX">Ya</td><td data-label="Lyric Fever">Ya, termasuk varian Hong Kong dan Taiwan</td></tr><tr><th scope="row">Duet</th><td data-label="Lyrimuse" class="me">Baris dipisah per penyanyi kalau sumbernya menandai siapa yang bernyanyi</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Riwayat mendengarkan</th><td data-label="Lyrimuse" class="me">Scrobbling ke Last.fm dan ListenBrainz, riwayat mendengarkan lokal, chart, dan heatmap setahun</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Tempat lirik tampil</th><td data-label="Lyrimuse" class="me">Mengambang di desktop, di bawah notch, di menu bar, di Touch Bar, dan di jendela lirik yang bisa diperkecil jadi pemutar mini. Jendela liriknya juga bisa dibuka di browser HP atau tablet, dan OBS bisa menampilkan liriknya sebagai browser source</td><td data-label="LyricsX">Di desktop, menu bar, dan Touch Bar. Fork menambahkan widget desktop dan jendela lirik bergaya Apple Music, yang butuh macOS 15 atau lebih baru</td><td data-label="Lyric Fever">Di menu bar, layar penuh, dan popup karaoke</td></tr><tr><th scope="row">Status Discord</th><td data-label="Lyrimuse" class="me">Lagu, artis, album, sampul, dan progresnya di profil Discord kamu, plus baris yang sedang dinyanyikan kalau kamu mau. Default-nya mati, dan hanya berhubungan dengan aplikasi Discord di Mac kamu</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Bahasa antarmuka</th><td data-label="Lyrimuse" class="me">Inggris, Mandarin Sederhana, Mandarin Tradisional, Jepang, Korea, Spanyol, Prancis, Jerman, Italia, Portugis Brasil, Vietnam, Rusia, Ukraina, Thai, Turki, Hindi</td><td data-label="LyricsX">Banyak, diterjemahkan komunitas di Crowdin</td><td data-label="Lyric Fever">Inggris, Mandarin Sederhana, Mandarin Tradisional</td></tr></tbody></table></div>
+  <p class="tbl-note">Tanda hubung berarti materi publik proyeknya tidak menyebutkan hal itu. “Fork” adalah versi LyricsX yang dikelola komunitas, dibandingkan pada v1.13.2. Lyric Fever dibandingkan pada versi yang sudah dirilis, v3.3; cabang utamanya punya sumber lirik tambahan dan sinkronisasi per kata yang belum ada di rilis mana pun.</p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Bagaimana cara pindah dari LyricsX ke Lyrimuse?</h2>
+  <p class="sp-lead">Impor folder lirik LyricsX. Lyrimuse membaca file .lrcx, lengkap dengan terjemahan dan waktu per kata di dalamnya.</p>
+  <ol class="dsk-steps"><li class="app-card" id="step-1"><h3>Buka impor</h3><p>Di Lyrimuse, buka Settings › Lyrics › Lyrics Library, lalu klik Import Lyrics Folder.</p></li><li class="app-card" id="step-2"><h3>Pilih folder LyricsX</h3><p>Kalau belum kamu ubah, foldernya bernama LyricsX di dalam folder Music, di folder rumahmu.</p></li><li class="app-card" id="step-3"><h3>Periksa hasil pencocokan</h3><p>Kamu bisa melihat setiap file cocok dengan lagu apa. Hapus centang yang tidak kamu mau. File untuk lagu yang belum pernah diputar menunggu di pustaka impor.</p></li><li class="app-card" id="step-4"><h3>Impor</h3><p>Pilih mengganti lirik yang ada, mengganti lalu menguncinya, atau hanya menambahkan yang belum ada. Sebelumnya, Lyrimuse mencadangkan pustakamu.</p></li></ol>
+  <figure class="dsk-shot dsk-steps-shot" style="--w:760px"><img src="../../assets/img/compare/import-lyrics-folder-id.webp" alt="Pratinjau Import Lyrics Folder di Lyrimuse: lima file .lrcx dan .lrc yang sudah cocok dengan lagunya, dua file untuk lagu yang belum ada di pustaka, dan tombol untuk mengimpor 7 lagu" width="760" height="640" loading="lazy" decoding="async">
+  <figcaption>Pratinjau sebelum ada yang diimpor</figcaption></figure>
+  <p class="pl-more">Lirik LyricsX di desktop, menu bar, dan Touch Bar punya padanannya di Lyrimuse: <a href="../floating-lyrics/">lirik mengambang</a>, <a href="../menu-bar-lyrics/">lirik di menu bar</a>, dan <a href="../touch-bar-lyrics/">lirik di Touch Bar</a>.</p>
 </section>
 <section class="cmp-sec cmp-panel">
   <div class="cmp-panel-txt">
@@ -1878,7 +1989,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <p class="dp-foot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>5 of 18 sources answered</p>
       </div></div></div></div>
 </section>
-<section class="cmp-sec cmp-qa"><div class="qa-item"><h3>Apakah LyricsX masih dikembangkan?</h3><p>Rilis terakhirnya v1.6.3, terbit 29 April 2022. Cabang utamanya terakhir berubah pada Mei 2022; sejak itu hanya cabang untuk menyinkronkan terjemahan komunitas yang bergerak. LyricsX masih bisa dipasang, dan dari ketiganya hanya LyricsX yang berjalan di macOS 13 atau yang lebih lama.</p></div><div class="qa-item"><h3>Mana yang cocok untukmu?</h3><ul><li>Kamu terutama mendengarkan di Spotify atau Apple Music, Mac kamu memakai macOS 15 atau lebih baru, dan kamu suka lirik di menu bar atau tampilan layar penuh: Lyric Fever cocok, dan Homebrew memasangnya dengan satu perintah.</li><li>Kamu memutar musik di QQ Music, NetEase Cloud Music, Kugou, Soda Music, KKBOX, Amazon Music, Kaset, Pear Desktop, Plexamp, atau MyGo Music, mendengarkan buku di WeRead, atau mendengarkan YouTube Music di browser: dari ketiganya hanya Lyrimuse yang bisa.</li><li>Kamu mau sorotan kata demi kata, pinyin atau Jyutping, lirik di samping notch, atau sekalian scrobbling ke Last.fm: pilih Lyrimuse.</li><li>Mac kamu memakai macOS 14: Lyric Fever butuh macOS 15 atau lebih baru, jadi yang bisa berjalan adalah Lyrimuse.</li><li>Mac kamu memakai macOS 13 atau lebih lama: LyricsX masih bisa dipasang di sana, walau tidak ada rilis baru sejak 2022.</li></ul></div></section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Pertanyaan</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Mana yang cocok untukmu?</h3><ul><li>Mau tetap memakai LyricsX dan Mac kamu memakai macOS 14 atau lebih baru: fork dari komunitas.</li><li>Lebih sering mendengarkan di Spotify atau Apple Music, memakai macOS 15 atau lebih baru, dan suka lirik layar penuh: Lyric Fever.</li><li>Memakai Amazon Music, NetEase Cloud Music, QQ Music, atau YouTube Music di browser, atau mau lirik di notch atau scrobble ke Last.fm: Lyrimuse.</li><li>Mac kamu memakai macOS 13 atau lebih lama: hanya LyricsX asli yang bisa dipakai.</li></ul></div><div class="qa-item"><h3>File apa saja yang bisa diimpor Lyrimuse?</h3><p>File .lrcx dari LyricsX, juga LRC, enhanced LRC, TTML, QRC, KRC, YRC, dan teks biasa. Kalau terjemahan sebuah .lrc ada di file .tr.lrc terpisah, keduanya dipasangkan berdasarkan nama. Subfolder juga ikut.</p></div><div class="qa-item"><h3>Bisakah Lyrimuse memantau foldernya?</h3><p>Bisa. Jadikan Watched Folder di Settings › Lyrics › Lyrics Library, dan file baru akan diimpor sendiri. Lagu yang sudah punya lirik tidak berubah.</p></div><div class="qa-item"><h3>Apakah ketiganya gratis?</h3><p>Ya, dan ketiganya open source: Lyrimuse dengan GPL-⁠3.0, LyricsX dengan MPL-⁠2.0, dan Lyric Fever dengan MIT.</p></div></div></section>
 
 <section class="final">
   <div class="final-card">
@@ -1899,7 +2012,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <a class="btn btn-ghost mag" href="https://github.com/Yudaotor/lyrimuse">Lihat di GitHub</a>
       <a class="btn btn-ghost mag btn-sponsor" href="https://github.com/sponsors/Yudaotor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.3-5.5-7.2A3 3 0 0 1 8 4.9a3 3 0 0 1 5.5 1.9C13.5 10.7 8 14 8 14z"/></svg>Sponsor</a>
     </div>
-    <p class="final-fine"><span class="nw">macOS 14 atau lebih baru</span> · <span class="nw">Apple Silicon dan Intel</span> · <span class="nw">Open source, GPL-3.0</span></p>
+    <p class="final-fine"><span class="nw">macOS 14 atau lebih baru</span> · <span class="nw">Apple Silicon dan Intel</span> · <span class="nw">Open source, GPL-⁠3.0</span></p>
   </div>
 </section>
 
@@ -1913,7 +2026,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <nav class="foot-cols" aria-label="Footer">
         <div class="foot-col"><p class="foot-h">Produk</p><ul><li><a href="../features/">Daftar fitur</a></li><li><a href="../players/">Pemutar yang didukung</a></li><li><a href="../changelog/">Catatan perubahan</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">Bantuan</p><ul><li><a href="../#faq">FAQ</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">Laporkan masalah</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">Ajukan pertanyaan</a></li><li><a href="../privacy/">Privasi</a></li><li><a href="../terms/">Ketentuan</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">Tentang</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.id.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Tur video</a></li><li><a href="https://github.com/sponsors/Yudaotor">Sponsor</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
+        <div class="foot-col"><p class="foot-h">Tentang</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.id.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Tur video</a></li><li><a href="https://github.com/sponsors/Yudaotor">Sponsor</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-⁠3.0</a></li></ul></div>
         <div class="foot-col foot-langs" style="--n2:9;--n3:6"><p class="foot-h">Bahasa</p><ul><li><a href="../../compare/" lang="en">English</a></li><li><a href="../../zh/compare/" lang="zh-Hans">简体中文</a></li><li><a href="../../zh-Hant/compare/" lang="zh-Hant">繁體中文</a></li><li><a href="../../ja/compare/" lang="ja">日本語</a></li><li><a href="../../ko/compare/" lang="ko">한국어</a></li><li><a href="../../es/compare/" lang="es">Español</a></li><li><a href="../../fr/compare/" lang="fr">Français</a></li><li><a href="../../de/compare/" lang="de">Deutsch</a></li><li><a href="../../it/compare/" lang="it">Italiano</a></li><li><a href="../../pt-BR/compare/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/compare/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/compare/" lang="ru">Русский</a></li><li><a href="../../uk/compare/" lang="uk">Українська</a></li><li><a href="../../th/compare/" lang="th">ไทย</a></li><li><a href="../../tr/compare/" lang="tr">Türkçe</a></li><li><a href="../../hi/compare/" lang="hi">हिन्दी</a></li><li><a href="./" lang="id" aria-current="page">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>

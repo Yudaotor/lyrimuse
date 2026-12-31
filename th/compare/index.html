@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lyrimuse vs LyricsX vs Lyric Fever (2026): เปรียบเทียบแอปเนื้อเพลงบนเดสก์ท็อปสำหรับ Mac</title>
-<meta name="description" content="LyricsX ยังได้รับการดูแลอยู่หรือไม่ เปรียบเทียบ Lyrimuse, LyricsX และ Lyric Fever ทีละหัวข้อ: เครื่องเล่น แหล่งเนื้อเพลง เนื้อเพลงแบบคำต่อคำ คำแปล และความต้องการของระบบ">
+<title>LyricsX ในปี 2027 ยังใช้ได้อยู่หรือไม่ เทียบกับ Lyrimuse และ Lyric Fever</title>
+<meta name="description" content="LyricsX ตัวเดิมไม่มีเวอร์ชันใหม่ตั้งแต่ปี 2022 แต่ฉบับที่ชุมชนดูแลยังอัปเดตอยู่ เปรียบเทียบ LyricsX, Lyrimuse และ Lyric Fever พร้อมวิธีย้ายเนื้อเพลง">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/th/compare/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/compare/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/compare/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202612292235" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1787,16 +1787,115 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 }
 @media (max-height: 800px) and (hover: hover) { .dl-lang .lang-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
 @media (max-width: 480px) { .dl-lang { position: static; } .dl-lang .dl-menu { top: calc(100% - 2px); right: 16px; } }
-</style>
+
+.dsk-shot { margin: 40px auto 0; padding: 0 24px; text-align: center; }
+.dsk-shot img { display: block; width: min(var(--w), 100%); height: auto; margin: 0 auto; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(60, 20, 60, .45); }
+.dsk-shot figcaption { margin: 14px auto 0; max-width: 36em; font-size: 13.5px; line-height: 1.6; color: var(--ink-3); }
+.dsk-steps-shot { margin: 28px auto 0; padding: 0; }
+.dsk-more .app-card p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.dsk-more .app-card p.dsk-go { margin: 14px 0 0; font-size: 14.5px; }
+.dsk-go a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.dsk-go a:hover { text-decoration-thickness: 2px; }
+.dsk-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: step; }
+.dsk-steps li { counter-increment: step; }
+.dsk-steps h3::before { content: counter(step); display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px;
+  border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-size: 14px; font-weight: 700; vertical-align: 2px; }
+.dsk-steps h3 { margin: 0 0 10px; font-size: 18px; line-height: 1.35; letter-spacing: -.01em; }
+.dsk-steps p { margin: 0; font-size: 15px; line-height: 1.65; color: var(--ink-2); }
+@media (max-width: 980px) { .dsk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .dsk-steps { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-color-scheme: dark) { .dsk-shot img { box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(0, 0, 0, .9); } }
+.sp-lead { margin: -8px 0 24px; max-width: 44em; font-size: 17px; line-height: 1.65; color: var(--ink-2); }
+.sp-lead.solo { margin-bottom: 0; }
+.sp-lead a, .sp-src a, .qa-item p a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.app-card p.sp-src { margin: 12px 0 0; font-size: 14.5px; }
+.sp-fig { margin: 0 auto 28px; padding: 0; }
+.sp-svc tbody th { width: 24%; }
+.sp-svc td:nth-of-type(2) { width: 38%; }
+.app-card p.sp-body { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.qa-item code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; white-space: nowrap; }
+.sp-now { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* headings stay whole-word: Korean breaks at spaces, Japanese at phrases where the browser can tell them */
+:is(h1, h2, h3):lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
+:is(h1, h2, h3):lang(ja) { word-break: auto-phrase; }
+/* a ten-character Chinese line cannot wrap (keep-all) and is wider than a 320px phone at the 32px floor */
+@media (max-width: 340px) { .sub-h1:lang(zh) { font-size: 26px; } }
+@media (max-width: 980px) { .sp-now { grid-template-columns: minmax(0, 1fr); } }</style>
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/th/compare/">
 <meta property="og:locale" content="th_TH">
-<meta property="og:title" content="Lyrimuse vs LyricsX vs Lyric Fever (2026): เปรียบเทียบแอปเนื้อเพลงบนเดสก์ท็อปสำหรับ Mac">
-<meta property="og:description" content="แอปเนื้อเพลงโอเพนซอร์ส 3 ตัวสำหรับ Mac เทียบกันตามข้อมูลในที่เก็บโค้ดของแต่ละโปรเจกต์เอง">
+<meta property="og:title" content="LyricsX ในปี 2027 ยังใช้ได้อยู่หรือไม่ เทียบกับ Lyrimuse และ Lyric Fever">
+<meta property="og:description" content="เปรียบเทียบ LyricsX, Lyrimuse และ Lyric Fever ทีละข้อ และสถานะของ LyricsX ในตอนนี้">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-th.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "th",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "LyricsX ยังได้รับการดูแลอยู่หรือไม่",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "ตัวเดิมไม่มีการดูแลแล้ว เวอร์ชันสุดท้ายคือ v1.6.3 ออกเมื่อ 29 เมษายน 2022 ส่วนฉบับชุมชนยังมีการดูแล และออก v1.13.2 เมื่อ 29 ธันวาคม 2026"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "ใช้กับ macOS รุ่นใหม่ได้หรือไม่",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "ตอนที่เราลองบน macOS 27 ตัวเดิม v1.6.3 เปิดได้ แต่เราไม่ได้ตรวจการแสดงเนื้อเพลง ผู้ใช้หลายคนรายงานว่าบน macOS 15 และ 26 เนื้อเพลงบนเดสก์ท็อปถูกตัดทางขวา และตัวเดิมไม่เคยแก้ปัญหานี้ ฉบับชุมชนต้องใช้ macOS 14 ขึ้นไป"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "ดาวน์โหลด LyricsX ได้ที่ไหน",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "ตัวเดิมอยู่ในหน้ารุ่นที่เผยแพร่บน GitHub และใน Homebrew ติดตั้งด้วย brew install --cask lyricsx ฉบับชุมชนมีหน้าดาวน์โหลดของตัวเอง"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "แบบไหนเหมาะกับคุณ",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "อยากใช้ LyricsX ต่อ และ Mac ใช้ macOS 14 ขึ้นไป: LyricsX ฉบับชุมชน ฟังจาก Spotify หรือ Apple Music เป็นหลัก ใช้ macOS 15 ขึ้นไป และชอบดูเนื้อเพลงเต็มหน้าจอ: Lyric Fever ใช้ Amazon Music, NetEase Cloud Music, QQ Music หรือ YouTube Music ในเบราว์เซอร์ หรืออยากได้เนื้อเพลงที่รอยบากหรือ Scrobble ไปยัง Last.fm: Lyrimuse Mac ใช้ macOS 13 หรือเก่ากว่า: มีแค่ LyricsX ตัวเดิมที่ใช้ได้"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Lyrimuse นำเข้าไฟล์อะไรได้บ้าง",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": ".lrcx ของ LyricsX รวมถึง LRC, LRC แบบขยาย, TTML, QRC, KRC, YRC และข้อความธรรมดา ถ้าคำแปลอยู่ในไฟล์ .tr.lrc แยกต่างหาก ระบบจะจับคู่ให้ตามชื่อไฟล์ โฟลเดอร์ย่อยก็นำเข้าด้วย"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "ให้ Lyrimuse คอยดูโฟลเดอร์ได้หรือไม่",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "ได้ ตั้งเป็น “โฟลเดอร์ที่เฝ้าดู” ใน “การตั้งค่า” › “เนื้อเพลง” › “คลังเนื้อเพลง” แล้วไฟล์ใหม่จะนำเข้าให้เอง เพลงที่มีเนื้อเพลงอยู่แล้วจะไม่เปลี่ยน"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "ทั้ง 3 ตัวฟรีหรือไม่",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "ฟรี และเป็นโอเพนซอร์สทั้งหมด: Lyrimuse ใช้ GPL-3.0, LyricsX ใช้ MPL-2.0 และ Lyric Fever ใช้ MIT"
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-compare">
@@ -1845,16 +1944,28 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <main id="top">
 <section class="sub-head">
   <p class="k">เปรียบเทียบ</p>
-  <h1 class="sub-h1"><span>Lyrimuse, LyricsX และ Lyric Fever</span> <span>เทียบกันแบบเคียงข้าง</span></h1>
-  <p class="sub-lede">แอปเนื้อเพลง<span class="nw">โอเพนซอร์ส</span> 3 ตัวสำหรับ Mac เทียบกันตามข้อมูลในที่เก็บโค้ด README และบันทึกประจำรุ่นของแต่ละ<span class="nw">โปรเจกต์</span>เอง</p>
-  <p class="sub-meta">ตรวจสอบล่าสุด: 24 ธันวาคม 2026</p>
+  <h1 class="sub-h1"><span>LyricsX, Lyrimuse และ Lyric Fever</span> <span>เปรียบเทียบทีละข้อ</span></h1>
+  <p class="sub-lede">แอปเนื้อเพลง<span class="nw">โอเพนซอร์ส</span> 3 ตัวสำหรับ Mac ตอนนี้ LyricsX มีสองฉบับ คือตัวเดิมและฉบับที่ชุมชนดูแล</p>
+  <p class="sub-meta">ตรวจสอบล่าสุด: 1 มกราคม 2027</p>
 </section>
-<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-3.0 · v1.16.0 · macOS 14 ขึ้นไป</p><p>รองรับเครื่องเล่น 30 ตัว รวมถึงแอปจากจีน และ YouTube Music หรือ Spotify ในเบราว์เซอร์ นำแหล่งเนื้อเพลง 18 แหล่งมาให้คะแนนรวมกัน แสดงเนื้อเพลงได้ 5 แห่งบนหน้าจอ รวมถึง Touch Bar และดูบนโทรศัพท์หรือแท็บเล็ตได้ด้วย</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-2.0 · v1.6.3 · macOS 10.11 ขึ้นไป</p><p>แอปเนื้อเพลงบน Mac ที่อยู่มานาน สำหรับ Apple Music, Spotify และเครื่องเล่นไฟล์ในเครื่องอีกไม่กี่ตัว รุ่นล่าสุดออกเมื่อเมษายน 2022</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15 ขึ้นไป</p><p>สร้างขึ้นสำหรับ Spotify และ Apple Music เป็นหลัก มีมุมมองเต็มหน้าจอและป๊อปอัปคาราโอเกะ เนื้อเพลงมาจาก Spotify เป็นหลัก</p></article></section>
+<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-⁠3.0 · v1.16.0 · macOS 14 ขึ้นไป</p><p>รองรับเครื่องเล่น 30 ตัว รวมถึงแอปจากจีน และ YouTube Music หรือ Spotify ในเบราว์เซอร์ นำแหล่งเนื้อเพลง 18 แหล่งมาให้คะแนนรวมกัน แสดงเนื้อเพลงได้ 5 แห่งบนหน้าจอ รวมถึง Touch Bar และดูบนโทรศัพท์หรือแท็บเล็ตได้ด้วย</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-⁠2.0 · ตัวเดิม v1.6.3 · ฉบับชุมชน v1.13.2</p><p>แอปเนื้อเพลงบน Mac ที่อยู่มานาน สำหรับ Apple Music, Spotify และเครื่องเล่นไฟล์ในเครื่องอีกไม่กี่ตัว ตัวเดิมหยุดอยู่ที่ v1.6.3 ตั้งแต่เมษายน 2022 ส่วนฉบับชุมชนยังพัฒนาต่อ เวอร์ชันล่าสุดออกเมื่อธันวาคม 2026</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15 ขึ้นไป</p><p>สร้างขึ้นสำหรับ Spotify และ Apple Music เป็นหลัก มีมุมมองเต็มหน้าจอและป๊อปอัปคาราโอเกะ เนื้อเพลงมาจาก Spotify เป็นหลัก</p></article></section>
 <p class="callout cmp-callout"><strong>การเปิดเผยข้อมูล:</strong> หน้านี้ดูแลโดยผู้สร้าง Lyrimuse ทุกช่องมาจากที่เก็บโค้ด README หรือบันทึกประจำรุ่นของ<span class="nw">โปรเจกต์</span>นั้นเอง เครื่องหมายขีดหมายความว่าเอกสารสาธารณะของ<span class="nw">โปรเจกต์</span>ไม่ได้กล่าวถึงความสามารถนั้น ไม่ได้แปลว่าทำไม่ได้ หากพบข้อผิดพลาด <a href="https://github.com/Yudaotor/lyrimuse/issues">เปิด Issue</a></p>
+<section class="cmp-sec">
+  <h2 class="sec-h">ตอนนี้ LyricsX เป็นอย่างไร</h2>
+  <div class="cmp-qa sp-now"><div class="qa-item"><h3>LyricsX ยังได้รับการดูแลอยู่หรือไม่</h3><p>ตัวเดิมไม่มีการดูแลแล้ว เวอร์ชันสุดท้ายคือ <a href="https://github.com/ddddxxx/LyricsX/releases">v1.6.3</a> ออกเมื่อ 29 เมษายน 2022 ส่วน<a href="https://github.com/MxIris-LyricsX-Project/LyricsX">ฉบับชุมชน</a>ยังมีการดูแล และออก v1.13.2 เมื่อ 29 ธันวาคม 2026</p></div><div class="qa-item"><h3>ใช้กับ macOS รุ่นใหม่ได้หรือไม่</h3><p>ตอนที่เราลองบน macOS 27 ตัวเดิม v1.6.3 เปิดได้ แต่เราไม่ได้ตรวจการแสดงเนื้อเพลง ผู้ใช้หลายคนรายงานว่าบน macOS 15 และ 26 เนื้อเพลงบน<span class="nw">เดสก์ท็อป</span>ถูกตัดทางขวา และตัวเดิมไม่เคยแก้ปัญหานี้ ฉบับชุมชนต้องใช้ macOS 14 ขึ้นไป</p></div><div class="qa-item"><h3>ดาวน์โหลด LyricsX ได้ที่ไหน</h3><p>ตัวเดิมอยู่ใน<a href="https://github.com/ddddxxx/LyricsX/releases">หน้ารุ่นที่เผยแพร่บน GitHub</a> และใน Homebrew ติดตั้งด้วย <code>brew install --cask lyricsx</code> ฉบับชุมชนมี<a href="https://github.com/MxIris-LyricsX-Project/LyricsX/releases">หน้าดาวน์โหลดของตัวเอง</a></p></div></div>
+</section>
 <section class="cmp-sec" id="table">
   <h2 class="sec-h">เทียบทีละหัวข้อ</h2>
-  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">คุณสมบัติ</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">สัญญาอนุญาต</th><td data-label="Lyrimuse" class="me">GPL-3.0</td><td data-label="LyricsX">MPL-2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">รุ่นล่าสุด</th><td data-label="Lyrimuse" class="me">v1.16.0 (ธันวาคม 2026)</td><td data-label="LyricsX">v1.6.3 (เมษายน 2022)</td><td data-label="Lyric Fever">v3.3 (พฤศจิกายน 2025)</td></tr><tr><th scope="row">ต้องใช้</th><td data-label="Lyrimuse" class="me">macOS 14 ขึ้นไป รองรับ Apple Silicon และ Intel</td><td data-label="LyricsX">macOS 10.11 ขึ้นไป</td><td data-label="Lyric Fever">macOS 15 ขึ้นไป</td></tr><tr><th scope="row">การติดตั้ง</th><td data-label="Lyrimuse" class="me">Homebrew (tap ของผู้สร้างเอง) หรือ DMG แอปไม่ได้ผ่านการรับรอง (notarize) จาก Apple การเปิดครั้งแรกจาก DMG จึงต้องไปที่ การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → ยืนยันจะเปิด ส่วน Homebrew จัดการขั้นตอนนี้ให้</td><td data-label="LyricsX">คลัง cask หลักของ Homebrew หรือดาวน์โหลดจาก GitHub</td><td data-label="Lyric Fever">คลัง cask หลักของ Homebrew หรือ DMG</td></tr><tr><th scope="row">เครื่องเล่น</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, แอป YouTube Music อย่าง Kaset, Pear Desktop และ ytm-rs รวมถึงหนังสือเสียงใน WeRead เลือกได้หลายตัว หรือให้ตามตัวที่กำลังเล่นอยู่ บทถอดเสียง<span class="nw">พ็อดคาสท์</span>จาก Apple Podcasts และ Spotify แสดงทีละคำ</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">เครื่องเล่นบนเว็บ</th><td data-label="Lyrimuse" class="me">YouTube Music และเครื่องเล่นบนเว็บของ Spotify โดยอิงตำแหน่งการเล่นจริงบนหน้าเว็บ เบราว์เซอร์ที่ใช้ Firefox เป็นฐานต้องติดตั้งส่วนขยาย Lyrimuse</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">แหล่งเนื้อเพลง</th><td data-label="Lyrimuse" class="me">18 แหล่ง: NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison และ Apple Music เมื่อเชื่อมต่อบัญชี</td><td data-label="LyricsX">หลายแหล่ง ผ่านคอมโพเนนต์ LyricsKit</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">การเลือกเนื้อเพลง</th><td data-label="Lyrimuse" class="me">ผลลัพธ์ทุกรายการจากทุกแหล่งได้รับคะแนนในเกณฑ์เดียวกัน (ชื่อเพลง ศิลปิน อัลบั้ม ความยาว จังหวะของแต่ละคำ และอื่นๆ) เปิดดูคะแนนของแต่ละเพลงได้ และเนื้อเพลงที่คุณเลือกเองจะไม่ถูกเปลี่ยน</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">Spotify ก่อน ตามด้วย LRCLIB แล้วจึงเป็น NetEase</td></tr><tr><th scope="row">เนื้อเพลงแบบคำต่อคำ</th><td data-label="Lyrimuse" class="me">รองรับ จากหลายแหล่ง รวมถึงจังหวะทีละคำของ Apple Music เอง และคลังเนื้อเพลง AMLL ที่จัดทำด้วยมือ</td><td data-label="LyricsX">รองรับ เมื่อแหล่งเนื้อเพลงมีข้อมูลนี้</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">คำแปล</th><td data-label="Lyrimuse" class="me">ใช้คำแปลของแหล่งเนื้อเพลงก่อน หากไม่มีจึงแปลด้วยเครื่องได้ 20 ภาษา (ปิดเป็นค่าเริ่มต้น): การแปลในเครื่องของ Apple หรือ Bergamot บน Mac, Google, MyMemory, Microsoft, DeepL หรือ Niutrans ด้วยคีย์ของคุณเอง หรือโมเดล AI ตามลำดับที่คุณกำหนด</td><td data-label="LyricsX">แสดงคำแปลจากแหล่งเนื้อเพลง</td><td data-label="Lyric Fever">การแปลในเครื่องของ Apple โดยกำหนดภาษาต้นทางได้ทีละเพลง</td></tr><tr><th scope="row">การออกเสียง</th><td data-label="Lyrimuse" class="me">โรมาจิหรือคานะสำหรับภาษาญี่ปุ่น อักษรโรมันสำหรับภาษาเกาหลี <span class="nw">พินอิน</span>สำหรับภาษาจีนกลาง และ Jyutping สำหรับภาษากวางตุ้ง รวมถึงอีก 18 ภาษา เช่น รัสเซีย กรีก และไทย ตามระบบถอดอักษรโรมันอย่างเป็นทางการของแต่ละภาษา ตัดสินทีละบรรทัด และเปิดปิดแยกแต่ละภาษาได้ เนื้อเพลงภาษาหมิ่นใต้ก็แสดงคำอ่านได้</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">อักษรโรมันสำหรับภาษาญี่ปุ่น</td></tr><tr><th scope="row">จีนตัวย่อและจีนตัวเต็ม</th><td data-label="Lyrimuse" class="me">แปลงได้ทั้งสองทาง แยกจากภาษาของแอป</td><td data-label="LyricsX">รองรับ</td><td data-label="Lyric Fever">รองรับ รวมถึงแบบฮ่องกงและไต้หวัน</td></tr><tr><th scope="row">การร้องคู่</th><td data-label="Lyrimuse" class="me">แยกบรรทัดตามผู้ร้อง เมื่อแหล่งเนื้อเพลงระบุว่าใครร้อง</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">ประวัติการฟัง</th><td data-label="Lyrimuse" class="me">การ Scrobble ไปยัง Last.fm และ ListenBrainz ประวัติการฟังในเครื่อง ชาร์ต และฮีตแมปตลอดทั้งปี</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">ตำแหน่งที่แสดงเนื้อเพลง</th><td data-label="Lyrimuse" class="me">ลอยบน<span class="nw">เดสก์ท็อป</span> ใต้รอยบาก ในแถบเมนู ใน Touch Bar และในหน้าต่างเนื้อเพลงที่ย่อเป็นเครื่องเล่นขนาดเล็กได้ หน้าต่างเนื้อเพลงยังเปิดในเบราว์เซอร์บนโทรศัพท์หรือแท็บเล็ตได้ และ OBS แสดงเนื้อเพลงผ่าน Browser Source ได้</td><td data-label="LyricsX">บน<span class="nw">เดสก์ท็อป</span> ในแถบเมนู และใน Touch Bar</td><td data-label="Lyric Fever">ในแถบเมนู แบบเต็มหน้าจอ และในป๊อปอัปคาราโอเกะ</td></tr><tr><th scope="row">สถานะ Discord</th><td data-label="Lyrimuse" class="me">แสดงเพลง ศิลปิน อัลบั้ม ภาพหน้าปก และความคืบหน้าบนโปรไฟล์ Discord ของคุณ และแสดงบรรทัดที่กำลังร้องได้ด้วยหากต้องการ ปิดไว้เป็นค่าเริ่มต้น และสื่อสารเฉพาะกับแอป Discord บน Mac ของคุณ</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">ภาษาของแอป</th><td data-label="Lyrimuse" class="me">ภาษาอังกฤษ จีนตัวย่อ จีนตัวเต็ม ญี่ปุ่น เกาหลี สเปน ฝรั่งเศส เยอรมัน อิตาลี โปรตุเกส (บราซิล) เวียดนาม รัสเซีย ยูเครน ไทย ตุรกี และฮินดี</td><td data-label="LyricsX">หลายภาษา แปลโดยชุมชนบน Crowdin</td><td data-label="Lyric Fever">อังกฤษ จีนตัวย่อ และจีนตัวเต็ม</td></tr></tbody></table></div>
-  <p class="tbl-note">เครื่องหมายขีดหมายความว่าเอกสารสาธารณะของ<span class="nw">โปรเจกต์</span>ไม่ได้กล่าวถึงความสามารถนั้น เปรียบเทียบ Lyric Fever ตามเวอร์ชันที่ออกแล้วคือ v3.3 ในสาขาหลักมีแหล่งเนื้อเพลงเพิ่มและการซิงค์ทีละคำที่ยังไม่อยู่ในเวอร์ชันใด</p>
+  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">คุณสมบัติ</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">สัญญาอนุญาต</th><td data-label="Lyrimuse" class="me">GPL-⁠3.0</td><td data-label="LyricsX">MPL-⁠2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">รุ่นล่าสุด</th><td data-label="Lyrimuse" class="me">v1.16.0 (ธันวาคม 2026)</td><td data-label="LyricsX">ตัวเดิม: v1.6.3 (เมษายน 2022) ฉบับชุมชน: v1.13.2 (ธันวาคม 2026)</td><td data-label="Lyric Fever">v3.3 (พฤศจิกายน 2025)</td></tr><tr><th scope="row">ต้องใช้</th><td data-label="Lyrimuse" class="me">macOS 14 ขึ้นไป รองรับ Apple Silicon และ Intel</td><td data-label="LyricsX">ตัวเดิม: macOS 10.11 ขึ้นไป ฉบับชุมชน: macOS 14 ขึ้นไป</td><td data-label="Lyric Fever">macOS 15 ขึ้นไป</td></tr><tr><th scope="row">การติดตั้ง</th><td data-label="Lyrimuse" class="me">Homebrew (tap ของผู้สร้างเอง) หรือ DMG แอปไม่ได้ผ่านการรับรอง (notarize) จาก Apple การเปิดครั้งแรกจาก DMG จึงต้องไปที่ การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → ยืนยันจะเปิด ส่วน Homebrew จัดการขั้นตอนนี้ให้</td><td data-label="LyricsX">ตัวเดิม: คลัง cask หลักของ Homebrew หรือดาวน์โหลดจาก GitHub ฉบับชุมชน: Homebrew tap ของตัวเอง หรือ GitHub</td><td data-label="Lyric Fever">คลัง cask หลักของ Homebrew หรือ DMG</td></tr><tr><th scope="row">เครื่องเล่น</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, แอป YouTube Music อย่าง Kaset, Pear Desktop และ ytm-rs รวมถึงหนังสือเสียงใน WeRead เลือกได้หลายตัว หรือให้ตามตัวที่กำลังเล่นอยู่ บทถอดเสียง<span class="nw">พ็อดคาสท์</span>จาก Apple Podcasts และ Spotify แสดงทีละคำ</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian เครื่องเล่นอื่นใช้ผ่านการตั้งค่าที่ตาม “กำลังเล่นอยู่” ของระบบ</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">เครื่องเล่นบนเว็บ</th><td data-label="Lyrimuse" class="me">YouTube Music และเครื่องเล่นบนเว็บของ Spotify โดยอิงตำแหน่งการเล่นจริงบนหน้าเว็บ เบราว์เซอร์ที่ใช้ Firefox เป็นฐานต้องติดตั้งส่วนขยาย Lyrimuse</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">แหล่งเนื้อเพลง</th><td data-label="Lyrimuse" class="me">18 แหล่ง: NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison และ Apple Music เมื่อเชื่อมต่อบัญชี</td><td data-label="LyricsX">ตัวเดิม: หลายแหล่งผ่านส่วนประกอบ LyricsKit ฉบับชุมชน: NetEase, QQ Music, Kugou, LRCLIB, Spotify และเพิ่ม Musixmatch กับ Apple Music ได้ถ้ามี<span class="nw">โทเค็น</span>ของคุณเอง</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">การเลือกเนื้อเพลง</th><td data-label="Lyrimuse" class="me">ผลลัพธ์ทุกรายการจากทุกแหล่งได้รับคะแนนในเกณฑ์เดียวกัน (ชื่อเพลง ศิลปิน อัลบั้ม ความยาว จังหวะของแต่ละคำ และอื่นๆ) เปิดดูคะแนนของแต่ละเพลงได้ และเนื้อเพลงที่คุณเลือกเองจะไม่ถูกเปลี่ยน</td><td data-label="LyricsX">ฉบับชุมชน: เรียงตามคะแนนความตรงกัน ตามลำดับแหล่ง หรือทั้งสองอย่าง</td><td data-label="Lyric Fever">Spotify ก่อน ตามด้วย LRCLIB แล้วจึงเป็น NetEase</td></tr><tr><th scope="row">เนื้อเพลงแบบคำต่อคำ</th><td data-label="Lyrimuse" class="me">รองรับ จากหลายแหล่ง รวมถึงจังหวะทีละคำของ Apple Music เอง และคลังเนื้อเพลง AMLL ที่จัดทำด้วยมือ</td><td data-label="LyricsX">รองรับ เมื่อแหล่งเนื้อเพลงมีข้อมูลนี้</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">คำแปล</th><td data-label="Lyrimuse" class="me">ใช้คำแปลของแหล่งเนื้อเพลงก่อน หากไม่มีจึงแปลด้วยเครื่องได้ 20 ภาษา (ปิดเป็นค่าเริ่มต้น): การแปลในเครื่องของ Apple หรือ Bergamot บน Mac, Google, MyMemory, Microsoft, DeepL หรือ Niutrans ด้วยคีย์ของคุณเอง หรือโมเดล AI ตามลำดับที่คุณกำหนด</td><td data-label="LyricsX">แสดงคำแปลที่มากับแหล่งเนื้อเพลง ฉบับชุมชนยังเติมคำแปลที่ขาดได้ ด้วยการแปลของ Apple บน macOS 26 ขึ้นไป หรือบริการที่เข้ากันได้กับ OpenAI</td><td data-label="Lyric Fever">การแปลในเครื่องของ Apple โดยกำหนดภาษาต้นทางได้ทีละเพลง</td></tr><tr><th scope="row">การออกเสียง</th><td data-label="Lyrimuse" class="me">โรมาจิหรือคานะสำหรับภาษาญี่ปุ่น อักษรโรมันสำหรับภาษาเกาหลี <span class="nw">พินอิน</span>สำหรับภาษาจีนกลาง และ Jyutping สำหรับภาษากวางตุ้ง รวมถึงอีก 18 ภาษา เช่น รัสเซีย กรีก และไทย ตามระบบถอดอักษรโรมันอย่างเป็นทางการของแต่ละภาษา ตัดสินทีละบรรทัด และเปิดปิดแยกแต่ละภาษาได้ เนื้อเพลงภาษาหมิ่นใต้ก็แสดงคำอ่านได้</td><td data-label="LyricsX">คานะสำหรับภาษาญี่ปุ่น ฉบับชุมชนมีโรมาจิด้วย</td><td data-label="Lyric Fever">อักษรโรมันสำหรับภาษาญี่ปุ่น</td></tr><tr><th scope="row">จีนตัวย่อและจีนตัวเต็ม</th><td data-label="Lyrimuse" class="me">แปลงได้ทั้งสองทาง แยกจากภาษาของแอป</td><td data-label="LyricsX">รองรับ</td><td data-label="Lyric Fever">รองรับ รวมถึงแบบฮ่องกงและไต้หวัน</td></tr><tr><th scope="row">การร้องคู่</th><td data-label="Lyrimuse" class="me">แยกบรรทัดตามผู้ร้อง เมื่อแหล่งเนื้อเพลงระบุว่าใครร้อง</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">ประวัติการฟัง</th><td data-label="Lyrimuse" class="me">การ Scrobble ไปยัง Last.fm และ ListenBrainz ประวัติการฟังในเครื่อง ชาร์ต และฮีตแมปตลอดทั้งปี</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">ตำแหน่งที่แสดงเนื้อเพลง</th><td data-label="Lyrimuse" class="me">ลอยบน<span class="nw">เดสก์ท็อป</span> ใต้รอยบาก ในแถบเมนู ใน Touch Bar และในหน้าต่างเนื้อเพลงที่ย่อเป็นเครื่องเล่นขนาดเล็กได้ หน้าต่างเนื้อเพลงยังเปิดในเบราว์เซอร์บนโทรศัพท์หรือแท็บเล็ตได้ และ OBS แสดงเนื้อเพลงผ่าน Browser Source ได้</td><td data-label="LyricsX">บน<span class="nw">เดสก์ท็อป</span> ในแถบเมนู และใน Touch Bar ฉบับชุมชนเพิ่มวิดเจ็ตบน<span class="nw">เดสก์ท็อป</span>และหน้าต่างเนื้อเพลงแบบ Apple Music ซึ่งต้องใช้ macOS 15 ขึ้นไป</td><td data-label="Lyric Fever">ในแถบเมนู แบบเต็มหน้าจอ และในป๊อปอัปคาราโอเกะ</td></tr><tr><th scope="row">สถานะ Discord</th><td data-label="Lyrimuse" class="me">แสดงเพลง ศิลปิน อัลบั้ม ภาพหน้าปก และความคืบหน้าบนโปรไฟล์ Discord ของคุณ และแสดงบรรทัดที่กำลังร้องได้ด้วยหากต้องการ ปิดไว้เป็นค่าเริ่มต้น และสื่อสารเฉพาะกับแอป Discord บน Mac ของคุณ</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">ภาษาของแอป</th><td data-label="Lyrimuse" class="me">ภาษาอังกฤษ จีนตัวย่อ จีนตัวเต็ม ญี่ปุ่น เกาหลี สเปน ฝรั่งเศส เยอรมัน อิตาลี โปรตุเกส (บราซิล) เวียดนาม รัสเซีย ยูเครน ไทย ตุรกี และฮินดี</td><td data-label="LyricsX">หลายภาษา แปลโดยชุมชนบน Crowdin</td><td data-label="Lyric Fever">อังกฤษ จีนตัวย่อ และจีนตัวเต็ม</td></tr></tbody></table></div>
+  <p class="tbl-note">เครื่องหมายขีดหมายความว่าเอกสารสาธารณะของ<span class="nw">โปรเจกต์</span>ไม่ได้กล่าวถึงความสามารถนั้น “ฉบับชุมชน” คือ LyricsX ที่ชุมชนดูแล เปรียบเทียบตาม v1.13.2 ส่วน Lyric Fever เปรียบเทียบตามเวอร์ชันที่ออกแล้วคือ v3.3 ในสาขาหลักมีแหล่งเนื้อเพลงเพิ่มและการซิงค์ทีละคำที่ยังไม่อยู่ในเวอร์ชันใด</p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">ย้ายจาก LyricsX มา Lyrimuse ได้อย่างไร</h2>
+  <p class="sp-lead">นำเข้าโฟลเดอร์เนื้อเพลงของ LyricsX ได้เลย Lyrimuse อ่านไฟล์ .lrcx ได้ รวมถึงคำแปลและจังหวะเวลาทีละคำที่อยู่ในไฟล์</p>
+  <ol class="dsk-steps"><li class="app-card" id="step-1"><h3>เปิดหน้านำเข้า</h3><p>ใน Lyrimuse ไปที่ “การตั้งค่า” › “เนื้อเพลง” › “คลังเนื้อเพลง” แล้วคลิก “นำเข้าโฟลเดอร์เนื้อเพลง”</p></li><li class="app-card" id="step-2"><h3>เลือกโฟลเดอร์ LyricsX</h3><p>ถ้าไม่ได้เปลี่ยน จะเป็นโฟลเดอร์ชื่อ LyricsX ในโฟลเดอร์ “เพลง” ของบัญชีผู้ใช้คุณ</p></li><li class="app-card" id="step-3"><h3>ตรวจผลการจับคู่</h3><p>คุณจะเห็นว่าแต่ละไฟล์ตรงกับเพลงไหน ยกเลิกการเลือกไฟล์ที่ไม่ต้องการ ไฟล์ของเพลงที่ยังไม่เคยเล่นจะรออยู่ในคลังนำเข้า</p></li><li class="app-card" id="step-4"><h3>นำเข้า</h3><p>เลือกว่าจะแทนที่เนื้อเพลงที่มีอยู่ แทนที่แล้วล็อค หรือเติมเฉพาะเพลงที่ยังไม่มี Lyrimuse จะสำรองคลังไว้ก่อน</p></li></ol>
+  <figure class="dsk-shot dsk-steps-shot" style="--w:760px"><img src="../../assets/img/compare/import-lyrics-folder-th.webp" alt="ตัวอย่าง “นำเข้าโฟลเดอร์เนื้อเพลง” ใน Lyrimuse มีไฟล์ .lrcx และ .lrc 5 ไฟล์ที่จับคู่กับเพลงแล้ว อีก 2 ไฟล์เป็นเพลงที่ยังไม่มีในคลัง และปุ่มนำเข้า 7 เพลง" width="760" height="640" loading="lazy" decoding="async">
+  <figcaption>ตัวอย่างก่อนเริ่มนำเข้า</figcaption></figure>
+  <p class="pl-more">เนื้อเพลงบน<span class="nw">เดสก์ท็อป</span> ในแถบเมนู และใน Touch Bar ของ LyricsX ตรงกับ<a href="../floating-lyrics/">เนื้อเพลงแบบลอย</a> <a href="../menu-bar-lyrics/">เนื้อเพลงในแถบเมนู</a> และ<a href="../touch-bar-lyrics/">เนื้อเพลงใน Touch Bar</a>ของ Lyrimuse</p>
 </section>
 <section class="cmp-sec cmp-panel">
   <div class="cmp-panel-txt">
@@ -1881,7 +1992,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <p class="dp-foot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>แหล่งตอบกลับ 5 จาก 18 แหล่ง</p>
       </div></div></div></div>
 </section>
-<section class="cmp-sec cmp-qa"><div class="qa-item"><h3>LyricsX ยังได้รับการดูแลอยู่หรือไม่</h3><p>รุ่นล่าสุดคือ v1.6.3 เผยแพร่เมื่อ 29 เมษายน 2022 branch หลักมีการเปลี่ยนแปลงครั้งสุดท้ายเมื่อพฤษภาคม 2022 หลังจากนั้นมีเพียง branch ที่ดึงคำแปลจากชุมชนเข้ามาที่ยังมีความเคลื่อนไหว แอปยังติดตั้งได้ และเป็นตัวเดียวใน 3 ตัวนี้ที่ใช้ได้บน macOS 13 หรือเก่ากว่า</p></div><div class="qa-item"><h3>แบบไหนเหมาะกับคุณ</h3><ul><li>ฟังใน Spotify หรือ Apple Music เป็นหลัก Mac ของคุณใช้ macOS 15 ขึ้นไป และชอบดูเนื้อเพลงในแถบเมนูหรือแบบเต็มหน้าจอ: Lyric Fever เหมาะกับคุณ และติดตั้งผ่าน Homebrew ได้ด้วยคำสั่งเดียว</li><li>เล่นเพลงใน QQ Music, NetEase Cloud Music, Kugou, Soda Music, KKBOX, Amazon Music, Kaset, Pear Desktop, Plexamp หรือ MyGo Music ฟังหนังสือใน WeRead หรือฟัง YouTube Music ในเบราว์เซอร์: Lyrimuse เป็นตัวเดียวใน 3 ตัวนี้ที่ใช้กับแอปเหล่านี้ได้</li><li>ต้องการไฮไลต์ทีละคำ <span class="nw">พินอิน</span>หรือ Jyutping เนื้อเพลงข้างรอยบาก หรือการ Scrobble ไปยัง Last.fm ไปพร้อมกัน: เลือก Lyrimuse ได้เลย</li><li>หาก Mac ของคุณใช้ macOS 14: Lyric Fever ต้องใช้ macOS 15 ขึ้นไป Lyrimuse จึงเป็นตัวที่ใช้ได้</li><li>หาก Mac ของคุณใช้ macOS 13 หรือเก่ากว่า: ยังติดตั้ง LyricsX ได้ แม้จะไม่มีรุ่นใหม่ตั้งแต่ปี 2022</li></ul></div></section>
+<section class="cmp-sec">
+  <h2 class="sec-h">คำถาม</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>แบบไหนเหมาะกับคุณ</h3><ul><li>อยากใช้ LyricsX ต่อ และ Mac ใช้ macOS 14 ขึ้นไป: LyricsX ฉบับชุมชน</li><li>ฟังจาก Spotify หรือ Apple Music เป็นหลัก ใช้ macOS 15 ขึ้นไป และชอบดูเนื้อเพลงเต็มหน้าจอ: Lyric Fever</li><li>ใช้ Amazon Music, NetEase Cloud Music, QQ Music หรือ YouTube Music ในเบราว์เซอร์ หรืออยากได้เนื้อเพลงที่รอยบากหรือ Scrobble ไปยัง Last.fm: Lyrimuse</li><li>Mac ใช้ macOS 13 หรือเก่ากว่า: มีแค่ LyricsX ตัวเดิมที่ใช้ได้</li></ul></div><div class="qa-item"><h3>Lyrimuse นำเข้าไฟล์อะไรได้บ้าง</h3><p>.lrcx ของ LyricsX รวมถึง LRC, LRC แบบขยาย, TTML, QRC, KRC, YRC และข้อความธรรมดา ถ้าคำแปลอยู่ในไฟล์ .tr.lrc แยกต่างหาก ระบบจะจับคู่ให้ตามชื่อไฟล์ โฟลเดอร์ย่อยก็นำเข้าด้วย</p></div><div class="qa-item"><h3>ให้ Lyrimuse คอยดูโฟลเดอร์ได้หรือไม่</h3><p>ได้ ตั้งเป็น “โฟลเดอร์ที่เฝ้าดู” ใน “การตั้งค่า” › “เนื้อเพลง” › “คลังเนื้อเพลง” แล้วไฟล์ใหม่จะนำเข้าให้เอง เพลงที่มีเนื้อเพลงอยู่แล้วจะไม่เปลี่ยน</p></div><div class="qa-item"><h3>ทั้ง 3 ตัวฟรีหรือไม่</h3><p>ฟรี และเป็น<span class="nw">โอเพนซอร์ส</span>ทั้งหมด: Lyrimuse ใช้ GPL-⁠3.0, LyricsX ใช้ MPL-⁠2.0 และ Lyric Fever ใช้ MIT</p></div></div></section>
 
 <section class="final">
   <div class="final-card">
@@ -1902,7 +2015,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <a class="btn btn-ghost mag" href="https://github.com/Yudaotor/lyrimuse">ดูบน GitHub</a>
       <a class="btn btn-ghost mag btn-sponsor" href="https://github.com/sponsors/Yudaotor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.3-5.5-7.2A3 3 0 0 1 8 4.9a3 3 0 0 1 5.5 1.9C13.5 10.7 8 14 8 14z"/></svg>สนับสนุน</a>
     </div>
-    <p class="final-fine"><span class="nw">macOS 14 ขึ้นไป</span> · <span class="nw">Apple Silicon และ Intel</span> · <span class="nw"><span class="nw">โอเพนซอร์ส</span> GPL-3.0</span></p>
+    <p class="final-fine"><span class="nw">macOS 14 ขึ้นไป</span> · <span class="nw">Apple Silicon และ Intel</span> · <span class="nw"><span class="nw">โอเพนซอร์ส</span> GPL-⁠3.0</span></p>
   </div>
 </section>
 
@@ -1916,7 +2029,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <nav class="foot-cols" aria-label="ส่วนท้าย">
         <div class="foot-col"><p class="foot-h">ผลิตภัณฑ์</p><ul><li><a href="../features/">รายการคุณสมบัติ</a></li><li><a href="../players/">เครื่องเล่นที่รองรับ</a></li><li><a href="../changelog/">บันทึกการเปลี่ยนแปลง</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">ความช่วยเหลือ</p><ul><li><a href="../#faq">คำถามที่พบบ่อย</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">แจ้งปัญหา</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">ถามคำถาม</a></li><li><a href="../privacy/">ความเป็นส่วนตัว</a></li><li><a href="../terms/">ข้อกำหนด</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">เกี่ยวกับ</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.th.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">วิดีโอแนะนำ</a></li><li><a href="https://github.com/sponsors/Yudaotor">สนับสนุน</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
+        <div class="foot-col"><p class="foot-h">เกี่ยวกับ</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.th.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">วิดีโอแนะนำ</a></li><li><a href="https://github.com/sponsors/Yudaotor">สนับสนุน</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-⁠3.0</a></li></ul></div>
         <div class="foot-col foot-langs" style="--n2:9;--n3:6"><p class="foot-h">ภาษา</p><ul><li><a href="../../compare/" lang="en">English</a></li><li><a href="../../zh/compare/" lang="zh-Hans">简体中文</a></li><li><a href="../../zh-Hant/compare/" lang="zh-Hant">繁體中文</a></li><li><a href="../../ja/compare/" lang="ja">日本語</a></li><li><a href="../../ko/compare/" lang="ko">한국어</a></li><li><a href="../../es/compare/" lang="es">Español</a></li><li><a href="../../fr/compare/" lang="fr">Français</a></li><li><a href="../../de/compare/" lang="de">Deutsch</a></li><li><a href="../../it/compare/" lang="it">Italiano</a></li><li><a href="../../pt-BR/compare/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/compare/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/compare/" lang="ru">Русский</a></li><li><a href="../../uk/compare/" lang="uk">Українська</a></li><li><a href="./" lang="th" aria-current="page">ไทย</a></li><li><a href="../../tr/compare/" lang="tr">Türkçe</a></li><li><a href="../../hi/compare/" lang="hi">हिन्दी</a></li><li><a href="../../id/compare/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>

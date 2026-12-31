@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lyrimuse vs LyricsX vs Lyric Fever (2026) : comparatif des apps de paroles pour Mac</title>
-<meta name="description" content="LyricsX est-il toujours maintenu ? Lyrimuse, LyricsX et Lyric Fever comparés point par point : lecteurs, sources de paroles, synchro mot à mot, traduction et configuration requise.">
+<title>LyricsX en 2027 : toujours maintenu ? Face à Lyrimuse et Lyric Fever</title>
+<meta name="description" content="Le LyricsX d’origine n’a pas eu de nouvelle version depuis 2022, mais un fork de la communauté est actif. Comparez LyricsX, Lyrimuse et Lyric Fever, et voyez comment transférer vos paroles.">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/fr/compare/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/compare/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/compare/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202612292235" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1784,16 +1784,115 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 }
 @media (max-height: 800px) and (hover: hover) { .dl-lang .lang-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
 @media (max-width: 480px) { .dl-lang { position: static; } .dl-lang .dl-menu { top: calc(100% - 2px); right: 16px; } }
-</style>
+
+.dsk-shot { margin: 40px auto 0; padding: 0 24px; text-align: center; }
+.dsk-shot img { display: block; width: min(var(--w), 100%); height: auto; margin: 0 auto; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(60, 20, 60, .45); }
+.dsk-shot figcaption { margin: 14px auto 0; max-width: 36em; font-size: 13.5px; line-height: 1.6; color: var(--ink-3); }
+.dsk-steps-shot { margin: 28px auto 0; padding: 0; }
+.dsk-more .app-card p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.dsk-more .app-card p.dsk-go { margin: 14px 0 0; font-size: 14.5px; }
+.dsk-go a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.dsk-go a:hover { text-decoration-thickness: 2px; }
+.dsk-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: step; }
+.dsk-steps li { counter-increment: step; }
+.dsk-steps h3::before { content: counter(step); display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px;
+  border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-size: 14px; font-weight: 700; vertical-align: 2px; }
+.dsk-steps h3 { margin: 0 0 10px; font-size: 18px; line-height: 1.35; letter-spacing: -.01em; }
+.dsk-steps p { margin: 0; font-size: 15px; line-height: 1.65; color: var(--ink-2); }
+@media (max-width: 980px) { .dsk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .dsk-steps { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-color-scheme: dark) { .dsk-shot img { box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(0, 0, 0, .9); } }
+.sp-lead { margin: -8px 0 24px; max-width: 44em; font-size: 17px; line-height: 1.65; color: var(--ink-2); }
+.sp-lead.solo { margin-bottom: 0; }
+.sp-lead a, .sp-src a, .qa-item p a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.app-card p.sp-src { margin: 12px 0 0; font-size: 14.5px; }
+.sp-fig { margin: 0 auto 28px; padding: 0; }
+.sp-svc tbody th { width: 24%; }
+.sp-svc td:nth-of-type(2) { width: 38%; }
+.app-card p.sp-body { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.qa-item code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; white-space: nowrap; }
+.sp-now { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* headings stay whole-word: Korean breaks at spaces, Japanese at phrases where the browser can tell them */
+:is(h1, h2, h3):lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
+:is(h1, h2, h3):lang(ja) { word-break: auto-phrase; }
+/* a ten-character Chinese line cannot wrap (keep-all) and is wider than a 320px phone at the 32px floor */
+@media (max-width: 340px) { .sub-h1:lang(zh) { font-size: 26px; } }
+@media (max-width: 980px) { .sp-now { grid-template-columns: minmax(0, 1fr); } }</style>
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/fr/compare/">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="Lyrimuse vs LyricsX vs Lyric Fever (2026) : comparatif des apps de paroles pour Mac">
-<meta property="og:description" content="Trois apps de paroles open source pour Mac, comparées d’après ce qu’annonce le dépôt de chaque projet.">
+<meta property="og:title" content="LyricsX en 2027 : toujours maintenu ? Face à Lyrimuse et Lyric Fever">
+<meta property="og:description" content="LyricsX, Lyrimuse et Lyric Fever comparés point par point, et où en est LyricsX aujourd’hui.">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-fr.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "fr",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "LyricsX est-il toujours maintenu ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "L’original, non. Sa dernière version est la v1.6.3 du 29 avril 2022. Le fork de la communauté, oui : sa v1.13.2 est sortie le 29 décembre 2026."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Fonctionne-t-il sur un macOS récent ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "La v1.6.3 d’origine s’est ouverte sous macOS 27 lors de notre essai, mais nous n’avons pas testé l’affichage des paroles. Plusieurs personnes signalent que, sous macOS 15 et 26, les paroles sur le bureau sont coupées à droite, et l’original n’a jamais été corrigé. Le fork demande macOS 14 ou ultérieur."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Où télécharger LyricsX ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "L’original se trouve sur sa page de versions GitHub et dans Homebrew, avec brew install --cask lyricsx. Le fork a sa propre page de versions."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Laquelle vous convient ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Vous voulez garder LyricsX et votre Mac est sous macOS 14 ou ultérieur : le fork de la communauté. Vous écoutez surtout dans Spotify ou Apple Music, sous macOS 15 ou ultérieur, et vous aimez l’affichage en plein écran : Lyric Fever. Vous utilisez Amazon Music, NetEase Cloud Music, QQ Music ou YouTube Music dans un navigateur, ou vous voulez les paroles dans l’encoche ou scrobbler sur Last.fm : Lyrimuse. Votre Mac est sous macOS 13 ou antérieur : seul le LyricsX d’origine le prend en charge."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Quels fichiers Lyrimuse peut-il importer ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Les .lrcx de LyricsX, ainsi que LRC, LRC étendu, TTML, QRC, KRC, YRC et le texte brut. Si la traduction d’un .lrc se trouve dans un fichier .tr.lrc séparé, les deux sont associés par leur nom. Les sous-dossiers sont inclus."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Lyrimuse peut-il surveiller le dossier ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Oui. Définissez-le comme « Dossier surveillé » dans Réglages › Paroles › Bibliothèque de paroles, et les nouveaux fichiers seront importés tout seuls. Les morceaux qui ont déjà des paroles ne changent pas."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Les trois sont-elles gratuites ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Oui, et toutes les trois sont open source : Lyrimuse sous GPL-3.0, LyricsX sous MPL-2.0 et Lyric Fever sous MIT."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-compare">
@@ -1842,16 +1941,28 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <main id="top">
 <section class="sub-head">
   <p class="k">Comparatif</p>
-  <h1 class="sub-h1"><span>Lyrimuse, LyricsX et Lyric Fever,</span> <span>côte à côte.</span></h1>
-  <p class="sub-lede">Trois apps de paroles open source pour Mac, comparées d’après ce qu’annoncent le dépôt, le README et les notes de version de chaque projet.</p>
-  <p class="sub-meta">Vérifié le : 24 décembre 2026</p>
+  <h1 class="sub-h1"><span>LyricsX, Lyrimuse et Lyric Fever,</span> <span>point par point.</span></h1>
+  <p class="sub-lede">Trois apps de paroles open source pour Mac. LyricsX existe aujourd’hui en deux versions : l’originale et un fork maintenu par la communauté.</p>
+  <p class="sub-meta">Vérifié le : 1er janvier 2027</p>
 </section>
-<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-3.0 · v1.16.0 · macOS 14+</p><p>Trente lecteurs, dont des apps chinoises, plus YouTube Music et Spotify dans un navigateur. Dix-huit sources de paroles notées ensemble. Les paroles à cinq endroits de l’écran, Touch Bar comprise, et aussi sur un téléphone ou une tablette.</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-2.0 · v1.6.3 · macOS 10.11+</p><p>L’app de paroles historique du Mac, pour Apple Music, Spotify et quelques lecteurs locaux. Sa dernière version date d’avril 2022.</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15+</p><p>Pensée pour Spotify et Apple Music, avec une vue plein écran et une fenêtre karaoké. Ses paroles viennent surtout de Spotify.</p></article></section>
+<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-⁠3.0 · v1.16.0 · macOS 14+</p><p>Trente lecteurs, dont des apps chinoises, plus YouTube Music et Spotify dans un navigateur. Dix-huit sources de paroles notées ensemble. Les paroles à cinq endroits de l’écran, Touch Bar comprise, et aussi sur un téléphone ou une tablette.</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-⁠2.0 · original v1.6.3 · fork v1.13.2</p><p>L’app de paroles historique du Mac, pour Apple Music, Spotify et quelques lecteurs locaux. L’originale s’est arrêtée à la v1.6.3, en avril 2022. Un fork de la communauté continue ; sa dernière version date de décembre 2026.</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15+</p><p>Pensée pour Spotify et Apple Music, avec une vue plein écran et une fenêtre karaoké. Ses paroles viennent surtout de Spotify.</p></article></section>
 <p class="callout cmp-callout"><strong>Transparence :</strong> cette page est tenue par l’auteur de Lyrimuse. Chaque case provient du dépôt, du README ou des notes de version du projet concerné. Un tiret signifie que ses documents publics ne mentionnent pas la fonction, pas qu’il en est incapable. Vous avez repéré une erreur ? <a href="https://github.com/Yudaotor/lyrimuse/issues">Ouvrez une issue</a>.</p>
+<section class="cmp-sec">
+  <h2 class="sec-h">Où en est LyricsX ?</h2>
+  <div class="cmp-qa sp-now"><div class="qa-item"><h3>LyricsX est-⁠il toujours maintenu ?</h3><p>L’original, non. Sa dernière version est la <a href="https://github.com/ddddxxx/LyricsX/releases">v1.6.3</a> du 29 avril 2022. Le <a href="https://github.com/MxIris-LyricsX-Project/LyricsX">fork de la communauté</a>, oui : sa v1.13.2 est sortie le 29 décembre 2026.</p></div><div class="qa-item"><h3>Fonctionne-⁠t-⁠il sur un macOS récent ?</h3><p>La v1.6.3 d’origine s’est ouverte sous macOS 27 lors de notre essai, mais nous n’avons pas testé l’affichage des paroles. Plusieurs personnes signalent que, sous macOS 15 et 26, les paroles sur le bureau sont coupées à droite, et l’original n’a jamais été corrigé. Le fork demande macOS 14 ou ultérieur.</p></div><div class="qa-item"><h3>Où télécharger LyricsX ?</h3><p>L’original se trouve sur sa <a href="https://github.com/ddddxxx/LyricsX/releases">page de versions GitHub</a> et dans Homebrew, avec <code>brew install --cask lyricsx</code>. Le fork a <a href="https://github.com/MxIris-LyricsX-Project/LyricsX/releases">sa propre page de versions</a>.</p></div></div>
+</section>
 <section class="cmp-sec" id="table">
   <h2 class="sec-h">Point par point</h2>
-  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">Fonction</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">Licence</th><td data-label="Lyrimuse" class="me">GPL-3.0</td><td data-label="LyricsX">MPL-2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">Dernière version</th><td data-label="Lyrimuse" class="me">v1.16.0 (décembre 2026)</td><td data-label="LyricsX">v1.6.3 (avril 2022)</td><td data-label="Lyric Fever">v3.3 (novembre 2025)</td></tr><tr><th scope="row">Configuration</th><td data-label="Lyrimuse" class="me">macOS 14 ou ultérieur, Apple Silicon et Intel</td><td data-label="LyricsX">macOS 10.11 ou ultérieur</td><td data-label="Lyric Fever">macOS 15 ou ultérieur</td></tr><tr><th scope="row">Installation</th><td data-label="Lyrimuse" class="me">Homebrew (le tap de l’auteur) ou un DMG. L’app n’est pas notariée par Apple : au premier lancement depuis le DMG, passez par Réglages Système → Confidentialité et sécurité → Ouvrir quand même ; avec Homebrew, rien à faire</td><td data-label="LyricsX">Le dépôt principal de casks Homebrew, ou un téléchargement depuis GitHub</td><td data-label="Lyric Fever">Le dépôt principal de casks Homebrew, ou un DMG</td></tr><tr><th scope="row">Lecteurs</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, Kaset, Pear Desktop et ytm-rs, les apps YouTube Music, ainsi que les livres audio WeRead. Choisissez-en plusieurs, ou laissez Lyrimuse suivre celui qui joue. Les transcriptions des podcasts d’Apple Podcasts et de Spotify s’affichent mot à mot</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">Lecteurs web</th><td data-label="Lyrimuse" class="me">YouTube Music et le lecteur web de Spotify, en suivant la position réelle de la page. Les navigateurs basés sur Firefox ont besoin de l’extension Lyrimuse</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Sources de paroles</th><td data-label="Lyrimuse" class="me">Dix-huit : NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison et Apple Music une fois votre compte connecté</td><td data-label="LyricsX">Plusieurs, via son composant LyricsKit</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">Choix des paroles</th><td data-label="Lyrimuse" class="me">Tous les résultats de toutes les sources, notés sur une même échelle (titre, artiste, album, durée, minutage mot à mot, etc.). Les notes de chaque morceau sont consultables, et les paroles choisies à la main le restent</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">Spotify d’abord, puis LRCLIB, puis NetEase</td></tr><tr><th scope="row">Synchro mot à mot</th><td data-label="Lyrimuse" class="me">Oui, sur toutes les sources, y compris le minutage mot à mot d’Apple Music et la bibliothèque AMLL, faite à la main</td><td data-label="LyricsX">Oui, quand la source le fournit</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Traduction</th><td data-label="Lyrimuse" class="me">D’abord la traduction de la source, sinon une traduction automatique vers 20 langues, désactivée par défaut : la traduction d’Apple sur l’appareil ou Bergamot sur votre Mac, Google, MyMemory, Microsoft, DeepL ou Niutrans avec votre propre clé, ou un modèle d’IA, dans l’ordre que vous choisissez</td><td data-label="LyricsX">Affiche la traduction de la source</td><td data-label="Lyric Fever">La traduction d’Apple sur l’appareil, avec une langue source réglable par morceau</td></tr><tr><th scope="row">Romanisation</th><td data-label="Lyrimuse" class="me">Romaji ou kana pour le japonais, romanisation pour le coréen, pinyin pour le mandarin et Jyutping pour le cantonais, plus 18 autres langues comme le russe, le grec et le thaï avec leur romanisation officielle. Langue détectée ligne par ligne, chaque langue activable séparément. La prononciation peut aussi s’afficher pour le minnan</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">Romanisation du japonais</td></tr><tr><th scope="row">Chinois simplifié et traditionnel</th><td data-label="Lyrimuse" class="me">Conversion dans les deux sens, indépendante de la langue de l’interface</td><td data-label="LyricsX">Oui</td><td data-label="Lyric Fever">Oui, y compris les variantes de Hong Kong et de Taïwan</td></tr><tr><th scope="row">Duos</th><td data-label="Lyrimuse" class="me">Lignes séparées par chanteur quand la source indique qui chante</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Historique d’écoute</th><td data-label="Lyrimuse" class="me">Scrobbling Last.fm et ListenBrainz, historique d’écoute local, classements et carte thermique sur un an</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Où s’affichent les paroles</th><td data-label="Lyrimuse" class="me">En flottant sur le bureau, sous l’encoche, dans la barre des menus, sur la Touch Bar et dans une fenêtre des paroles qui se réduit en mini-lecteur. La fenêtre des paroles s’ouvre aussi dans le navigateur d’un téléphone ou d’une tablette, et OBS peut afficher les paroles comme source navigateur</td><td data-label="LyricsX">Sur le bureau, dans la barre des menus et sur la Touch Bar</td><td data-label="Lyric Fever">Dans la barre des menus, en plein écran et dans une fenêtre karaoké</td></tr><tr><th scope="row">Statut Discord</th><td data-label="Lyrimuse" class="me">Le morceau, l’artiste, l’album, l’illustration et la progression sur votre profil Discord, et la ligne chantée si vous le souhaitez. Désactivé par défaut, et ne communique qu’avec l’app Discord de votre Mac</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Langues de l’interface</th><td data-label="Lyrimuse" class="me">Anglais, chinois simplifié, chinois traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï, turc, hindi</td><td data-label="LyricsX">Nombreuses, traduites par la communauté sur Crowdin</td><td data-label="Lyric Fever">Anglais, chinois simplifié, chinois traditionnel</td></tr></tbody></table></div>
-  <p class="tbl-note">Un tiret signifie que les documents publics du projet ne le mentionnent pas. Lyric Fever est comparé dans sa version publiée, la v3.3 ; sa branche principale contient d’autres sources de paroles et un minutage au mot qui ne sont encore dans aucune version.</p>
+  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">Fonction</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">Licence</th><td data-label="Lyrimuse" class="me">GPL-⁠3.0</td><td data-label="LyricsX">MPL-⁠2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">Dernière version</th><td data-label="Lyrimuse" class="me">v1.16.0 (décembre 2026)</td><td data-label="LyricsX">Original : v1.6.3 (avril 2022). Fork : v1.13.2 (décembre 2026)</td><td data-label="Lyric Fever">v3.3 (novembre 2025)</td></tr><tr><th scope="row">Configuration</th><td data-label="Lyrimuse" class="me">macOS 14 ou ultérieur, Apple Silicon et Intel</td><td data-label="LyricsX">Original : macOS 10.11 ou ultérieur. Fork : macOS 14 ou ultérieur</td><td data-label="Lyric Fever">macOS 15 ou ultérieur</td></tr><tr><th scope="row">Installation</th><td data-label="Lyrimuse" class="me">Homebrew (le tap de l’auteur) ou un DMG. L’app n’est pas notariée par Apple : au premier lancement depuis le DMG, passez par Réglages Système → Confidentialité et sécurité → Ouvrir quand même ; avec Homebrew, rien à faire</td><td data-label="LyricsX">Original : le dépôt principal de casks Homebrew ou un téléchargement depuis GitHub. Fork : son propre tap Homebrew ou GitHub</td><td data-label="Lyric Fever">Le dépôt principal de casks Homebrew, ou un DMG</td></tr><tr><th scope="row">Lecteurs</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, Kaset, Pear Desktop et ytm-rs, les apps YouTube Music, ainsi que les livres audio WeRead. Choisissez-en plusieurs, ou laissez Lyrimuse suivre celui qui joue. Les transcriptions des podcasts d’Apple Podcasts et de Spotify s’affichent mot à mot</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian. Les autres lecteurs passent par un réglage qui suit « À l’écoute » du système</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">Lecteurs web</th><td data-label="Lyrimuse" class="me">YouTube Music et le lecteur web de Spotify, en suivant la position réelle de la page. Les navigateurs basés sur Firefox ont besoin de l’extension Lyrimuse</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Sources de paroles</th><td data-label="Lyrimuse" class="me">Dix-huit : NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison et Apple Music une fois votre compte connecté</td><td data-label="LyricsX">Original : plusieurs, via son composant LyricsKit. Fork : NetEase, QQ Music, Kugou, LRCLIB, Spotify, ainsi que Musixmatch et Apple Music avec votre propre jeton</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">Choix des paroles</th><td data-label="Lyrimuse" class="me">Tous les résultats de toutes les sources, notés sur une même échelle (titre, artiste, album, durée, minutage mot à mot, etc.). Les notes de chaque morceau sont consultables, et les paroles choisies à la main le restent</td><td data-label="LyricsX">Fork : classement par score de correspondance, par ordre des sources, ou les deux</td><td data-label="Lyric Fever">Spotify d’abord, puis LRCLIB, puis NetEase</td></tr><tr><th scope="row">Synchro mot à mot</th><td data-label="Lyrimuse" class="me">Oui, sur toutes les sources, y compris le minutage mot à mot d’Apple Music et la bibliothèque AMLL, faite à la main</td><td data-label="LyricsX">Oui, quand la source le fournit</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Traduction</th><td data-label="Lyrimuse" class="me">D’abord la traduction de la source, sinon une traduction automatique vers 20 langues, désactivée par défaut : la traduction d’Apple sur l’appareil ou Bergamot sur votre Mac, Google, MyMemory, Microsoft, DeepL ou Niutrans avec votre propre clé, ou un modèle d’IA, dans l’ordre que vous choisissez</td><td data-label="LyricsX">Affiche la traduction fournie par la source. Le fork peut aussi compléter celles qui manquent avec la traduction d’Apple sous macOS 26 ou ultérieur, ou avec un service compatible OpenAI</td><td data-label="Lyric Fever">La traduction d’Apple sur l’appareil, avec une langue source réglable par morceau</td></tr><tr><th scope="row">Romanisation</th><td data-label="Lyrimuse" class="me">Romaji ou kana pour le japonais, romanisation pour le coréen, pinyin pour le mandarin et Jyutping pour le cantonais, plus 18 autres langues comme le russe, le grec et le thaï avec leur romanisation officielle. Langue détectée ligne par ligne, chaque langue activable séparément. La prononciation peut aussi s’afficher pour le minnan</td><td data-label="LyricsX">Les kana pour le japonais. Le fork ajoute le romaji</td><td data-label="Lyric Fever">Romanisation du japonais</td></tr><tr><th scope="row">Chinois simplifié et traditionnel</th><td data-label="Lyrimuse" class="me">Conversion dans les deux sens, indépendante de la langue de l’interface</td><td data-label="LyricsX">Oui</td><td data-label="Lyric Fever">Oui, y compris les variantes de Hong Kong et de Taïwan</td></tr><tr><th scope="row">Duos</th><td data-label="Lyrimuse" class="me">Lignes séparées par chanteur quand la source indique qui chante</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Historique d’écoute</th><td data-label="Lyrimuse" class="me">Scrobbling Last.fm et ListenBrainz, historique d’écoute local, classements et carte thermique sur un an</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Où s’affichent les paroles</th><td data-label="Lyrimuse" class="me">En flottant sur le bureau, sous l’encoche, dans la barre des menus, sur la Touch Bar et dans une fenêtre des paroles qui se réduit en mini-lecteur. La fenêtre des paroles s’ouvre aussi dans le navigateur d’un téléphone ou d’une tablette, et OBS peut afficher les paroles comme source navigateur</td><td data-label="LyricsX">Sur le bureau, dans la barre des menus et sur la Touch Bar. Le fork ajoute des widgets de bureau et une fenêtre de paroles à la Apple Music sous macOS 15 ou ultérieur</td><td data-label="Lyric Fever">Dans la barre des menus, en plein écran et dans une fenêtre karaoké</td></tr><tr><th scope="row">Statut Discord</th><td data-label="Lyrimuse" class="me">Le morceau, l’artiste, l’album, l’illustration et la progression sur votre profil Discord, et la ligne chantée si vous le souhaitez. Désactivé par défaut, et ne communique qu’avec l’app Discord de votre Mac</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Langues de l’interface</th><td data-label="Lyrimuse" class="me">Anglais, chinois simplifié, chinois traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï, turc, hindi</td><td data-label="LyricsX">Nombreuses, traduites par la communauté sur Crowdin</td><td data-label="Lyric Fever">Anglais, chinois simplifié, chinois traditionnel</td></tr></tbody></table></div>
+  <p class="tbl-note">Un tiret signifie que les documents publics du projet ne le mentionnent pas. « Fork » désigne la version de LyricsX maintenue par la communauté, comparée en v1.13.2. Lyric Fever est comparé dans sa version publiée, la v3.3 ; sa branche principale contient d’autres sources de paroles et un minutage au mot qui ne sont encore dans aucune version.</p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Comment passer de LyricsX à Lyrimuse ?</h2>
+  <p class="sp-lead">Importez votre dossier de paroles LyricsX. Lyrimuse lit ses fichiers .lrcx, avec les traductions et le minutage au mot qu’ils contiennent.</p>
+  <ol class="dsk-steps"><li class="app-card" id="step-1"><h3>Ouvrez l’importation</h3><p>Dans Lyrimuse, allez dans Réglages › Paroles › Bibliothèque de paroles et cliquez sur « Importer un dossier de paroles ».</p></li><li class="app-card" id="step-2"><h3>Choisissez le dossier LyricsX</h3><p>Par défaut, c’est le dossier LyricsX qui se trouve dans Musique, dans votre dossier de départ.</p></li><li class="app-card" id="step-3"><h3>Vérifiez les correspondances</h3><p>Vous voyez à quel morceau correspond chaque fichier. Décochez ceux que vous ne voulez pas. Les fichiers de morceaux pas encore écoutés attendent dans la bibliothèque d’importation.</p></li><li class="app-card" id="step-4"><h3>Importez</h3><p>Choisissez de remplacer les paroles existantes, de les remplacer et de les verrouiller, ou de compléter seulement les morceaux qui n’en ont pas. Lyrimuse sauvegarde d’abord votre bibliothèque.</p></li></ol>
+  <figure class="dsk-shot dsk-steps-shot" style="--w:760px"><img src="../../assets/img/compare/import-lyrics-folder-fr.webp" alt="Aperçu de l’importation d’un dossier de paroles dans Lyrimuse : cinq fichiers .lrcx et .lrc associés à des morceaux, deux fichiers de morceaux absents de la bibliothèque et le bouton pour importer 7 morceaux" width="760" height="640" loading="lazy" decoding="async">
+  <figcaption>L’aperçu, avant toute importation</figcaption></figure>
+  <p class="pl-more">Les paroles de LyricsX sur le bureau, dans la barre des menus et sur la Touch Bar correspondent dans Lyrimuse à <a href="../floating-lyrics/">Paroles flottantes</a>, <a href="../menu-bar-lyrics/">Paroles de la barre des menus</a> et <a href="../touch-bar-lyrics/">Paroles Touch Bar</a>.</p>
 </section>
 <section class="cmp-sec cmp-panel">
   <div class="cmp-panel-txt">
@@ -1878,7 +1989,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <p class="dp-foot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>5/18 sources ont répondu</p>
       </div></div></div></div>
 </section>
-<section class="cmp-sec cmp-qa"><div class="qa-item"><h3>LyricsX est-il toujours maintenu ?</h3><p>Sa dernière version est la v1.6.3, publiée le 29 avril 2022. La branche principale a été modifiée pour la dernière fois en mai 2022 ; depuis, seule la branche qui synchronise les traductions de la communauté a bougé. LyricsX s’installe toujours, et c’est la seule des trois qui fonctionne sous macOS 13 ou antérieur.</p></div><div class="qa-item"><h3>Laquelle vous convient ?</h3><ul><li>Vous écoutez surtout dans Spotify ou Apple Music, votre Mac est sous macOS 15 ou ultérieur, et vous aimez les paroles dans la barre des menus ou en plein écran : Lyric Fever vous conviendra, et Homebrew l’installe en une commande.</li><li>Vous écoutez de la musique dans QQ Music, NetEase Cloud Music, Kugou, Soda Music, KKBOX, Amazon Music, Kaset, Pear Desktop, Plexamp ou MyGo Music, des livres dans WeRead, ou YouTube Music dans un navigateur : Lyrimuse est la seule des trois à les prendre en charge.</li><li>Vous voulez le surlignage mot à mot, le pinyin ou le Jyutping, les paroles à côté de l’encoche, ou scrobbler sur Last.fm au passage : choisissez Lyrimuse.</li><li>Votre Mac est sous macOS 14 : Lyric Fever exige macOS 15 ou ultérieur, c’est donc Lyrimuse qui fonctionne.</li><li>Votre Mac est sous macOS 13 ou antérieur : LyricsX s’y installe toujours, même s’il n’a plus eu de nouvelle version depuis 2022.</li></ul></div></section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Questions</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Laquelle vous convient ?</h3><ul><li>Vous voulez garder LyricsX et votre Mac est sous macOS 14 ou ultérieur : le fork de la communauté.</li><li>Vous écoutez surtout dans Spotify ou Apple Music, sous macOS 15 ou ultérieur, et vous aimez l’affichage en plein écran : Lyric Fever.</li><li>Vous utilisez Amazon Music, NetEase Cloud Music, QQ Music ou YouTube Music dans un navigateur, ou vous voulez les paroles dans l’encoche ou scrobbler sur Last.fm : Lyrimuse.</li><li>Votre Mac est sous macOS 13 ou antérieur : seul le LyricsX d’origine le prend en charge.</li></ul></div><div class="qa-item"><h3>Quels fichiers Lyrimuse peut-⁠il importer ?</h3><p>Les .lrcx de LyricsX, ainsi que LRC, LRC étendu, TTML, QRC, KRC, YRC et le texte brut. Si la traduction d’un .lrc se trouve dans un fichier .tr.lrc séparé, les deux sont associés par leur nom. Les sous-dossiers sont inclus.</p></div><div class="qa-item"><h3>Lyrimuse peut-⁠il surveiller le dossier ?</h3><p>Oui. Définissez-le comme « Dossier surveillé » dans Réglages › Paroles › Bibliothèque de paroles, et les nouveaux fichiers seront importés tout seuls. Les morceaux qui ont déjà des paroles ne changent pas.</p></div><div class="qa-item"><h3>Les trois sont-elles gratuites ?</h3><p>Oui, et toutes les trois sont open source : Lyrimuse sous GPL-⁠3.0, LyricsX sous MPL-⁠2.0 et Lyric Fever sous MIT.</p></div></div></section>
 
 <section class="final">
   <div class="final-card">
@@ -1899,7 +2012,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <a class="btn btn-ghost mag" href="https://github.com/Yudaotor/lyrimuse">Voir sur GitHub</a>
       <a class="btn btn-ghost mag btn-sponsor" href="https://github.com/sponsors/Yudaotor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.3-5.5-7.2A3 3 0 0 1 8 4.9a3 3 0 0 1 5.5 1.9C13.5 10.7 8 14 8 14z"/></svg>Soutenir</a>
     </div>
-    <p class="final-fine"><span class="nw">macOS 14 ou ultérieur</span> · <span class="nw">Apple Silicon et Intel</span> · <span class="nw">Open source, GPL-3.0</span></p>
+    <p class="final-fine"><span class="nw">macOS 14 ou ultérieur</span> · <span class="nw">Apple Silicon et Intel</span> · <span class="nw">Open source, GPL-⁠3.0</span></p>
   </div>
 </section>
 
@@ -1913,7 +2026,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <nav class="foot-cols" aria-label="Pied de page">
         <div class="foot-col"><p class="foot-h">Produit</p><ul><li><a href="../features/">Liste des fonctionnalités</a></li><li><a href="../players/">Lecteurs compatibles</a></li><li><a href="../changelog/">Nouveautés</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">Aide</p><ul><li><a href="../#faq">FAQ</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">Signaler un problème</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">Poser une question</a></li><li><a href="../privacy/">Confidentialité</a></li><li><a href="../terms/">Conditions</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">À propos</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.fr.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Présentation vidéo</a></li><li><a href="https://github.com/sponsors/Yudaotor">Soutenir</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
+        <div class="foot-col"><p class="foot-h">À propos</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.fr.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Présentation vidéo</a></li><li><a href="https://github.com/sponsors/Yudaotor">Soutenir</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-⁠3.0</a></li></ul></div>
         <div class="foot-col foot-langs" style="--n2:9;--n3:6"><p class="foot-h">Langue</p><ul><li><a href="../../compare/" lang="en">English</a></li><li><a href="../../zh/compare/" lang="zh-Hans">简体中文</a></li><li><a href="../../zh-Hant/compare/" lang="zh-Hant">繁體中文</a></li><li><a href="../../ja/compare/" lang="ja">日本語</a></li><li><a href="../../ko/compare/" lang="ko">한국어</a></li><li><a href="../../es/compare/" lang="es">Español</a></li><li><a href="./" lang="fr" aria-current="page">Français</a></li><li><a href="../../de/compare/" lang="de">Deutsch</a></li><li><a href="../../it/compare/" lang="it">Italiano</a></li><li><a href="../../pt-BR/compare/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/compare/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/compare/" lang="ru">Русский</a></li><li><a href="../../uk/compare/" lang="uk">Українська</a></li><li><a href="../../th/compare/" lang="th">ไทย</a></li><li><a href="../../tr/compare/" lang="tr">Türkçe</a></li><li><a href="../../hi/compare/" lang="hi">हिन्दी</a></li><li><a href="../../id/compare/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lyrimuse vs LyricsX vs Lyric Fever (2026): Mac için masaüstü şarkı sözü uygulamaları karşılaştırması</title>
-<meta name="description" content="LyricsX hâlâ geliştiriliyor mu? Lyrimuse, LyricsX ve Lyric Fever madde madde karşılaştırıldı: çalarlar, şarkı sözü kaynakları, kelime kelime eşzamanlama, çeviri ve sistem gereksinimleri.">
+<title>2027’de LyricsX: hâlâ geliştiriliyor mu? Lyrimuse ve Lyric Fever ile karşılaştırma</title>
+<meta name="description" content="Özgün LyricsX’in 2022’den beri yeni sürümü yok, ama topluluğun sürdürdüğü çatal güncelleniyor. LyricsX, Lyrimuse ve Lyric Fever karşılaştırması ve sözlerinizi taşımanın yolu.">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/tr/compare/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/compare/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/compare/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202612292235" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1784,16 +1784,115 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 }
 @media (max-height: 800px) and (hover: hover) { .dl-lang .lang-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
 @media (max-width: 480px) { .dl-lang { position: static; } .dl-lang .dl-menu { top: calc(100% - 2px); right: 16px; } }
-</style>
+
+.dsk-shot { margin: 40px auto 0; padding: 0 24px; text-align: center; }
+.dsk-shot img { display: block; width: min(var(--w), 100%); height: auto; margin: 0 auto; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(60, 20, 60, .45); }
+.dsk-shot figcaption { margin: 14px auto 0; max-width: 36em; font-size: 13.5px; line-height: 1.6; color: var(--ink-3); }
+.dsk-steps-shot { margin: 28px auto 0; padding: 0; }
+.dsk-more .app-card p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.dsk-more .app-card p.dsk-go { margin: 14px 0 0; font-size: 14.5px; }
+.dsk-go a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.dsk-go a:hover { text-decoration-thickness: 2px; }
+.dsk-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: step; }
+.dsk-steps li { counter-increment: step; }
+.dsk-steps h3::before { content: counter(step); display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px;
+  border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-size: 14px; font-weight: 700; vertical-align: 2px; }
+.dsk-steps h3 { margin: 0 0 10px; font-size: 18px; line-height: 1.35; letter-spacing: -.01em; }
+.dsk-steps p { margin: 0; font-size: 15px; line-height: 1.65; color: var(--ink-2); }
+@media (max-width: 980px) { .dsk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .dsk-steps { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-color-scheme: dark) { .dsk-shot img { box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(0, 0, 0, .9); } }
+.sp-lead { margin: -8px 0 24px; max-width: 44em; font-size: 17px; line-height: 1.65; color: var(--ink-2); }
+.sp-lead.solo { margin-bottom: 0; }
+.sp-lead a, .sp-src a, .qa-item p a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.app-card p.sp-src { margin: 12px 0 0; font-size: 14.5px; }
+.sp-fig { margin: 0 auto 28px; padding: 0; }
+.sp-svc tbody th { width: 24%; }
+.sp-svc td:nth-of-type(2) { width: 38%; }
+.app-card p.sp-body { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.qa-item code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; white-space: nowrap; }
+.sp-now { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* headings stay whole-word: Korean breaks at spaces, Japanese at phrases where the browser can tell them */
+:is(h1, h2, h3):lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
+:is(h1, h2, h3):lang(ja) { word-break: auto-phrase; }
+/* a ten-character Chinese line cannot wrap (keep-all) and is wider than a 320px phone at the 32px floor */
+@media (max-width: 340px) { .sub-h1:lang(zh) { font-size: 26px; } }
+@media (max-width: 980px) { .sp-now { grid-template-columns: minmax(0, 1fr); } }</style>
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/tr/compare/">
 <meta property="og:locale" content="tr_TR">
-<meta property="og:title" content="Lyrimuse vs LyricsX vs Lyric Fever (2026): Mac için masaüstü şarkı sözü uygulamaları karşılaştırması">
-<meta property="og:description" content="Mac için üç açık kaynak şarkı sözü uygulaması, her projenin kendi deposunda yazanlara göre karşılaştırıldı.">
+<meta property="og:title" content="2027’de LyricsX: hâlâ geliştiriliyor mu? Lyrimuse ve Lyric Fever ile karşılaştırma">
+<meta property="og:description" content="LyricsX, Lyrimuse ve Lyric Fever madde madde karşılaştırıldı; LyricsX’in bugünkü durumu da burada.">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-tr.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "tr",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "LyricsX hâlâ geliştiriliyor mu?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Özgün uygulama geliştirilmiyor. Son sürümü, 29 Nisan 2022 tarihli v1.6.3. Topluluğun çatalı ise sürüyor; 29 Aralık 2026’da v1.13.2’yi yayımladı."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Yeni macOS sürümlerinde çalışır mı?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Denediğimizde özgün v1.6.3, macOS 27’de açıldı, ama sözlerin görünümünü denetlemedik. Birkaç kullanıcı, macOS 15 ve 26’da masaüstü sözlerinin sağdan kesildiğini bildiriyor; özgün uygulamada bu hiç düzeltilmedi. Çatal için macOS 14 veya sonrası gerekir."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "LyricsX nereden indirilir?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Özgün uygulama GitHub sürümler sayfasında ve Homebrew’da: brew install --cask lyricsx. Çatalın kendi sürümler sayfası var."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Hangisi size uygun?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "LyricsX’te kalmak istiyorsunuz ve Mac’inizde macOS 14 veya sonrası var: topluluğun çatalı. Çoğunlukla Spotify ya da Apple Music’te dinliyorsunuz, macOS 15 veya sonrası var ve sözleri tam ekranda seviyorsunuz: Lyric Fever. Amazon Music, NetEase Cloud Music, QQ Music ya da tarayıcıda YouTube Music kullanıyorsunuz veya çentik sözleri ya da Last.fm’e scrobble istiyorsunuz: Lyrimuse. Mac’inizde macOS 13 veya daha eskisi var: yalnızca özgün LyricsX çalışır."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Lyrimuse hangi dosyaları içe aktarabilir?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "LyricsX’in .lrcx dosyalarını; ayrıca LRC, genişletilmiş LRC, TTML, QRC, KRC, YRC ve düz metni. Bir .lrc dosyasının çevirisi ayrı bir .tr.lrc dosyasındaysa ikisi adlarına göre eşleştirilir. Alt klasörler de alınır."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Lyrimuse klasörü izleyebilir mi?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Evet. Ayarlar › Şarkı Sözleri › Şarkı Sözü Arşivi’nde İzlenen Klasör olarak ayarlayın; yeni dosyalar kendiliğinden içe aktarılır. Zaten sözü olan şarkılar olduğu gibi kalır."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Üçü de ücretsiz mi?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Evet, üçü de açık kaynaklı: Lyrimuse GPL-3.0, LyricsX MPL-2.0, Lyric Fever MIT lisanslı."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-compare">
@@ -1842,16 +1941,28 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <main id="top">
 <section class="sub-head">
   <p class="k">Karşılaştırma</p>
-  <h1 class="sub-h1"><span>Lyrimuse, LyricsX ve Lyric Fever,</span> <span>yan yana.</span></h1>
-  <p class="sub-lede">Mac için üç açık kaynak şarkı sözü uygulaması; her projenin kendi deposunda, README dosyasında ve sürüm notlarında yazanlara göre karşılaştırıldı.</p>
-  <p class="sub-meta">Doğrulama tarihi: 24 Aralık 2026</p>
+  <h1 class="sub-h1"><span>LyricsX, Lyrimuse ve Lyric Fever,</span> <span>madde madde.</span></h1>
+  <p class="sub-lede">Mac için üç açık kaynaklı şarkı sözü uygulaması. LyricsX’in bugün iki sürümü var: özgün uygulama ve topluluğun sürdürdüğü bir çatal.</p>
+  <p class="sub-meta">Doğrulama tarihi: 1 Ocak 2027</p>
 </section>
-<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-3.0 · v1.16.0 · macOS 14+</p><p>Aralarında Çin uygulamalarının da bulunduğu 30 çalar, ayrıca tarayıcıda YouTube Music veya Spotify. Birlikte puanlanan 18 şarkı sözü kaynağı. Şarkı sözleri ekranda Touch Bar dahil 5 farklı yerde, ayrıca telefonda veya tablette de.</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-2.0 · v1.6.3 · macOS 10.11+</p><p>Mac’in köklü şarkı sözü uygulaması; Apple Music, Spotify ve birkaç yerel çalar için. Son sürümü Nisan 2022’de çıktı.</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15+</p><p>Spotify ve Apple Music odaklı; tam ekran görünüm ve karaoke açılır penceresi sunar. Şarkı sözlerini çoğunlukla Spotify’dan alır.</p></article></section>
+<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-⁠3.0 · v1.16.0 · macOS 14+</p><p>Aralarında Çin uygulamalarının da bulunduğu 30 çalar, ayrıca tarayıcıda YouTube Music veya Spotify. Birlikte puanlanan 18 şarkı sözü kaynağı. Şarkı sözleri ekranda Touch Bar dahil 5 farklı yerde, ayrıca telefonda veya tablette de.</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-⁠2.0 · özgün v1.6.3 · çatal v1.13.2</p><p>Mac’in köklü şarkı sözü uygulaması; Apple Music, Spotify ve birkaç yerel çalar için. Özgün uygulama Nisan 2022’deki v1.6.3’te kaldı. Topluluğun çatalı sürüyor, son sürümü Aralık 2026’da çıktı.</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15+</p><p>Spotify ve Apple Music odaklı; tam ekran görünüm ve karaoke açılır penceresi sunar. Şarkı sözlerini çoğunlukla Spotify’dan alır.</p></article></section>
 <p class="callout cmp-callout"><strong>Açıklama:</strong> bu sayfayı Lyrimuse’un geliştiricisi hazırlıyor. Her hücre ilgili projenin kendi deposundan, README dosyasından veya sürüm notlarından alınmıştır. Tire, o yeteneğin projenin herkese açık belgelerinde geçmediği anlamına gelir; yapamadığı anlamına gelmez. Bir hata mı gördünüz? <a href="https://github.com/Yudaotor/lyrimuse/issues">Bir issue açın</a>.</p>
+<section class="cmp-sec">
+  <h2 class="sec-h">LyricsX’e ne oldu?</h2>
+  <div class="cmp-qa sp-now"><div class="qa-item"><h3>LyricsX hâlâ geliştiriliyor mu?</h3><p>Özgün uygulama geliştirilmiyor. Son sürümü, 29 Nisan 2022 tarihli <a href="https://github.com/ddddxxx/LyricsX/releases">v1.6.3</a>. <a href="https://github.com/MxIris-LyricsX-Project/LyricsX">Topluluğun çatalı</a> ise sürüyor; 29 Aralık 2026’da v1.13.2’yi yayımladı.</p></div><div class="qa-item"><h3>Yeni macOS sürümlerinde çalışır mı?</h3><p>Denediğimizde özgün v1.6.3, macOS 27’de açıldı, ama sözlerin görünümünü denetlemedik. Birkaç kullanıcı, macOS 15 ve 26’da masaüstü sözlerinin sağdan kesildiğini bildiriyor; özgün uygulamada bu hiç düzeltilmedi. Çatal için macOS 14 veya sonrası gerekir.</p></div><div class="qa-item"><h3>LyricsX nereden indirilir?</h3><p>Özgün uygulama <a href="https://github.com/ddddxxx/LyricsX/releases">GitHub sürümler sayfasında</a> ve Homebrew’da: <code>brew install --cask lyricsx</code>. Çatalın <a href="https://github.com/MxIris-LyricsX-Project/LyricsX/releases">kendi sürümler sayfası</a> var.</p></div></div>
+</section>
 <section class="cmp-sec" id="table">
   <h2 class="sec-h">Madde madde</h2>
-  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">Özellik</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">Lisans</th><td data-label="Lyrimuse" class="me">GPL-3.0</td><td data-label="LyricsX">MPL-2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">Son sürüm</th><td data-label="Lyrimuse" class="me">v1.16.0 (Aralık 2026)</td><td data-label="LyricsX">v1.6.3 (Nisan 2022)</td><td data-label="Lyric Fever">v3.3 (Kasım 2025)</td></tr><tr><th scope="row">Gereksinimler</th><td data-label="Lyrimuse" class="me">macOS 14 veya daha yenisi, Apple Silicon ve Intel</td><td data-label="LyricsX">macOS 10.11 veya daha yenisi</td><td data-label="Lyric Fever">macOS 15 veya daha yenisi</td></tr><tr><th scope="row">Kurulum</th><td data-label="Lyrimuse" class="me">Homebrew (geliştiricinin kendi tap deposu) veya DMG. Apple tarafından onaylı (notarized) değildir; bu yüzden DMG’den ilk açılışta Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç gerekir; Homebrew bunu sizin yerinize halleder</td><td data-label="LyricsX">Homebrew’un ana cask deposu veya GitHub’dan indirme</td><td data-label="Lyric Fever">Homebrew’un ana cask deposu veya DMG</td></tr><tr><th scope="row">Çalarlar</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, YouTube Music uygulamaları Kaset, Pear Desktop ile ytm-rs ve WeRead sesli kitapları. Birkaçını seçebilir ya da hangisi çalıyorsa onu izlemesini sağlayabilirsiniz. Apple Podcasts ve Spotify podcast’lerinin metin dökümleri kelime kelime gösterilir</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">Web çalarlar</th><td data-label="Lyrimuse" class="me">YouTube Music ve Spotify web çalar; sayfadaki gerçek konumu izler. Firefox tabanlı tarayıcılarda Lyrimuse uzantısı gerekir</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Şarkı sözü kaynakları</th><td data-label="Lyrimuse" class="me">18: NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison ve hesabınızı bağladığınızda Apple Music</td><td data-label="LyricsX">Birden çok; LyricsKit bileşeni üzerinden</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">Şarkı sözlerinin seçimi</th><td data-label="Lyrimuse" class="me">Tüm kaynaklardan gelen her aday tek bir ölçekte puanlanır (parça adı, sanatçı, albüm, süre, kelime zamanlaması ve daha fazlası). Her parçanın puanları açılıp görülebilir; elle seçtiğiniz şarkı sözleri seçili kalır</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">Önce Spotify, sonra LRCLIB, sonra NetEase</td></tr><tr><th scope="row">Kelime kelime eşzamanlama</th><td data-label="Lyrimuse" class="me">Evet; Apple Music’in kendi kelime zamanlaması ve elle hazırlanan AMLL kütüphanesi dahil, kaynaklar genelinde</td><td data-label="LyricsX">Evet, kaynakta varsa</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Çeviri</th><td data-label="Lyrimuse" class="me">Önce kaynağın kendi çevirisi, yoksa 20 dile makine çevirisi (saptanmış olarak kapalı): Apple’ın aygıt üzerindeki çevirisi ya da Mac’inizde Bergamot, Google, MyMemory, kendi anahtarınızla Microsoft, DeepL veya Niutrans ya da bir yapay zekâ modeli, belirlediğiniz sırayla</td><td data-label="LyricsX">Kaynağın kendi çevirisini gösterir</td><td data-label="Lyric Fever">Apple’ın aygıt üzerinde çalışan çevirisi; kaynak dil parça başına ayarlanabilir</td></tr><tr><th scope="row">Telaffuz</th><td data-label="Lyrimuse" class="me">Japonca için romaji veya kana, Korece için Latin harfleriyle yazım, Mandarin için pinyin, Kantonca için Jyutping; ayrıca Rusça, Yunanca ve Tayca gibi 18 dil daha, her biri kendi resmî Latin harfli yazımıyla. Satır satır belirlenir, her dil ayrı açılıp kapatılır. Güney Min dilindeki sözlerin okunuşu da gösterilebilir</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">Japonca için Latin harfleriyle yazım</td></tr><tr><th scope="row">Basitleştirilmiş ve Geleneksel Çince</th><td data-label="Lyrimuse" class="me">İki yönde de dönüştürür, arayüz dilinden bağımsız olarak</td><td data-label="LyricsX">Evet</td><td data-label="Lyric Fever">Evet; Hong Kong ve Tayvan varyantları dahil</td></tr><tr><th scope="row">Düetler</th><td data-label="Lyrimuse" class="me">Kaynak kimin söylediğini belirtiyorsa satırlar şarkıcıya göre ayrılır</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Dinleme geçmişi</th><td data-label="Lyrimuse" class="me">Last.fm ve ListenBrainz skroplama, yerel dinleme geçmişi, listeler ve bir yıllık ısı haritası</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Şarkı sözlerinin göründüğü yerler</th><td data-label="Lyrimuse" class="me">Masaüstünde yüzen, çentiğin altında, menü çubuğunda, Touch Bar’da ve mini çalara küçülebilen bir şarkı sözü penceresinde. Şarkı sözü penceresi telefon veya tabletteki tarayıcıda da açılır; OBS de şarkı sözlerini tarayıcı kaynağı olarak gösterebilir</td><td data-label="LyricsX">Masaüstünde, menü çubuğunda ve Touch Bar’da</td><td data-label="Lyric Fever">Menü çubuğunda, tam ekranda ve karaoke açılır penceresinde</td></tr><tr><th scope="row">Discord durumu</th><td data-label="Lyrimuse" class="me">Discord profilinizde parça adı, sanatçı, albüm, kapak ve ilerleme; isterseniz söylenen satır da. Saptanmış olarak kapalıdır ve yalnızca Mac’inizdeki Discord uygulamasıyla iletişim kurar</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Arayüz dilleri</th><td data-label="Lyrimuse" class="me">İngilizce, Basitleştirilmiş Çince, Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca, Türkçe, Hintçe</td><td data-label="LyricsX">Çok sayıda; topluluk tarafından Crowdin’de çevriliyor</td><td data-label="Lyric Fever">İngilizce, Basitleştirilmiş Çince, Geleneksel Çince</td></tr></tbody></table></div>
-  <p class="tbl-note">Tire, projenin herkese açık belgelerinde bundan söz edilmediği anlamına gelir. Lyric Fever yayımlanmış v3.3 sürümüyle karşılaştırılmıştır; ana dalında henüz hiçbir sürümde yer almayan başka şarkı sözü kaynakları ve kelime zamanlaması vardır.</p>
+  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">Özellik</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">Lisans</th><td data-label="Lyrimuse" class="me">GPL-⁠3.0</td><td data-label="LyricsX">MPL-⁠2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">Son sürüm</th><td data-label="Lyrimuse" class="me">v1.16.0 (Aralık 2026)</td><td data-label="LyricsX">Özgün: v1.6.3 (Nisan 2022). Çatal: v1.13.2 (Aralık 2026)</td><td data-label="Lyric Fever">v3.3 (Kasım 2025)</td></tr><tr><th scope="row">Gereksinimler</th><td data-label="Lyrimuse" class="me">macOS 14 veya daha yenisi, Apple Silicon ve Intel</td><td data-label="LyricsX">Özgün: macOS 10.11 veya sonrası. Çatal: macOS 14 veya sonrası</td><td data-label="Lyric Fever">macOS 15 veya daha yenisi</td></tr><tr><th scope="row">Kurulum</th><td data-label="Lyrimuse" class="me">Homebrew (geliştiricinin kendi tap deposu) veya DMG. Apple tarafından onaylı (notarized) değildir; bu yüzden DMG’den ilk açılışta Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç gerekir; Homebrew bunu sizin yerinize halleder</td><td data-label="LyricsX">Özgün: Homebrew’un ana cask deposu ya da GitHub’dan indirme. Çatal: kendi Homebrew tap’i ya da GitHub</td><td data-label="Lyric Fever">Homebrew’un ana cask deposu veya DMG</td></tr><tr><th scope="row">Çalarlar</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, YouTube Music uygulamaları Kaset, Pear Desktop ile ytm-rs ve WeRead sesli kitapları. Birkaçını seçebilir ya da hangisi çalıyorsa onu izlemesini sağlayabilirsiniz. Apple Podcasts ve Spotify podcast’lerinin metin dökümleri kelime kelime gösterilir</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian. Diğer çalarlar, sistemin “Şu An Çalınan” bilgisini izleyen bir ayarla</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">Web çalarlar</th><td data-label="Lyrimuse" class="me">YouTube Music ve Spotify web çalar; sayfadaki gerçek konumu izler. Firefox tabanlı tarayıcılarda Lyrimuse uzantısı gerekir</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Şarkı sözü kaynakları</th><td data-label="Lyrimuse" class="me">18: NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison ve hesabınızı bağladığınızda Apple Music</td><td data-label="LyricsX">Özgün: LyricsKit bileşeniyle birkaç kaynak. Çatal: NetEase, QQ Music, Kugou, LRCLIB, Spotify; kendi token’ınızla Musixmatch ve Apple Music de</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">Şarkı sözlerinin seçimi</th><td data-label="Lyrimuse" class="me">Tüm kaynaklardan gelen her aday tek bir ölçekte puanlanır (parça adı, sanatçı, albüm, süre, kelime zamanlaması ve daha fazlası). Her parçanın puanları açılıp görülebilir; elle seçtiğiniz şarkı sözleri seçili kalır</td><td data-label="LyricsX">Çatal: eşleşme puanına, kaynak sırasına ya da ikisine göre</td><td data-label="Lyric Fever">Önce Spotify, sonra LRCLIB, sonra NetEase</td></tr><tr><th scope="row">Kelime kelime eşzamanlama</th><td data-label="Lyrimuse" class="me">Evet; Apple Music’in kendi kelime zamanlaması ve elle hazırlanan AMLL kütüphanesi dahil, kaynaklar genelinde</td><td data-label="LyricsX">Evet, kaynakta varsa</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Çeviri</th><td data-label="Lyrimuse" class="me">Önce kaynağın kendi çevirisi, yoksa 20 dile makine çevirisi (saptanmış olarak kapalı): Apple’ın aygıt üzerindeki çevirisi ya da Mac’inizde Bergamot, Google, MyMemory, kendi anahtarınızla Microsoft, DeepL veya Niutrans ya da bir yapay zekâ modeli, belirlediğiniz sırayla</td><td data-label="LyricsX">Kaynaktan gelen çeviriyi gösterir. Çatal, eksik çevirileri macOS 26 veya sonrasında Apple’ın çevirisiyle ya da OpenAI uyumlu bir hizmetle de tamamlayabilir</td><td data-label="Lyric Fever">Apple’ın aygıt üzerinde çalışan çevirisi; kaynak dil parça başına ayarlanabilir</td></tr><tr><th scope="row">Telaffuz</th><td data-label="Lyrimuse" class="me">Japonca için romaji veya kana, Korece için Latin harfleriyle yazım, Mandarin için pinyin, Kantonca için Jyutping; ayrıca Rusça, Yunanca ve Tayca gibi 18 dil daha, her biri kendi resmî Latin harfli yazımıyla. Satır satır belirlenir, her dil ayrı açılıp kapatılır. Güney Min dilindeki sözlerin okunuşu da gösterilebilir</td><td data-label="LyricsX">Japonca için kana. Çatalda romaji de var</td><td data-label="Lyric Fever">Japonca için Latin harfleriyle yazım</td></tr><tr><th scope="row">Basitleştirilmiş ve Geleneksel Çince</th><td data-label="Lyrimuse" class="me">İki yönde de dönüştürür, arayüz dilinden bağımsız olarak</td><td data-label="LyricsX">Evet</td><td data-label="Lyric Fever">Evet; Hong Kong ve Tayvan varyantları dahil</td></tr><tr><th scope="row">Düetler</th><td data-label="Lyrimuse" class="me">Kaynak kimin söylediğini belirtiyorsa satırlar şarkıcıya göre ayrılır</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Dinleme geçmişi</th><td data-label="Lyrimuse" class="me">Last.fm ve ListenBrainz skroplama, yerel dinleme geçmişi, listeler ve bir yıllık ısı haritası</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Şarkı sözlerinin göründüğü yerler</th><td data-label="Lyrimuse" class="me">Masaüstünde yüzen, çentiğin altında, menü çubuğunda, Touch Bar’da ve mini çalara küçülebilen bir şarkı sözü penceresinde. Şarkı sözü penceresi telefon veya tabletteki tarayıcıda da açılır; OBS de şarkı sözlerini tarayıcı kaynağı olarak gösterebilir</td><td data-label="LyricsX">Masaüstünde, menü çubuğunda ve Touch Bar’da. Çatalda ayrıca masaüstü araç takımları ve Apple Music tarzı bir söz penceresi var, bunlar için macOS 15 veya sonrası gerekir</td><td data-label="Lyric Fever">Menü çubuğunda, tam ekranda ve karaoke açılır penceresinde</td></tr><tr><th scope="row">Discord durumu</th><td data-label="Lyrimuse" class="me">Discord profilinizde parça adı, sanatçı, albüm, kapak ve ilerleme; isterseniz söylenen satır da. Saptanmış olarak kapalıdır ve yalnızca Mac’inizdeki Discord uygulamasıyla iletişim kurar</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Arayüz dilleri</th><td data-label="Lyrimuse" class="me">İngilizce, Basitleştirilmiş Çince, Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca, Türkçe, Hintçe</td><td data-label="LyricsX">Çok sayıda; topluluk tarafından Crowdin’de çevriliyor</td><td data-label="Lyric Fever">İngilizce, Basitleştirilmiş Çince, Geleneksel Çince</td></tr></tbody></table></div>
+  <p class="tbl-note">Tire, projenin herkese açık belgelerinde bundan söz edilmediği anlamına gelir. “Çatal”, LyricsX’in topluluk tarafından sürdürülen sürümüdür ve v1.13.2 ile karşılaştırılmıştır. Lyric Fever yayımlanmış v3.3 sürümüyle karşılaştırılmıştır; ana dalında henüz hiçbir sürümde yer almayan başka şarkı sözü kaynakları ve kelime zamanlaması vardır.</p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">LyricsX’ten Lyrimuse’a nasıl geçilir?</h2>
+  <p class="sp-lead">LyricsX’in şarkı sözü klasörünü içe aktarın. Lyrimuse, .lrcx dosyalarını içlerindeki çeviriler ve kelime zamanlamasıyla birlikte okur.</p>
+  <ol class="dsk-steps"><li class="app-card" id="step-1"><h3>İçe aktarmayı açın</h3><p>Lyrimuse’ta Ayarlar › Şarkı Sözleri › Şarkı Sözü Arşivi’ne gidip Şarkı Sözü Klasörü İçe Aktar’ı tıklayın.</p></li><li class="app-card" id="step-2"><h3>LyricsX klasörünü seçin</h3><p>Değiştirmediyseniz, kullanıcı klasörünüzdeki Müzik klasörünün içinde LyricsX adıyla durur.</p></li><li class="app-card" id="step-3"><h3>Eşleşmeleri denetleyin</h3><p>Hangi dosyanın hangi şarkıya ait olduğunu görürsünüz. İstemediklerinizin işaretini kaldırın. Henüz çalmadığınız şarkıların dosyaları içe aktarma arşivinde bekler.</p></li><li class="app-card" id="step-4"><h3>İçe aktarın</h3><p>Var olan sözleri değiştirmeyi, değiştirip kilitlemeyi ya da yalnızca eksikleri eklemeyi seçin. Lyrimuse önce arşivinizi yedekler.</p></li></ol>
+  <figure class="dsk-shot dsk-steps-shot" style="--w:760px"><img src="../../assets/img/compare/import-lyrics-folder-tr.webp" alt="Lyrimuse’ta Şarkı Sözü Klasörü İçe Aktar önizlemesi: şarkılarla eşleşmiş beş .lrcx ve .lrc dosyası, henüz arşivde olmayan şarkılara ait iki dosya ve 7 şarkıyı içe aktarma düğmesi" width="760" height="640" loading="lazy" decoding="async">
+  <figcaption>Henüz hiçbir şey içe aktarılmadan önceki önizleme</figcaption></figure>
+  <p class="pl-more">LyricsX’in masaüstü, menü çubuğu ve Touch Bar sözlerinin Lyrimuse’taki karşılıkları: <a href="../floating-lyrics/">yüzen sözler</a>, <a href="../menu-bar-lyrics/">menü çubuğu sözleri</a> ve <a href="../touch-bar-lyrics/">Touch Bar sözleri</a>.</p>
 </section>
 <section class="cmp-sec cmp-panel">
   <div class="cmp-panel-txt">
@@ -1878,7 +1989,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <p class="dp-foot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>5/18 kaynak yanıt verdi</p>
       </div></div></div></div>
 </section>
-<section class="cmp-sec cmp-qa"><div class="qa-item"><h3>LyricsX hâlâ geliştiriliyor mu?</h3><p>Son sürümü, 29 Nisan 2022’de yayımlanan v1.6.3. Ana dalda son değişiklik Mayıs 2022’de yapıldı; o zamandan beri yalnızca topluluk çevirilerini eşzamanlayan dal güncelleniyor. Hâlâ kurulabiliyor ve üçü arasında macOS 13 veya daha eski sürümlerde çalışan tek uygulama o.</p></div><div class="qa-item"><h3>Hangisi size uygun?</h3><ul><li>Çoğunlukla Spotify veya Apple Music’te dinliyorsanız, Mac’inizde macOS 15 veya daha yenisi varsa ve şarkı sözlerini menü çubuğunda ya da tam ekranda görmeyi seviyorsanız: Lyric Fever size uygun ve Homebrew onu tek komutla kurar.</li><li>Müziği QQ Music, NetEase Cloud Music, Kugou, Soda Music, KKBOX, Amazon Music, Kaset, Pear Desktop, Plexamp veya MyGo Music’te çalıyorsanız, WeRead’de sesli kitap dinliyorsanız ya da YouTube Music’i tarayıcıda dinliyorsanız: üçü arasında bunlarla çalışan tek uygulama Lyrimuse.</li><li>Kelime kelime vurgulama, pinyin veya Jyutping, çentiğin yanında şarkı sözleri ya da bunlarla birlikte Last.fm skroplama istiyorsanız: Lyrimuse’u seçin.</li><li>Mac’inizde macOS 14 varsa: Lyric Fever macOS 15 veya daha yenisini gerektirir, dolayısıyla çalışan Lyrimuse olur.</li><li>Mac’inizde macOS 13 veya daha eskisi varsa: LyricsX orada hâlâ kurulabiliyor, ancak 2022’den beri yeni sürümü çıkmadı.</li></ul></div></section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Sorular</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Hangisi size uygun?</h3><ul><li>LyricsX’te kalmak istiyorsunuz ve Mac’inizde macOS 14 veya sonrası var: topluluğun çatalı.</li><li>Çoğunlukla Spotify ya da Apple Music’te dinliyorsunuz, macOS 15 veya sonrası var ve sözleri tam ekranda seviyorsunuz: Lyric Fever.</li><li>Amazon Music, NetEase Cloud Music, QQ Music ya da tarayıcıda YouTube Music kullanıyorsunuz veya çentik sözleri ya da Last.fm’e scrobble istiyorsunuz: Lyrimuse.</li><li>Mac’inizde macOS 13 veya daha eskisi var: yalnızca özgün LyricsX çalışır.</li></ul></div><div class="qa-item"><h3>Lyrimuse hangi dosyaları içe aktarabilir?</h3><p>LyricsX’in .lrcx dosyalarını; ayrıca LRC, genişletilmiş LRC, TTML, QRC, KRC, YRC ve düz metni. Bir .lrc dosyasının çevirisi ayrı bir .tr.lrc dosyasındaysa ikisi adlarına göre eşleştirilir. Alt klasörler de alınır.</p></div><div class="qa-item"><h3>Lyrimuse klasörü izleyebilir mi?</h3><p>Evet. Ayarlar › Şarkı Sözleri › Şarkı Sözü Arşivi’nde İzlenen Klasör olarak ayarlayın; yeni dosyalar kendiliğinden içe aktarılır. Zaten sözü olan şarkılar olduğu gibi kalır.</p></div><div class="qa-item"><h3>Üçü de ücretsiz mi?</h3><p>Evet, üçü de açık kaynaklı: Lyrimuse GPL-⁠3.0, LyricsX MPL-⁠2.0, Lyric Fever MIT lisanslı.</p></div></div></section>
 
 <section class="final">
   <div class="final-card">
@@ -1899,7 +2012,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <a class="btn btn-ghost mag" href="https://github.com/Yudaotor/lyrimuse">GitHub’da Görüntüle</a>
       <a class="btn btn-ghost mag btn-sponsor" href="https://github.com/sponsors/Yudaotor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.3-5.5-7.2A3 3 0 0 1 8 4.9a3 3 0 0 1 5.5 1.9C13.5 10.7 8 14 8 14z"/></svg>Sponsor Ol</a>
     </div>
-    <p class="final-fine"><span class="nw">macOS 14 veya sonrası</span> · <span class="nw">Apple Silicon ve Intel</span> · <span class="nw">Açık kaynak, GPL-3.0</span></p>
+    <p class="final-fine"><span class="nw">macOS 14 veya sonrası</span> · <span class="nw">Apple Silicon ve Intel</span> · <span class="nw">Açık kaynak, GPL-⁠3.0</span></p>
   </div>
 </section>
 
@@ -1913,7 +2026,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <nav class="foot-cols" aria-label="Alt bilgi">
         <div class="foot-col"><p class="foot-h">Ürün</p><ul><li><a href="../features/">Özellik listesi</a></li><li><a href="../players/">Desteklenen çalarlar</a></li><li><a href="../changelog/">Değişiklik Günlüğü</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">Yardım</p><ul><li><a href="../#faq">SSS</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">Sorun bildir</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">Soru sor</a></li><li><a href="../privacy/">Gizlilik</a></li><li><a href="../terms/">Koşullar</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">Hakkında</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.tr.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Video turu</a></li><li><a href="https://github.com/sponsors/Yudaotor">Sponsor Ol</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
+        <div class="foot-col"><p class="foot-h">Hakkında</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.tr.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Video turu</a></li><li><a href="https://github.com/sponsors/Yudaotor">Sponsor Ol</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-⁠3.0</a></li></ul></div>
         <div class="foot-col foot-langs" style="--n2:9;--n3:6"><p class="foot-h">Dil</p><ul><li><a href="../../compare/" lang="en">English</a></li><li><a href="../../zh/compare/" lang="zh-Hans">简体中文</a></li><li><a href="../../zh-Hant/compare/" lang="zh-Hant">繁體中文</a></li><li><a href="../../ja/compare/" lang="ja">日本語</a></li><li><a href="../../ko/compare/" lang="ko">한국어</a></li><li><a href="../../es/compare/" lang="es">Español</a></li><li><a href="../../fr/compare/" lang="fr">Français</a></li><li><a href="../../de/compare/" lang="de">Deutsch</a></li><li><a href="../../it/compare/" lang="it">Italiano</a></li><li><a href="../../pt-BR/compare/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/compare/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/compare/" lang="ru">Русский</a></li><li><a href="../../uk/compare/" lang="uk">Українська</a></li><li><a href="../../th/compare/" lang="th">ไทย</a></li><li><a href="./" lang="tr" aria-current="page">Türkçe</a></li><li><a href="../../hi/compare/" lang="hi">हिन्दी</a></li><li><a href="../../id/compare/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>

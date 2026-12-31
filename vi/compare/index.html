@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lyrimuse vs LyricsX vs Lyric Fever (2026): so sánh ứng dụng lời bài hát trên màn hình Mac</title>
-<meta name="description" content="LyricsX còn được duy trì không? So sánh Lyrimuse, LyricsX và Lyric Fever theo từng hàng: trình phát, nguồn lời bài hát, đồng bộ theo từng chữ, bản dịch và yêu cầu hệ thống.">
+<title>LyricsX năm 2027 còn dùng được không? So với Lyrimuse và Lyric Fever</title>
+<meta name="description" content="LyricsX bản gốc không có bản phát hành mới từ năm 2022, nhưng một nhánh của cộng đồng vẫn đang cập nhật. So sánh LyricsX, Lyrimuse, Lyric Fever và cách chuyển lời sang Lyrimuse.">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/vi/compare/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/compare/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/compare/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202612292235" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1784,16 +1784,115 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 }
 @media (max-height: 800px) and (hover: hover) { .dl-lang .lang-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
 @media (max-width: 480px) { .dl-lang { position: static; } .dl-lang .dl-menu { top: calc(100% - 2px); right: 16px; } }
-</style>
+
+.dsk-shot { margin: 40px auto 0; padding: 0 24px; text-align: center; }
+.dsk-shot img { display: block; width: min(var(--w), 100%); height: auto; margin: 0 auto; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(60, 20, 60, .45); }
+.dsk-shot figcaption { margin: 14px auto 0; max-width: 36em; font-size: 13.5px; line-height: 1.6; color: var(--ink-3); }
+.dsk-steps-shot { margin: 28px auto 0; padding: 0; }
+.dsk-more .app-card p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.dsk-more .app-card p.dsk-go { margin: 14px 0 0; font-size: 14.5px; }
+.dsk-go a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.dsk-go a:hover { text-decoration-thickness: 2px; }
+.dsk-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: step; }
+.dsk-steps li { counter-increment: step; }
+.dsk-steps h3::before { content: counter(step); display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px;
+  border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-size: 14px; font-weight: 700; vertical-align: 2px; }
+.dsk-steps h3 { margin: 0 0 10px; font-size: 18px; line-height: 1.35; letter-spacing: -.01em; }
+.dsk-steps p { margin: 0; font-size: 15px; line-height: 1.65; color: var(--ink-2); }
+@media (max-width: 980px) { .dsk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .dsk-steps { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-color-scheme: dark) { .dsk-shot img { box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(0, 0, 0, .9); } }
+.sp-lead { margin: -8px 0 24px; max-width: 44em; font-size: 17px; line-height: 1.65; color: var(--ink-2); }
+.sp-lead.solo { margin-bottom: 0; }
+.sp-lead a, .sp-src a, .qa-item p a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.app-card p.sp-src { margin: 12px 0 0; font-size: 14.5px; }
+.sp-fig { margin: 0 auto 28px; padding: 0; }
+.sp-svc tbody th { width: 24%; }
+.sp-svc td:nth-of-type(2) { width: 38%; }
+.app-card p.sp-body { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.qa-item code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; white-space: nowrap; }
+.sp-now { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* headings stay whole-word: Korean breaks at spaces, Japanese at phrases where the browser can tell them */
+:is(h1, h2, h3):lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
+:is(h1, h2, h3):lang(ja) { word-break: auto-phrase; }
+/* a ten-character Chinese line cannot wrap (keep-all) and is wider than a 320px phone at the 32px floor */
+@media (max-width: 340px) { .sub-h1:lang(zh) { font-size: 26px; } }
+@media (max-width: 980px) { .sp-now { grid-template-columns: minmax(0, 1fr); } }</style>
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/vi/compare/">
 <meta property="og:locale" content="vi_VN">
-<meta property="og:title" content="Lyrimuse vs LyricsX vs Lyric Fever (2026): so sánh ứng dụng lời bài hát trên màn hình Mac">
-<meta property="og:description" content="Ba ứng dụng lời bài hát mã nguồn mở cho Mac, so sánh dựa trên những gì kho mã của chính mỗi dự án nêu ra.">
+<meta property="og:title" content="LyricsX năm 2027 còn dùng được không? So với Lyrimuse và Lyric Fever">
+<meta property="og:description" content="So sánh LyricsX, Lyrimuse và Lyric Fever theo từng mục, và tình trạng hiện nay của LyricsX.">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-vi.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "vi",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "LyricsX còn được duy trì không?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Bản gốc thì không. Bản phát hành cuối cùng là v1.6.3, ra ngày 29 tháng 4 năm 2022. Bản cộng đồng thì vẫn còn, và đã phát hành v1.13.2 vào ngày 29 tháng 12 năm 2026."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Có chạy được trên macOS mới không?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Khi chúng tôi thử trên macOS 27, bản gốc v1.6.3 mở được, nhưng chúng tôi chưa kiểm tra phần hiện lời. Nhiều người cho biết trên macOS 15 và 26, lời trên màn hình nền bị cắt mất bên phải, và bản gốc chưa bao giờ sửa lỗi này. Bản cộng đồng cần macOS 14 trở lên."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Tải LyricsX ở đâu?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Bản gốc có trên trang phát hành GitHub và trong Homebrew, cài bằng brew install --cask lyricsx. Bản cộng đồng có trang phát hành riêng."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Ứng dụng nào hợp với bạn?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Muốn dùng tiếp LyricsX và máy Mac chạy macOS 14 trở lên: chọn bản cộng đồng. Chủ yếu nghe bằng Spotify hoặc Apple Music trên macOS 15 trở lên và thích xem lời toàn màn hình: Lyric Fever. Dùng Amazon Music, NetEase Cloud Music, QQ Music hoặc YouTube Music trên trình duyệt, hay muốn có lời trên notch hoặc scrobble lên Last.fm: Lyrimuse. Máy Mac chạy macOS 13 trở về trước: chỉ LyricsX bản gốc hỗ trợ."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Lyrimuse nhập được những loại tệp nào?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Tệp .lrcx của LyricsX, cùng với LRC, LRC mở rộng, TTML, QRC, KRC, YRC và văn bản thuần. Nếu bản dịch nằm trong tệp .tr.lrc riêng, hai tệp được ghép theo tên. Các thư mục con cũng được nhập."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Lyrimuse có theo dõi thư mục được không?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Có. Đặt thư mục đó làm “Thư mục theo dõi” trong Cài đặt › Lời bài hát › Thư viện lời, tệp mới sẽ tự được nhập. Bài đã có lời thì giữ nguyên."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Cả ba có miễn phí không?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Có, và cả ba đều là mã nguồn mở: Lyrimuse theo GPL-3.0, LyricsX theo MPL-2.0 và Lyric Fever theo MIT."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-compare">
@@ -1842,16 +1941,28 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <main id="top">
 <section class="sub-head">
   <p class="k">So sánh</p>
-  <h1 class="sub-h1"><span>Lyrimuse, LyricsX và Lyric Fever,</span> <span>đặt cạnh nhau.</span></h1>
-  <p class="sub-lede">Ba ứng dụng lời bài hát mã nguồn mở cho Mac, so sánh dựa trên những gì kho mã, README và ghi chú phát hành của chính mỗi dự án nêu ra.</p>
-  <p class="sub-meta">Kiểm tra lần cuối: ngày 24 tháng 12 năm 2026</p>
+  <h1 class="sub-h1"><span>LyricsX, Lyrimuse và Lyric Fever,</span> <span>so sánh từng mục.</span></h1>
+  <p class="sub-lede">Ba ứng dụng lời bài hát mã nguồn mở cho máy Mac. LyricsX hiện có hai phiên bản: bản gốc và một nhánh do cộng đồng duy trì.</p>
+  <p class="sub-meta">Kiểm tra lần cuối: ngày 1 tháng 1 năm 2027</p>
 </section>
-<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-3.0 · v1.16.0 · macOS 14+</p><p>30 trình phát, trong đó có các ứng dụng Trung Quốc, cùng YouTube Music hoặc Spotify trên trình duyệt. 18 nguồn lời bài hát được chấm điểm chung. Lời hiện ở 5 vị trí trên màn hình, kể cả Touch Bar, và cả trên điện thoại hoặc máy tính bảng.</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-2.0 · v1.6.3 · macOS 10.11+</p><p>Ứng dụng lời bài hát lâu năm trên Mac, dành cho Apple Music, Spotify và một vài trình phát cục bộ. Bản phát hành cuối cùng ra mắt vào tháng 4 năm 2022.</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15+</p><p>Xây dựng xoay quanh Spotify và Apple Music, có chế độ toàn màn hình và cửa sổ karaoke bật lên. Lời bài hát chủ yếu lấy từ Spotify.</p></article></section>
+<section class="app-cards"><article class="app-card me"><h2>Lyrimuse</h2><p class="app-sub">GPL-⁠3.0 · v1.16.0 · macOS 14+</p><p>30 trình phát, trong đó có các ứng dụng Trung Quốc, cùng YouTube Music hoặc Spotify trên trình duyệt. 18 nguồn lời bài hát được chấm điểm chung. Lời hiện ở 5 vị trí trên màn hình, kể cả Touch Bar, và cả trên điện thoại hoặc máy tính bảng.</p></article><article class="app-card"><h2>LyricsX</h2><p class="app-sub">MPL-⁠2.0 · bản gốc v1.6.3 · bản cộng đồng v1.13.2</p><p>Ứng dụng lời bài hát lâu năm trên Mac, dành cho Apple Music, Spotify và một vài trình phát cục bộ. Bản gốc dừng ở v1.6.3 từ tháng 4 năm 2022. Bản cộng đồng vẫn tiếp tục, bản phát hành mới nhất ra vào tháng 12 năm 2026.</p></article><article class="app-card"><h2>Lyric Fever</h2><p class="app-sub">MIT · v3.3 · macOS 15+</p><p>Xây dựng xoay quanh Spotify và Apple Music, có chế độ toàn màn hình và cửa sổ karaoke bật lên. Lời bài hát chủ yếu lấy từ Spotify.</p></article></section>
 <p class="callout cmp-callout"><strong>Công bố:</strong> trang này do tác giả của Lyrimuse duy trì. Mỗi ô đều lấy từ kho mã, README hoặc ghi chú phát hành của chính dự án đó. Dấu gạch ngang nghĩa là tài liệu công khai của dự án không nhắc đến khả năng đó, không có nghĩa là nó không làm được. Phát hiện sai sót? <a href="https://github.com/Yudaotor/lyrimuse/issues">Mở issue</a>.</p>
+<section class="cmp-sec">
+  <h2 class="sec-h">LyricsX hiện giờ ra sao?</h2>
+  <div class="cmp-qa sp-now"><div class="qa-item"><h3>LyricsX còn được duy trì không?</h3><p>Bản gốc thì không. Bản phát hành cuối cùng là <a href="https://github.com/ddddxxx/LyricsX/releases">v1.6.3</a>, ra ngày 29 tháng 4 năm 2022. <a href="https://github.com/MxIris-LyricsX-Project/LyricsX">Bản cộng đồng</a> thì vẫn còn, và đã phát hành v1.13.2 vào ngày 29 tháng 12 năm 2026.</p></div><div class="qa-item"><h3>Có chạy được trên macOS mới không?</h3><p>Khi chúng tôi thử trên macOS 27, bản gốc v1.6.3 mở được, nhưng chúng tôi chưa kiểm tra phần hiện lời. Nhiều người cho biết trên macOS 15 và 26, lời trên màn hình nền bị cắt mất bên phải, và bản gốc chưa bao giờ sửa lỗi này. Bản cộng đồng cần macOS 14 trở lên.</p></div><div class="qa-item"><h3>Tải LyricsX ở đâu?</h3><p>Bản gốc có trên <a href="https://github.com/ddddxxx/LyricsX/releases">trang phát hành GitHub</a> và trong Homebrew, cài bằng <code>brew install --cask lyricsx</code>. Bản cộng đồng có <a href="https://github.com/MxIris-LyricsX-Project/LyricsX/releases">trang phát hành riêng</a>.</p></div></div>
+</section>
 <section class="cmp-sec" id="table">
   <h2 class="sec-h">So sánh từng hàng</h2>
-  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">Tính năng</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">Giấy phép</th><td data-label="Lyrimuse" class="me">GPL-3.0</td><td data-label="LyricsX">MPL-2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">Bản mới nhất</th><td data-label="Lyrimuse" class="me">v1.16.0 (tháng 12 năm 2026)</td><td data-label="LyricsX">v1.6.3 (tháng 4 năm 2022)</td><td data-label="Lyric Fever">v3.3 (tháng 11 năm 2025)</td></tr><tr><th scope="row">Yêu cầu</th><td data-label="Lyrimuse" class="me">macOS 14 trở lên, Apple Silicon và Intel</td><td data-label="LyricsX">macOS 10.11 trở lên</td><td data-label="Lyric Fever">macOS 15 trở lên</td></tr><tr><th scope="row">Cách cài</th><td data-label="Lyrimuse" class="me">Homebrew (tap riêng của tác giả) hoặc tệp DMG. Ứng dụng chưa được Apple chứng thực, nên lần đầu mở từ DMG cần vào Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Vẫn mở; Homebrew tự lo việc này</td><td data-label="LyricsX">Kho cask chính của Homebrew, hoặc tải về từ GitHub</td><td data-label="Lyric Fever">Kho cask chính của Homebrew, hoặc tệp DMG</td></tr><tr><th scope="row">Trình phát</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, ba ứng dụng YouTube Music là Kaset, Pear Desktop và ytm-rs, cùng sách nói WeRead. Chọn nhiều trình phát, hoặc để Lyrimuse theo trình phát nào đang phát nhạc. Bản chép lời podcast của Apple Podcasts và Spotify hiện theo từng chữ</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">Trình phát web</th><td data-label="Lyrimuse" class="me">YouTube Music và trình phát web của Spotify, theo đúng vị trí phát thực trên trang. Trình duyệt dựa trên Firefox cần tiện ích mở rộng Lyrimuse</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Nguồn lời bài hát</th><td data-label="Lyrimuse" class="me">18 nguồn: NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison và Apple Music khi bạn kết nối tài khoản</td><td data-label="LyricsX">Một số nguồn, qua thành phần LyricsKit</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">Cách chọn lời</th><td data-label="Lyrimuse" class="me">Mọi kết quả từ mọi nguồn được chấm trên cùng một thang điểm (tên bài, nghệ sĩ, album, thời lượng, thời điểm từng chữ và nhiều tiêu chí khác). Có thể mở xem điểm của từng bài, và lời bạn tự chọn sẽ được giữ nguyên</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">Spotify trước, rồi đến LRCLIB, rồi NetEase</td></tr><tr><th scope="row">Đồng bộ theo từng chữ</th><td data-label="Lyrimuse" class="me">Có, trên nhiều nguồn, kể cả thời điểm từng chữ của chính Apple Music và thư viện AMLL làm thủ công</td><td data-label="LyricsX">Có, khi nguồn có sẵn</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Bản dịch</th><td data-label="Lyrimuse" class="me">Ưu tiên bản dịch của chính nguồn lời, nếu không có thì dịch máy sang 20 ngôn ngữ, mặc định tắt: tính năng dịch trên thiết bị của Apple hoặc Bergamot trên máy Mac, Google, MyMemory, Microsoft, DeepL hay Niutrans với khóa của bạn, hoặc một mô hình AI, theo thứ tự bạn đặt</td><td data-label="LyricsX">Hiện bản dịch có sẵn của nguồn</td><td data-label="Lyric Fever">Dịch trên thiết bị của Apple, chọn ngôn ngữ gốc riêng cho từng bài</td></tr><tr><th scope="row">Phát âm</th><td data-label="Lyrimuse" class="me">Romaji hoặc kana cho tiếng Nhật, chuyển tự Latinh cho tiếng Hàn, bính âm cho tiếng Quan Thoại và Việt bính (Jyutping) cho tiếng Quảng Đông, cùng 18 ngôn ngữ khác như tiếng Nga, tiếng Hy Lạp và tiếng Thái theo hệ chuyển tự chính thức của từng ngôn ngữ. Xác định theo từng dòng, bật tắt riêng từng ngôn ngữ. Lời tiếng Mân Nam cũng hiển thị được phiên âm</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever">Chuyển tự Latinh cho tiếng Nhật</td></tr><tr><th scope="row">Tiếng Trung giản thể và phồn thể</th><td data-label="Lyrimuse" class="me">Chuyển đổi cả hai chiều, độc lập với ngôn ngữ giao diện</td><td data-label="LyricsX">Có</td><td data-label="Lyric Fever">Có, kể cả biến thể Hồng Kông và Đài Loan</td></tr><tr><th scope="row">Song ca</th><td data-label="Lyrimuse" class="me">Tách dòng theo người hát khi nguồn có ghi ai hát</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Lịch sử nghe</th><td data-label="Lyrimuse" class="me">Scrobble lên Last.fm và ListenBrainz, lịch sử nghe trên máy, bảng xếp hạng và bản đồ nhiệt cả năm</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Nơi hiện lời</th><td data-label="Lyrimuse" class="me">Nổi trên màn hình nền, dưới notch, trên thanh menu, trên Touch Bar và trong cửa sổ lời có thể thu nhỏ thành trình phát mini. Cửa sổ lời còn mở được trong trình duyệt trên điện thoại hoặc máy tính bảng, và OBS có thể hiện lời dưới dạng nguồn trình duyệt</td><td data-label="LyricsX">Trên màn hình nền, trên thanh menu và trên Touch Bar</td><td data-label="Lyric Fever">Trên thanh menu, toàn màn hình và trong cửa sổ karaoke bật lên</td></tr><tr><th scope="row">Trạng thái Discord</th><td data-label="Lyrimuse" class="me">Bài hát, nghệ sĩ, album, ảnh bìa và tiến độ trên hồ sơ Discord của bạn, cùng câu đang hát nếu bạn muốn. Mặc định tắt, và chỉ giao tiếp với ứng dụng Discord trên máy Mac của bạn</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Ngôn ngữ giao diện</th><td data-label="Lyrimuse" class="me">Tiếng Anh, tiếng Trung Giản thể, tiếng Trung Phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái, tiếng Thổ Nhĩ Kỳ, tiếng Hindi</td><td data-label="LyricsX">Nhiều ngôn ngữ, do cộng đồng dịch trên Crowdin</td><td data-label="Lyric Fever">Tiếng Anh, tiếng Trung giản thể, tiếng Trung phồn thể</td></tr></tbody></table></div>
-  <p class="tbl-note">Dấu gạch ngang nghĩa là tài liệu công khai của dự án không nhắc đến điều đó. Lyric Fever được so theo bản đã phát hành, v3.3; nhánh chính của nó có thêm nguồn lời và đồng bộ theo từng chữ nhưng chưa có trong bản phát hành nào.</p>
+  <div class="tbl-wrap"><table class="tbl cmp"><thead><tr><th scope="col"><span class="vh">Tính năng</span></th><th scope="col" class="me">Lyrimuse</th><th scope="col">LyricsX</th><th scope="col">Lyric Fever</th></tr></thead><tbody><tr><th scope="row">Giấy phép</th><td data-label="Lyrimuse" class="me">GPL-⁠3.0</td><td data-label="LyricsX">MPL-⁠2.0</td><td data-label="Lyric Fever">MIT</td></tr><tr><th scope="row">Bản mới nhất</th><td data-label="Lyrimuse" class="me">v1.16.0 (tháng 12 năm 2026)</td><td data-label="LyricsX">Bản gốc: v1.6.3 (tháng 4 năm 2022). Bản cộng đồng: v1.13.2 (tháng 12 năm 2026)</td><td data-label="Lyric Fever">v3.3 (tháng 11 năm 2025)</td></tr><tr><th scope="row">Yêu cầu</th><td data-label="Lyrimuse" class="me">macOS 14 trở lên, Apple Silicon và Intel</td><td data-label="LyricsX">Bản gốc: macOS 10.11 trở lên. Bản cộng đồng: macOS 14 trở lên</td><td data-label="Lyric Fever">macOS 15 trở lên</td></tr><tr><th scope="row">Cách cài</th><td data-label="Lyrimuse" class="me">Homebrew (tap riêng của tác giả) hoặc tệp DMG. Ứng dụng chưa được Apple chứng thực, nên lần đầu mở từ DMG cần vào Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Vẫn mở; Homebrew tự lo việc này</td><td data-label="LyricsX">Bản gốc: kho cask chính thức của Homebrew hoặc tải từ GitHub. Bản cộng đồng: tap Homebrew riêng hoặc GitHub</td><td data-label="Lyric Fever">Kho cask chính của Homebrew, hoặc tệp DMG</td></tr><tr><th scope="row">Trình phát</th><td data-label="Lyrimuse" class="me">Apple Music, Spotify, Amazon Music, KKBOX, StreetVoice, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, VLC, Any Listen, ba ứng dụng YouTube Music là Kaset, Pear Desktop và ytm-rs, cùng sách nói WeRead. Chọn nhiều trình phát, hoặc để Lyrimuse theo trình phát nào đang phát nhạc. Bản chép lời podcast của Apple Podcasts và Spotify hiện theo từng chữ</td><td data-label="LyricsX">Apple Music, Spotify, Vox, Audirvana, Swinsian. Các trình phát khác dùng qua một cài đặt theo mục “Đang phát” của hệ thống</td><td data-label="Lyric Fever">Spotify, Apple Music</td></tr><tr><th scope="row">Trình phát web</th><td data-label="Lyrimuse" class="me">YouTube Music và trình phát web của Spotify, theo đúng vị trí phát thực trên trang. Trình duyệt dựa trên Firefox cần tiện ích mở rộng Lyrimuse</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Nguồn lời bài hát</th><td data-label="Lyrimuse" class="me">18 nguồn: NetEase, QQ Music, Kugou, Kuwo, Migu, Soda Music, LRCLIB, LyricFind, Deezer, AMLL, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics, Unison và Apple Music khi bạn kết nối tài khoản</td><td data-label="LyricsX">Bản gốc: nhiều nguồn, qua thành phần LyricsKit. Bản cộng đồng: NetEase, QQ Music, Kugou, LRCLIB, Spotify, thêm Musixmatch và Apple Music nếu có token của riêng bạn</td><td data-label="Lyric Fever">Spotify, LRCLIB, NetEase</td></tr><tr><th scope="row">Cách chọn lời</th><td data-label="Lyrimuse" class="me">Mọi kết quả từ mọi nguồn được chấm trên cùng một thang điểm (tên bài, nghệ sĩ, album, thời lượng, thời điểm từng chữ và nhiều tiêu chí khác). Có thể mở xem điểm của từng bài, và lời bạn tự chọn sẽ được giữ nguyên</td><td data-label="LyricsX">Bản cộng đồng: xếp theo điểm khớp, theo thứ tự nguồn, hoặc cả hai</td><td data-label="Lyric Fever">Spotify trước, rồi đến LRCLIB, rồi NetEase</td></tr><tr><th scope="row">Đồng bộ theo từng chữ</th><td data-label="Lyrimuse" class="me">Có, trên nhiều nguồn, kể cả thời điểm từng chữ của chính Apple Music và thư viện AMLL làm thủ công</td><td data-label="LyricsX">Có, khi nguồn có sẵn</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Bản dịch</th><td data-label="Lyrimuse" class="me">Ưu tiên bản dịch của chính nguồn lời, nếu không có thì dịch máy sang 20 ngôn ngữ, mặc định tắt: tính năng dịch trên thiết bị của Apple hoặc Bergamot trên máy Mac, Google, MyMemory, Microsoft, DeepL hay Niutrans với khóa của bạn, hoặc một mô hình AI, theo thứ tự bạn đặt</td><td data-label="LyricsX">Hiện bản dịch có sẵn từ nguồn. Bản cộng đồng còn bổ sung được bản dịch thiếu bằng tính năng dịch của Apple trên macOS 26 trở lên hoặc dịch vụ tương thích OpenAI</td><td data-label="Lyric Fever">Dịch trên thiết bị của Apple, chọn ngôn ngữ gốc riêng cho từng bài</td></tr><tr><th scope="row">Phát âm</th><td data-label="Lyrimuse" class="me">Romaji hoặc kana cho tiếng Nhật, chuyển tự Latinh cho tiếng Hàn, bính âm cho tiếng Quan Thoại và Việt bính (Jyutping) cho tiếng Quảng Đông, cùng 18 ngôn ngữ khác như tiếng Nga, tiếng Hy Lạp và tiếng Thái theo hệ chuyển tự chính thức của từng ngôn ngữ. Xác định theo từng dòng, bật tắt riêng từng ngôn ngữ. Lời tiếng Mân Nam cũng hiển thị được phiên âm</td><td data-label="LyricsX">Kana cho tiếng Nhật. Bản cộng đồng có thêm romaji</td><td data-label="Lyric Fever">Chuyển tự Latinh cho tiếng Nhật</td></tr><tr><th scope="row">Tiếng Trung giản thể và phồn thể</th><td data-label="Lyrimuse" class="me">Chuyển đổi cả hai chiều, độc lập với ngôn ngữ giao diện</td><td data-label="LyricsX">Có</td><td data-label="Lyric Fever">Có, kể cả biến thể Hồng Kông và Đài Loan</td></tr><tr><th scope="row">Song ca</th><td data-label="Lyrimuse" class="me">Tách dòng theo người hát khi nguồn có ghi ai hát</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Lịch sử nghe</th><td data-label="Lyrimuse" class="me">Scrobble lên Last.fm và ListenBrainz, lịch sử nghe trên máy, bảng xếp hạng và bản đồ nhiệt cả năm</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Nơi hiện lời</th><td data-label="Lyrimuse" class="me">Nổi trên màn hình nền, dưới notch, trên thanh menu, trên Touch Bar và trong cửa sổ lời có thể thu nhỏ thành trình phát mini. Cửa sổ lời còn mở được trong trình duyệt trên điện thoại hoặc máy tính bảng, và OBS có thể hiện lời dưới dạng nguồn trình duyệt</td><td data-label="LyricsX">Trên màn hình nền, thanh menu và Touch Bar. Bản cộng đồng có thêm tiện ích trên màn hình nền và cửa sổ lời kiểu Apple Music, cần macOS 15 trở lên</td><td data-label="Lyric Fever">Trên thanh menu, toàn màn hình và trong cửa sổ karaoke bật lên</td></tr><tr><th scope="row">Trạng thái Discord</th><td data-label="Lyrimuse" class="me">Bài hát, nghệ sĩ, album, ảnh bìa và tiến độ trên hồ sơ Discord của bạn, cùng câu đang hát nếu bạn muốn. Mặc định tắt, và chỉ giao tiếp với ứng dụng Discord trên máy Mac của bạn</td><td data-label="LyricsX" data-none="1">—</td><td data-label="Lyric Fever" data-none="1">—</td></tr><tr><th scope="row">Ngôn ngữ giao diện</th><td data-label="Lyrimuse" class="me">Tiếng Anh, tiếng Trung Giản thể, tiếng Trung Phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái, tiếng Thổ Nhĩ Kỳ, tiếng Hindi</td><td data-label="LyricsX">Nhiều ngôn ngữ, do cộng đồng dịch trên Crowdin</td><td data-label="Lyric Fever">Tiếng Anh, tiếng Trung giản thể, tiếng Trung phồn thể</td></tr></tbody></table></div>
+  <p class="tbl-note">Dấu gạch ngang nghĩa là tài liệu công khai của dự án không nhắc đến điều đó. “Bản cộng đồng” là phiên bản LyricsX do cộng đồng duy trì, so theo v1.13.2. Lyric Fever được so theo bản đã phát hành, v3.3; nhánh chính của nó có thêm nguồn lời và đồng bộ theo từng chữ nhưng chưa có trong bản phát hành nào.</p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Chuyển từ LyricsX sang Lyrimuse như thế nào?</h2>
+  <p class="sp-lead">Chỉ cần nhập thư mục lời của LyricsX. Lyrimuse đọc được tệp .lrcx, kể cả bản dịch và thời gian từng chữ trong đó.</p>
+  <ol class="dsk-steps"><li class="app-card" id="step-1"><h3>Mở phần nhập</h3><p>Trong Lyrimuse, vào Cài đặt › Lời bài hát › Thư viện lời và bấm “Nhập thư mục lời”.</p></li><li class="app-card" id="step-2"><h3>Chọn thư mục LyricsX</h3><p>Mặc định đó là thư mục tên LyricsX trong thư mục Nhạc, nằm trong thư mục chính của bạn.</p></li><li class="app-card" id="step-3"><h3>Kiểm tra kết quả ghép</h3><p>Bạn sẽ thấy mỗi tệp ứng với bài hát nào. Bỏ chọn tệp không muốn nhập. Tệp của những bài bạn chưa phát sẽ nằm chờ trong thư viện nhập.</p></li><li class="app-card" id="step-4"><h3>Nhập</h3><p>Chọn thay lời hiện có, thay rồi khóa lại, hoặc chỉ thêm cho bài chưa có lời. Lyrimuse sao lưu thư viện trước khi nhập.</p></li></ol>
+  <figure class="dsk-shot dsk-steps-shot" style="--w:760px"><img src="../../assets/img/compare/import-lyrics-folder-vi.webp" alt="Phần xem trước “Nhập thư mục lời” của Lyrimuse: năm tệp .lrcx và .lrc đã ghép với bài hát, hai tệp của bài chưa có trong thư viện và nút nhập 7 bài hát" width="760" height="640" loading="lazy" decoding="async">
+  <figcaption>Phần xem trước, khi chưa nhập gì</figcaption></figure>
+  <p class="pl-more">Lời trên màn hình nền, thanh menu và Touch Bar của LyricsX tương ứng với <a href="../floating-lyrics/">Lời nổi</a>, <a href="../menu-bar-lyrics/">Lời trên thanh menu</a> và <a href="../touch-bar-lyrics/">Lời trên Touch Bar</a> trong Lyrimuse.</p>
 </section>
 <section class="cmp-sec cmp-panel">
   <div class="cmp-panel-txt">
@@ -1878,7 +1989,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <p class="dp-foot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>5/18 nguồn phản hồi</p>
       </div></div></div></div>
 </section>
-<section class="cmp-sec cmp-qa"><div class="qa-item"><h3>LyricsX còn được duy trì không?</h3><p>Bản phát hành cuối cùng là v1.6.3, ra ngày 29 tháng 4 năm 2022. Nhánh chính được thay đổi lần cuối vào tháng 5 năm 2022; từ đó đến nay chỉ còn nhánh đồng bộ bản dịch của cộng đồng có cập nhật. Ứng dụng vẫn cài được, và là ứng dụng duy nhất trong ba ứng dụng chạy được trên macOS 13 trở về trước.</p></div><div class="qa-item"><h3>Ứng dụng nào hợp với bạn?</h3><ul><li>Bạn chủ yếu nghe trên Spotify hoặc Apple Music, máy Mac chạy macOS 15 trở lên, và thích xem lời trên thanh menu hoặc toàn màn hình: Lyric Fever là lựa chọn phù hợp, và Homebrew cài nó chỉ bằng một lệnh.</li><li>Bạn nghe nhạc trên QQ Music, NetEase Cloud Music, Kugou, Soda Music, KKBOX, Amazon Music, Kaset, Pear Desktop, Plexamp hoặc MyGo Music, nghe sách trên WeRead, hoặc nghe YouTube Music trên trình duyệt: Lyrimuse là ứng dụng duy nhất trong ba ứng dụng hỗ trợ chúng.</li><li>Bạn muốn tô sáng theo từng chữ, bính âm hoặc Việt bính, lời hiện cạnh notch, hoặc scrobble lên Last.fm song song: hãy chọn Lyrimuse.</li><li>Máy Mac của bạn chạy macOS 14: Lyric Fever cần macOS 15 trở lên, nên Lyrimuse là ứng dụng chạy được.</li><li>Máy Mac của bạn chạy macOS 13 trở về trước: LyricsX vẫn cài được trên đó, dù chưa có bản phát hành mới nào từ năm 2022.</li></ul></div></section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Câu hỏi</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Ứng dụng nào hợp với bạn?</h3><ul><li>Muốn dùng tiếp LyricsX và máy Mac chạy macOS 14 trở lên: chọn bản cộng đồng.</li><li>Chủ yếu nghe bằng Spotify hoặc Apple Music trên macOS 15 trở lên và thích xem lời toàn màn hình: Lyric Fever.</li><li>Dùng Amazon Music, NetEase Cloud Music, QQ Music hoặc YouTube Music trên trình duyệt, hay muốn có lời trên notch hoặc scrobble lên Last.fm: Lyrimuse.</li><li>Máy Mac chạy macOS 13 trở về trước: chỉ LyricsX bản gốc hỗ trợ.</li></ul></div><div class="qa-item"><h3>Lyrimuse nhập được những loại tệp nào?</h3><p>Tệp .lrcx của LyricsX, cùng với LRC, LRC mở rộng, TTML, QRC, KRC, YRC và văn bản thuần. Nếu bản dịch nằm trong tệp .tr.lrc riêng, hai tệp được ghép theo tên. Các thư mục con cũng được nhập.</p></div><div class="qa-item"><h3>Lyrimuse có theo dõi thư mục được không?</h3><p>Có. Đặt thư mục đó làm “Thư mục theo dõi” trong Cài đặt › Lời bài hát › Thư viện lời, tệp mới sẽ tự được nhập. Bài đã có lời thì giữ nguyên.</p></div><div class="qa-item"><h3>Cả ba có miễn phí không?</h3><p>Có, và cả ba đều là mã nguồn mở: Lyrimuse theo GPL-⁠3.0, LyricsX theo MPL-⁠2.0 và Lyric Fever theo MIT.</p></div></div></section>
 
 <section class="final">
   <div class="final-card">
@@ -1899,7 +2012,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <a class="btn btn-ghost mag" href="https://github.com/Yudaotor/lyrimuse">Xem trên GitHub</a>
       <a class="btn btn-ghost mag btn-sponsor" href="https://github.com/sponsors/Yudaotor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.3-5.5-7.2A3 3 0 0 1 8 4.9a3 3 0 0 1 5.5 1.9C13.5 10.7 8 14 8 14z"/></svg>Tài trợ</a>
     </div>
-    <p class="final-fine"><span class="nw">macOS 14 trở lên</span> · <span class="nw">Apple Silicon và Intel</span> · <span class="nw">Mã nguồn mở, GPL-3.0</span></p>
+    <p class="final-fine"><span class="nw">macOS 14 trở lên</span> · <span class="nw">Apple Silicon và Intel</span> · <span class="nw">Mã nguồn mở, GPL-⁠3.0</span></p>
   </div>
 </section>
 
@@ -1913,7 +2026,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <nav class="foot-cols" aria-label="Chân trang">
         <div class="foot-col"><p class="foot-h">Sản phẩm</p><ul><li><a href="../features/">Danh sách tính năng</a></li><li><a href="../players/">Trình phát được hỗ trợ</a></li><li><a href="../changelog/">Nhật ký thay đổi</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">Trợ giúp</p><ul><li><a href="../#faq">Hỏi đáp</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">Báo lỗi</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">Đặt câu hỏi</a></li><li><a href="../privacy/">Quyền riêng tư</a></li><li><a href="../terms/">Điều khoản</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">Giới thiệu</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.vi.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Video giới thiệu</a></li><li><a href="https://github.com/sponsors/Yudaotor">Tài trợ</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
+        <div class="foot-col"><p class="foot-h">Giới thiệu</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.vi.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Video giới thiệu</a></li><li><a href="https://github.com/sponsors/Yudaotor">Tài trợ</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-⁠3.0</a></li></ul></div>
         <div class="foot-col foot-langs" style="--n2:9;--n3:6"><p class="foot-h">Ngôn ngữ</p><ul><li><a href="../../compare/" lang="en">English</a></li><li><a href="../../zh/compare/" lang="zh-Hans">简体中文</a></li><li><a href="../../zh-Hant/compare/" lang="zh-Hant">繁體中文</a></li><li><a href="../../ja/compare/" lang="ja">日本語</a></li><li><a href="../../ko/compare/" lang="ko">한국어</a></li><li><a href="../../es/compare/" lang="es">Español</a></li><li><a href="../../fr/compare/" lang="fr">Français</a></li><li><a href="../../de/compare/" lang="de">Deutsch</a></li><li><a href="../../it/compare/" lang="it">Italiano</a></li><li><a href="../../pt-BR/compare/" lang="pt-BR">Português (Brasil)</a></li><li><a href="./" lang="vi" aria-current="page">Tiếng Việt</a></li><li><a href="../../ru/compare/" lang="ru">Русский</a></li><li><a href="../../uk/compare/" lang="uk">Українська</a></li><li><a href="../../th/compare/" lang="th">ไทย</a></li><li><a href="../../tr/compare/" lang="tr">Türkçe</a></li><li><a href="../../hi/compare/" lang="hi">हिन्दी</a></li><li><a href="../../id/compare/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>
