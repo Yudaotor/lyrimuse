@@ -197,7 +197,7 @@ final class LyricsLayerListView: NSView {
     /// 上一笔换句落定时的滚动量,判用户有没有自己滚开(同 07 章决策 109)。
     private var landedScroll: CGFloat?
     /// 景深此刻的目标,换了才装过渡。
-    private var depthTargets: [Int: (opacity: Float, blur: CGFloat, hovered: Bool)] = [:]
+    private var depthTargets: [Int: (opacity: Float, blur: CGFloat, scale: CGFloat, hovered: Bool)] = [:]
     private var footerDepth: (opacity: Float, blur: CGFloat)?
     private var pendingRepositionWhileHidden = false
     /// 此刻按时间轴走的行,和其余各行上一次定格成的样子(只重套变了的行)。
@@ -882,11 +882,24 @@ final class LyricsLayerListView: NSView {
             r.layer.rasterizationScale = s.style.scale
         }
         let old = depthTargets[i]
+        let upcoming = r.previewLayer != nil && LyricsWindowDepth.isUpcoming(
+            index: i, current: s.currentLineIndex, gap: s.currentGapIndex, overlapping: s.overlapping)
+        let scale: CGFloat = upcoming ? s.style.upcomingScale : 1
+        if let text = r.previewLayer, old?.scale != scale {
+            depthTargets[i]?.scale = scale
+            let from = text.presentation()?.transform.m11 ?? text.transform.m11
+            text.transform = CATransform3DMakeScale(scale, scale, 1)
+            let key = "transform.scale"
+            text.removeAnimation(forKey: Self.depthAnimationKey + key)
+            if animated, old != nil, !s.style.reduceMotion {
+                add(depthAnimation(key, from: Double(from), to: Double(scale), curve: .line), to: text)
+            }
+        }
         guard old?.opacity != opacity || old?.blur != blur else {
             depthTargets[i]?.hovered = hovered
             return
         }
-        depthTargets[i] = (opacity, blur, hovered)
+        depthTargets[i] = (opacity, blur, scale, hovered)
         let curve: DepthCurve = !animated || old == nil ? .instant : (old?.hovered != hovered ? .hover : .line)
         // 换句时当前行的透明度瞬时到位(跟着爬会跟填色相乘出先暗一拍的凹陷),模糊照样「对焦」
         let opacityCurve: DepthCurve = curve == .line && d == 0 ? .instant : curve

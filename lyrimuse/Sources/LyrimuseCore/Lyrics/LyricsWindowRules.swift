@@ -206,6 +206,11 @@ public enum LyricsWindowDepth {
     /// 距离封顶:再远的行都按这一档画。
     public static let maxDistance = 4
 
+    /// 换句会提前滚动，字号等真正开唱才切换。间奏下标是上一句，前奏下标是 -1。
+    public static func isUpcoming(index: Int, current: Int?, gap: Int?, overlapping: Set<Int>) -> Bool {
+        index > (gap ?? current ?? -1) && !overlapping.contains(index)
+    }
+
     /// 第 `index` 行离"当前"几行,带方向:负 = 在上面(唱过的),正 = 在下面(还没唱到),0 = 当前行,
     /// 封顶 ±`maxDistance`。锚点用**滚动锚**(空档里提前指向下一句),没有锚点返回 nil。
     /// 间奏进行中"当前"是那排「•••」,它排在锚点那一行后面:锚点那一行算上面第 1 行,下一句算下面第 1 行。

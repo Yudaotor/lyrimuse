@@ -2859,9 +2859,9 @@ func runNotchTests() {
             expectEqual(v.contains(".foregroundStyle(bubbleTextColor)")
                         && v.contains("return LocalPlaybackSource.contrastRatio(lum, 0) >= 4.5 ? tint : .white"), true,
                         "悬浮文案气泡契约: 强调色在黑底上对比度不够时字改用白(05 章决策 74)")
-            expectEqual(dropSrc.contains("Text(Image(systemName: \"music.note\"))")
+            expectEqual(sourceHas(dropSrc, "Text(Image(systemName: \"music.note\"))\n .font(titleFont)")
                         && dropSrc.contains("trigger: drop?.replacing == nil ? -1 : drop?.id ?? -1"), true,
-                        "换歌翻牌契约: 音符包在 Text 里跟歌名一起收;关键帧只在推出旧行时跑")
+                        "换歌翻牌契约: 音符与歌名同字号，包在 Text 里一起收，关键帧只在推出旧行时跑")
             expectEqual(sourceHas(ctrlSrc, ".debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)\n        .sink { [weak self] title, artist, isAd, isWaiting in"), true,
                         "换歌翻牌契约: 掉歌名前的去抖挂主队列,菜单栏菜单开着时也照常走")
             expectEqual(v.contains("playback.notchCardStyle == .coverArt ? (playback.vividAccent ?? .white) : .white"), true,
@@ -4655,6 +4655,16 @@ func runNotchTests() {
 
     // ---- 展开态多行歌词 ----
     do {
+        func upcoming(_ current: Int?, gap: Int? = nil, overlapping: Set<Int> = []) -> [Int] {
+            (0..<5).filter { LyricsWindowDepth.isUpcoming(index: $0, current: current, gap: gap, overlapping: overlapping) }
+        }
+        expectEqual(upcoming(nil), [0, 1, 2, 3, 4], "第一句还没唱时均用预览字号")
+        expectEqual(upcoming(2), [3, 4], "当前行与已唱行保持正文大小")
+        expectEqual(upcoming(3), [4], "下一句开唱后变为正文大小")
+        expectEqual(upcoming(0), [1, 2, 3, 4], "往回跳时重新缩小未唱行")
+        expectEqual(upcoming(nil, gap: 2), [3, 4], "间奏后面的行才缩小")
+        expectEqual(upcoming(2, overlapping: [3]), [4], "正在合唱的行不缩小")
+        expectEqual(NotchLyricRowMetrics.secondaryFontSize(forMain: 24), 15, "24pt 正文配 15pt 的下一句")
         for points in 11...32 {
             let size = CGFloat(points)
             let main = ceil(size * 1.18)
@@ -4800,6 +4810,9 @@ func runNotchTests() {
         func src(_ n: String) -> String { (try? String(contentsOf: uiDir.appendingPathComponent(n), encoding: .utf8)) ?? "" }
         let v = notchCardSource(src), ctrl = src("NotchLyricsWindowController.swift")
         let stage = notchStageSource(src), list = src("NotchExpandedLyricList.swift")
+        expectEqual(src("../Settings/AppSettings.swift").contains(
+            "max(layout.defaultLineHeight(for: font), ceil(font.ascender - font.descender + font.leading))"), true,
+                    "多行歌词同时容纳整句和逐字行框，楷体不丢首行")
         expectEqual(sourceHas(v, "var showsExpandedLyricList: Bool { cardLayout.showsExpandedLyricList }")
                     && sourceHas(v, "var showsExpandedLyricPreview: Bool { cardLayout.showsExpandedLyricPreview }"), true,
                     "多行歌词: 这首有歌词、不在广告时才换成列表,开着时不画下一句预览")
@@ -4821,6 +4834,10 @@ func runNotchTests() {
                     && sourceHas(src("LyricsLayerList.swift"), "var y = max(minimumEdgePadding, viewport * 0.395)"), true,
                     "多行歌词: 列表留白不套歌词窗口那条 88pt 下限,没有当前句时第一句不掉到视口下沿")
         let layerList = src("LyricsLayerList.swift")
+        expectEqual(list.contains("upcomingScale: secondarySize / fontSize")
+                    && layerList.contains("current: s.currentLineIndex, gap: s.currentGapIndex")
+                    && src("LyricsLayerListRow.swift").contains("var upcomingScale: CGFloat = 1"), true,
+                    "灵动岛的未唱行跟随副行字号，提前滚动不提前放大，其他窗口保持原比例")
         expectEqual(sourceHas(list, "introAnchor: p.activeAnchor, anchorsIntroWithoutMarker: true,\n gapRowHeight: p.gapRowHeight, hidesCutLines: true)")
                     && sourceHas(layerList, "let gapHeight = placement.gapHeight(fontSize: fontSize)")
                     && sourceHas(layerList, "return aligned(gapY, placement.gapHeight(fontSize: s.style.fontSize), placement.activeAnchor)")

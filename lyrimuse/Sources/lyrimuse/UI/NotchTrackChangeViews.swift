@@ -70,7 +70,7 @@ struct NotchTrackDropStrip: View {
             // 音符用 Text 包着画,别写成单独的 Image(systemName:):单独的符号图在这棵树里跟着整行往上收、离条子上沿三四 pt 时
             // 会整枚不画(歌名照常),包进 Text 就跟歌名一起走(见 05 章决策 68)。
             Text(Image(systemName: "music.note"))
-                .font(.system(size: 10, weight: .semibold))
+                .font(titleFont)
                 .foregroundStyle(noteTint)
                 .animation(.easeInOut(duration: 0.35), value: noteTint)
                 .fixedSize()

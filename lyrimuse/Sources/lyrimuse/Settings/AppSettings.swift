@@ -3145,11 +3145,15 @@ final class AppSettings: ObservableObject {
             familyName: family, size: secondarySize, weight: lighter)
         notchSecondaryNSFont = .overlayFont(
             familyName: family, size: secondarySize, weight: lighter)
-        // 同一字号的楷体和系统字体行框不同。只在换字体时量一次，逐句滚动不用再量。
+        // 整句用 TextKit，逐字用 Core Text 并向上取整。24pt 楷体分别要 33 和 34pt，
+        // 每行少算 1pt 就可能让五行歌词最上面一句被当作残行隐藏。
         let layout = NSLayoutManager()
+        func lineHeight(_ font: NSFont) -> CGFloat {
+            max(layout.defaultLineHeight(for: font), ceil(font.ascender - font.descender + font.leading))
+        }
         notchTextMetrics = NotchTextMetrics(fontSize: size,
-                                            mainHeight: layout.defaultLineHeight(for: notchMainNSFont),
-                                            secondaryHeight: layout.defaultLineHeight(for: notchSecondaryNSFont))
+                                            mainHeight: lineHeight(notchMainNSFont),
+                                            secondaryHeight: lineHeight(notchSecondaryNSFont))
     }
 
     /// `defaults` 只有两处传别的:遥测造「全默认的那一份」(`telemetryDefaultSettingSnapshot`),编辑台悬停预设造预览副本
