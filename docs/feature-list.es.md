@@ -54,6 +54,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Ocultar o contraer en instrumentales y sin letra](#feature-hide-when-no-lyrics) | Ajustes › Mostrar letra › Letra flotante › Comportamiento › Ocultar si no hay letra |
 | [Título de la canción cuando no hay letra](#feature-title-when-no-lyrics) | Ajustes › Mostrar letra › Letra flotante › Comportamiento › Mostrar título si no hay letra |
 | [Ocultar o contraer durante anuncios](#feature-hide-during-ads) | Ajustes › Mostrar letra › Letra flotante › Comportamiento › Ocultar durante anuncios |
+| [Ocultar el notch en pantalla completa](#feature-hide-in-full-screen) | Ajustes › Mostrar letra › Notch › Comportamiento › Ocultar en pantalla completa |
 | [Notch en la pantalla bloqueada](#feature-notch-show-on-lock-screen) | Ajustes › Mostrar letra › Notch › Comportamiento › Mostrar en pantalla bloqueada |
 | [Ocultar la letra flotante en pantalla completa](#feature-overlay-hide-in-full-screen) | Ajustes › Mostrar letra › Letra flotante › Comportamiento › Ocultar en pantalla completa |
 | [Atenuar la fila de letra del notch al pasar el puntero](#feature-notch-lyric-row-fade) | Ajustes › Mostrar letra › Notch › Fila de letra › Atenuar al pasar el puntero |
@@ -345,6 +346,10 @@ Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac si
 - Ajustes: Atajos de teclado › Mostrar/ocultar letra en el notch
 - Ajustes: Atajos de teclado › Echar un vistazo al notch
 - Ajustes: Mostrar letra › Notch › Expandido › Acciones rápidas
+- Ajustes: Mostrar letra › Notch › Fila de letra › Ocultar letra
+- Ajustes: Mostrar letra › Notch › Expandido › Unir en la fila superior
+- Ajustes: Mostrar letra › Notch › Expandido › Botón Ocultar letra
+- Ajustes: Mostrar letra › Notch › Expandido › Botón Cerrar isla
 
 <a id="feature-live-activities"></a>
 
@@ -501,7 +506,7 @@ Fuente (la del sistema, o una .ttf / .otf importada), tamaño, grosor, color del
 - Ajustes: Mostrar letra › Notch › Fila de letra › Color de la letra
 - Ajustes: Mostrar letra › Barra de menús › Color › Arcoíris
 - Ajustes: Mostrar letra › Letra flotante › Fuente › Fuente
-- Ajustes: Mostrar letra › Letra flotante › Color › Fondo esmerilado
+- Ajustes: Mostrar letra › Letra flotante › Color › Fondo
 - Ajustes: Mostrar letra › Letra flotante › Color › Opacidad del texto
 - Ajustes: Mostrar letra › Letra flotante › Color › Grosor del contorno
 - Ajustes: Atajos de teclado › Aumentar tamaño de la letra flotante
@@ -635,7 +640,7 @@ Mientras el reproductor reproduce un anuncio, la letra flotante y la ventana de 
 
 La letra del notch se contrae automáticamente en pantalla completa, como al ver un vídeo o jugar.
 
-- Activada por omisión
+- Desactivada por omisión
 - Ajustes: Mostrar letra › Notch › Comportamiento › Ocultar en pantalla completa
 
 <a id="feature-notch-show-on-lock-screen"></a>
@@ -1109,7 +1114,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 423 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 440 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1231,7 +1236,12 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 423 en total. Esc
 - **Color sin cantar**
 - **Color de traducción**
 - **Color de fondo**
-- **Fondo esmerilado**
+- **Fondo**
+- **Estilo de vidrio**
+- **Actualizar en vivo**
+- **Transparencia del vidrio**
+- **Desenfoque**
+- **Atenuación**
 - **Densidad del cristal**
 - **Controles a juego con el tema**: La barra y los iconos usan los colores de fondo y de texto de la letra
 
@@ -1287,7 +1297,15 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 423 en total. Esc
 
 ### Mostrar letra › Notch › Estilo
 
+- **Altura de la isla**
+- **Margen de portada**
+- **Margen de onda**
 - **Fondo expandido**
+- **Estilo de vidrio**
+- **Actualizar en vivo**
+- **Transparencia del vidrio**
+- **Desenfoque**
+- **Atenuación**
 - **Esquinas**
 - **Esquinas expandidas**
 - **Línea de progreso**: Muestra el progreso de reproducción cuando no está expandido
@@ -1299,6 +1317,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 423 en total. Esc
 
 ### Mostrar letra › Notch › Fila de letra
 
+- **Ocultar letra**
 - **Mostrar letra en**
 - **Alineación a los lados**
 - **Alineación**
@@ -1321,6 +1340,9 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 423 en total. Esc
 
 ### Mostrar letra › Notch › Expandido
 
+- **Unir en la fila superior**
+- **Botón Ocultar letra**
+- **Botón Cerrar isla**
 - **Letra en varias líneas**: Muestra varias líneas de letra al expandirse, con la línea actual iluminándose palabra por palabra
 - **Líneas**
 - **Mostrar controles de reproducción**

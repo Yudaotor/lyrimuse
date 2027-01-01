@@ -111,6 +111,7 @@ extension NotchLyricsView {
                     adStatusColumn(showsRemaining: !expanded || !scrubberShowsAdRemaining)
                 } else {
                     lyricTextColumn
+                        .offset(y: -controller.cardLayout.centeredLyricLift)
                 }
             }
             // 跑马灯按被提议的宽度定尺寸(能吃下任何宽度),HStack 会先给定尺寸的封面分配它那 32pt,
@@ -316,12 +317,7 @@ extension NotchLyricsView {
         }
     }
 
-    /// 歌词这一格:副行关着就是改动前那一行跑马灯(逐像素不变);副行开着(
-    /// 方案二)就在它下面再放一行 11pt 的副行,两行 + 3pt 间距 = 31pt,竖直居中塞进
-    /// 44pt 的行里,**行高不变** —— 这是选方案二而不是叠行方案的全部理由:不动 `cardHeight`、
-    /// 编辑台舞台常量、出场动画这片高度体系(05 章决策 22)。
-    /// 主行那一格的高度随「字号」走(`playback.mainLineHeight`,11…17pt → 13…19pt),两行最多 35pt,
-    /// 仍在 44 里、上下各余 ≥ 4pt —— 字号范围就是按这条倒推的,Core 有 selftest 钉着。
+    /// 主副行从同一套度量取高度，字号放大时保留间距。
     /// 排一行还是两行看这首实际用的那一档(`shownSecondaryLine`):整首没有译文 / 读音、选了只显示歌词时只排主行,
     /// 行高仍按设置,主行在里面竖直居中。副行是读音、「注音位置」选上方时两行对调,读音在上(同悬浮歌词的整行读音)。
     ///
@@ -334,13 +330,13 @@ extension NotchLyricsView {
             VStack(alignment: .leading, spacing: NotchLyricRowMetrics.lineSpacing) {
                 if readingOnTop {
                     secondaryLyricLine
-                        .frame(height: NotchLyricRowMetrics.secondaryLineHeight)
+                        .frame(height: NotchLyricRowMetrics.secondaryLineHeight(forMain: playback.mainFontSize))
                 }
                 mainLyricLine(restingAlignment: playback.mainLyricAlignment)
                     .frame(height: playback.mainLineHeight)
                 if !readingOnTop {
                     secondaryLyricLine
-                        .frame(height: NotchLyricRowMetrics.secondaryLineHeight)
+                        .frame(height: NotchLyricRowMetrics.secondaryLineHeight(forMain: playback.mainFontSize))
                 }
             }
         } else {
@@ -536,7 +532,7 @@ extension NotchLyricsView {
     /// 译文 75%、罗马音 60% 照抄)。
     private var secondaryLyricLine: some View {
         Text(LyricTextDirection.directed(playback.secondaryText ?? ""))
-            // 固定 11pt、比主行细一档,只跟主行的字体族与粗细(理由见 NotchLyricRowMetrics.secondaryFontSize)。
+            // 副行字号由主行字号推导，收起、展开和多行歌词共用。
             .font(playback.secondaryFont)
             .lyricTypesetting(playback.secondaryText, translation: playback.shownSecondaryLine == .translation)
             .foregroundStyle(lyricInk.opacity(secondaryLineOpacity))
@@ -548,7 +544,7 @@ extension NotchLyricsView {
 
     private var secondaryLineOpacity: Double {
         switch playback.shownSecondaryLine {
-        case .off, .nextLine: return 0.45
+        case .off, .nextLine: return controller.centeredControls ? 0.73 : 0.45
         case .translation: return 0.75
         case .romanization: return 0.6
         }
@@ -664,7 +660,7 @@ extension NotchLyricsView {
                 } else if !isIdleNoTrack, let raw = playback.rawGapWindow {
                     let window = playback.shownSecondaryLine.gapDotsWindow(raw, compactPlaceholder: playback.compactShowsPlaceholder)
                     // 尺寸按字号等比,别写死:歌词窗口字号至少 22(见 lyricFontSize),它那边 8pt 只相当于 0.36 倍字号;灵动岛主行只有
-                    // 13pt(范围 11…17),同样画 8pt 就是 0.62 倍,呼吸到最大(×1.28)时逼近 10pt、在 15pt 的行高里比歌词本身还抢眼。
+                    // 13pt(范围 11…32),同样画 8pt 就是 0.62 倍,呼吸到最大(×1.28)时逼近 10pt、在 15pt 的行高里比歌词本身还抢眼。
                     //
                     // 比例取 0.40 而不是歌词窗口 / 悬浮歌词那边的 0.32:小字号要补偿。那两处字号 22~38,0.32 出来是 7~12pt;灵动岛 13pt
                     // 照搬只剩 4.2pt,在 15pt 行高里弱到像三粒灰尘。0.40 = 5.2pt,还看得出是三颗会呼吸的圆点。spacing 跟着取 0.375,

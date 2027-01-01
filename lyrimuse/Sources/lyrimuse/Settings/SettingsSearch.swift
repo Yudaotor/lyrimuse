@@ -262,6 +262,9 @@ final class SettingsSearchRouter: ObservableObject {
         case "menuBar.secondaryRomanization": return s.menuBarSecondaryChoice == .romanization
         case "menuBar.fillColorShown": return s.menuBarLyricsKaraoke || s.menuBarLyricsIconPosition != .off
         case "menuBar.colorRowsShown": return !s.menuBarLyricsRainbow || s.menuBarLyricsIconPosition != .off
+        case "notch.glass": return s.notchUsesGlass
+        case "notch.liveGlass": return s.notchUsesGlass && s.notchGlassStyle != .frosted
+        case "notch.standardGlass": return s.notchUsesGlass && s.notchGlassStyle == .regular
         case "notch.showLyrics": return s.notchLyricsLocation != .hidden
         case "notch.lyricLineShown": return s.notchLyricsLocation == .lyricRow || s.notchLyricsLocation == .topRow
         case "notch.lyricsInEars": return s.notchLyricsLocation == .ears
@@ -276,7 +279,11 @@ final class SettingsSearchRouter: ObservableObject {
         case "overlay.karaoke": return s.overlayLyricsKaraoke
         case "overlay.notRainbow": return !s.overlayRainbow
         case "overlay.stroke": return s.textStrokeEnabled
-        case "overlay.glass": return s.overlayBackgroundGlass
+        case "overlay.glass": return s.overlayBackgroundStyle == .frostedGlass
+        case "overlay.liquidGlass": return s.overlayBackgroundStyle == .liquidGlass
+        case "overlay.standardGlass": return s.overlayBackgroundStyle == .liquidGlass && s.overlayGlassStyle == .regular
+        case "overlay.liveGlass": return s.overlayBackgroundStyle == .liquidGlass && s.overlayGlassStyle != .frosted
+        case "overlay.backgroundColor": return s.overlayBackgroundStyle != .liquidGlass
         case "overlay.fadeOnHover": return s.overlayFadeOnHover
         case "overlay.hoverControls": return s.overlayShowHoverControls
         case "liveActivity.list": return s.liveActivityCardStyle == .list

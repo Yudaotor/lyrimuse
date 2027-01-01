@@ -1835,8 +1835,10 @@ func runSourceContractSurfaceTests() {
             let hasAdRow = code.contains("adCountdown")
             expectEqual(count("playback.mainFont)") >= (hasAdRow ? 2 : 1), true,
                         "灵动岛字体: 主行(以及广告态「广告中」)要读 playback.mainFont(现 \(count("playback.mainFont)")) 处)")
-            expectEqual(count("playback.secondaryFont)") >= 2, true,
-                        "灵动岛字体: 副行与展开态「下一句」预览都要读 playback.secondaryFont(现 \(count("playback.secondaryFont)")) 处)")
+            expectEqual(code.contains(".font(playback.secondaryFont)")
+                        && code.contains("secondaryLineHeight(forMain: playback.mainFontSize)")
+                        && code.contains("trackInfoHeight: 0, text: controller.textMetrics)"),
+                        true, "灵动岛字体: 副行随大字档放大，展开时下一句的预留高度也跟随字号")
             if hasAdRow {
                 expectEqual(count("playback.mainDetailFont)") >= 1, true, "灵动岛字体: 广告态倒计时读 playback.mainDetailFont")
             }
@@ -6857,7 +6859,21 @@ func runSourceContractIdentityTests() {
         expectEqual(theme.contains("&& (followsCoverArt || foregroundColorHex == other.foregroundColorHex)"), true,
                     "主题: 跟随封面时不比较那个看不见的备用色")
         expectEqual(theme.contains("&& (karaokeUnsungFollowsCoverArt || karaokeUnsungColorHex == other.karaokeUnsungColorHex)"), true, "主题: 判断当前是哪套时比较未唱色")
-        expectEqual(theme.contains("settings.overlayBackgroundGlass = backgroundGlass"), true, "主题: 套用时一并写毛玻璃开关")
+        expectEqual(theme.contains("settings.overlayBackgroundStyle = backgroundGlass ? .frostedGlass : .color")
+                    && theme.contains("settings.overlayBackgroundStyle = .liquidGlass")
+                    && theme.contains("settings.overlayGlassStyle = liquidGlassStyle"), true,
+                    "主题切换同步纯色、毛玻璃和液态玻璃及原生档位")
+        expectEqual(theme.contains("try c.encodeIfPresent(liquidGlassStyle, forKey: .liquidGlassStyle)")
+                    && theme.contains("try? c.decodeIfPresent(LyricsGlassStyle.self, forKey: .liquidGlassStyle)")
+                    && theme.contains("return liquidGlassStyle == other.liquidGlassStyle")
+                    && theme.contains("liquidGlassStyle: settings.overlayBackgroundStyle == .liquidGlass ? settings.overlayGlassStyle : nil"), true,
+                    "液态玻璃主题独立保存、兼容旧数据，按显示材质判等")
+        expectEqual(theme.contains("try c.encode(glassAppearance, forKey: .glassTuning)")
+                    && theme.contains("glassAppearance == other.glassAppearance")
+                    && theme.contains("settings.overlayGlassTuning.adjusting(")
+                    && theme.contains("transparency: glassTuning.transparency")
+                    && !theme.contains("glassTuning.liveRefresh"), true,
+                    "所有玻璃主题保留透明度，切换主题不会改动窗口的实时刷新选择")
         expectEqual(theme.contains("&& backgroundGlass == other.backgroundGlass"), true, "主题: 判断当前是哪套时比较毛玻璃")
         expectEqual(theme.contains("backgroundGlass = try c.decodeIfPresent(Bool.self, forKey: .backgroundGlass) ?? false"), true,
                     "主题: 老 JSON 没有毛玻璃字段时按关着算")
@@ -6915,7 +6931,7 @@ func runSourceContractIdentityTests() {
         expectEqual(gallery.contains(".lyricsTextStroke("), true, "主题预览卡: 描边跟悬浮窗同一个实现")
         expectEqual(sourceHas(gallery, ") {\nsilhouette(halves)\n}"), true, "主题预览卡: 描边剪影用实色分层画,不拿半透明的字")
         expectEqual(gallery.contains("theme.karaokeUnsungColorHex"), true, "主题预览卡: 示例歌词后半截用未唱色")
-        expectEqual(gallery.contains("if theme.backgroundGlass { shape.fill(theme.glassIntensity.material) }"), true,
+        expectEqual(gallery.contains("if theme.backgroundGlass { LyricsGlassBackground(shape: shape, intensity: theme.glassIntensity) }"), true,
                     "主题预览卡: 毛玻璃主题按主题的浓淡画出材质")
         expectEqual(theme.contains("if backgroundGlass { settings.overlayGlassIntensity = glassIntensity }"), true,
                     "主题: 浓淡只在主题开着毛玻璃时套用,不开毛玻璃的主题不改用户自己选的浓淡")

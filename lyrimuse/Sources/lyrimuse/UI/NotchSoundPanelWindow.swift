@@ -63,9 +63,9 @@ final class NotchSoundPanelWindow {
             .padding(12)
             .frame(width: width, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+            .background {
+                LyricsGlassBackground(shape: RoundedRectangle(cornerRadius: 14, style: .continuous), intensity: .thick)
+            }
             .environment(\.colorScheme, .dark)
             .onHover { onHover($0) }
             // 设备增减、播放器音量那一行出没、「不支持调节音量」那句出没都会改高度:上沿不动,按新高度重摆。

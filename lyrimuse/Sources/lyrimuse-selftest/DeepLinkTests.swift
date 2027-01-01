@@ -2197,7 +2197,9 @@ func runDeepLinkTests() {
                 .components(separatedBy: "if s.").dropFirst().map { String($0.prefix { $0.isLetter }) }
             expectEqual([typed.count >= 15, typed.filter { !keys.contains("Keys.\($0),") } == []], [true, true],
                         "debug/restore: 还原时设回去的每个开关,退出时那份键单里都有")
-            expectEqual((theme + layout + ["overlayFadeOnHover", "overlayHoverOpacity", "overlayHoverControlsTrigger", "classicOverlayEnabled"])
+            // 背景是计算属性，调试快照按它实际写入的两个键还原。
+            let themeKeys = theme.flatMap { $0 == "overlayBackgroundStyle" ? ["overlayBackgroundGlass", "overlayUsesLiquidGlass"] : [$0] }
+            expectEqual((themeKeys + layout + ["overlayFadeOnHover", "overlayHoverOpacity", "overlayHoverControlsTrigger", "classicOverlayEnabled"])
                             .filter { !keys.contains("Keys.\($0),") }, [],
                         "debug/restore: 换主题、改排版、开淡化写的每个键都连存没存过一起记下")
             let quit = sourceBody("func applicationShouldTerminate(_ sender: NSApplication)", in: source("lyrimuse/AppDelegate.swift"))

@@ -15,6 +15,28 @@ enum NotchMetrics {
     /// 副行关着时主行往上提的量。行框竖直居中时字的上下留白差不到 1px,可整行阴影朝下
     /// (下移 1、半径 2),看上去下面更窄;提 1pt 让字连同阴影落在歌词行正中。见 05 章决策 73。
     static let singleLineOpticalLift: CGFloat = 1
+
+    static func sizing(screenTop: CGFloat, notchWidth: CGFloat, height: Double, centered: Bool,
+                       placement: NotchLyricsPlacement, left: NotchEarModule, right: NotchEarModule,
+                       fontSize: CGFloat, rowHeight: CGFloat, bottomProgress: Bool) -> NotchIslandSizing {
+        let location = placement.presentation(currentLineInEar: NotchEarModule.currentLineInEar(left: left, right: right))
+        return NotchIslandSizing(
+            screenTop: screenTop, notchWidth: notchWidth,
+            wantsControls: centered && left != .controls && right != .controls,
+            topRowLyrics: location == .topRow,
+            earLyrics: left.earLyric != nil || right.earLyric != nil || left == .title || left == .artist || right == .title || right == .artist,
+            fontSize: fontSize, belowHeight: location == .belowRow ? rowHeight : (bottomProgress ? progressLineStrip : 0),
+            requestedHeight: height)
+    }
+
+    @MainActor
+    static func sizing(screenTop: CGFloat, notchWidth: CGFloat, settings: AppSettings) -> NotchIslandSizing {
+        sizing(screenTop: screenTop, notchWidth: notchWidth, height: settings.notchLayoutHeight,
+               centered: settings.notchCenteredControls, placement: settings.notchLyricsPlacement,
+               left: settings.notchLeftEar, right: settings.notchRightEar,
+               fontSize: CGFloat(settings.notchFontSize), rowHeight: settings.notchEffectiveLyricRowHeight,
+               bottomProgress: settings.notchShowsProgressLine && settings.notchProgressLineStyle == .bottom)
+    }
     /// 收听里程碑报喜面板(`NotchMilestonePanel`)的高度:报喜时卡片 = 顶行 + 这一块。窗口高度也按它兜底。
     static let milestonePanelHeight: CGFloat = 76
     /// 报喜碎屑从卡片下沿往下落的距离;窗口在报喜卡片下面至少留出 `milestoneConfettiReach`(最远落点 + 最大一片的边长)。
@@ -113,6 +135,10 @@ protocol NotchChromeSource: ObservableObject {
     var isExpanded: Bool { get }
     /// 物理刘海的宽度,顶行中间要给它让出空当。无刘海屏幕是 0。
     var notchWidth: CGFloat { get }
+    var centeredControls: Bool { get }
+    var earInsets: NotchEarInsets { get }
+    var inlineHeaderEnabled: Bool { get }
+    var screenTop: CGFloat { get }
     var contentTopInset: CGFloat { get }
     /// 这块屏是刘海屏还是岛屏(`NotchIsland`)。
     var island: NotchIslandPlacement { get }
@@ -125,6 +151,7 @@ protocol NotchChromeSource: ObservableObject {
     /// 稳态、展开两份歌词行同高;卡片高度、展开区的位置、换歌歌名条、封面小图都按它。真窗口是控制器订阅三项设置
     /// 后镜像出来的值(`NotchWindowRoot` 只观察控制器);编辑台的替身现读设置。
     var lyricRowHeight: CGFloat { get }
+    var textMetrics: NotchTextMetrics { get }
     /// 展开区里那行"下一句歌词预览"会不会渲染 —— 决定要不要给它留高度。
     /// 曲目级信号(这首歌有没有歌词),不是"此刻有没有下一句",理由见
     /// NotchExpandedMetrics.height 的注释。
@@ -279,6 +306,29 @@ extension NotchChromeSource {
 
     /// 把承载方此刻的状态填进 Core 的 `NotchCardLayout`:卡片宽高和各块画不画的公式都在那里(selftest 按数值断言),
     /// 下面这些属性只是转发。真窗口和编辑台读的是同一份。
+    var showsBottomControls: Bool { expandedShowsControls && !centeredControls }
+
+    func topRowIconInset(left: NotchEarModule, right: NotchEarModule) -> CGFloat {
+        let waveModule = equalizerEar == .left ? left : right
+        return max(left == .artwork || right == .artwork ? earInsets.artwork : 0,
+                   showsEqualizer && !waveModule.yieldsEqualizer ? earInsets.equalizer : 0)
+    }
+
+    var inlineActions: [NotchQuickAction] {
+        expandedShowsQuickActions ? quickSlots.inlineActions(centeredControls: centeredControls) : []
+    }
+
+    var usesInlineHeader: Bool {
+        guard inlineHeaderEnabled, notchWidth == 0, hasTrack, !isAdBreakNow, !quickEditing,
+              lookSettings.notchLeftEar == .artwork, lookSettings.notchRightEar == .none,
+              !showsEqualizer || equalizerEar == .right else { return false }
+        return NotchIslandSizing.fitsInlineHeader(
+            width: expandedCardWidth, height: contentTopInset, centered: centeredControls,
+            padding: NotchMetrics.expandedContentInset, artworkInset: earInsets.artwork,
+            waveWidth: showsEqualizer ? EqualizerBars.width + earInsets.equalizer + NotchMetrics.earWaveSpacing : 0,
+            actionsWidth: CGFloat(inlineActions.count) * CGFloat(NotchQuickAction.cellWidth + NotchQuickAction.cellSpacing))
+    }
+
     var cardLayout: NotchCardLayout {
         NotchCardLayout(
             metrics: NotchMetrics.cardLayout(contentTopInset: contentTopInset), isCollapsed: isCollapsed, isExpanded: isExpanded, notchWidth: notchWidth,
@@ -288,13 +338,13 @@ extension NotchChromeSource {
             transientBannerActive: transientBannerActive, showsProgressLine: showsProgressLine,
             progressLineStyle: progressLineStyle, showsLyrics: showsLyrics,
             trackHasLyricPreview: expandedShowsLyricPreview, trackHasScrubber: expandedShowsScrubber,
-            expandedShowsNextLine: expandedShowsNextLine, expandedShowsControls: expandedShowsControls,
+            expandedShowsNextLine: expandedShowsNextLine, expandedShowsControls: showsBottomControls,
             trackInfoShowsArtwork: expandedTrackInfoShowsArtwork, trackInfoShowsTitle: expandedTrackInfoShowsTitle,
             trackInfoShowsArtist: expandedTrackInfoShowsArtist, trackInfoShowsAlbum: expandedTrackInfoShowsAlbum,
             expandedShowsQuickActions: expandedShowsQuickActions,
             expandedQuickActionRows: NotchQuickEdit.shownRowCount(quickSlots, visibleSlots: expandedQuickVisibleSlots, editing: quickEditing),
-            idlePanelHeight: idlePanelHeight,
-            topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight, islandEarGap: island.earGap)
+            textMetrics: textMetrics, inlineHeader: usesInlineHeader, idlePanelHeight: idlePanelHeight,
+            topRowLyricsWidth: topRowLyricsWidth, centeredControls: centeredControls, quickEditHintHeight: quickEditHintHeight, islandEarGap: island.earGap)
     }
 
     /// 展开卡头部快捷操作一行看得见几格:按展开卡的真实宽度、封面和文字开着没有算(按设置算、不看广告态:广告期间文字项

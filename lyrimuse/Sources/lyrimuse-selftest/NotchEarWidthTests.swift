@@ -170,11 +170,12 @@ func runNotchEarWidthTests() {
             .filter { sourceBytes($0.1, contain: name) }.map { "\($0.0):\(name)" }
     }
     expectEqual(leftovers, [], "恒等宽(契约): 开关、左右耳各自的宽度、拖柄、分开时的读数和它们的入口都不在了")
-    expectEqual(sourceHas(recompute, "let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)\nvar steadyWidth")
+    expectEqual(sourceHas(recompute, "let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)")
+                && sourceHas(recompute, "height: placement == .topRow ? requestedTopRowHeight : requestedHeight,")
                 && sourceHas(recompute, "if placement == .topRow {\nlet fit = NotchTopRowLyrics.fit(\nsteadyWidth: steadyWidth,")
                 && sourceHas(recompute, "let newExpanded = NotchWidthBounds.expandedWidth("),
                 true, "恒等宽(契约): 真窗口只走等宽那一条路,展开宽按「展开 ≥ 稳态」")
-    expectEqual(sourceHas(chrome, "topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight, islandEarGap: island.earGap)")
+    expectEqual(sourceHas(chrome, "topRowLyricsWidth: topRowLyricsWidth, centeredControls: centeredControls, quickEditHintHeight: quickEditHintHeight, islandEarGap: island.earGap)")
                 && !chrome.contains("steadyOffset:")
                 && sourceHas(chrome, "func isEarAtMinimumWidth(_ side: NotchEqualizerEar) -> Bool { isCardAtMinimumWidth }"),
                 true, "恒等宽(契约): 卡片布局不再传稳态偏移(恒 0),音浪居中判据两只耳朵一起判")

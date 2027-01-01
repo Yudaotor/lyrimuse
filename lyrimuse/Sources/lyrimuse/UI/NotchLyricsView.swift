@@ -55,6 +55,7 @@ struct NotchLyricsView: View {
     /// 真正画出来的那一条。跟 `hoveredQuickAction` 分开存是为了那 260ms 的首次延迟(扫过一排键时
     /// 不该一路闪气泡);存整个 hint 而不只是文案,是因为气泡要**定位到那颗键**,文案和落点必须同源。
     @State var shownQuickActionTooltip: QuickActionHint?
+    @State private var inlineTooltip: QuickActionHint?
     /// 头部那排往下弹的气泡刚收掉、还在淡出:头部那层等它淡完再回到歌词下面(`trackHeaderBubbleFade`)。
     @State private var headerBubbleLingers = false
     /// 「打开菜单栏面板」底下的测量点:点了按键在屏幕上的位置开面板(05 章决策 167)。头部那排和空闲卡片那排不同时画,共用这一个。
@@ -77,29 +78,20 @@ struct NotchLyricsView: View {
             let ears = controller.earWidths(cardWidth: proxy.size.width, offset: cardOffset)
             ZStack(alignment: .top) {
                 backgroundLayers(size: proxy.size)
-                // 这几种时候铺一层纯黑盖住卡片样式自己的底,底色只剩"像不像刘海"一个标准:
-                // - 收起态(没在播放、没 hover):卡片就是挂在真刘海边上的一小块,深色渐变/磨砂/封面模糊底在真刘海的纯黑旁边都是
-                //   "看得出来的一块灰",收起就该和机器刘海一个颜色;
-                // - 压根没有曲目:没有封面可跟、没有内容要衬(尺寸由 collapsesWhenPaused 管,底色不看它),hover 展开时同样黑底;
-                // - 广告期间:广告没有封面可跟(`accent` 退回默认冷色、`coverArt` 风格退回那块灰),底色既衬不了内容、也代表不了这一刻
-                //   在放什么。广告一结束自动退回原风格。
-                // 用 opacity 而不是 if/else 换填充,不硬切。收起那一档跟外层弹簧走;没有曲目、广告这两档可能不带尺寸变化,外层弹簧
-                // 带不动,另挂一条曲线,所以拆成两层。那条曲线只套在 opacity 上(`.animation(_:body:)`):写成整层的
-                // `.animation(_:value:)` 的话,这两档跟卡片收放同一拍变时黑罩的尺寸也改走它、跟外形那条弹簧对不上,
-                // 卡片边上露出一条底色(05 章决策 179)。
-                // 用纯 `Color` 而不是 `NotchHangingShape.fill(.black)`:形状填充是 CG 路径光栅化、卡片每变一次尺寸就重画一遍整卡,而
-                // `Color` 只是一层 backgroundColor;圆角交给外层那道统一的 clipShape(理由同 backgroundLayer 里的打底层)。
-                Color.black
-                    .opacity(controller.isCollapsed ? 1 : 0)
-                Color.black
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
-                        $0.opacity(isIdleNoTrack || controller.isAdBreakNow ? 1 : 0)
-                    }
+                // 只有非玻璃样式需要在空闲、收起和广告时与物理刘海融在一起。
+                if activeCardStyle != .frostedGlass {
+                    Color.black
+                        .opacity(controller.isCollapsed ? 1 : 0)
+                    Color.black
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
+                            $0.opacity(isIdleNoTrack || controller.isAdBreakNow ? 1 : 0)
+                        }
+                }
                 // 刘海空当里的品牌胶囊(notchSeam)直接钉在 ZStack 顶部居中,不画在顶行的 HStack 里:位置只由 ZStack 的居中对齐
                 // 决定,跟耳朵怎么换、怎么长都无关。挂在顶行里的话,收放过渡中按离场 / 插入时的耳宽布局,胶囊会跑出刘海的遮挡范围、
                 // 在屏幕上漏出来一会。它本来就不属于哪只耳朵,顶行里这个位置只留同宽的空当(notchGap)。
                 notchSeam
-                    .frame(height: controller.contentTopInset)
+                    .frame(height: controller.screenTop)
                     .offset(x: -cardOffset)
                     .opacity(revealContentOpacity)
                 VStack(spacing: 0) {
@@ -109,7 +101,8 @@ struct NotchLyricsView: View {
                     // 两种形态是**同一个** topRow 按 isCollapsed 换耳朵里的内容,不是两个视图
                     // 在这里 if/else 互换(理由见 topRow 头注)。
                     topRow(leftEarWidth: ears.left, rightEarWidth: ears.right)
-                        .frame(height: controller.contentTopInset)
+                        .frame(height: controller.contentTopInset + (controller.isExpanded ? controller.cardLayout.inlineHeaderExtraHeight : 0))
+                        .shadow(color: glassControlShadow, radius: 1, y: 0.5)
                     // 顶行以下的一切(曲目信息头部 / 歌词行 / 展开区)**不在这个 VStack 里**,
                     // 而是作为外层 ZStack 的 overlay 各自定宽、定 y、以卡片中心为锚(见 cardBodyLayer)。
                     // 卡片的高度本来就由 NotchChromeSource.cardHeight 给 NotchWindowRoot 钉死,不靠这里堆出来。
@@ -160,6 +153,9 @@ struct NotchLyricsView: View {
                         .opacity(revealContentOpacity)
                 }
             }
+            // 顶行提示向下伸进歌词区，必须在歌词上面，分行版和底部播放键仍用各自的提示。
+            .modifier(QuickActionTooltipOverlay(hovered: inlineHint, shown: $inlineTooltip,
+                                                tint: accentOrWhite, edge: .bottom, coversLyrics: true))
             // 收听里程碑:报喜面板顶替顶行以下那一块;卡片高度那边换成同一个 milestonePanelHeight。
             .overlay(alignment: .top) {
                 if let milestone = controller.milestone, !controller.isCollapsed {
@@ -176,9 +172,10 @@ struct NotchLyricsView: View {
             // 歌词行上(稳态那份歌词行这时让开,见 cardBodyLayer)。常驻:收回 / 换下一条的动画才演得出来。
             .overlay(alignment: .top) {
                 NotchTrackDropStrip(
-                    drop: shownTrackDrop, noteTint: trackDropNoteTint, width: controller.steadyCardWidth,
-                    height: controller.showsLyrics ? controller.lyricRowHeight : NotchMetrics.trackDropHeight,
-                    animated: !reduceMotion)
+                    drop: shownTrackDrop, noteTint: trackDropNoteTint, noteSize: controller.textMetrics.trackNoteSize,
+                    titleFont: playback.mainFont, artistFont: playback.mainDetailFont, width: controller.steadyCardWidth,
+                    height: controller.showsLyrics ? controller.lyricRowHeight : controller.cardLayout.trackDropHeight,
+                    showsScrim: activeCardStyle != .frostedGlass, animated: !reduceMotion)
                     .padding(.top, controller.contentTopInset)
                     .opacity(revealContentOpacity)
             }
@@ -266,6 +263,21 @@ struct NotchLyricsView: View {
         // 窗口为投影留的余量见 NotchLyricsWindowController.recomputeGeometry。
     }
 
+    private var inlineHint: QuickActionHint? {
+        guard controller.isExpanded, controller.usesInlineHeader, let hint = hoveredQuickAction,
+              !hint.key.hasPrefix(QuickActionHint.transportKeyPrefix) else { return nil }
+        return hint
+    }
+
+    private var activeCardStyle: NotchCardStyle {
+        controller.isExpanded ? (playback.notchExpandedCardStyle ?? playback.notchCardStyle) : playback.notchCardStyle
+    }
+
+    /// 亮色窗口上的白色控件只给字形加阴影，保留整块玻璃的透光度。歌词已有独立的文字阴影。
+    private var glassControlShadow: Color {
+        activeCardStyle == .frostedGlass ? .black.opacity(0.55) : .clear
+    }
+
     // 「跟随封面」背景:跟"歌词窗口"的 artworkBackground(LyricsWindowView.swift)同一套效果(封面整图放大、高斯模糊、压一层
     // 半透明黑),缩小到灵动岛胶囊尺寸。模糊图要等烘焙好才有,所以 .coverArt 不走 `NotchCardStyle.backdrop`,
     // 在背景层直接铺 PlaybackCoordinator 预烘焙好的模糊图(`blurredArtworkImage`,烘焙参数见
@@ -283,6 +295,9 @@ struct NotchLyricsView: View {
         let resting = playback.notchCardStyle
         let expanded = playback.notchExpandedCardStyle ?? resting
         backgroundLayer(style: resting, size: size)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                $0.opacity(expanded == .frostedGlass && resting != expanded && controller.isExpanded ? 0 : 1)
+            }
         if expanded != resting {
             backgroundLayer(style: expanded, size: size)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
@@ -318,7 +333,8 @@ struct NotchLyricsView: View {
             // (05 章决策 114)。背景平时不变,合成一次就一直用。
             .compositingGroup()
         } else {
-            style.backdrop
+            style.backdrop(outline: controller.cardOutline, size: size, glassStyle: playback.notchGlassStyle,
+                           tuning: playback.notchGlassTuning, refreshActive: surfaceVisible && activeCardStyle == .frostedGlass)
         }
     }
 
@@ -394,6 +410,7 @@ struct NotchLyricsView: View {
             if controller.showsExpandedTrackInfo {
                 trackInfoHeader
                     .frame(width: controller.expandedCardWidth, height: headerHeight, alignment: .top)
+                    .shadow(color: glassControlShadow, radius: 1, y: 0.5)
                     .padding(.top, top)
                     .modifier(NotchCardLayerActive(active: expanded, staggered: staggered))
                     .zIndex(NotchQuickEdit.headerAboveLyrics(bubbleShowing: showsHeaderBubble || headerBubbleLingers,
@@ -428,6 +445,7 @@ struct NotchLyricsView: View {
             // 而且用户主动指向展开这个动作本身就说明他现在想看更多 —— 连里面那行下一句预览也照常画。
             expandedContent
                 .frame(width: controller.expandedCardWidth)
+                .shadow(color: glassControlShadow, radius: 1, y: 0.5)
                 .padding(.top, top + headerHeight + controller.expandedLyricCellHeight)
                 .modifier(NotchCardLayerActive(active: expanded, staggered: staggered))
         }

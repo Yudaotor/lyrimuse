@@ -4425,7 +4425,7 @@ enum NotchBehaviorItem: String, CaseIterable, Identifiable {
     /// 归「歌词行」:它讲的是这一行**怎么画**。
     case karaoke
     case collapseWhenPaused
-    /// 灵动岛所在屏幕的当前 Space 是全屏 App 时收起歌词行,无刘海屏整卡隐藏(`AppSettings.notchHideInFullScreen`)。归「行为」。
+    /// 开启后，灵动岛所在屏幕有全屏应用时隐藏整张卡片(`AppSettings.notchHideInFullScreen`)。归「行为」。
     case hideInFullScreen
     /// 锁屏时把灵动岛摆到锁屏之上(`AppSettings.notchShowOnLockScreen`)。归「行为」。
     case showOnLockScreen
@@ -4754,7 +4754,7 @@ extension NotchLyricsColor {
     }
 }
 
-/// 「副行」那一行:主歌词下方那 11pt 显示什么,四选一(不显示 / 下一句 / 译文 / 罗马音),
+/// 「副行」那一行:主歌词下方显示什么,四选一(不显示 / 下一句 / 译文 / 罗马音),
 /// 默认「下一句」。开着副行时歌词行的高度下限是放得下两行(`NotchLyricRowMetrics.effectiveRowHeight`),
 /// 默认高度就停在这个下限上;关掉又矮回一行的高度。跟「对齐方式」一样是歌词行自己的**顶层**
 /// 设置项(`SettingsRow`,不是从属的 `SettingsSubRow`),顺序紧跟「对齐方式」。
@@ -4783,7 +4783,7 @@ private struct LyricSecondaryLineRow: View {
     }
 }
 
-/// 「高度」那一行:歌词行的高度,平时和展开时同高,上限 44(`NotchLyricRowMetrics.rowHeight`),默认刚好放得下文字。
+/// 「高度」那一行:歌词行的高度,平时和展开时同高,上限见 `NotchLyricRowMetrics.rowHeight`,默认刚好放得下文字。
 /// 滑杆下界跟着字号和副行现算(`AppSettings.notchLyricRowHeightRange`);设定值低于下界时,滑杆和读数都按实际画出来的
 /// 高度显示(同宽度滑杆「实际宽度 = max(设定值, 耳朵下限)」的口径)。拖动写回走 `setNotchLyricRowHeight(fromSlider:)`:
 /// 拖到最底存成「刚好放得下」,之后开关副行仍跟着最小值走。控件照「字体」组「字号」那一行:`SteppedSlider` 150 + 读数 46。
@@ -4920,9 +4920,7 @@ struct NotchLyricRowSettingsRows: View {
 /// 控件形态的理由(下拉不用分段、`.fixedSize()` 不能省、`SteppedSlider` 不画刻度点、相等守卫)
 /// 都写在那边,这里不复述。
 ///
-/// 只管歌词文字、字号只调主行、副行与展开预览固定 11pt —— 这些跟悬浮歌词那三行不同的地方由
-/// 「粗细」「字号」两行的 ⓘ 说清,不然用户会拖着滑杆等副行变大。范围真源在 Core
-/// `NotchLyricRowMetrics.mainFontSizeRange`,help 文案里的数字也从那里取,不手抄。
+/// 大字档同步放大副行。字号范围与菜单栏面板共用 NotchLyricRowMetrics。
 @MainActor
 struct NotchFontSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -4938,10 +4936,6 @@ struct NotchFontSettingsRows: View {
 
     private var sizeRange: ClosedRange<Double> {
         Double(NotchLyricRowMetrics.mainFontSizeRange.lowerBound)...Double(NotchLyricRowMetrics.mainFontSizeRange.upperBound)
-    }
-
-    private var sizeHelp: String {
-        String(format: L10n.t("仅调整主行；副行和下一句预览固定为 %@pt"), "\(Int(NotchLyricRowMetrics.secondaryFontSize))")
     }
 
     // 浮层里字号单独一框,一列放不下时可以排到别的列(`SettingsRowGroupStack` 分列,14 章决策 248);抽屉里一框。
@@ -4982,7 +4976,7 @@ struct NotchFontSettingsRows: View {
     }
 
     @ViewBuilder private var sizeRow: some View {
-        SettingsRow(icon: "textformat.size", title: L10n.t("字号"), help: sizeHelp) {
+        SettingsRow(icon: "textformat.size", title: L10n.t("字号")) {
             HStack(spacing: 8) {
                 SteppedSlider(value: Binding(
                     get: { fontSizeThrottle.value(or: settings.notchFontSize) },
@@ -5011,15 +5005,31 @@ struct NotchFontSettingsRows: View {
 /// 组合说不清楚。标题行只负责把四项圈成一组。
 @MainActor
 struct NotchExpandedSettingsRows: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    private func actionVisible(_ action: NotchQuickAction) -> Binding<Bool> {
+        Binding(get: { settings.notchQuickSlots.placed.contains(action) },
+                set: { settings.notchQuickSlots = settings.notchQuickSlots.setting(action, visible: $0) })
+    }
+
     var body: some View {
         SettingsRowGroupStack {
-            NotchExpandedLyricListRows()
+            NotchQuickActionsEditor()
+            SettingsTileGrid(columns: 3) {
+                SettingsToggleTile(icon: "rectangle.topthird.inset.filled", title: L10n.t("合并到顶行"),
+                                   isOn: $settings.notchInlineHeader)
+                SettingsToggleTile(icon: NotchQuickAction.toggleLyrics.symbolName, title: L10n.t("隐藏歌词按钮"),
+                                   isOn: actionVisible(.toggleLyrics))
+                    .disabled(!settings.notchExpandedShowsQuickActions)
+                SettingsToggleTile(icon: NotchQuickAction.close.symbolName, title: L10n.t("关闭灵动岛按钮"),
+                                   isOn: actionVisible(.close))
+                    .disabled(!settings.notchExpandedShowsQuickActions)
+            }
             SettingsTileGrid(columns: 3) {
                 NotchBehaviorToggleTile(item: .expandedShowsControls)
                 NotchBehaviorToggleTile(item: .expandedShowsLyricsOffset)
                 NotchBehaviorToggleTile(item: .expandedShowsQuickActions)
             }
-            NotchQuickActionsEditor()
             SettingsTileGrid(title: L10n.t("曲目信息"),
                                help: L10n.t("展开时显示在歌词行上方；全部关闭时不占空间"),
                                columns: 4) {
@@ -5028,6 +5038,7 @@ struct NotchExpandedSettingsRows: View {
                 NotchBehaviorToggleTile(item: .expandedShowsArtist)
                 NotchBehaviorToggleTile(item: .expandedShowsAlbum)
             }
+            NotchExpandedLyricListRows()
         }
     }
 }

@@ -10,13 +10,17 @@ import SwiftUI
 /// 接着画刚才那条。停着时又换了一首(`NotchTrackDrop.replacing`):条子不动,旧的往下掉出去、新的从顶上落进来(`NotchTrackDropRoll`)。
 ///
 /// 字一律白(歌名 96%、歌手 62%),颜色只给歌名前那枚音符;字底下垫一层淡淡的暗晕,封面有亮块时字不糊进底里。
-/// 暗晕原地跟着淡入淡出,不跟着字走。
+/// 玻璃上只保留字影，避免暗晕被歌名条裁成一块带直边的色带。
 struct NotchTrackDropStrip: View {
     let drop: NotchTrackDrop?
     /// 音符的颜色(`NotchLyricsView.trackDropNoteTint`)。
     let noteTint: Color
+    let noteSize: CGFloat
+    let titleFont: Font
+    let artistFont: Font
     let width: CGFloat
     let height: CGFloat
+    let showsScrim: Bool
     /// false = 「减弱动态效果」开着:原地淡入淡出,不拉不推。
     let animated: Bool
 
@@ -31,7 +35,9 @@ struct NotchTrackDropStrip: View {
     var body: some View {
         let progress: CGFloat = drop == nil ? 0 : 1
         ZStack {
-            scrim.modifier(NotchTrackDropReveal(progress: progress, travel: 0))
+            if showsScrim {
+                scrim.modifier(NotchTrackDropReveal(progress: progress, travel: 0))
+            }
             NotchTrackDropRoll(drop: drop ?? lastShown, travel: height, animated: animated) { title, artist in
                 line(title: title, artist: artist)
             }
@@ -65,13 +71,13 @@ struct NotchTrackDropStrip: View {
             // 音符用 Text 包着画,别写成单独的 Image(systemName:):单独的符号图在这棵树里跟着整行往上收、离条子上沿三四 pt 时
             // 会整枚不画(歌名照常),包进 Text 就跟歌名一起走(见 05 章决策 68)。
             Text(Image(systemName: "music.note"))
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: noteSize, weight: .medium))
                 .foregroundStyle(noteTint)
                 .animation(.easeInOut(duration: 0.35), value: noteTint)
                 .fixedSize()
                 .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(titleFont)
                 .foregroundStyle(.white.opacity(0.96))
             if !artist.isEmpty {
                 Text(verbatim: "·")
@@ -80,7 +86,7 @@ struct NotchTrackDropStrip: View {
                     .fixedSize()
                     .accessibilityHidden(true)
                 Text(artist)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(artistFont)
                     .foregroundStyle(.white.opacity(0.62))
             }
         }

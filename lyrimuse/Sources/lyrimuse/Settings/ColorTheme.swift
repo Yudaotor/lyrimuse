@@ -1,6 +1,6 @@
 import AppKit
-import AppKit
 import Foundation
+import LyrimuseCore
 
 // 经典悬浮窗"配色主题"——内置预设一键套用 + 自定义主题另存复用。只打包配色字段:文字色
 // (= 逐字的已唱色)与它的「跟随封面」、未唱色与它的「跟随封面」、译文色、背景色、毛玻璃开关与浓淡、
@@ -25,6 +25,9 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
     public var backgroundGlass: Bool
     /// 毛玻璃浓淡(`AppSettings.overlayGlassIntensity`),只在 `backgroundGlass` 开着时有意义。
     var glassIntensity: OverlayGlassIntensity
+    /// 旧主题没有这个字段，继续使用原来的毛玻璃着色和浓淡。
+    var liquidGlassStyle: LyricsGlassStyle?
+    var glassTuning: LyricsGlassTuning
     public var textStrokeEnabled: Bool
     public var textStrokeColorHex: String
     /// 文字色(已唱)跟随封面主色(`AppSettings.followsCoverArt`);开着时 `foregroundColorHex` 只是备用色。
@@ -41,6 +44,8 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
         foregroundColorHex: String, karaokeUnsungColorHex: String? = nil, translationColorHex: String = "",
         backgroundColorHex: String,
         backgroundGlass: Bool = false, glassIntensity: OverlayGlassIntensity = .default,
+        liquidGlassStyle: LyricsGlassStyle? = nil,
+        glassTuning: LyricsGlassTuning = .init(),
         textStrokeEnabled: Bool, textStrokeColorHex: String,
         followsCoverArt: Bool = false, karaokeUnsungFollowsCoverArt: Bool = false, rainbow: Bool = false
     ) {
@@ -52,6 +57,8 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
         self.backgroundColorHex = backgroundColorHex
         self.backgroundGlass = backgroundGlass
         self.glassIntensity = glassIntensity
+        self.liquidGlassStyle = backgroundGlass ? liquidGlassStyle : nil
+        self.glassTuning = glassTuning
         self.textStrokeEnabled = textStrokeEnabled
         self.textStrokeColorHex = textStrokeColorHex
         self.followsCoverArt = followsCoverArt
@@ -96,6 +103,8 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
         backgroundColorHex = try c.decode(String.self, forKey: .backgroundColorHex)
         backgroundGlass = try c.decodeIfPresent(Bool.self, forKey: .backgroundGlass) ?? false
         glassIntensity = (try? c.decodeIfPresent(OverlayGlassIntensity.self, forKey: .glassIntensity)) ?? .default
+        liquidGlassStyle = backgroundGlass ? (try? c.decodeIfPresent(LyricsGlassStyle.self, forKey: .liquidGlassStyle)) : nil
+        glassTuning = LyricsGlassTuning(stored: try? c.decode([String: Double].self, forKey: .glassTuning))
         textStrokeEnabled = try c.decodeIfPresent(Bool.self, forKey: .textStrokeEnabled)
             ?? c.decodeIfPresent(Bool.self, forKey: .legacyTextShadowEnabled)
             ?? false
@@ -119,6 +128,8 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
         try c.encode(backgroundColorHex, forKey: .backgroundColorHex)
         try c.encode(backgroundGlass, forKey: .backgroundGlass)
         try c.encode(glassIntensity, forKey: .glassIntensity)
+        try c.encodeIfPresent(liquidGlassStyle, forKey: .liquidGlassStyle)
+        if liquidGlassStyle != nil { try c.encode(glassAppearance, forKey: .glassTuning) }
         try c.encode(textStrokeEnabled, forKey: .textStrokeEnabled)
         try c.encode(textStrokeColorHex, forKey: .textStrokeColorHex)
         try c.encode(followsCoverArt, forKey: .followsCoverArt)
@@ -128,7 +139,7 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
 
     private enum CodingKeys: String, CodingKey {
         case id, name, foregroundColorHex, karaokeUnsungColorHex, translationColorHex
-        case backgroundColorHex, backgroundGlass, glassIntensity
+        case backgroundColorHex, backgroundGlass, glassIntensity, liquidGlassStyle, glassTuning
         case textStrokeEnabled, textStrokeColorHex, followsCoverArt, karaokeUnsungFollowsCoverArt, rainbow
         case legacyTextShadowEnabled = "textShadowEnabled"
         case legacyTextShadowColorHex = "textShadowColorHex"
@@ -263,11 +274,29 @@ extension ColorTheme {
         rainbow == other.rainbow
             && (rainbow || textColorsMatch(other))
             && translationColorHex == other.translationColorHex
-            && backgroundColorHex == other.backgroundColorHex
             && backgroundGlass == other.backgroundGlass
-            && (!backgroundGlass || glassIntensity == other.glassIntensity)
+            && backgroundMatches(other)
             && textStrokeEnabled == other.textStrokeEnabled
             && (!textStrokeEnabled || textStrokeColorHex == other.textStrokeColorHex)
+    }
+
+    // 只保存看得见的参数。实时刷新随窗口设置保留，不随主题切换。
+    private var glassAppearance: [String: Double] {
+        var values = ["transparency": glassTuning.transparency]
+        if liquidGlassStyle == .regular {
+            values["blur"] = glassTuning.blur
+            values["dim"] = glassTuning.dim
+        }
+        return values
+    }
+
+    private func backgroundMatches(_ other: ColorTheme) -> Bool {
+        if backgroundGlass, liquidGlassStyle != nil || other.liquidGlassStyle != nil {
+            return liquidGlassStyle == other.liquidGlassStyle
+                && glassAppearance == other.glassAppearance
+        }
+        return backgroundColorHex == other.backgroundColorHex
+            && (!backgroundGlass || glassIntensity == other.glassIntensity)
     }
 
     private func textColorsMatch(_ other: ColorTheme) -> Bool {
@@ -288,6 +317,8 @@ extension ColorTheme {
             backgroundColorHex: settings.backgroundColorHex,
             backgroundGlass: settings.overlayBackgroundGlass,
             glassIntensity: settings.overlayGlassIntensity,
+            liquidGlassStyle: settings.overlayBackgroundStyle == .liquidGlass ? settings.overlayGlassStyle : nil,
+            glassTuning: settings.overlayGlassTuning,
             textStrokeEnabled: settings.textStrokeEnabled,
             textStrokeColorHex: settings.textStrokeColorHex,
             followsCoverArt: settings.followsCoverArt,
@@ -307,9 +338,18 @@ extension ColorTheme {
         settings.foregroundColorHex = foregroundColorHex
         settings.karaokeUnsungColorHex = karaokeUnsungColorHex
         settings.overlayTranslationColorHex = translationColorHex
-        settings.backgroundColorHex = backgroundColorHex
-        settings.overlayBackgroundGlass = backgroundGlass
-        if backgroundGlass { settings.overlayGlassIntensity = glassIntensity }
+        if backgroundGlass, let liquidGlassStyle {
+            settings.overlayGlassTuning = settings.overlayGlassTuning.adjusting(
+                blur: liquidGlassStyle == .regular ? glassTuning.blur : nil,
+                dim: liquidGlassStyle == .regular ? glassTuning.dim : nil,
+                transparency: glassTuning.transparency)
+            settings.overlayGlassStyle = liquidGlassStyle
+            settings.overlayBackgroundStyle = .liquidGlass
+        } else {
+            settings.backgroundColorHex = backgroundColorHex
+            settings.overlayBackgroundStyle = backgroundGlass ? .frostedGlass : .color
+            if backgroundGlass { settings.overlayGlassIntensity = glassIntensity }
+        }
         settings.textStrokeEnabled = textStrokeEnabled
         settings.textStrokeColorHex = textStrokeColorHex
         settings.overlayRainbow = rainbow

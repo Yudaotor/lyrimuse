@@ -146,7 +146,9 @@ extension NotchCardStyle {
     var displayName: String {
         switch self {
         case .solidBlack: return L10n.t("纯黑")
-        case .frostedGlass: return L10n.t("毛玻璃")
+        case .frostedGlass:
+            if #available(macOS 26.0, *) { return L10n.t("液态玻璃") }
+            return L10n.t("毛玻璃")
         case .darkGradient: return L10n.t("深色渐变")
         case .coverArt: return L10n.t("跟随封面")
         }
@@ -156,15 +158,18 @@ extension NotchCardStyle {
     // 处理的,这里给它的只是"没有封面数据时的兜底":纯黑,跟机器刘海融成一块。不代表
     // .coverArt 的实际效果,不要在其它地方依赖这条分支来渲染 .coverArt。
     //
-    // 三种都是不套形状的整块视图,圆角交给外层那道统一的裁剪:形状填充是 CG 路径光栅化,卡片每变一次尺寸
-    // 就重画整卡;纯色、渐变、材质视图尺寸变了只改图层边界(05 章决策 98)。
     @ViewBuilder
-    var backdrop: some View {
+    func backdrop(outline: NotchCardOutline, size: CGSize, glassStyle: LyricsGlassStyle, tuning: LyricsGlassTuning,
+                  refreshActive: Bool) -> some View {
         switch self {
         case .solidBlack, .coverArt:
             Color.black
         case .frostedGlass:
-            Rectangle().fill(.thickMaterial)
+            NotchCardOutlineReader(outline: outline) { shape in
+                let corner = shape.cornerMetrics(in: CGRect(origin: .zero, size: size)).radius
+                LyricsPanelGlass(shape: shape, style: glassStyle, tuning: tuning, radius: corner, extendsAboveCard: true,
+                                 refreshActive: refreshActive)
+            }
         case .darkGradient:
             // 从左上到右下过渡,比纯黑多一点点冷色调层次感,又不像磨砂玻璃那样会透出
             // 桌面背景色。

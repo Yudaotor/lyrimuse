@@ -153,17 +153,7 @@ enum LyrimuseActionRunner {
             toggleAllLyrics(on: on)
         // 先读这一首此刻的状态再写,界面都没开时也不会按反;按下去看不到星,做了什么都回声。
         case .toggleFavoriteHotkey:
-            PlaybackCoordinator.shared.toggleFavoritedFromShortcut(on: on) { result in
-                switch result {
-                case .liked: GlobalHotkeys.flashHint(icon: "heart.fill", text: L10n.t("已喜欢"))
-                case .unliked: GlobalHotkeys.flashHint(icon: "heart", text: L10n.t("已取消喜欢"))
-                case .notPlaying: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("未在播放"))
-                case .unsupported: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("当前播放器不支持喜欢"))
-                case .failed: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("写入失败"))
-                case .needsPermission:
-                    GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("需要在系统设置中允许控制 Apple Music"))
-                }
-            }
+            PlaybackCoordinator.shared.toggleFavoritedFromShortcut(on: on) { $0.flash(includeSuccess: true) }
         case .openPlayerHotkey:
             IdlePlaybackActions.openPlayerApp(IdlePlaybackActions.currentOrLastPlayer)
         // 同左键点状态栏图标。打开的面板当 key,空格、方向键直接管用(`PanelPlaybackKeys`,06 章决策 91)。

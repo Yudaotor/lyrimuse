@@ -131,6 +131,8 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var notchCardStyle: NotchCardStyle = .coverArt
     /// hover 展开时的风格;nil = 同 `notchCardStyle`。
     @Published private(set) var notchExpandedCardStyle: NotchCardStyle?
+    @Published private(set) var notchGlassStyle = AppSettings.defaultNotchGlassStyle
+    @Published private(set) var notchGlassTuning = LyricsGlassTuning()
     /// 稳态/展开那一行两只耳朵各显示什么(见 NotchEarModule)。
     @Published private(set) var leftEar: NotchEarModule = .title
     @Published private(set) var rightEar: NotchEarModule = .artist
@@ -175,7 +177,7 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
     /// 副行开着时主行那一格给多高(`lyricTextColumn`):随字号走,公式只在 Core 一份。
     @Published private(set) var mainLineHeight: CGFloat =
         NotchLyricRowMetrics.mainLineHeight(fontSize: CGFloat(AppSettings.shared.notchFontSize))
-    /// 主行字号本身(已夹回 11…17)。`mainFont` 是 Font、取不出数值,而间奏「•••」的圆点要按字号
+    /// 主行字号本身(已夹回 11…32)。`mainFont` 是 Font、取不出数值,而间奏「•••」的圆点要按字号
     /// 等比给尺寸 —— 跟歌词窗口 / 悬浮歌词同一套 0.32 / 0.3 比例,见 `lyricContent` 里那处调用。
     @Published private(set) var mainFontSize: CGFloat =
         NotchLyricRowMetrics.clampedMainFontSize(CGFloat(AppSettings.shared.notchFontSize))
@@ -456,6 +458,8 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
                 .sink { [weak self] in self?.expandedAccent = $0 },
             s.$notchCardStyle.removeDuplicates().sink { [weak self] in self?.notchCardStyle = $0 },
             s.$notchExpandedCardStyle.removeDuplicates().sink { [weak self] in self?.notchExpandedCardStyle = $0 },
+            s.$notchGlassStyle.removeDuplicates().sink { [weak self] in self?.notchGlassStyle = $0 },
+            s.$notchGlassTuning.removeDuplicates().sink { [weak self] in self?.notchGlassTuning = $0 },
             s.$notchLeftEar.removeDuplicates().sink { [weak self] in self?.leftEar = $0 },
             s.$notchRightEar.removeDuplicates().sink { [weak self] in self?.rightEar = $0 },
             s.$notchEarLyricsAlignment.removeDuplicates().sink { [weak self] in self?.earLyricsAlignment = $0 },

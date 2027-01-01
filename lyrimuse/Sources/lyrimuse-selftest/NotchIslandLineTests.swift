@@ -186,8 +186,8 @@ func notchIslandLineChecks() {
     expectEqual([sourceHas(body, "Color.clear.frame(width: controller.topRowLineGap)"),
                  sourceHas(body, "singleLyricLine(restingAlignment: resting, followAnchorX: anchor)"),
                  sourceHas(chrome, "NotchTopRowLyrics.lineGap(notchWidth: notchWidth, islandEarGap: island.earGap)"),
-                 sourceHas(preview, "notchWidth: yieldsToIsland ? topRowLineGap : notchWidth)"),
-                 sourceHas(ui("NotchLyricsWindowController.swift"), "notchWidth: NotchTopRowLyrics.lineGap(notchWidth: geo.notchWidth, islandEarGap: geo.island.earGap))"),
+                 sourceHas(preview, "notchWidth: yieldsToIsland ? topRowLineGap : notchWidth,"),
+                 sourceHas(ui("NotchLyricsWindowController.swift"), "notchWidth: NotchTopRowLyrics.lineGap(notchWidth: geo.notchWidth, islandEarGap: geo.island.earGap),"),
                  sourceHas(ui("OverlayScrollingLyricRow.swift"), "spec?.followAnchorX != next.followAnchorX")],
                 Array(repeating: true, count: 6), "跨系统岛接线: 视图、真窗口、预览同一个空当,跟唱锚点传到图层行、变了重新摆")
 }

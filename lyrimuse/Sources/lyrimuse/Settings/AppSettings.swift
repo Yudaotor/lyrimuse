@@ -290,7 +290,8 @@ final class AppSettings: ObservableObject {
         Keys.classicOverlayEnabled, Keys.overlayFadeOnHover, Keys.overlayHoverOpacity, Keys.overlayToolbarFollowsTheme,
         Keys.overlayHoverControlsTrigger,
         Keys.foregroundColorHex, Keys.karaokeUnsungColorHex, Keys.overlayTranslationColorHex, Keys.backgroundColorHex,
-        Keys.overlayBackgroundGlass, Keys.overlayGlassIntensity, Keys.textStrokeEnabled, Keys.textStrokeColorHex,
+        Keys.overlayBackgroundGlass, Keys.overlayUsesLiquidGlass, Keys.overlayGlassStyle, Keys.overlayGlassTuning,
+        Keys.overlayGlassIntensity, Keys.textStrokeEnabled, Keys.textStrokeColorHex,
         Keys.followsCoverArt, Keys.karaokeUnsungFollowsCoverArt, Keys.overlayRainbow,
         Keys.overlayWidth, Keys.overlayLineChangeAnimation, Keys.overlayNextLineScale, Keys.overlayLineOverflow,
         Keys.overlayNextLineArrangement, Keys.showNextLinePreview, Keys.overlayRomanizationSpacing,
@@ -463,6 +464,9 @@ final class AppSettings: ObservableObject {
         // 毛玻璃「浓淡」档位。只在上面那颗开着时才生效,但键本身独立存——关着玻璃再打开,
         // 浓淡该停在用户上次选的档,不因为玻璃关过一次就丢。
         static let overlayGlassIntensity = "np:overlayGlassIntensity"
+        static let overlayUsesLiquidGlass = "np:overlayUsesLiquidGlass"
+        static let overlayGlassStyle = "np:overlayGlassStyle"
+        static let overlayGlassTuning = "np:overlayGlassTuning"
         // 悬浮歌词文字的不透明度(0.2~1),见 `OverlayTextOpacity`。
         static let overlayTextOpacity = "np:overlayTextOpacity"
         // 悬浮歌词的播放控制(控制胶囊)跟随主题。
@@ -534,6 +538,8 @@ final class AppSettings: ObservableObject {
         static let notchOverlayEnabled = "np:notchOverlayEnabled"
         static let notchCardStyle = "np:notchCardStyle"
         static let notchExpandedCardStyle = "np:notchExpandedCardStyle"
+        static let notchGlassStyle = "np:notchGlassStyle"
+        static let notchGlassTuning = "np:notchGlassTuning"
         static let notchShowLyrics = "np:notchShowLyrics"
         static let notchLyricsInTopRow = "np:notchLyricsInTopRow"
         static let motionCoverEnabled = "np:motionCoverEnabled"
@@ -627,6 +633,12 @@ final class AppSettings: ObservableObject {
         static let notchFontWeight = "np:notchFontWeight"
         static let notchFontSize = "np:notchFontSize"
         static let notchLyricRowHeight = "np:notchLyricRowHeight"
+        static let notchInlineHeader = "np:notchInlineHeader"
+        static let notchCenteredControls = "np:notchCenteredControls"
+        static let notchHeight = "np:notchHeight"
+        static let notchTopRowHeight = "np:notchTopRowHeight"
+        static let notchArtworkInset = "np:notchArtworkInset"
+        static let notchEqualizerInset = "np:notchEqualizerInset"
         static let notchLeftEar = "np:notchLeftEar"
         static let notchRightEar = "np:notchRightEar"
         static let notchLeftEarBeforeEarLyrics = "np:notchLeftEarBeforeEarLyrics"
@@ -710,6 +722,7 @@ final class AppSettings: ObservableObject {
     static let defaultNotchCardStyle = NotchCardStyle.coverArt
     /// nil = 展开时跟未展开时同一种风格。
     static let defaultNotchExpandedCardStyle: NotchCardStyle? = nil
+    static let defaultNotchGlassStyle = LyricsGlassStyle.default
     // 灵动岛稳态宽 / 展开宽的默认值(是两个键)。hover 展开比稳态宽本来就是这对设置存在的意义
     // (读侧的 max 只保证展开不比稳态窄,没规定必须相等);两行紧挨着写,改一个时别漏另一个。
     static let defaultNotchContentWidth: Double = 252
@@ -737,8 +750,8 @@ final class AppSettings: ObservableObject {
     static let defaultNotchHideWhenNotPlaying = false
     static let defaultNotchCollapseLyricsWhenNoLyrics = false
     static let defaultNotchCollapsesDuringAds = false
-    /// 默认开:全屏 App 期间整卡隐藏(有没有刘海一样),见 `NotchVisibility.fullScreenHides`。
-    static let defaultNotchHideInFullScreen = true
+    /// 默认在全屏应用上方继续显示，仍可在「行为」里选择全屏时隐藏。
+    static let defaultNotchHideInFullScreen = false
     /// 默认关:锁屏上的灵动岛谁路过都看得到在听什么。
     static let defaultNotchShowOnLockScreen = false
     /// 默认开:某首歌第 100 / 1,000…… 次、累计跨过一档时灵动岛报一次喜(连着 Last.fm 或 ListenBrainz 才有,读统计来源那一边)。
@@ -755,6 +768,10 @@ final class AppSettings: ObservableObject {
     static let defaultNotchProgressLineStyle: NotchProgressLineStyle = .ears
     /// 默认关:换歌时弹一条系统通知(歌名、「歌手 — 专辑」、封面),见 `NowPlayingNotifier`。
     static let defaultNowPlayingNotifications = false
+    static let defaultNotchInlineHeader = true
+    static let defaultNotchCenteredControls = false
+    static let defaultNotchHeight = 0.0
+    static let defaultNotchTopRowHeight = 0.0
     static let defaultNotchShowLyrics = true
     static let defaultNotchLyricsInTopRow = false
     /// 动态封面(Apple Music 的 motion artwork)默认**开**。
@@ -1717,7 +1734,7 @@ final class AppSettings: ObservableObject {
     @Published var notchHideWhenNotPlaying: Bool {
         didSet { defaults.set(notchHideWhenNotPlaying, forKey: Keys.notchHideWhenNotPlaying) }
     }
-    /// 灵动岛所在屏幕的当前 Space 是全屏 App 时收起歌词行(无刘海屏整卡隐藏)。只管灵动岛;生效不经设置页调控制器,
+    /// 开启后，灵动岛所在屏幕有全屏应用时隐藏整张卡片。只管灵动岛，生效不经设置页调控制器，
     /// 每个灵动岛实例(含镜像副本)自己订阅这个值(`NotchLyricsWindowController` init 里那条订阅)。
     @Published var notchHideInFullScreen: Bool {
         didSet { defaults.set(notchHideInFullScreen, forKey: Keys.notchHideInFullScreen) }
@@ -1971,6 +1988,14 @@ final class AppSettings: ObservableObject {
     @Published var notchCardStyle: NotchCardStyle {
         didSet { defaults.set(notchCardStyle.rawValue, forKey: Keys.notchCardStyle) }
     }
+    /// 稳态与展开态共用，切换背景或预设时保留。
+    @Published var notchGlassStyle: LyricsGlassStyle {
+        didSet { defaults.set(notchGlassStyle.rawValue, forKey: Keys.notchGlassStyle) }
+    }
+    @Published var notchGlassTuning: LyricsGlassTuning {
+        didSet { defaults.set(notchGlassTuning.stored, forKey: Keys.notchGlassTuning) }
+    }
+    var notchUsesGlass: Bool { notchCardStyle == .frostedGlass || notchExpandedCardStyle == .frostedGlass }
     /// 灵动岛 hover 展开时的风格;nil = 跟 `notchCardStyle` 一样(「同上」,不存键)。背景和前景取色都按展开与否取这两者之一,
     /// 见 05 章决策 123。
     @Published var notchExpandedCardStyle: NotchCardStyle? {
@@ -2715,13 +2740,49 @@ final class AppSettings: ObservableObject {
     @Published var notchLyricRowHeight: Double {
         didSet { defaults.set(notchLyricRowHeight, forKey: Keys.notchLyricRowHeight) }
     }
+    @Published var notchCenteredControls: Bool {
+        didSet { defaults.set(notchCenteredControls, forKey: Keys.notchCenteredControls) }
+    }
+
+    /// 常态总高度。0 表示随当前屏幕、字号和歌词行自动收紧。
+    @Published var notchHeight: Double {
+        didSet { defaults.set(notchHeight, forKey: Keys.notchHeight) }
+    }
+
+    /// 单行布局单独记住高度，切换时不用重新调节。
+    @Published var notchTopRowHeight: Double {
+        didSet { defaults.set(notchTopRowHeight, forKey: Keys.notchTopRowHeight) }
+    }
+    /// 展开时将曲目信息和快捷操作合并到顶行。只改展开布局，切换预设时保留。
+    @Published var notchInlineHeader: Bool {
+        didSet { defaults.set(notchInlineHeader, forKey: Keys.notchInlineHeader) }
+    }
+    @Published var notchArtworkInset: Double {
+        didSet { defaults.set(notchArtworkInset, forKey: Keys.notchArtworkInset) }
+    }
+    @Published var notchEqualizerInset: Double {
+        didSet { defaults.set(notchEqualizerInset, forKey: Keys.notchEqualizerInset) }
+    }
+    var notchEarInsets: NotchEarInsets {
+        NotchEarInsets(artwork: notchArtworkInset, equalizer: notchEqualizerInset)
+    }
+
+    var notchLayoutHeight: Double {
+        get { notchLyricsLocation == .topRow ? notchTopRowHeight : notchHeight }
+        set {
+            if notchLyricsLocation == .topRow { notchTopRowHeight = newValue }
+            else { notchHeight = newValue }
+        }
+    }
+
     /// 展开时多行歌词那一格的高度,关着「多行歌词」时为 0。列表跟着「副行」带译文 / 读音时每行高一截。
-    static func notchExpandedLyricListHeight(enabled: Bool, lines: Int, secondary: LyricSecondaryLine) -> CGFloat {
-        enabled ? NotchExpandedMetrics.lyricListHeight(lineCount: lines, secondaryRow: secondary.showsLyricListSecondary) : 0
+    static func notchExpandedLyricListHeight(enabled: Bool, lines: Int, secondary: LyricSecondaryLine, text: NotchTextMetrics) -> CGFloat {
+        enabled ? NotchExpandedMetrics.lyricListHeight(lineCount: lines, secondaryRow: secondary.showsLyricListSecondary,
+                                                       text: text) : 0
     }
     var notchExpandedLyricListHeight: CGFloat {
         Self.notchExpandedLyricListHeight(enabled: notchExpandedLyricList, lines: notchExpandedLyricListLines,
-                                          secondary: notchSecondaryLine)
+                                          secondary: notchSecondaryLine, text: notchTextMetrics)
     }
     /// 歌词行实际画多高:设定值夹到装得下当前字号和副行为止(`NotchLyricRowMetrics.effectiveRowHeight`)。
     var notchEffectiveLyricRowHeight: CGFloat {
@@ -2847,20 +2908,36 @@ final class AppSettings: ObservableObject {
     @Published var overlayRainbow: Bool {
         didSet { defaults.set(overlayRainbow, forKey: Keys.overlayRainbow) }
     }
-    // 悬浮歌词背景毛玻璃(默认关)。开着时卡片底下垫一层系统材质(.regularMaterial,
-    // 跟灵动岛「磨砂玻璃」风格同一种材质语言),上面的 backgroundColorHex 变成盖在玻璃上的
-    // 着色:背景色全透明就是纯玻璃,alpha 越高越接近纯色卡片。关着时就是透明或纯色卡片。
-    // 不塞进 ColorTheme:用户自存主题与 hasSameColors 判定都不用迁移。
+    // 保留旧的玻璃开关，卡片阴影、点击区域和编辑台边界都依赖它。
     @Published var overlayBackgroundGlass: Bool {
         didSet {
             defaults.set(overlayBackgroundGlass, forKey: Keys.overlayBackgroundGlass)
             backgroundIsVisible = Self.backgroundVisible(hex: backgroundColorHex, glass: overlayBackgroundGlass)
         }
     }
-    // 毛玻璃「浓淡」:不只是开关,还能调强度。
-    // SwiftUI 的 Material 做不成连续滑杆——真要连续调得包一层
-    // NSVisualEffectView 自己控制,代价明显更大,详见 OverlayGlassIntensity 声明处。开的是
-    // Material 全部五档(超薄/薄/常规/厚/特厚),复用「粗细」那颗下拉的写法。默认 `.regular`。
+    // 原有的着色毛玻璃和原生液态玻璃各自记住上次的档位。
+    @Published var overlayUsesLiquidGlass: Bool {
+        didSet { defaults.set(overlayUsesLiquidGlass, forKey: Keys.overlayUsesLiquidGlass) }
+    }
+    @Published var overlayGlassStyle: LyricsGlassStyle {
+        didSet { defaults.set(overlayGlassStyle.rawValue, forKey: Keys.overlayGlassStyle) }
+    }
+    @Published var overlayGlassTuning: LyricsGlassTuning {
+        didSet { defaults.set(overlayGlassTuning.stored, forKey: Keys.overlayGlassTuning) }
+    }
+    var overlayBackgroundStyle: OverlayBackgroundStyle {
+        get {
+            guard overlayBackgroundGlass else { return .color }
+            return overlayUsesLiquidGlass ? .liquidGlass : .frostedGlass
+        }
+        set {
+            let style = OverlayBackgroundStyle.available.contains(newValue) ? newValue : .frostedGlass
+            guard style != overlayBackgroundStyle else { return }
+            if style != .color { overlayUsesLiquidGlass = style == .liquidGlass }
+            let glass = style != .color
+            if overlayBackgroundGlass != glass { overlayBackgroundGlass = glass }
+        }
+    }
     @Published var overlayGlassIntensity: OverlayGlassIntensity {
         didSet { defaults.set(overlayGlassIntensity.rawValue, forKey: Keys.overlayGlassIntensity) }
     }
@@ -3010,6 +3087,7 @@ final class AppSettings: ObservableObject {
     /// 主行那份字体的 AppKit 孪生。灵动岛歌词行的跟唱滚动要知道每个词画出来多宽,而测宽只能用
     /// `NSFont`。必须跟 `notchMainFont` 在**同一次** `recomputeNotchFonts()` 里由同一组入参派生 ——
     /// 各算各的迟早会漂,而漂了不会报错,只会让滚动偏移逐词错位。
+    @Published private(set) var notchTextMetrics = NotchTextMetrics.standard
     @Published private(set) var notchMainNSFont: NSFont = .systemFont(ofSize: 13, weight: .semibold)
     /// 副行那份字体的 AppKit 孪生,按宽度断句量副行宽用。同上,跟 `notchSecondaryFont` 同一次派生。
     @Published private(set) var notchSecondaryNSFont: NSFont = .systemFont(ofSize: 11, weight: .medium)
@@ -3062,10 +3140,20 @@ final class AppSettings: ObservableObject {
         notchMainFont = .overlayFont(familyName: family, size: size, weight: weight)
         notchMainNSFont = .overlayFont(familyName: family, size: size, weight: weight)
         notchMainDetailFont = .overlayFont(familyName: family, size: size, weight: lighter)
+        let secondarySize = NotchLyricRowMetrics.secondaryFontSize(forMain: size)
         notchSecondaryFont = .overlayFont(
-            familyName: family, size: NotchLyricRowMetrics.secondaryFontSize, weight: lighter)
+            familyName: family, size: secondarySize, weight: lighter)
         notchSecondaryNSFont = .overlayFont(
-            familyName: family, size: NotchLyricRowMetrics.secondaryFontSize, weight: lighter)
+            familyName: family, size: secondarySize, weight: lighter)
+        // 整句用 TextKit，逐字用 Core Text 并向上取整。24pt 楷体分别要 33 和 34pt，
+        // 每行少算 1pt 就可能让五行歌词最上面一句被当作残行隐藏。
+        let layout = NSLayoutManager()
+        func lineHeight(_ font: NSFont) -> CGFloat {
+            max(layout.defaultLineHeight(for: font), ceil(font.ascender - font.descender + font.leading))
+        }
+        notchTextMetrics = NotchTextMetrics(fontSize: size,
+                                            mainHeight: lineHeight(notchMainNSFont),
+                                            secondaryHeight: lineHeight(notchSecondaryNSFont))
     }
 
     /// `defaults` 只有两处传别的:遥测造「全默认的那一份」(`telemetryDefaultSettingSnapshot`),编辑台悬停预设造预览副本
@@ -3366,6 +3454,10 @@ final class AppSettings: ObservableObject {
         textStrokeEnabled = (defaults.object(forKey: Keys.textStrokeEnabled) as? Bool) ?? ColorTheme.defaultTheme.textStrokeEnabled
         overlayBackgroundGlass = (defaults.object(forKey: Keys.overlayBackgroundGlass) as? Bool) ?? false
         overlayRainbow = (defaults.object(forKey: Keys.overlayRainbow) as? Bool) ?? false
+        overlayUsesLiquidGlass = OverlayBackgroundStyle.available.contains(.liquidGlass) && defaults.bool(forKey: Keys.overlayUsesLiquidGlass)
+        overlayGlassStyle = defaults.string(forKey: Keys.overlayGlassStyle)
+            .flatMap(LyricsGlassStyle.init(rawValue:)) ?? .default
+        overlayGlassTuning = LyricsGlassTuning(stored: defaults.dictionary(forKey: Keys.overlayGlassTuning) as? [String: Double])
         overlayGlassIntensity = defaults.string(forKey: Keys.overlayGlassIntensity)
             .flatMap(OverlayGlassIntensity.init(rawValue:)) ?? .default
         overlayTextOpacity = OverlayTextOpacity.clamped(defaults.object(forKey: Keys.overlayTextOpacity) as? Double)
@@ -3478,6 +3570,9 @@ final class AppSettings: ObservableObject {
             .flatMap(NotchCardStyle.init(rawValue:)) ?? Self.defaultNotchCardStyle
         notchExpandedCardStyle = defaults.string(forKey: Keys.notchExpandedCardStyle)
             .flatMap(NotchCardStyle.init(rawValue:)) ?? Self.defaultNotchExpandedCardStyle
+        notchGlassStyle = defaults.string(forKey: Keys.notchGlassStyle)
+            .flatMap(LyricsGlassStyle.init(rawValue:)) ?? Self.defaultNotchGlassStyle
+        notchGlassTuning = LyricsGlassTuning(stored: defaults.dictionary(forKey: Keys.notchGlassTuning) as? [String: Double])
         notchShowLyrics = (defaults.object(forKey: Keys.notchShowLyrics) as? Bool) ?? Self.defaultNotchShowLyrics
         notchLyricsInTopRow = (defaults.object(forKey: Keys.notchLyricsInTopRow) as? Bool) ?? Self.defaultNotchLyricsInTopRow
         motionCoverEnabled = (defaults.object(forKey: Keys.motionCoverEnabled) as? Bool) ?? Self.defaultMotionCoverEnabled
@@ -3672,6 +3767,12 @@ final class AppSettings: ObservableObject {
         notchFontWeight = defaults.string(forKey: Keys.notchFontWeight)
             .flatMap(OverlayFontWeight.init(rawValue:)) ?? Self.defaultNotchFontWeight
         notchFontSize = (defaults.object(forKey: Keys.notchFontSize) as? Double) ?? Self.defaultNotchFontSize
+        notchInlineHeader = (defaults.object(forKey: Keys.notchInlineHeader) as? Bool) ?? Self.defaultNotchInlineHeader
+        notchArtworkInset = NotchEarInsets.clamped((defaults.object(forKey: Keys.notchArtworkInset) as? Double) ?? NotchEarInsets.initial)
+        notchEqualizerInset = NotchEarInsets.clamped((defaults.object(forKey: Keys.notchEqualizerInset) as? Double) ?? NotchEarInsets.initial)
+        notchCenteredControls = (defaults.object(forKey: Keys.notchCenteredControls) as? Bool) ?? Self.defaultNotchCenteredControls
+        notchTopRowHeight = (defaults.object(forKey: Keys.notchTopRowHeight) as? Double) ?? Self.defaultNotchTopRowHeight
+        notchHeight = (defaults.object(forKey: Keys.notchHeight) as? Double) ?? Self.defaultNotchHeight
         notchLyricRowHeight = (defaults.object(forKey: Keys.notchLyricRowHeight) as? Double) ?? Self.defaultNotchLyricRowHeight
         notchLeftEar = defaults.string(forKey: Keys.notchLeftEar)
             .flatMap(NotchEarModule.init(rawValue:)) ?? Self.defaultNotchLeftEar

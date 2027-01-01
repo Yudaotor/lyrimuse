@@ -54,6 +54,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Enstrümantallerde ve sözsüz parçalarda gizleme](#feature-hide-when-no-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Yüzen Sözler › Davranış › Söz Yoksa Gizle |
 | [Şarkı sözü yokken şarkı adı](#feature-title-when-no-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Yüzen Sözler › Davranış › Şarkı Sözü Yoksa Parça Adını Göster |
 | [Reklamlarda kenara çekilme](#feature-hide-during-ads) | Ayarlar › Şarkı Sözü Görünümü › Yüzen Sözler › Davranış › Reklamlarda Gizle |
+| [Tam ekranda çentik kenara çekilir](#feature-hide-in-full-screen) | Ayarlar › Şarkı Sözü Görünümü › Çentik › Davranış › Tam Ekranda Gizle |
 | [Kilitli ekranda çentik](#feature-notch-show-on-lock-screen) | Ayarlar › Şarkı Sözü Görünümü › Çentik › Davranış › Kilitli Ekranda Göster |
 | [Tam ekranda yüzen sözler kenara çekilir](#feature-overlay-hide-in-full-screen) | Ayarlar › Şarkı Sözü Görünümü › Yüzen Sözler › Davranış › Tam Ekranda Gizle |
 | [Üzerine gelince çentikteki şarkı sözü satırını soldurma](#feature-notch-lyric-row-fade) | Ayarlar › Şarkı Sözü Görünümü › Çentik › Şarkı Sözü Satırı › Üzerine Gelince Soldur |
@@ -345,6 +346,10 @@ Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; ç
 - Ayarlar: Klavye Kestirmeleri › Çentik Sözlerini Göster/Gizle
 - Ayarlar: Klavye Kestirmeleri › Çentiği Geçici Olarak Genişlet
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Genişletildiğinde › Hızlı Eylemler
+- Ayarlar: Şarkı Sözü Görünümü › Çentik › Şarkı Sözü Satırı › Şarkı Sözlerini Gizle
+- Ayarlar: Şarkı Sözü Görünümü › Çentik › Genişletildiğinde › Üst satırda birleştir
+- Ayarlar: Şarkı Sözü Görünümü › Çentik › Genişletildiğinde › Sözleri gizleme düğmesi
+- Ayarlar: Şarkı Sözü Görünümü › Çentik › Genişletildiğinde › Adayı kapatma düğmesi
 
 <a id="feature-live-activities"></a>
 
@@ -501,7 +506,7 @@ Font (sistemin ya da kendi .ttf / .otf dosyanız), boyut, kalınlık, metin ve a
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Şarkı Sözü Satırı › Şarkı Sözü Rengi
 - Ayarlar: Şarkı Sözü Görünümü › Menü Çubuğu › Renk › Gökkuşağı
 - Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Font › Font
-- Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Renk › Buzlu Cam Arka Plan
+- Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Renk › Arka Plan
 - Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Renk › Metin Opaklığı
 - Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Renk › Kontur Kalınlığı
 - Ayarlar: Klavye Kestirmeleri › Yüzen Sözlerin Puntosunu Büyüt
@@ -635,7 +640,7 @@ Parça enstrümantalse ya da arama şarkı sözü bulamazsa yüzen sözler, duru
 
 Video, oyun veya herhangi bir uygulama tam ekrandayken çentik sözleri gizlenir.
 
-- Saptanmış olarak açık
+- Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Davranış › Tam Ekranda Gizle
 
 <a id="feature-notch-show-on-lock-screen"></a>
@@ -1109,7 +1114,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 423. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 440. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1231,7 +1236,12 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 423. Bir ayara 
 - **Söylenmemiş Kısım Rengi**
 - **Çeviri Rengi**
 - **Arka Plan Rengi**
-- **Buzlu Cam Arka Plan**
+- **Arka Plan**
+- **Cam stili**
+- **Canlı yenileme**
+- **Cam saydamlığı**
+- **Bulanıklık**
+- **Karartma**
 - **Cam Yoğunluğu**
 - **Denetimleri Temaya Uydur**: Çubuk ve simgeler, şarkı sözlerinin arka plan ve metin renklerini kullanır
 
@@ -1287,7 +1297,15 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 423. Bir ayara 
 
 ### Şarkı Sözü Görünümü › Çentik › Stil
 
+- **Ada yüksekliği**
+- **Kapak girintisi**
+- **Dalga girintisi**
 - **Genişletilmiş Arka Plan**
+- **Cam stili**
+- **Canlı yenileme**
+- **Cam saydamlığı**
+- **Bulanıklık**
+- **Karartma**
 - **Köşeler**
 - **Genişletilmiş Köşeler**
 - **İlerleme Çizgisi**: Genişletilmemişken çalma ilerlemesini gösterir
@@ -1299,6 +1317,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 423. Bir ayara 
 
 ### Şarkı Sözü Görünümü › Çentik › Şarkı Sözü Satırı
 
+- **Şarkı Sözlerini Gizle**
 - **Sözlerin Yeri**
 - **Yanlarda Hizalama**
 - **Hizalama**
@@ -1321,6 +1340,9 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 423. Bir ayara 
 
 ### Şarkı Sözü Görünümü › Çentik › Genişletildiğinde
 
+- **Üst satırda birleştir**
+- **Sözleri gizleme düğmesi**
+- **Adayı kapatma düğmesi**
 - **Çok Satırlı Sözler**: Genişletildiğinde birkaç satır şarkı sözü gösterir, geçerli satır kelime kelime vurgulanır
 - **Satır Sayısı**
 - **Denetimleri Göster**

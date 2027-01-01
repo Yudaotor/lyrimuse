@@ -822,6 +822,7 @@
 "关闭后暂停推送到这个渠道，填写的内容会保留" = "Desative para pausar os envios para este canal; o que você preencheu é mantido";
 "关闭后，仅在悬停显示播放控制时出现" = "Quando desativada, só aparece junto com os controles de reprodução ao passar o ponteiro";
 "关闭悬浮歌词" = "Fechar letra flutuante";
+"关闭灵动岛按钮" = "Botão Fechar ilha";
 "关闭灵动岛歌词" = "Desativar letra no notch";
 "关闭窗口" = "Fechar janela";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Desativado (padrão): substitui a letra só desta vez; buscas automáticas ou mudanças de pontuação podem substituí-la de novo\nAtivado: bloqueia a letra desta música para que a busca automática não a mude mais\nAo ativar, as músicas escolhidas manualmente antes também são bloqueadas (exceto as já substituídas automaticamente)";
@@ -1054,6 +1055,7 @@
 "取消置顶" = "Desativar “Sempre em primeiro plano”";
 "取消选择" = "Desmarcar tudo";
 "取消静音" = "Reativar som";
+"变暗" = "Escurecimento";
 "口白" = "Fala";
 "古吉拉特语" = "Guzerate";
 "另一时长" = "Outra duração";
@@ -1110,6 +1112,7 @@
 "各播放器中收听的歌曲均会记录" = "As reproduções de todos os players compatíveis são registradas";
 "合唱歌曲仅发送第一位歌手" = "Em colaborações, envia só o primeiro artista";
 "合唱署名" = "Crédito de artista";
+"合并到顶行" = "Unir na linha superior";
 "合并明细" = "Detalhes das reproduções";
 "同一录音在不同播放器和专辑版本下共用一份，手动修改一并同步" = "Uma cópia por gravação em todos os players e versões de álbum; edições também são sincronizadas";
 "同一时间只能显示在一侧" = "Aparece em um lado por vez";
@@ -1355,6 +1358,7 @@
 "完整说明" = "Referência completa";
 "官网" = "Site";
 "定位" = "Localizar";
+"实时刷新" = "Atualização em tempo real";
 "实时活动" = "Atividades ao Vivo";
 "实时活动已手动关闭" = "Atividade ao Vivo fechada manualmente";
 "实验室" = "Labs";
@@ -1403,6 +1407,7 @@
 "封面" = "Capa";
 "封面与进度" = "Capa e progresso";
 "封面位置" = "Posição da capa";
+"封面内移" = "Recuo da capa";
 "封面和歌词" = "Capa e letra";
 "封面色卡片，左耳封面，歌词在下方" = "Cartão na cor da capa, capa à esquerda, letra embaixo";
 "封面角标" = "Selo na capa";
@@ -1469,6 +1474,8 @@
 "尺寸：%@" = "Tamanho: %@";
 "局域网" = "Rede local";
 "居中" = "Centro";
+"居中控制" = "Centralizado";
+"居中歌词" = "Letra centralizada";
 "屏幕" = "Tela";
 "展开" = "Expandir";
 "展开/收起触控栏歌词" = "Expandir/recolher letra da Touch Bar";
@@ -2167,6 +2174,7 @@
 "方糖 · 消息详情" = "Fangtang · Detalhes da mensagem";
 "旁遮普语" = "Punjabi";
 "无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址" = "Sem conta no GitHub, envie um e-mail para %@. Clique com o botão direito para copiar o endereço";
+"无刘海屏幕上，播放控制和歌词居中显示" = "Centraliza os controles de reprodução e a letra em telas sem recorte";
 "无副行" = "Linha única";
 "无匹配的字体" = "Nenhuma fonte corresponde";
 "无匹配的模型" = "Nenhum modelo corresponde";
@@ -2745,6 +2753,7 @@
 "歌词无法读取" = "Letra indisponível";
 "歌词时间轴" = "Sincronia da letra";
 "歌词显示" = "Exibição da letra";
+"歌词显示在封面和音浪之间" = "Letra entre a capa e a onda sonora";
 "歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中" = "A letra aparece na Dynamic Island ou, nos Macs sem ela, na barra de menus";
 "歌词显示方式" = "Onde a letra aparece";
 "歌词更新于 %@" = "Letra atualizada em %@";
@@ -2953,6 +2962,7 @@
 "浮在所有窗口之上" = "Flutua sobre todas as janelas";
 "消息里没有自定义关键词" = "A mensagem não contém a palavra-chave personalizada";
 "涨跌" = "Variação";
+"液态玻璃" = "Liquid Glass";
 "淡化时点按将穿透到下层窗口；按住 ⌥ 可恢复不透明并进行操作" = "Enquanto a janela está esmaecida, os cliques passam para a de baixo. Mantenha ⌥ pressionada para deixá-la opaca e interagir";
 "淡化时点按穿透" = "Cliques passam ao esmaecer";
 "深度链接" = "Deep links";
@@ -2995,6 +3005,7 @@
 "清空全部缓存…" = "Limpar todo o cache…";
 "清空导入库？" = "Esvaziar a biblioteca de importação?";
 "清空搜索" = "Limpar busca";
+"清透" = "Transparente";
 "清除" = "Limpar";
 "清除…" = "Apagar…";
 "清除全部设置" = "Apagar todos os ajustes";
@@ -3019,6 +3030,7 @@
 "灵动岛所在屏幕有 App 全屏时隐藏" = "Oculta quando um app está em tela cheia na tela do notch";
 "灵动岛歌词" = "Letra no notch";
 "灵动岛歌词未开启" = "“Letra no notch” está desativado";
+"灵动岛高度" = "Altura da ilha";
 "点一下打开完整榜单" = "Toque para abrir o ranking completo";
 "点按「开始使用」，让歌词随旋律逐句亮起" = "Clique em “Começar” e deixe cada linha acender com a música";
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "Clique em “Copiar comando de reparo”, abra o Terminal, cole e pressione Return, digite sua senha de início de sessão quando pedido (nada aparece ao digitar) e clique em “Ativar”";
@@ -3055,7 +3067,10 @@
 "独立来源" = "Fonte independente";
 "现在" = "agora";
 "现场版场次不符" = "Gravação ao vivo de outro show";
+"玻璃样式" = "Estilo do vidro";
+"玻璃模糊" = "Desfoque do vidro";
 "玻璃浓淡" = "Densidade do vidro";
+"玻璃透明度" = "Transparência do vidro";
 "用 Rust 写的原生 YouTube Music 客户端" = "Cliente nativo do YouTube Music escrito em Rust";
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "Use “Importar pasta de letras…” ou defina uma pasta monitorada abaixo";
 "用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号" = "Ajuda a melhorar o Lyrimuse: versão, sistema, recursos usados, desempenho e relatórios de falhas. Nunca títulos de músicas ou contas";
@@ -3112,6 +3127,7 @@
 "确认重置" = "Sim, redefinir";
 "磁盘空间不足" = "Espaço em disco insuficiente";
 "磁盘空间不足，需要 %@" = "Espaço em disco insuficiente. São necessários %@";
+"磨砂" = "Fosco";
 "示例" = "Exemplo";
 "示例歌曲" = "Música de exemplo";
 "社区人工校对的逐字歌词库" = "Letras palavra por palavra revisadas à mão pela comunidade";
@@ -3908,6 +3924,7 @@
 "隐藏收起键" = "Ocultar botão Recolher";
 "隐藏歌曲信息" = "Ocultar detalhes da música";
 "隐藏歌词" = "Ocultar letra";
+"隐藏歌词按钮" = "Botão Ocultar letra";
 "隐藏译文" = "Ocultar tradução";
 "隐藏读音" = "Ocultar pronúncia";
 "需以 https:// 开头，或是本机地址" = "Deve começar com https:// ou ser um endereço local";
@@ -3941,6 +3958,7 @@
 "音乐 App" = "Apps de música";
 "音叉" = "Diapasão";
 "音浪" = "Onda sonora";
+"音浪内移" = "Recuo da onda";
 "音浪和歌词" = "Onda sonora e letra";
 "音符" = "Nota";
 "音量" = "Volume";
@@ -3973,8 +3991,10 @@
 "预设" = "Presets";
 "预设名称" = "Nome do preset";
 "颜色" = "Cor";
+"颜色与玻璃" = "Cor e vidro";
 "额度已用完" = "A cota acabou";
 "风格" = "Estilo";
+"风格与玻璃" = "Estilo e vidro";
 "飞书" = "Feishu";
 "飞书群自定义机器人：报告将发送到群聊" = "Bot personalizado em um grupo do Feishu (Lark). Os relatórios são publicados no chat do grupo";
 "首次同步历史中（%1$@/%2$@ 页）" = "Primeira sincronização do histórico (página %1$@ de %2$@)";

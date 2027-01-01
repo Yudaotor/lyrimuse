@@ -5,11 +5,11 @@ import SwiftUI
 
 /// 灵动岛展开态的多行歌词(「多行歌词」,05 章决策 90):歌词窗口那套图层列表(`LyricsLayerList`),逐字填色、换句滚动、
 /// 间奏「•••」都是装给 Core Animation 的动画,主线程只在换句那一刻装一次。换成灵动岛的字体族、粗细、强调色和对齐方式,
-/// 字号固定(`NotchExpandedMetrics.lyricListFontSize`)。
+/// 只有当前句用收起时的主行字号，前后句都用副行字号和较紧的行距。换句沿用已排好的字形。
 ///
 /// 点一句跳到那一句(同歌词窗口,减回歌词偏移),指针停在哪句哪句变亮;播放器不能挪进度时(`acceptsSeek`)只看不点。
 /// 鼠标由这一层的 SwiftUI 接住、再按位置问列表是哪一行:卡片同一个宿主视图里有 SwiftUI 交互视图(悬停判定、按钮),
-/// 里面的 AppKit 列表收不到点击和悬停,所以列表本身 `interactive: false`,滚轮照旧归触控板手势。不做景深模糊:13pt 的字
+/// 里面的 AppKit 列表收不到点击和悬停,所以列表本身 `interactive: false`,滚轮照旧归触控板手势。不做景深模糊:小字号的字
 /// 一模糊就糊成一片。所在那一层看不见时(没展开、窗口藏着)按 `notchCardLayerActive` 停表。
 ///
 /// 瞬态横幅(`NotchTransientCenter`)只占最下面一行,别的行照画、不重排(`bottomCover`,05 章决策 235)。展开且显示列表时别处都接不住
@@ -89,7 +89,7 @@ struct NotchExpandedLyricList: View {
     }
 
     private func bannerRow(height: CGFloat) -> NotchExpandedMetrics.LyricListBannerRow {
-        NotchExpandedMetrics.lyricListBannerRow(height: height, secondaryRow: feed.showsSecondaryRow)
+        NotchExpandedMetrics.lyricListBannerRow(height: height, secondaryRow: feed.showsSecondaryRow, text: feed.textMetrics)
     }
 
     private func seek(toLine index: Int) {
@@ -103,7 +103,7 @@ struct NotchExpandedLyricList: View {
     /// 间奏「•••」那一排占一整行、开场时第一句也停在当前句那一格(有没有前奏点都一样),不用歌词窗口的半个字号和 52%,
     /// 同样是为了不露半截行。
     private func placement(height: CGFloat) -> LyricsLayerListPlacement {
-        let p = NotchExpandedMetrics.lyricListPlacement(height: height, secondaryRow: feed.showsSecondaryRow)
+        let p = NotchExpandedMetrics.lyricListPlacement(height: height, secondaryRow: feed.showsSecondaryRow, text: feed.textMetrics)
         return LyricsLayerListPlacement(activeAnchor: p.activeAnchor, topClear: p.topClear, topOpaque: p.topOpaque,
                                         bottomOpaque: p.bottomOpaque, bottomClear: p.bottomClear,
                                         introAnchor: p.activeAnchor, anchorsIntroWithoutMarker: true,
@@ -111,8 +111,8 @@ struct NotchExpandedLyricList: View {
     }
 
     private func spec(width: CGFloat) -> LyricsLayerList.Spec {
-        let fontSize = NotchExpandedMetrics.lyricListFontSize
-        let secondarySize = NotchLyricRowMetrics.secondaryFontSize
+        let fontSize = feed.textMetrics.fontSize
+        let secondarySize = NotchLyricRowMetrics.secondaryFontSize(forMain: fontSize)
         let ink = NSColor(tint)
         let column = max(1, width - 2 * Self.horizontalInset)
         return .init(
@@ -128,7 +128,7 @@ struct NotchExpandedLyricList: View {
                          duetInsetUnit: LyricDuetLayout.insets(for: .leading, availableWidth: column, fontSize: fontSize).trailing,
                          scale: displayScale, weight: feed.fontWeight,
                          forcedSide: feed.alignment.forcedDuetSide,
-                         readingPosition: feed.readingPosition),
+                         readingPosition: feed.readingPosition, previewMetrics: feed.textMetrics),
             lineSpacing: NotchExpandedMetrics.lyricListLineSpacing,
             showsScrollIndicator: false,
             leading: Self.horizontalInset, trailing: Self.horizontalInset,
@@ -162,6 +162,7 @@ private final class NotchLyricListFeed: ObservableObject {
     @Published private(set) var clockRunning = false
     @Published private(set) var timingEpoch = 0
     @Published private(set) var rate: Double = 1
+    @Published private(set) var textMetrics = AppSettings.shared.notchTextMetrics
     @Published private(set) var fontFamily = AppSettings.shared.notchFontFamilyName
     @Published private(set) var fontWeight = AppSettings.shared.notchFontWeight
     @Published private(set) var secondaryLine = AppSettings.shared.notchSecondaryLine
@@ -218,6 +219,7 @@ private final class NotchLyricListFeed: ObservableObject {
             Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$notchLyricsKaraoke.removeDuplicates())
                 .map { MiniLyricsSelection.lines($0, karaoke: $1) }
                 .gated(by: live, assign: \.lines, on: self),
+            s.$notchTextMetrics.removeDuplicates().sink { [weak self] in self?.textMetrics = $0 },
             s.$notchFontFamilyName.removeDuplicates().sink { [weak self] in self?.fontFamily = $0 },
             s.$notchFontWeight.removeDuplicates().sink { [weak self] in self?.fontWeight = $0 },
             s.$notchSecondaryLine.removeDuplicates().sink { [weak self] in self?.secondaryLine = $0 },

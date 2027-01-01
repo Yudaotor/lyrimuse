@@ -1,6 +1,33 @@
 import CoreGraphics
 import LyrimuseCoreBase
 
+/// 灵动岛渲染和布局共用一份字体测量结果。纯布局调用默认使用 13pt / 11pt 系统字体。
+public struct NotchTextMetrics: Equatable, Sendable {
+    public let fontSize: CGFloat
+    public let mainHeight: CGFloat
+    public let secondaryHeight: CGFloat
+
+    public init(fontSize: CGFloat, mainHeight: CGFloat, secondaryHeight: CGFloat) {
+        self.fontSize = fontSize
+        self.mainHeight = mainHeight
+        self.secondaryHeight = secondaryHeight
+    }
+
+    /// 音符的字面比汉字高，缩一档，默认小字号仍保留原先的 10pt。
+    public var trackNoteSize: CGFloat { max(10, (fontSize * 0.7).rounded()) }
+
+    public var previewScale: CGFloat {
+        min(1, NotchLyricRowMetrics.secondaryFontSize(forMain: fontSize) / max(1, fontSize))
+    }
+
+    /// 展开与收起共用主行、副行的行框。字形的自然高度只用于排字，不增加行间距。
+    public var lyricMainHeight: CGFloat { NotchLyricRowMetrics.mainLineHeight(fontSize: fontSize) }
+    public var lyricPreviewHeight: CGFloat { NotchLyricRowMetrics.secondaryLineHeight(forMain: fontSize) }
+
+    public static let standard = NotchTextMetrics(fontSize: NotchLyricRowMetrics.defaultMainFontSize,
+                                                   mainHeight: 16, secondaryHeight: 13)
+}
+
 /// 灵动岛 hover 展开区的高度算术。
 ///
 /// 放在 LyrimuseCore 而不跟 `NotchMetrics` 的其它常量待在一起:那个类型在 App target 里(要用 SwiftUI),
@@ -12,20 +39,22 @@ public enum NotchExpandedMetrics {
     /// 由用户开关 `notchExpandedShowsControls` 决定有没有(`height` 的 `hasControls`),跟下一句预览 / 迷你进度条那两个
     /// 曲目级数据信号不是一类:设置一变控制器就重算几何,`maxHeight` 的 `hasControlsPossible` 直接传当前设置值。
     public static let controlsBlock: CGFloat = 35
-    /// 下一句歌词预览:行高 13 + 间距 4。
-    public static let lyricPreviewBlock: CGFloat = 17
+    /// 下一句歌词预览沿用副行行高，另加 4pt 间距。
+    public static func lyricPreviewBlock(text: NotchTextMetrics) -> CGFloat {
+        text.secondaryHeight + 4
+    }
     /// 迷你进度条:槽 6+3 + 时间行 11 + 间距 4。
     public static let scrubberBlock: CGFloat = 24
 
     /// 展开区**此刻**该有多高 —— 按里面真正会渲染的东西算。
     ///
     /// 下一句歌词预览(没歌词就没有)、迷你进度条(没时长就没有,见 NotchScrubber 的两个分支)、播放控制三样按段累加;
-    /// 三样齐 = 35+17+24 = 76。
+    /// 默认字号下三样齐 = 35+17+24 = 76。
     ///
     /// `hasLyricPreview`/`hasScrubber` 两个入参刻意是**曲目级**信号(这首歌有没有歌词 /
-    /// 有没有时长),不是"下一句此刻是不是空的"。用后者会让最后一句唱完时卡片突然矮 17pt、
+    /// 有没有时长),不是"下一句此刻是不是空的"。用后者会让最后一句唱完时卡片突然矮一行、
     /// 下一首又长回来,肉眼是抽动;曲目级信号在一首歌里恒定。代价是"有歌词但此刻恰好没有
-    /// 下一句"时那 17pt 是空的 —— 稳定压倒紧凑,这是有意的取舍。
+    /// 下一句"时预留的那一行是空的 —— 稳定压倒紧凑,这是有意的取舍。
     ///
     /// `hasControls`性质不一样:它是**用户设置**(播放控制键要不要显示),
     /// 不是曲目级数据信号——跟 `trackInfoHeight` 同一类,见 `controlsBlock` 声明处的注释。
@@ -47,10 +76,11 @@ public enum NotchExpandedMetrics {
     /// 显式凑两次 padding,只要这里的高度算术把两份都算进去、视图那侧把 topRow 与内容之间
     /// 那一份实现出来即可。
     public static func height(
-        hasLyricPreview: Bool, hasScrubber: Bool, hasControls: Bool = true, trackInfoHeight: CGFloat = 0
+        hasLyricPreview: Bool, hasScrubber: Bool, hasControls: Bool = true, trackInfoHeight: CGFloat = 0,
+        text: NotchTextMetrics = .standard
     ) -> CGFloat {
         var h: CGFloat = hasControls ? controlsBlock : 0
-        if hasLyricPreview { h += lyricPreviewBlock }
+        if hasLyricPreview { h += lyricPreviewBlock(text: text) }
         if hasScrubber { h += scrubberBlock }
         if trackInfoHeight > 0 { h += trackInfoHeight + trackInfoTopSpacing + trackInfoSpacing }
         return h
@@ -67,8 +97,7 @@ public enum NotchExpandedMetrics {
     /// 头部里封面缩略图的边长——跟歌词行尾端那枚同一档(`NotchMetrics.artworkSide` 的
     /// 上限 32),两处都在同一张卡片里,没理由长得不一样大。
     public static let trackInfoArtworkSide: CGFloat = 32
-    /// 歌名/歌手/专辑三行各自的行高。歌名字号最大(跟卡片其它"主要信息"一个字号台阶),
-    /// 歌手/专辑依次收一档——观感上是"标题 + 两行注解",不是三行同等重量的文字。
+    /// 封面旁的歌名和歌手沿用紧凑字号，独立于居中的换歌提示和歌词。
     public static let trackInfoTitleLineHeight: CGFloat = 14
     public static let trackInfoArtistLineHeight: CGFloat = 12
     public static let trackInfoAlbumLineHeight: CGFloat = 11
@@ -116,41 +145,39 @@ public enum NotchExpandedMetrics {
     /// 「多行歌词」可选的行数(`AppSettings.notchExpandedLyricListLines`)。
     public static let lyricListLineCounts = [3, 5, 7]
     public static let defaultLyricListLineCount = 5
-    /// 列表的字号固定,不跟「字号」走:那一项只调主行,展开区「下一句」预览也是固定的。译文 / 读音同副行 11pt。
-    public static let lyricListFontSize: CGFloat = 13
-    /// 行与行之间的距离。
-    public static let lyricListLineSpacing: CGFloat = 7
-    /// 正文一行(13pt)、译文 / 读音一行(11pt)的行高,系统字体实测 16 / 13。
-    static let lyricListMainLineHeight: CGFloat = 16
-    static let lyricListSecondaryLineHeight: CGFloat = 13
-    /// 正文与译文 / 读音之间:块间距 6 + 译文前多留 0.12 个正文字号(同歌词窗口图层列表的行排法),往上取整。
-    static let lyricListSecondaryGap: CGFloat = 8
+    public static let lyricListLineSpacing = NotchLyricRowMetrics.lineSpacing
 
-    /// 每一行占的高度(含行距)。带译文 / 读音时每行多一行小字。
-    public static func lyricListPitch(secondaryRow: Bool) -> CGFloat {
-        lyricListMainLineHeight + lyricListLineSpacing
-            + (secondaryRow ? lyricListSecondaryGap + lyricListSecondaryLineHeight : 0)
+    /// 当前句优先于提前滚动的下一句。开场给首句留位，间奏则由圆点占据这个位置。
+    public static func lyricListFocus(current: Int?, scroll: Int?, gap: Int?) -> Int? {
+        if let gap { return gap < 0 ? 0 : nil }
+        return current ?? scroll ?? 0
     }
 
-    /// 存下来的行数不在可选的几档里时,取最近的一档(一样近取小的)。
+    /// 和收起时一样，主行与预览行之间只留一份间距。另有译文或读音时给它单独留位。
+    public static func lyricListPitch(secondaryRow: Bool, text: NotchTextMetrics = .standard, preview: Bool = false) -> CGFloat {
+        let line = preview ? text.lyricPreviewHeight : text.lyricMainHeight
+        return line + lyricListLineSpacing + (secondaryRow ? lyricListLineSpacing + text.secondaryHeight : 0)
+    }
+
     public static func clampedLyricListLineCount(_ count: Int) -> Int {
         lyricListLineCounts.min { abs($0 - count) < abs($1 - count) } ?? defaultLyricListLineCount
     }
 
-    /// 列表那一格的高度:行数 × 每行高度。长句折成两行时这一格放得下的句数会少一句,高度不跟着变。
-    public static func lyricListHeight(lineCount: Int, secondaryRow: Bool) -> CGFloat {
-        CGFloat(clampedLyricListLineCount(lineCount)) * lyricListPitch(secondaryRow: secondaryRow)
+    /// 中间一个正文行框，上下都是预览行框。长句折行时列表高度不变。
+    public static func lyricListHeight(lineCount: Int, secondaryRow: Bool,
+                                       text: NotchTextMetrics = .standard) -> CGFloat {
+        let pitch = lyricListPitch(secondaryRow: secondaryRow, text: text)
+        let preview = lyricListPitch(secondaryRow: secondaryRow, text: text, preview: true)
+        return pitch + CGFloat(clampedLyricListLineCount(lineCount) - 1) * preview
     }
 
     /// 当前句滚到视口从上往下的哪个比例(传给图层列表,含义同它的 `activeAnchor`:行内这个比例的点对到视口这个比例处)。
     /// 让当前句上面正好放下 (行数 − 1) / 2 整行(3 行时上一句、当前句、下一句各占一行),不按歌词窗口的 37%:
     /// 视口只有几行高时 37% 会把上一句顶出去半截(05 章决策 112)。
-    public static func lyricListActiveAnchor(lineCount: Int, secondaryRow: Bool) -> CGFloat {
-        let count = clampedLyricListLineCount(lineCount)
-        let pitch = lyricListPitch(secondaryRow: secondaryRow)
-        let rowHeight = pitch - lyricListLineSpacing
-        let viewport = CGFloat(count) * pitch
-        return CGFloat((count - 1) / 2) * pitch / (viewport - rowHeight)
+    public static func lyricListActiveAnchor(lineCount: Int, secondaryRow: Bool,
+                                             text: NotchTextMetrics = .standard) -> CGFloat {
+        let height = lyricListHeight(lineCount: lineCount, secondaryRow: secondaryRow, text: text)
+        return lyricListPlacement(height: height, secondaryRow: secondaryRow, text: text).activeAnchor
     }
 
     /// 列表上下边渐隐的宽度:行距的一半,只淡掉行与行之间那道缝,不吃进整行的字。
@@ -171,16 +198,18 @@ public enum NotchExpandedMetrics {
     /// 这一格放得下几整行就排几行,当前句上面放 (行数 − 1) / 2 整行,渐隐只淡行距那道缝(`lyricListActiveAnchor` /
     /// `lyricListEdgeFade`)。间奏「•••」和前奏里的第一句都停在当前句那一格,所以「•••」那一排按一整行的高度排。格高按「带小字」定、这首歌却一句小字都没有时行距变小、放不满整数行:多出来的那截平分到上下、
     /// 整段透明,边上不露半截行。格高正好是整数行时跟 `lyricListActiveAnchor` 一致。
-    public static func lyricListPlacement(height: CGFloat, secondaryRow: Bool) -> LyricListPlacement {
-        let pitch = lyricListPitch(secondaryRow: secondaryRow)
+    public static func lyricListPlacement(height: CGFloat, secondaryRow: Bool,
+                                          text: NotchTextMetrics = .standard) -> LyricListPlacement {
+        let pitch = lyricListPitch(secondaryRow: secondaryRow, text: text)
         let rowHeight = pitch - lyricListLineSpacing
         guard height >= pitch else {
             return LyricListPlacement(activeAnchor: 0, topClear: 0, topOpaque: 0, bottomOpaque: 1, bottomClear: 1,
                                       gapRowHeight: rowHeight)
         }
-        let count = Int(height / pitch + 1e-6)
-        let margin = max(0, (height - CGFloat(count) * pitch) / 2)
-        let currentTop = margin + CGFloat((count - 1) / 2) * pitch
+        let previewPitch = lyricListPitch(secondaryRow: secondaryRow, text: text, preview: true)
+        let previews = Int((height - pitch) / previewPitch + 1e-6)
+        let margin = max(0, (height - pitch - CGFloat(previews) * previewPitch) / 2)
+        let currentTop = margin + CGFloat(previews / 2) * previewPitch
         let opaque = min(0.5, (margin + lyricListEdgeFade) / height)
         return LyricListPlacement(activeAnchor: currentTop / (height - rowHeight),
                                   topClear: margin / height, topOpaque: opaque,
@@ -253,17 +282,20 @@ public enum NotchExpandedMetrics {
         public var cover: CGFloat { rowHeight + bottomInset }
     }
 
-    /// 读音逐字标在字下面时一句实际占的高(系统字体实测),比 `lyricListPitch` 按译文留的 37 矮。横幅按矮的占,不然会多藏上面一句;
+    /// 读音逐字标在字下面时一句实际占的高(系统字体实测),与单独成行的译文不同。横幅按矮的占,不然会多藏上面一句;
     /// 译文那种高的靠 `lyricListFade(_:height:lines:cover:)` 整行藏干净。
     static let lyricListRubyRowHeight: CGFloat = 29
 
     /// `secondaryRow` 是这首歌实际有没有小字,同 `lyricListPlacement`。见 05 章决策 235。
-    public static func lyricListBannerRow(height: CGFloat, secondaryRow: Bool) -> LyricListBannerRow {
-        let pitch = lyricListPitch(secondaryRow: secondaryRow)
+    public static func lyricListBannerRow(height: CGFloat, secondaryRow: Bool,
+                                          text: NotchTextMetrics = .standard) -> LyricListBannerRow {
+        let pitch = lyricListPitch(secondaryRow: secondaryRow, text: text)
         guard height >= pitch else { return LyricListBannerRow(rowHeight: max(0, height), bottomInset: 0) }
-        let count = CGFloat(Int(height / pitch + 1e-6))
-        let margin = max(0, (height - count * pitch) / 2)
-        return LyricListBannerRow(rowHeight: min(pitch - lyricListLineSpacing, lyricListRubyRowHeight), bottomInset: margin + lyricListLineSpacing)
+        let placement = lyricListPlacement(height: height, secondaryRow: secondaryRow, text: text)
+        let preview = lyricListPitch(secondaryRow: secondaryRow, text: text, preview: true)
+        let rowHeight = min(max(16, preview - lyricListLineSpacing), lyricListRubyRowHeight)
+        return LyricListBannerRow(rowHeight: rowHeight,
+                                  bottomInset: placement.topClear * height + min(lyricListLineSpacing, preview - rowHeight))
     }
 
     /// 底下 `cover` 那么高让给横幅时的渐隐:碰到那一条的每一行字整行看不见(折行的长句只藏碰到的那几行),当前句也一样。
@@ -298,10 +330,10 @@ public enum NotchExpandedMetrics {
     ///
     /// 窗口高度(真窗口、编辑台舞台)按 `idlePanelMaxHeight` 留,各档都放得进;就地编辑只在真窗口里进,另按 `quickEditMaxHeight` 留。
     public static func idlePanelHeight(showsLastTrack: Bool, showsQuote: Bool, actionRows: Int = 1, hintHeight: CGFloat = 0) -> CGFloat {
-        let twoLines = trackInfoHeight(showsArtwork: showsLastTrack, showsTitle: true, showsArtist: true,
+        let controls = trackInfoHeight(showsArtwork: showsLastTrack, showsTitle: false, showsArtist: false,
                                        showsAlbum: false, showsActions: true, actionRows: actionRows)
         let quoteLine = showsLastTrack && showsQuote ? trackInfoLineSpacing + trackInfoArtistLineHeight : 0
-        let content = max(twoLines, trackInfoTitleLineHeight + trackInfoLineSpacing + trackInfoArtistLineHeight + quoteLine)
+        let content = max(controls, trackInfoTitleLineHeight + trackInfoLineSpacing + trackInfoArtistLineHeight + quoteLine)
         return content + trackInfoTopSpacing + idlePanelBottomSpacing + quickEditHintStrip(hintHeight)
     }
 
@@ -344,17 +376,18 @@ public enum NotchExpandedMetrics {
     /// 曲目级数据(`hasScrubber`:有没有时长)每首歌都可能不一样、却不会主动触发重算窗口,只能按"有"钉死,否则换到内容更多的歌时
     /// 卡片会被窗口边界硬裁。用户设置维度一变控制器就重算几何,直接传当前值:
     ///   - `hasLyricPreviewPossible`(= `notchExpandedShowsNextLine` 开关且没被副行顶掉):关掉之后窗口省下
-    ///     `lyricPreviewBlock` 这 17pt。
+    ///     `lyricPreviewBlock` 这一行。
     ///   - `hasControlsPossible`(= `notchExpandedShowsControls` 这个开关):
     ///     同 `hasLyricPreviewPossible` 一个道理——设置驱动、设置一变就会重算,直接传
     ///     当前设置值即可,不用按"恒有"钉死。
     ///   - `trackInfoHeight`:同样是设置驱动、设置一变就会重算,直接把当前配置算出来的
     ///     值原样加进去即可,不需要"最坏情况"这层保护——这块内容本来就不随曲目变。
     public static func maxHeight(
-        hasLyricPreviewPossible: Bool = true, hasControlsPossible: Bool = true, trackInfoHeight: CGFloat = 0
+        hasLyricPreviewPossible: Bool = true, hasControlsPossible: Bool = true, trackInfoHeight: CGFloat = 0,
+        text: NotchTextMetrics = .standard
     ) -> CGFloat {
         height(hasLyricPreview: hasLyricPreviewPossible, hasScrubber: true,
-               hasControls: hasControlsPossible, trackInfoHeight: trackInfoHeight)
+               hasControls: hasControlsPossible, trackInfoHeight: trackInfoHeight, text: text)
     }
 }
 

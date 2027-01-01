@@ -18,7 +18,7 @@ import SwiftUI
 @MainActor
 struct NotchStylePopover: View {
     var body: some View {
-        SettingsPopoverShell(title: L10n.t("风格"), width: 440) {
+        SettingsPopoverShell(title: L10n.t("风格与玻璃"), width: 440) {
             NotchStyleSettingsRows()
         }
     }
@@ -45,6 +45,15 @@ struct NotchLyricsLocationRow: View {
                                        options: NotchLyricsLocation.allCases,
                                        label: \.displayName,
                                        compact: true)
+            }
+            CardDivider()
+            SettingsRow(icon: "eye.slash", title: L10n.t("隐藏歌词")) {
+                Toggle("", isOn: Binding(
+                    get: { settings.notchLyricsLocation == .hidden },
+                    set: { hidden in
+                        if hidden != (settings.notchLyricsLocation == .hidden) { settings.toggleNotchLyricsHidden() }
+                    }))
+                .accessibilityLabel(L10n.t("隐藏歌词"))
             }
             if location == .ears, let note = NotchEarModule.earLyricsNote(left: settings.notchLeftEar, right: settings.notchRightEar) {
                 SettingsNote { Text(note) }
@@ -84,8 +93,7 @@ struct NotchStyleSettingsRows: View {
 
     @Environment(\.settingsInPopover) private var inPopover
 
-    // 背景两行、圆角两行、进度线一行。浮层里分成三框:往上弹的浮层高度有限,一列放不下时三框可以排到不同列
-    // (`SettingsRowGroupStack` 分列,14 章决策 248);抽屉里仍是一框。
+    // 浮层按功能分组，空间不够时可以分列。
     var body: some View {
         rowGroups
         // 拖到一半、或指针还停在行上时这一页没了(浮层被关、抽屉收起):值写回去,预览也别停在摆出来的那一态上。
@@ -103,6 +111,7 @@ struct NotchStyleSettingsRows: View {
         if inPopover {
             SettingsRowGroupStack {
                 SettingsRowGroup { VStack(spacing: 0) { backgroundRows } }
+                SettingsRowGroup { VStack(spacing: 0) { sizeRows } }
                 SettingsRowGroup { VStack(spacing: 0) { cornerRows } }
                 SettingsRowGroup { progressLineRow }
             }
@@ -110,6 +119,8 @@ struct NotchStyleSettingsRows: View {
             SettingsRowGroup {
                 VStack(spacing: 0) {
                     backgroundRows
+                    CardDivider()
+                    sizeRows
                     CardDivider()
                     cornerRows
                     CardDivider()
@@ -156,6 +167,65 @@ struct NotchStyleSettingsRows: View {
             )
         }
         .onHover { inside in corners.hover(.expanded, inside: inside) }
+        if settings.notchUsesGlass {
+            CardDivider()
+            SettingsRow(icon: "drop.halffull", title: L10n.t("玻璃样式"), trailingWrapsBelow: true) {
+                LyricsGlassPicker(selection: $settings.notchGlassStyle, tuning: $settings.notchGlassTuning)
+            }
+            .onHover { inside in
+                corners.hover(settings.notchCardStyle == .frostedGlass ? .collapsed : .expanded, inside: inside)
+            }
+            if #available(macOS 26.0, *) {
+                LyricsGlassControls(style: settings.notchGlassStyle, tuning: $settings.notchGlassTuning)
+                    .padding(.bottom, 10)
+                    .onHover { inside in
+                        corners.hover(settings.notchCardStyle == .frostedGlass ? .collapsed : .expanded, inside: inside)
+                    }
+            }
+        }
+    }
+
+    private func commitHeight(_ value: Double) {
+        let setting = value <= card.sizing.heightRange.lowerBound ? 0 : value
+        if settings.notchLayoutHeight != setting { settings.notchLayoutHeight = setting }
+    }
+
+    @ViewBuilder private var sizeRows: some View {
+        let sizing = card.sizing
+        PointSlider(icon: "arrow.up.and.down", title: L10n.t("灵动岛高度"),
+                    value: sizing.height, range: sizing.heightRange, commit: commitHeight)
+        CardDivider()
+        PointSlider(icon: "photo", title: L10n.t("封面内移"),
+                    value: settings.notchArtworkInset, range: NotchEarInsets.range) { settings.notchArtworkInset = $0 }
+        CardDivider()
+        PointSlider(icon: "waveform", title: L10n.t("音浪内移"),
+                    value: settings.notchEqualizerInset, range: NotchEarInsets.range) { settings.notchEqualizerInset = $0 }
+    }
+
+    private struct PointSlider: View {
+        let icon: String
+        let title: String
+        let value: Double
+        let range: ClosedRange<Double>
+        let commit: (Double) -> Void
+        @State private var throttle = SliderCommitThrottle()
+
+        var body: some View {
+            let shown = throttle.value(or: value)
+            SettingsRow(icon: icon, title: title) {
+                HStack(spacing: 8) {
+                    SteppedSlider(value: Binding(get: { shown }, set: { throttle.update($0, commit: commit) }),
+                                  in: range, step: 1,
+                                  onEditingChanged: { throttle.editingChanged($0, commit: commit) })
+                        .frame(width: 150)
+                        .accessibilityLabel(title)
+                    StableReadout(text: String(format: L10n.t("%@pt"), String(Int(shown))),
+                                  widest: StableReadout.points(range.upperBound), font: nil, minWidth: 46)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .onDisappear { throttle.editingChanged(false, commit: commit) }
+        }
     }
 
     @ViewBuilder private var cornerRows: some View {
@@ -286,6 +356,8 @@ enum NotchStyleDefaults {
     /// `StyleResetUndo` 撤销时放回的各项,跟下面恢复的逐项对上。
     static let resetFields: [StyleResetField] = [
         .init(\.notchCardStyle), .init(\.notchExpandedCardStyle), .init(\.notchCornerRadius),
+        .init(\.notchGlassStyle), .init(\.notchGlassTuning), .init(\.notchInlineHeader), .init(\.notchCenteredControls),
+        .init(\.notchHeight), .init(\.notchTopRowHeight), .init(\.notchArtworkInset), .init(\.notchEqualizerInset),
         .init(\.notchExpandedCornerRadius), .init(\.notchLeftEar), .init(\.notchRightEar), .init(\.notchEarsBeforeEarLyrics),
         .init(\.notchLyricsBeforeHidden), .init(\.notchEarLyricsAlignment), .init(\.notchAllScreens),
         .init(\.notchFollowsActiveScreen), .init(\.notchScreenID), .init(\.notchLyricsInTopRow), .init(\.notchShowLyrics),
@@ -308,6 +380,8 @@ enum NotchStyleDefaults {
         let settings = AppSettings.shared
         settings.notchCardStyle = AppSettings.defaultNotchCardStyle
         settings.notchExpandedCardStyle = AppSettings.defaultNotchExpandedCardStyle
+        settings.notchGlassStyle = AppSettings.defaultNotchGlassStyle
+        settings.notchGlassTuning = .init()
         settings.notchCornerRadius = AppSettings.defaultNotchCornerRadius
         settings.notchExpandedCornerRadius = AppSettings.defaultNotchExpandedCornerRadius
         settings.notchLeftEar = AppSettings.defaultNotchLeftEar
@@ -351,6 +425,12 @@ enum NotchStyleDefaults {
         settings.notchFontSize = AppSettings.defaultNotchFontSize
         // 歌词行「高度」同样进重置:按钮自报的排除范围只有宽度和「灵动岛歌词」开关,它不在里面。
         settings.notchLyricRowHeight = AppSettings.defaultNotchLyricRowHeight
+        settings.notchCenteredControls = AppSettings.defaultNotchCenteredControls
+        settings.notchHeight = AppSettings.defaultNotchHeight
+        settings.notchTopRowHeight = AppSettings.defaultNotchTopRowHeight
+        settings.notchArtworkInset = NotchEarInsets.initial
+        settings.notchEqualizerInset = NotchEarInsets.initial
+        settings.notchInlineHeader = AppSettings.defaultNotchInlineHeader
         // 「行为」组的开关都进重置:这颗按钮叫「恢复默认风格与开关」,界面自报的排除范围只有
         // "不含宽度和「灵动岛歌词」开关"。
         settings.notchHideDuringScreenCapture = AppSettings.defaultNotchHideDuringScreenCapture

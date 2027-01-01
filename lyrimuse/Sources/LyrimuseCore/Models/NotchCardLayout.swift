@@ -99,6 +99,9 @@ public struct NotchCardLayout: Equatable, Sendable {
     public var idlePanelHeight: CGFloat
     /// 顶行歌词那段的宽度(`NotchTopRowLyrics.Fit.lyricWidth`);0 = 这块屏、这首歌不在顶行画歌词。
     public var topRowLyricsWidth: CGFloat
+    public var textMetrics: NotchTextMetrics
+    public var inlineHeader: Bool
+    public var centeredControls: Bool
     /// 稳态卡片中心比刘海中心往右偏多少(`NotchEarSpan.offset`);0 = 卡片以刘海为中心。App 恒传 0(两只耳朵恒等宽,05 章决策 171)。
     public var steadyOffset: CGFloat
     /// 岛屏上两只耳朵之间按这么宽留空(`NotchIslandPlacement.earGap`);0 = 按刘海宽留。
@@ -111,9 +114,10 @@ public struct NotchCardLayout: Equatable, Sendable {
                 progressLineStyle: NotchProgressLineStyle, showsLyrics: Bool, trackHasLyricPreview: Bool, trackHasScrubber: Bool, expandedShowsNextLine: Bool,
                 expandedShowsControls: Bool, trackInfoShowsArtwork: Bool, trackInfoShowsTitle: Bool,
                 trackInfoShowsArtist: Bool, trackInfoShowsAlbum: Bool, expandedShowsQuickActions: Bool,
-                expandedQuickActionRows: Int = 1,
+                expandedQuickActionRows: Int = 1, textMetrics: NotchTextMetrics = .standard,
+                inlineHeader: Bool = false,
                 idlePanelHeight: CGFloat = NotchExpandedMetrics.idlePanelHeight(showsLastTrack: false, showsQuote: false),
-                topRowLyricsWidth: CGFloat = 0, steadyOffset: CGFloat = 0, quickEditHintHeight: CGFloat = 0, islandEarGap: CGFloat = 0) {
+                topRowLyricsWidth: CGFloat = 0, centeredControls: Bool = false, steadyOffset: CGFloat = 0, quickEditHintHeight: CGFloat = 0, islandEarGap: CGFloat = 0) {
         self.metrics = metrics
         self.islandEarGap = islandEarGap
         self.isCollapsed = isCollapsed
@@ -144,6 +148,9 @@ public struct NotchCardLayout: Equatable, Sendable {
         self.expandedQuickActionRows = expandedQuickActionRows
         self.idlePanelHeight = idlePanelHeight
         self.topRowLyricsWidth = topRowLyricsWidth
+        self.textMetrics = textMetrics
+        self.inlineHeader = inlineHeader
+        self.centeredControls = centeredControls
         self.steadyOffset = steadyOffset
         self.quickEditHintHeight = quickEditHintHeight
     }
@@ -219,7 +226,7 @@ public struct NotchCardLayout: Equatable, Sendable {
 
     /// 展开头部画不画:有曲目,且五项(四项曲目字段 + 快捷操作)里至少一项此刻画得出来。
     public var showsExpandedTrackInfo: Bool {
-        hasTrack
+        hasTrack && !inlineHeader
             && ((trackInfoShowsTrackFields
                  && (trackInfoShowsArtwork || trackInfoShowsTitle || trackInfoShowsArtist || trackInfoShowsAlbum))
                 || expandedShowsQuickActions)
@@ -235,8 +242,22 @@ public struct NotchCardLayout: Equatable, Sendable {
             showsActions: expandedShowsQuickActions, actionRows: expandedQuickActionRows)
     }
 
+    public var trackDropHeight: CGFloat {
+        max(metrics.trackDropHeight, textMetrics.mainHeight + 8)
+    }
+
+    /// 只在顶行本身过矮时给封面旁的两行信息补足高度，不受歌词字号影响。
+    public var inlineHeaderExtraHeight: CGFloat {
+        guard inlineHeader, hasTrack, !isAdBreak else { return 0 }
+        let text = NotchExpandedMetrics.trackInfoHeight(
+            showsArtwork: false, showsTitle: trackInfoShowsTitle, showsArtist: trackInfoShowsArtist,
+            showsAlbum: false)
+        return max(0, text + 4 - contentTopInset)
+    }
+
     /// 展开头部的总高度:内容加上下各一份间距(头部画在歌词行之上,它自己的 frame 要含离下面歌词行的那一截);不画时 0。
     public var expandedTrackInfoHeaderHeight: CGFloat {
+        if inlineHeader { return inlineHeaderExtraHeight }
         let height = expandedTrackInfoHeight
         return height > 0 ? height + NotchExpandedMetrics.trackInfoTopSpacing + NotchExpandedMetrics.trackInfoSpacing : 0
     }
@@ -250,7 +271,8 @@ public struct NotchCardLayout: Equatable, Sendable {
             trackInfoHeight: NotchExpandedMetrics.trackInfoHeight(
                 showsArtwork: trackInfoShowsArtwork, showsTitle: trackInfoShowsTitle,
                 showsArtist: trackInfoShowsArtist, showsAlbum: trackInfoShowsAlbum,
-                showsActions: expandedShowsQuickActions, actionRows: expandedQuickActionRows))
+                showsActions: expandedShowsQuickActions, actionRows: expandedQuickActionRows),
+            text: textMetrics)
     }
 
     /// 顶行两侧此刻的内边距,规则见 `NotchWidthBounds.topRowPadding`。
@@ -292,10 +314,23 @@ public struct NotchCardLayout: Equatable, Sendable {
         return isExpanded ? 0 : steadyOffset
     }
 
+    /// 顶行歌词、刘海和系统灵动岛都需要留出中间区域。
+    public var showsCenteredControls: Bool {
+        centeredControls && notchWidth == 0 && islandEarGap == 0 && hasTrack && !isCollapsed && !showsTopRowLyrics
+    }
+
+    /// 顶行的按键和图标比行框矮。把歌词上方多出的留白分给底部，同时避开按键热区和两侧封面。
+    public var centeredLyricLift: CGFloat {
+        guard showsCenteredControls, showsLyrics, !isExpanded, !isAdBreak else { return 0 }
+        let buttonMargin = (contentTopInset - NotchIslandSizing.buttonSide) / 2
+        return min(7, max(0, floor(buttonMargin)))
+    }
+
     /// 顶行两只耳朵中间空出来的宽度:刘海,加上此刻画着的顶行歌词那段。岛屏上按系统灵动岛放歌时的宽度空
     /// (`islandEarGap`;画着顶行歌词时 `NotchTopRowLyrics.lineGap`),耳朵里的内容和那一句都不会被它盖住。
     public var topRowGap: CGFloat {
-        showsTopRowLyrics ? NotchTopRowLyrics.lineGap(notchWidth: notchWidth, islandEarGap: islandEarGap) + topRowLyricsWidth
+        if showsCenteredControls { return NotchIslandSizing.controlsWidth }
+        return showsTopRowLyrics ? NotchTopRowLyrics.lineGap(notchWidth: notchWidth, islandEarGap: islandEarGap) + topRowLyricsWidth
             : max(notchWidth, islandEarGap)
     }
 
@@ -348,13 +383,14 @@ public struct NotchCardLayout: Equatable, Sendable {
         if showsLyrics || expanded {
             lyricCell = expanded ? expandedLyricCellHeight : lyricRowHeight
         } else {
-            lyricCell = hasTrackDrop || transientBannerActive ? metrics.trackDropHeight : 0
+            lyricCell = hasTrackDrop ? trackDropHeight : (transientBannerActive ? metrics.trackDropHeight : 0)
         }
         let progressStrip = !expanded && !showsLyrics && showsProgressLine && progressLineStyle == .bottom
             ? metrics.progressLineStrip : 0
         let expandedArea = expanded
             ? NotchExpandedMetrics.height(hasLyricPreview: showsExpandedLyricPreview, hasScrubber: trackHasScrubber,
-                                          hasControls: expandedShowsControls, trackInfoHeight: expandedTrackInfoHeight)
+                                          hasControls: expandedShowsControls, trackInfoHeight: expandedTrackInfoHeight,
+                                          text: textMetrics) + inlineHeaderExtraHeight
             : 0
         let height = contentTopInset + lyricCell + progressStrip + expandedArea
         guard expanded else { return height }

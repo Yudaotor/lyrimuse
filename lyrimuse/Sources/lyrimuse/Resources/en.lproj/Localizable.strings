@@ -822,6 +822,7 @@
 "关闭后暂停推送到这个渠道，填写的内容会保留" = "Turn off to pause pushes to this channel; what you filled in is kept";
 "关闭后，仅在悬停显示播放控制时出现" = "When off, appears only while the playback controls show on hover";
 "关闭悬浮歌词" = "Close Floating Lyrics";
+"关闭灵动岛按钮" = "Close island button";
 "关闭灵动岛歌词" = "Turn Off Notch Lyrics";
 "关闭窗口" = "Close Window";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Off (default): replaces the lyrics this time only; later automatic searches or scoring changes may replace them again\nOn: locks this song’s lyrics so automatic matching no longer changes them\nTurning it on also locks songs you chose manually before (except those already replaced automatically)";
@@ -1054,6 +1055,7 @@
 "取消置顶" = "Turn Off Always on Top";
 "取消选择" = "Deselect All";
 "取消静音" = "Unmute";
+"变暗" = "Dimming";
 "口白" = "Spoken";
 "古吉拉特语" = "Gujarati";
 "另一时长" = "Other length";
@@ -1110,6 +1112,7 @@
 "各播放器中收听的歌曲均会记录" = "Plays from every supported player are logged";
 "合唱歌曲仅发送第一位歌手" = "Collaborations send only the first artist";
 "合唱署名" = "Artist credit";
+"合并到顶行" = "Combine in top row";
 "合并明细" = "Play Breakdown";
 "同一录音在不同播放器和专辑版本下共用一份，手动修改一并同步" = "One copy for the same recording across players and album versions; edits sync too";
 "同一时间只能显示在一侧" = "Shows on one side at a time";
@@ -1355,6 +1358,7 @@
 "完整说明" = "Full Reference";
 "官网" = "Website";
 "定位" = "Locate";
+"实时刷新" = "Live refresh";
 "实时活动" = "Live Activities";
 "实时活动已手动关闭" = "Live Activity Was Dismissed";
 "实验室" = "Labs";
@@ -1403,6 +1407,7 @@
 "封面" = "Artwork";
 "封面与进度" = "Artwork and Progress";
 "封面位置" = "Artwork Position";
+"封面内移" = "Cover inset";
 "封面和歌词" = "Artwork & Lyrics";
 "封面色卡片，左耳封面，歌词在下方" = "Artwork-colored card, artwork on the left, lyrics below";
 "封面角标" = "Artwork Badge";
@@ -1469,6 +1474,8 @@
 "尺寸：%@" = "Size: %@";
 "局域网" = "Local Network";
 "居中" = "Center";
+"居中控制" = "Centered";
+"居中歌词" = "Centered Lyrics";
 "屏幕" = "Display";
 "展开" = "Expand";
 "展开/收起触控栏歌词" = "Expand/Collapse Touch Bar Lyrics";
@@ -2167,6 +2174,7 @@
 "方糖 · 消息详情" = "ServerChan · Message details";
 "旁遮普语" = "Punjabi";
 "无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址" = "Without a GitHub account, email %@. Right-click to copy the address";
+"无刘海屏幕上，播放控制和歌词居中显示" = "Center playback controls and lyrics on displays without a notch";
 "无副行" = "Single Line";
 "无匹配的字体" = "No matching fonts";
 "无匹配的模型" = "No matching models";
@@ -2745,6 +2753,7 @@
 "歌词无法读取" = "Lyrics unavailable";
 "歌词时间轴" = "Lyrics Timing";
 "歌词显示" = "Lyrics Display";
+"歌词显示在封面和音浪之间" = "Lyrics between the cover and the waveform";
 "歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中" = "Lyrics appear in the Dynamic Island, or in the menu bar on Mac models without one";
 "歌词显示方式" = "Where Lyrics Appear";
 "歌词更新于 %@" = "Lyrics updated %@";
@@ -2953,6 +2962,7 @@
 "浮在所有窗口之上" = "Floats above all windows";
 "消息里没有自定义关键词" = "The message doesn’t contain the custom keyword";
 "涨跌" = "Change";
+"液态玻璃" = "Liquid Glass";
 "淡化时点按将穿透到下层窗口；按住 ⌥ 可恢复不透明并进行操作" = "While faded, clicks pass through to the window below. Hold ⌥ to make it opaque and interact with it";
 "淡化时点按穿透" = "Click Through While Faded";
 "深度链接" = "Deep Links";
@@ -2995,6 +3005,7 @@
 "清空全部缓存…" = "Clear All Cache…";
 "清空导入库？" = "Clear the import library?";
 "清空搜索" = "Clear Search";
+"清透" = "Clear";
 "清除" = "Clear";
 "清除…" = "Erase…";
 "清除全部设置" = "Erase All Settings";
@@ -3019,6 +3030,7 @@
 "灵动岛所在屏幕有 App 全屏时隐藏" = "Hides while an app is full screen on its display";
 "灵动岛歌词" = "Notch Lyrics";
 "灵动岛歌词未开启" = "Notch Lyrics is off";
+"灵动岛高度" = "Island Height";
 "点一下打开完整榜单" = "Tap to open the full chart";
 "点按「开始使用」，让歌词随旋律逐句亮起" = "Click “Get Started” and let every line light up with the music";
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "Click Copy Fix Command, open Terminal, paste it and press Return, enter your login password when asked (nothing shows as you type), then click Enable";
@@ -3055,7 +3067,10 @@
 "独立来源" = "Independent Source";
 "现在" = "now";
 "现场版场次不符" = "Live recording from a different show";
+"玻璃样式" = "Glass style";
+"玻璃模糊" = "Glass blur";
 "玻璃浓淡" = "Glass Density";
+"玻璃透明度" = "Glass transparency";
 "用 Rust 写的原生 YouTube Music 客户端" = "A native YouTube Music client written in Rust";
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "Use Import Lyrics Folder… or set a watched folder below";
 "用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号" = "Helps improve Lyrimuse: version, system, features in use, performance and crash reports. Never song titles or accounts";
@@ -3112,6 +3127,7 @@
 "确认重置" = "Confirm Reset";
 "磁盘空间不足" = "Not enough disk space";
 "磁盘空间不足，需要 %@" = "Not enough disk space. %@ needed";
+"磨砂" = "Frosted";
 "示例" = "Example";
 "示例歌曲" = "Sample Song";
 "社区人工校对的逐字歌词库" = "Word-by-word lyrics checked by hand by its community";
@@ -3908,6 +3924,7 @@
 "隐藏收起键" = "Hide Collapse Button";
 "隐藏歌曲信息" = "Hide Song Details";
 "隐藏歌词" = "Hide Lyrics";
+"隐藏歌词按钮" = "Hide lyrics button";
 "隐藏译文" = "Hide Translation";
 "隐藏读音" = "Hide Romanization";
 "需以 https:// 开头，或是本机地址" = "Must start with https:// or be a local address";
@@ -3941,6 +3958,7 @@
 "音乐 App" = "Music Apps";
 "音叉" = "Tuning Fork";
 "音浪" = "Audio Wave";
+"音浪内移" = "Waveform inset";
 "音浪和歌词" = "Audio Wave & Lyrics";
 "音符" = "Note";
 "音量" = "Volume";
@@ -3973,8 +3991,10 @@
 "预设" = "Presets";
 "预设名称" = "Preset Name";
 "颜色" = "Color";
+"颜色与玻璃" = "Color & Glass";
 "额度已用完" = "The quota is used up";
 "风格" = "Style";
+"风格与玻璃" = "Style & Glass";
 "飞书" = "Feishu";
 "飞书群自定义机器人：报告将发送到群聊" = "A custom bot in a Feishu (Lark) group. Reports are posted to the group chat";
 "首次同步历史中（%1$@/%2$@ 页）" = "First-time history sync (page %1$@ of %2$@)";

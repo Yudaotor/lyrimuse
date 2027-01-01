@@ -755,6 +755,7 @@
 "关闭后暂停推送到这个渠道，填写的内容会保留" = "Tắt để tạm dừng gửi đến kênh này, nội dung đã nhập vẫn được giữ";
 "关闭后，仅在悬停显示播放控制时出现" = "Khi tắt, chỉ hiện cùng điều khiển phát lúc di chuột lên";
 "关闭悬浮歌词" = "Đóng Lời nổi";
+"关闭灵动岛按钮" = "Nút đóng đảo";
 "关闭灵动岛歌词" = "Tắt lời trên Notch";
 "关闭窗口" = "Đóng cửa sổ";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Tắt (mặc định): chỉ thay lời lần này, các lần tự động tìm hoặc thay đổi cách chấm điểm sau này vẫn có thể thay lại\nBật: khóa lời của bài này, tự động khớp sẽ không thay đổi nữa\nKhi bật, các bài đã chọn thủ công trước đó cũng được khóa (trừ những bài đã bị tự động thay)";
@@ -972,6 +973,7 @@
 "取消置顶" = "Tắt “Luôn trên đầu”";
 "取消选择" = "Bỏ chọn tất cả";
 "取消静音" = "Bật tiếng";
+"变暗" = "Làm tối";
 "口白" = "Lời dẫn";
 "古吉拉特语" = "Tiếng Gujarati";
 "另一时长" = "Thời lượng khác";
@@ -1025,6 +1027,7 @@
 "各播放器中收听的歌曲均会记录" = "Ghi lại bài hát nghe trên mọi trình phát";
 "合唱歌曲仅发送第一位歌手" = "Bài hát hợp ca chỉ gửi nghệ sĩ đầu tiên";
 "合唱署名" = "Cách ghi ca sĩ";
+"合并到顶行" = "Gộp vào hàng trên";
 "合并明细" = "Chi tiết gộp";
 "同一录音在不同播放器和专辑版本下共用一份，手动修改一并同步" = "Cùng một bản thu dùng chung một bản lời trên mọi trình phát và phiên bản album, chỉnh sửa thủ công cũng đồng bộ";
 "同一时间只能显示在一侧" = "Mỗi lúc chỉ hiện ở một bên";
@@ -1267,6 +1270,7 @@
 "完整说明" = "Tài liệu đầy đủ";
 "官网" = "Trang web";
 "定位" = "Định vị";
+"实时刷新" = "Cập nhật trực tiếp";
 "实时活动" = "Hoạt động trực tiếp";
 "实时活动已手动关闭" = "Hoạt động trực tiếp đã bị đóng thủ công";
 "实验室" = "Thử nghiệm";
@@ -1314,6 +1318,7 @@
 "封面" = "Ảnh bìa";
 "封面与进度" = "Ảnh bìa và tiến trình";
 "封面位置" = "Vị trí ảnh bìa";
+"封面内移" = "Lề ảnh bìa";
 "封面和歌词" = "Ảnh bìa và lời";
 "封面色卡片，左耳封面，歌词在下方" = "Thẻ màu theo ảnh bìa, ảnh bìa bên trái, lời ở dưới";
 "封面角标" = "Huy hiệu ảnh bìa";
@@ -1374,6 +1379,8 @@
 "尺寸：%@" = "Kích thước: %@";
 "局域网" = "Mạng cục bộ";
 "居中" = "Căn giữa";
+"居中控制" = "Ở giữa";
+"居中歌词" = "Lời ở giữa";
 "屏幕" = "Màn hình";
 "展开" = "Mở rộng";
 "展开/收起触控栏歌词" = "Mở rộng/thu gọn lời trên Touch Bar";
@@ -2044,6 +2051,7 @@
 "方糖 · 消息详情" = "ServerChan · Chi tiết tin nhắn";
 "旁遮普语" = "Tiếng Punjabi";
 "无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址" = "Nếu không có tài khoản GitHub, hãy gửi email tới %@; bấm chuột phải để sao chép địa chỉ";
+"无刘海屏幕上，播放控制和歌词居中显示" = "Căn giữa nút điều khiển phát và lời bài hát trên màn hình không có phần khuyết";
 "无副行" = "Một dòng";
 "无匹配的字体" = "Không có phông chữ phù hợp";
 "无匹配的模型" = "Không có mô hình phù hợp";
@@ -2614,6 +2622,7 @@
 "歌词无法读取" = "Không đọc được lời";
 "歌词时间轴" = "Mốc thời gian lời";
 "歌词显示" = "Hiển thị lời";
+"歌词显示在封面和音浪之间" = "Lời bài hát giữa ảnh bìa và sóng âm";
 "歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中" = "Lời hiện trong Dynamic Island, hoặc trên thanh menu với máy Mac không có Dynamic Island";
 "歌词显示方式" = "Cách hiển thị lời";
 "歌词更新于 %@" = "Lời cập nhật: %@";
@@ -2820,6 +2829,7 @@
 "浮在所有窗口之上" = "Nổi trên mọi cửa sổ";
 "消息里没有自定义关键词" = "Tin nhắn không chứa từ khóa tùy chỉnh";
 "涨跌" = "Tăng giảm";
+"液态玻璃" = "Liquid Glass";
 "淡化时点按将穿透到下层窗口；按住 ⌥ 可恢复不透明并进行操作" = "Khi mờ, thao tác bấm sẽ xuyên qua tới cửa sổ bên dưới. Giữ ⌥ để hiện rõ lại và thao tác";
 "淡化时点按穿透" = "Bấm xuyên qua khi mờ";
 "深度链接" = "Deep link";
@@ -2861,6 +2871,7 @@
 "清空全部缓存…" = "Xóa toàn bộ bộ nhớ đệm…";
 "清空导入库？" = "Xóa sạch thư viện nhập?";
 "清空搜索" = "Xóa tìm kiếm";
+"清透" = "Trong suốt";
 "清除" = "Xóa";
 "清除…" = "Xóa…";
 "清除全部设置" = "Xóa tất cả cài đặt";
@@ -2885,6 +2896,7 @@
 "灵动岛所在屏幕有 App 全屏时隐藏" = "Ẩn khi có ứng dụng toàn màn hình trên màn hình có Notch";
 "灵动岛歌词" = "Lời trên Notch";
 "灵动岛歌词未开启" = "Lời trên Notch đang tắt";
+"灵动岛高度" = "Chiều cao đảo";
 "点一下打开完整榜单" = "Chạm để mở bảng xếp hạng đầy đủ";
 "点按「开始使用」，让歌词随旋律逐句亮起" = "Bấm “Bắt đầu” để từng dòng lời sáng lên theo giai điệu";
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "Bấm “Sao chép lệnh sửa”, mở Terminal, dán vào rồi nhấn Return, nhập mật khẩu đăng nhập khi được hỏi (ký tự không hiện khi gõ), sau đó bấm “Bật”";
@@ -2921,7 +2933,10 @@
 "独立来源" = "Nguồn độc lập";
 "现在" = "bây giờ";
 "现场版场次不符" = "Bản live từ buổi diễn khác";
+"玻璃样式" = "Kiểu kính";
+"玻璃模糊" = "Độ mờ kính";
 "玻璃浓淡" = "Độ dày kính";
+"玻璃透明度" = "Độ trong suốt của kính";
 "用 Rust 写的原生 YouTube Music 客户端" = "Ứng dụng YouTube Music gốc viết bằng Rust";
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "Dùng “Nhập thư mục lời…” để nhập, hoặc đặt thư mục theo dõi bên dưới";
 "用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号" = "Giúp cải thiện Lyrimuse: phiên bản, hệ thống, tính năng đã dùng, hiệu năng và báo cáo sự cố, không gồm tên bài và tài khoản";
@@ -2976,6 +2991,7 @@
 "确认重置" = "Xác nhận đặt lại";
 "磁盘空间不足" = "Không đủ dung lượng ổ đĩa";
 "磁盘空间不足，需要 %@" = "Không đủ dung lượng ổ đĩa, cần %@";
+"磨砂" = "Kính mờ";
 "示例" = "Ví dụ";
 "示例歌曲" = "Bài hát mẫu";
 "社区人工校对的逐字歌词库" = "Kho lời theo từng chữ do cộng đồng kiểm tra thủ công";
@@ -3762,6 +3778,7 @@
 "隐藏收起键" = "Ẩn nút thu gọn";
 "隐藏歌曲信息" = "Ẩn thông tin bài hát";
 "隐藏歌词" = "Ẩn lời";
+"隐藏歌词按钮" = "Nút ẩn lời bài hát";
 "隐藏译文" = "Ẩn bản dịch";
 "隐藏读音" = "Ẩn phát âm";
 "需以 https:// 开头，或是本机地址" = "Phải bắt đầu bằng https:// hoặc là địa chỉ trên máy này";
@@ -3795,6 +3812,7 @@
 "音乐 App" = "Ứng dụng nhạc";
 "音叉" = "Âm thoa";
 "音浪" = "Sóng âm";
+"音浪内移" = "Lề sóng âm";
 "音浪和歌词" = "Sóng âm và lời";
 "音符" = "Nốt nhạc";
 "音量" = "Âm lượng";
@@ -3827,8 +3845,10 @@
 "预设" = "Mẫu sẵn";
 "预设名称" = "Tên mẫu";
 "颜色" = "Màu";
+"颜色与玻璃" = "Màu và kính";
 "额度已用完" = "Đã hết hạn mức";
 "风格" = "Phong cách";
+"风格与玻璃" = "Kiểu và kính";
 "飞书" = "Feishu";
 "飞书群自定义机器人：报告将发送到群聊" = "Bot tùy chỉnh trong nhóm Feishu (Lark): báo cáo được gửi vào cuộc trò chuyện nhóm";
 "首次同步历史中（%1$@/%2$@ 页）" = "Đang đồng bộ lịch sử lần đầu (trang %1$@/%2$@)";

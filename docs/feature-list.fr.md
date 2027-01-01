@@ -54,6 +54,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [Masquer si instrumental ou sans paroles](#feature-hide-when-no-lyrics) | Réglages › Affichage des paroles › Paroles flottantes › Comportement › Masquer sans paroles |
 | [Titre du morceau quand il n’y a pas de paroles](#feature-title-when-no-lyrics) | Réglages › Affichage des paroles › Paroles flottantes › Comportement › Afficher le titre sans paroles |
 | [S’effacer pendant les pubs](#feature-hide-during-ads) | Réglages › Affichage des paroles › Paroles flottantes › Comportement › Masquer pendant les pubs |
+| [Encoche masquée en plein écran](#feature-hide-in-full-screen) | Réglages › Affichage des paroles › Encoche › Comportement › Masquer en plein écran |
 | [Encoche sur l’écran verrouillé](#feature-notch-show-on-lock-screen) | Réglages › Affichage des paroles › Encoche › Comportement › Afficher sur l’écran verrouillé |
 | [Paroles flottantes masquées en plein écran](#feature-overlay-hide-in-full-screen) | Réglages › Affichage des paroles › Paroles flottantes › Comportement › Masquer en plein écran |
 | [Estomper la ligne de paroles de l’encoche au survol](#feature-notch-lyric-row-fade) | Réglages › Affichage des paroles › Encoche › Ligne de paroles › Estomper au survol |
@@ -345,6 +346,10 @@ Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ;
 - Réglages : Raccourcis clavier › Afficher/masquer les paroles de l’encoche
 - Réglages : Raccourcis clavier › Développer l’encoche un instant
 - Réglages : Affichage des paroles › Encoche › Développé › Actions rapides
+- Réglages : Affichage des paroles › Encoche › Ligne de paroles › Masquer les paroles
+- Réglages : Affichage des paroles › Encoche › Développé › Regrouper en haut
+- Réglages : Affichage des paroles › Encoche › Développé › Bouton Masquer les paroles
+- Réglages : Affichage des paroles › Encoche › Développé › Bouton Fermer l’îlot
 
 <a id="feature-live-activities"></a>
 
@@ -501,7 +506,7 @@ Police (celle du système, ou votre propre .ttf / .otf), taille, graisse, couleu
 - Réglages : Affichage des paroles › Encoche › Ligne de paroles › Couleur des paroles
 - Réglages : Affichage des paroles › Barre des menus › Couleur › Arc-en-ciel
 - Réglages : Affichage des paroles › Paroles flottantes › Police › Police
-- Réglages : Affichage des paroles › Paroles flottantes › Couleur › Fond dépoli
+- Réglages : Affichage des paroles › Paroles flottantes › Couleur › Fond
 - Réglages : Affichage des paroles › Paroles flottantes › Couleur › Opacité du texte
 - Réglages : Affichage des paroles › Paroles flottantes › Couleur › Épaisseur du contour
 - Réglages : Raccourcis clavier › Agrandir les paroles flottantes
@@ -635,7 +640,7 @@ Pendant que le lecteur diffuse une pub, les paroles flottantes et la fenêtre de
 
 Les paroles de l’encoche s’effacent quand une vidéo, un jeu ou n’importe quelle app est en plein écran.
 
-- Activée par défaut
+- Désactivée par défaut
 - Réglages : Affichage des paroles › Encoche › Comportement › Masquer en plein écran
 
 <a id="feature-notch-show-on-lock-screen"></a>
@@ -1109,7 +1114,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 423 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 440 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1231,7 +1236,12 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 423 au 
 - **Couleur non chantée**
 - **Couleur traduction**
 - **Couleur de fond**
-- **Fond dépoli**
+- **Fond**
+- **Style du verre**
+- **Actualisation en direct**
+- **Transparence du verre**
+- **Flou**
+- **Assombrissement**
 - **Densité du verre**
 - **Commandes assorties au thème** : La barre et les icônes utilisent les couleurs de fond et de texte des paroles
 
@@ -1287,7 +1297,15 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 423 au 
 
 ### Affichage des paroles › Encoche › Style
 
+- **Hauteur de l’îlot**
+- **Retrait de la pochette**
+- **Retrait de l’onde**
 - **Fond développé**
+- **Style du verre**
+- **Actualisation en direct**
+- **Transparence du verre**
+- **Flou**
+- **Assombrissement**
 - **Coins**
 - **Coins déployés**
 - **Ligne de progression** : Affiche la progression de lecture quand l’encoche est réduite
@@ -1299,6 +1317,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 423 au 
 
 ### Affichage des paroles › Encoche › Ligne de paroles
 
+- **Masquer les paroles**
 - **Paroles dans**
 - **Alignement sur les côtés**
 - **Alignement**
@@ -1321,6 +1340,9 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 423 au 
 
 ### Affichage des paroles › Encoche › Développé
 
+- **Regrouper en haut**
+- **Bouton Masquer les paroles**
+- **Bouton Fermer l’îlot**
 - **Paroles multilignes** : Affiche plusieurs lignes une fois développé, la ligne en cours s’éclairant mot à mot
 - **Lignes**
 - **Commandes de lecture**

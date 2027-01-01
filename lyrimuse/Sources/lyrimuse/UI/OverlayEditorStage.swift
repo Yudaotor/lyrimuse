@@ -493,7 +493,7 @@ struct OverlayEditorStage: View {
                 )
                 toolbarButton(
                     icon: "paintpalette",
-                    title: L10n.t("颜色"),
+                    title: L10n.t("颜色与玻璃"),
                     summary: OverlayStyleSummary.color,
                     target: .color
                 )
@@ -658,7 +658,7 @@ struct OverlayEditorStage: View {
             switch self {
             case .theme: return L10n.t("主题")
             case .type: return L10n.t("字体")
-            case .color: return L10n.t("颜色")
+            case .color: return L10n.t("颜色与玻璃")
             case .content: return L10n.t("内容")
             case .layout: return L10n.t("排版")
             case .behavior: return L10n.t("行为")
@@ -674,8 +674,8 @@ struct OverlayEditorStage: View {
             switch self {
             case .theme: return 720
             case .type: return 600
-            // 「颜色」三组都是两列,一格要放下名字 + 「跟随封面」下拉 + 取色块(英文「Unsung Color」「Transparent」最长)。
-            case .color: return 620
+            // 两列布局下，玻璃样式的三个选项和重置按钮在中文界面排成一行。
+            case .color: return 640
             case .layout: return 600
             case .content: return 600
             case .placement: return 420

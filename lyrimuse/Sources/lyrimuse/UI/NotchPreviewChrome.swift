@@ -24,8 +24,13 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     @Published private var cornerFocus: NotchCornerSlot?
     var isExpanded: Bool { cornerFocus.map { $0 == .expanded } ?? pointerExpanded }
     @Published private(set) var notchWidth: CGFloat = 0
-    @Published private(set) var contentTopInset: CGFloat = 0
     @Published private(set) var island = NotchIslandPlacement.none
+    @Published private(set) var screenTop: CGFloat = 0
+    var sizing: NotchIslandSizing { NotchMetrics.sizing(screenTop: screenTop, notchWidth: notchWidth, settings: settings) }
+    var contentTopInset: CGFloat { sizing.topRowHeight }
+    var centeredControls: Bool { sizing.centeredControls }
+    var earInsets: NotchEarInsets { settings.notchEarInsets }
+    var inlineHeaderEnabled: Bool { settings.notchInlineHeader }
     /// 卡片两种形态的真实宽,由舞台按真窗口同一套公式算好推进来(`NotchEditorStage.card` 的 onAppear /
     /// onChange),歌词行按它们定宽居中交叉淡入淡出(NotchChromeSource 里的说明)。初值只是占位。
     @Published private(set) var steadyCardWidth: CGFloat = AppSettings.defaultNotchContentWidth
@@ -125,10 +130,12 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
             leftEar: s.notchLeftEar, rightEar: s.notchRightEar, showsEqualizer: s.notchShowsEqualizer,
             equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset, adIconWidth: adIconWidth)
         return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,
-                                     cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: yieldsToIsland ? topRowLineGap : notchWidth)
+                                     cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: yieldsToIsland ? topRowLineGap : notchWidth,
+                                     iconInset: topRowIconInset(left: s.notchLeftEar, right: s.notchRightEar))
     }
     /// 歌词行实际高度,同上现读:拖「行高」滑杆时预览卡片跟着变矮(舞台本身按上限留高度,不跟着动,见 `cardAreaHeight`)。
     var lyricRowHeight: CGFloat { settings.notchEffectiveLyricRowHeight }
+    var textMetrics: NotchTextMetrics { settings.notchTextMetrics }
     /// 音浪开关/贴哪只耳朵,同上现读设置——预览要如实反映用户正在配的效果。
     ///
     /// 这两项比「显示歌词」更不能钉成常量:它们**同时**决定顶行怎么排
@@ -208,6 +215,8 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
             publisher.dropFirst().map { _ in () }.eraseToAnyPublisher()
         }
         settingsSubscription = Publishers.MergeMany([
+            changed(s.$notchInlineHeader), changed(s.$notchArtworkInset), changed(s.$notchEqualizerInset),
+            changed(s.$notchCenteredControls), changed(s.$notchHeight), changed(s.$notchTopRowHeight), changed(s.$notchFontSize), changed(s.$notchLyricRowHeight),
             changed(s.$notchShowsProgressLine), changed(s.$notchProgressLineStyle), changed(s.$notchShowLyrics),
             changed(s.$notchLyricsInTopRow), changed(s.$notchLeftEar), changed(s.$notchRightEar),
             changed(s.$notchShowsEqualizer), changed(s.$notchEqualizerEar), changed(s.$notchExpandedShowsNextLine),
@@ -265,7 +274,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
         guard let screen = NotchLyricsWindowController.targetScreen() else { return }
         let geo = NotchLyricsWindowController.geometry(for: screen)
         notchWidth = geo.notchWidth
-        contentTopInset = geo.notchHeight
+        screenTop = geo.notchHeight
         island = geo.island
     }
 }

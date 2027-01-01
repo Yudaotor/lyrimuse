@@ -755,6 +755,7 @@
 "关闭后暂停推送到这个渠道，填写的内容会保留" = "Kapalıyken bu kanala gönderim duraklatılır; girdiğiniz bilgiler korunur";
 "关闭后，仅在悬停显示播放控制时出现" = "Kapalıyken yalnızca imleç üzerindeyken çalma denetimleriyle birlikte görünür";
 "关闭悬浮歌词" = "Yüzen Sözleri Kapat";
+"关闭灵动岛按钮" = "Adayı kapatma düğmesi";
 "关闭灵动岛歌词" = "Çentik Sözlerini Kapat";
 "关闭窗口" = "Pencereyi Kapat";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Kapalı (saptanmış): şarkı sözleri yalnızca bu sefer değiştirilir; sonraki otomatik aramalar veya puanlama değişiklikleri onları yeniden değiştirebilir\nAçık: bu parçanın şarkı sözlerini kilitler, otomatik eşleştirme artık değiştirmez\nAçınca daha önce elle seçilen parçalar da kilitlenir (otomatik olarak değiştirilmiş olanlar hariç)";
@@ -972,6 +973,7 @@
 "取消置顶" = "En Üstte Tutmayı Kapat";
 "取消选择" = "Seçimi Kaldır";
 "取消静音" = "Sesi Aç";
+"变暗" = "Karartma";
 "口白" = "Konuşma";
 "古吉拉特语" = "Güceratça";
 "另一时长" = "Farklı süre";
@@ -1025,6 +1027,7 @@
 "各播放器中收听的歌曲均会记录" = "Desteklenen tüm çalarlardaki dinlemeler kaydedilir";
 "合唱歌曲仅发送第一位歌手" = "Ortak parçalarda yalnızca ilk sanatçı gönderilir";
 "合唱署名" = "Sanatçı künyesi";
+"合并到顶行" = "Üst satırda birleştir";
 "合并明细" = "Dinleme Dökümü";
 "同一录音在不同播放器和专辑版本下共用一份，手动修改一并同步" = "Aynı ses kaydı için çalarlar ve albüm sürümleri arasında tek kopya kullanılır; elle yapılan değişiklikler de eşzamanlanır";
 "同一时间只能显示在一侧" = "Aynı anda yalnızca bir tarafta gösterilir";
@@ -1267,6 +1270,7 @@
 "完整说明" = "Tam Kılavuz";
 "官网" = "Web Sitesi";
 "定位" = "Bul";
+"实时刷新" = "Canlı yenileme";
 "实时活动" = "Canlı Etkinlikler";
 "实时活动已手动关闭" = "Canlı Etkinlik Elle Kapatıldı";
 "实验室" = "Deneysel";
@@ -1314,6 +1318,7 @@
 "封面" = "Kapak";
 "封面与进度" = "Kapak ve İlerleme";
 "封面位置" = "Kapak Konumu";
+"封面内移" = "Kapak girintisi";
 "封面和歌词" = "Kapak ve Sözler";
 "封面色卡片，左耳封面，歌词在下方" = "Kapak renginde kart, solda kapak, sözler altta";
 "封面角标" = "Kapak Rozeti";
@@ -1374,6 +1379,8 @@
 "尺寸：%@" = "Boyut: %@";
 "局域网" = "Yerel Ağ";
 "居中" = "Orta";
+"居中控制" = "Ortada";
+"居中歌词" = "Ortada şarkı sözleri";
 "屏幕" = "Ekran";
 "展开" = "Genişlet";
 "展开/收起触控栏歌词" = "Touch Bar Sözlerini Genişlet/Daralt";
@@ -2044,6 +2051,7 @@
 "方糖 · 消息详情" = "Fangtang · İleti ayrıntıları";
 "旁遮普语" = "Pencapça";
 "无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址" = "GitHub hesabınız yoksa %@ adresine e-posta gönderin. Adresi kopyalamak için sağ tıklayın";
+"无刘海屏幕上，播放控制和歌词居中显示" = "Çentiksiz ekranlarda oynatma denetimlerini ve sözleri ortala";
 "无副行" = "Tek Satır";
 "无匹配的字体" = "Eşleşen font yok";
 "无匹配的模型" = "Eşleşen model yok";
@@ -2614,6 +2622,7 @@
 "歌词无法读取" = "Şarkı sözleri okunamıyor";
 "歌词时间轴" = "Şarkı Sözü Zamanlaması";
 "歌词显示" = "Şarkı Sözü Görünümü";
+"歌词显示在封面和音浪之间" = "Şarkı sözleri kapak ile ses dalgasının arasında";
 "歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中" = "Sözler Dynamic Island’da, Dynamic Island olmayan Mac’lerde menü çubuğunda görünür";
 "歌词显示方式" = "Şarkı Sözlerinin Göründüğü Yer";
 "歌词更新于 %@" = "Şarkı sözü güncellemesi: %@";
@@ -2820,6 +2829,7 @@
 "浮在所有窗口之上" = "Tüm pencerelerin üzerinde durur";
 "消息里没有自定义关键词" = "İletide özel anahtar sözcük yok";
 "涨跌" = "Değişim";
+"液态玻璃" = "Liquid Glass";
 "淡化时点按将穿透到下层窗口；按住 ⌥ 可恢复不透明并进行操作" = "Soluklaştığında tıklamalar alttaki pencereye geçer. Opak yapıp etkileşim kurmak için ⌥ tuşunu basılı tutun";
 "淡化时点按穿透" = "Soluklaşınca Tıklamaları Geçir";
 "深度链接" = "Derin Bağlantılar";
@@ -2861,6 +2871,7 @@
 "清空全部缓存…" = "Tüm Önbelleği Temizle…";
 "清空导入库？" = "İçe aktarma arşivi boşaltılsın mı?";
 "清空搜索" = "Aramayı Temizle";
+"清透" = "Şeffaf";
 "清除" = "Temizle";
 "清除…" = "Sil…";
 "清除全部设置" = "Tüm Ayarları Sil";
@@ -2885,6 +2896,7 @@
 "灵动岛所在屏幕有 App 全屏时隐藏" = "Çentiğin bulunduğu ekranda bir uygulama tam ekrandayken gizlenir";
 "灵动岛歌词" = "Çentik Sözleri";
 "灵动岛歌词未开启" = "Çentik Sözleri kapalı";
+"灵动岛高度" = "Ada yüksekliği";
 "点一下打开完整榜单" = "Tüm listeyi açmak için dokunun";
 "点按「开始使用」，让歌词随旋律逐句亮起" = "“Başla” düğmesini tıklayın, her satır müzikle birlikte parlasın";
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "“Düzeltme Komutunu Kopyala” düğmesini tıklayın, Terminal’i açın, komutu yapıştırıp Return tuşuna basın, istendiğinde oturum açma parolanızı girin (yazarken hiçbir şey görünmez), ardından “Etkinleştir” düğmesini tıklayın";
@@ -2921,7 +2933,10 @@
 "独立来源" = "Bağımsız Kaynak";
 "现在" = "şimdi";
 "现场版场次不符" = "Başka bir konserin canlı kaydı";
+"玻璃样式" = "Cam stili";
+"玻璃模糊" = "Cam bulanıklığı";
 "玻璃浓淡" = "Cam Yoğunluğu";
+"玻璃透明度" = "Cam saydamlığı";
 "用 Rust 写的原生 YouTube Music 客户端" = "Rust ile yazılmış yerel YouTube Music istemcisi";
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "“Şarkı Sözü Klasörü İçe Aktar…” ile içe aktarın veya aşağıda izlenen bir klasör ayarlayın";
 "用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号" = "Lyrimuse’u geliştirmeye yardımcı olur: sürüm, sistem, kullanılan özellikler, performans ve çökme raporları. Parça adları ve hesaplar asla gönderilmez";
@@ -2976,6 +2991,7 @@
 "确认重置" = "Sıfırlamayı Onayla";
 "磁盘空间不足" = "Yeterli disk alanı yok";
 "磁盘空间不足，需要 %@" = "Yeterli disk alanı yok. %@ gerekli";
+"磨砂" = "Buzlu";
 "示例" = "Örnek";
 "示例歌曲" = "Örnek Parça";
 "社区人工校对的逐字歌词库" = "Topluluğun elle denetlediği kelime kelime şarkı sözleri";
@@ -3762,6 +3778,7 @@
 "隐藏收起键" = "Daralt Düğmesini Gizle";
 "隐藏歌曲信息" = "Parça Bilgilerini Gizle";
 "隐藏歌词" = "Şarkı Sözlerini Gizle";
+"隐藏歌词按钮" = "Sözleri gizleme düğmesi";
 "隐藏译文" = "Çeviriyi Gizle";
 "隐藏读音" = "Telaffuzu Gizle";
 "需以 https:// 开头，或是本机地址" = "https:// ile başlamalı ya da yerel bir adres olmalı";
@@ -3795,6 +3812,7 @@
 "音乐 App" = "Müzik Uygulamaları";
 "音叉" = "Diyapazon";
 "音浪" = "Ses Dalgası";
+"音浪内移" = "Dalga girintisi";
 "音浪和歌词" = "Ses Dalgası ve Sözler";
 "音符" = "Nota";
 "音量" = "Ses Yüksekliği";
@@ -3827,8 +3845,10 @@
 "预设" = "Hazır Ayarlar";
 "预设名称" = "Hazır Ayar Adı";
 "颜色" = "Renk";
+"颜色与玻璃" = "Renk ve cam";
 "额度已用完" = "Kota doldu";
 "风格" = "Stil";
+"风格与玻璃" = "Stil ve cam";
 "飞书" = "Feishu";
 "飞书群自定义机器人：报告将发送到群聊" = "Feishu (Lark) grubunda özel bot: raporlar grup sohbetine gönderilir";
 "首次同步历史中（%1$@/%2$@ 页）" = "Geçmiş ilk kez eşzamanlanıyor (sayfa %1$@/%2$@)";

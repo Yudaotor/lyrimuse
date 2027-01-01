@@ -2,13 +2,13 @@ import LyrimuseCore
 import SwiftUI
 
 // 灵动岛「预设」:编辑台工具栏第一颗「预设」浮层与「全部设置」抽屉「预设」组同一份视图(`NotchPresetSettingsRows`)。
-// 内置四套画成示意卡,点一下整套套用;下面「我的预设」跟悬浮歌词「我的主题」共用 `PresetLibrarySection`。
+// 内置预设画成示意卡,点一下整套套用;下面「我的预设」跟悬浮歌词「我的主题」共用 `PresetLibrarySection`。
 // 判「当前是哪套」按设置值现算(`NotchStylePreset.matches`),不存选中的 id。见 05 章决策 178。
 
 enum NotchPresetGalleryMetrics {
-    /// 一行四张,四套内置一行排完:浮层从舞台上沿往上弹,高度封顶在按钮那一行到屏幕顶的空间里,两行卡在设置窗口靠近
+    /// 内置预设一行排完:浮层从舞台上沿往上弹,高度封顶在按钮那一行到屏幕顶的空间里,两行卡在设置窗口靠近
     /// 屏幕顶时第二行要滚才看得见(同悬浮歌词「主题」一行排完的理由)。
-    static let columns = Array(repeating: GridItem(.flexible(minimum: 70, maximum: 160), spacing: 8, alignment: .top), count: 4)
+    static let columns = Array(repeating: GridItem(.flexible(minimum: 64, maximum: 160), spacing: 8, alignment: .top), count: NotchStylePreset.BuiltInID.all.count)
     static let rowSpacing: CGFloat = 10
     static let tileHeight: CGFloat = 46
     static let cornerRadius: CGFloat = 8
@@ -24,6 +24,8 @@ struct NotchPresetThumbnail: View {
     let preset: NotchStylePreset
     var scale: CGFloat = 1
     var showsNotch = true
+    var glassStyle: LyricsGlassStyle = AppSettings.defaultNotchGlassStyle
+    var glassTuning = LyricsGlassTuning()
 
     private static let accent = Color(red: 1.0, green: 0.62, blue: 0.48)
     private static let menuBarHeight: CGFloat = 11
@@ -62,8 +64,12 @@ struct NotchPresetThumbnail: View {
         let radius = u(preset.cornerRadius == NotchOutline.notchRadiusSetting ? 3 : 6)
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous)
         return ZStack(alignment: .top) {
-            shape.fill(cardFill)
-            if preset.cardStyle == "frostedGlass" { shape.fill(.ultraThinMaterial).opacity(0.6) }
+            if preset.cardStyle == "frostedGlass" {
+                LyricsPanelGlass(shape: shape, style: glassStyle, tuning: glassTuning, radius: radius, extendsAboveCard: true)
+                    .clipShape(shape)
+            } else {
+                shape.fill(cardFill)
+            }
             VStack(spacing: 0) {
                 topRow(width: width, location: location)
                     .frame(height: u(Self.menuBarHeight))
@@ -83,7 +89,6 @@ struct NotchPresetThumbnail: View {
     private var cardFill: AnyShapeStyle {
         switch preset.cardStyle {
         case "solidBlack": return AnyShapeStyle(Color.black)
-        case "frostedGlass": return AnyShapeStyle(Color(white: 0.32).opacity(0.85))
         case "darkGradient":
             return AnyShapeStyle(LinearGradient(colors: [Color(white: 0.22), Color(white: 0.04)], startPoint: .top, endPoint: .bottom))
         default:
@@ -96,9 +101,21 @@ struct NotchPresetThumbnail: View {
     private func topRow(width: CGFloat, location: NotchLyricsLocation) -> some View {
         HStack(spacing: u(3)) {
             ear(preset.leftEar, side: "left")
-            if location == .topRow { lyricBar(fill: 0.5).frame(maxWidth: .infinity) } else { Spacer(minLength: 0) }
-            Color.clear.frame(width: showsNotch ? u(Self.notchWidth - 4) : 0)
-            if location == .topRow { lyricBar(fill: 0).frame(maxWidth: .infinity) } else { Spacer(minLength: 0) }
+            if location == .topRow && showsNotch { lyricBar(fill: 0.5).frame(maxWidth: .infinity) } else { Spacer(minLength: 0) }
+            if location == .topRow && !showsNotch {
+                lyricBar(fill: 0.55).frame(width: u(26))
+            } else if preset.centeredControls && !showsNotch {
+                HStack(spacing: u(2)) {
+                    ForEach(["backward.fill", "pause.fill", "forward.fill", "heart"], id: \.self) { symbol in
+                        Image(systemName: symbol)
+                    }
+                }
+                .font(.system(size: u(4.5), weight: .semibold))
+                .foregroundStyle(.white)
+            } else {
+                Color.clear.frame(width: showsNotch ? u(Self.notchWidth - 4) : 0)
+            }
+            if location == .topRow && showsNotch { lyricBar(fill: 0).frame(maxWidth: .infinity) } else { Spacer(minLength: 0) }
             ear(preset.rightEar, side: "right")
         }
     }
@@ -192,6 +209,8 @@ struct NotchPresetThumbnail: View {
 /// 点任何一张都先做它的事、再清掉悬停预览(05 章决策 192)。
 struct NotchPresetCard: View {
     let preset: NotchStylePreset
+    let glassStyle: LyricsGlassStyle
+    let glassTuning: LyricsGlassTuning
     let isCurrent: Bool
     var badge: String?
     var help: String?
@@ -206,7 +225,8 @@ struct NotchPresetCard: View {
             NotchPresetHoverPreview.shared.clear()
         } label: {
             VStack(spacing: 5) {
-                NotchPresetThumbnail(preset: preset)
+                NotchPresetThumbnail(preset: preset, showsNotch: !preset.centeredControls && !preset.lyricsInTopRow,
+                                     glassStyle: glassStyle, glassTuning: glassTuning)
                     .frame(maxWidth: .infinity)
                     .frame(height: NotchPresetGalleryMetrics.tileHeight)
                     .clipShape(RoundedRectangle(cornerRadius: NotchPresetGalleryMetrics.cornerRadius, style: .continuous))
@@ -253,7 +273,7 @@ struct NotchPresetCard: View {
     }
 }
 
-/// 「预设」那一组:内置四套 + 「我的预设」。浮层和抽屉同一份。
+/// 「预设」那一组:内置预设 + 「我的预设」。浮层和抽屉同一份。
 @MainActor
 struct NotchPresetSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -267,7 +287,8 @@ struct NotchPresetSettingsRows: View {
         VStack(alignment: .leading, spacing: 0) {
             LazyVGrid(columns: NotchPresetGalleryMetrics.columns, spacing: NotchPresetGalleryMetrics.rowSpacing) {
                 ForEach(NotchStylePreset.builtInPresets) { preset in
-                    NotchPresetCard(preset: preset, isCurrent: preset.matches(current, rules: rules),
+                    NotchPresetCard(preset: preset, glassStyle: settings.notchGlassStyle, glassTuning: settings.notchGlassTuning,
+                                    isCurrent: preset.matches(current, rules: rules),
                                     help: NotchStylePreset.builtInHelp(preset.id), previewID: preset.id) {
                         preset.applyKeepingUnsaved(to: settings)
                     }
@@ -296,7 +317,8 @@ struct NotchPresetSettingsRows: View {
                     apply: { preset in preset.applyKeepingUnsaved(to: settings) },
                     restore: { _ in UnsavedNotchPresetSnapshot.restore(settings) }
                 ) { preset, isCurrent, badge, help, action in
-                    NotchPresetCard(preset: preset, isCurrent: isCurrent, badge: badge, help: help,
+                    NotchPresetCard(preset: preset, glassStyle: settings.notchGlassStyle, glassTuning: settings.notchGlassTuning,
+                                    isCurrent: isCurrent, badge: badge, help: help,
                                     previewID: Self.previewID(preset, restorable: restorable, saved: settings.customNotchPresets),
                                     action: action)
                 }

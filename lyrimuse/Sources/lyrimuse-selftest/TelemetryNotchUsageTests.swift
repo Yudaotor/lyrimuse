@@ -18,14 +18,18 @@ func telemetryNotchUsageChecks() {
                 "分档: 展开宽度,出厂 482、预设 582 跟自己拖的分得开")
     expectEqual(bands("notchFontSize", [11, 12, 13, 14, 15, 16, 17]), ["11-12", "11-12", "13", "14-15", "14-15", "16-17", "16-17"],
                 "分档: 字号,出厂 13 单独一档")
-    expectEqual(bands("notchFontSize", [3, 40, .nan, .infinity]) + bands("overlayWidth", [488]), ["11-12", "16-17", nil, nil, nil],
+    expectEqual(bands("notchFontSize", [3, 40, .nan, .infinity]) + bands("overlayWidth", [488]), ["11-12", "24-32", nil, nil, nil],
                 "分档: 手改过的越界值归到两头,不是有限数的不报,别的宽度不分档")
+    expectEqual(bands("notchContentWidth", [359, 360, 361]), ["350-479", "360", "350-479"],
+                "分档: 两套居中预设的宽度单独统计，前后仍归原档")
+    expectEqual(bands("notchFontSize", [18, 23, 24, 32]), ["18-23", "18-23", "24-32", "24-32"],
+                "分档: 大字号不归入 16-17")
     // 单独成档的几个数就是出厂值和内置预设会写下的宽度:改了预设,这里跟着红。
     let factory = (steady: 252.0, expanded: 482.0)
     let presetWidths = NotchStylePreset.builtIns.map { $0.appliedWidths(steady: factory.steady, expanded: factory.expanded) ?? factory }
     expectEqual(presetWidths.map { "\(Int($0.steady))" }.filter { !Bands.labels(setting: "notchContentWidth").contains($0) }
                     + presetWidths.map { "\(Int($0.expanded))" }.filter { !Bands.labels(setting: "notchExpandedContentWidth").contains($0) }, [],
-                "分档: 四套内置预设写下的宽度各自单独一档")
+                "分档: 全部内置预设写下的宽度各自单独一档")
     expectEqual(TelemetrySettingSnapshot([("notchContentWidth", 263.0), ("notchExpandedContentWidth", 582.0), ("notchFontSize", 13.0),
                                           ("overlayWidth", 488.0)]).choices(),
                 ["notchContentWidth": "253-299", "notchExpandedContentWidth": "582", "notchFontSize": "13"],

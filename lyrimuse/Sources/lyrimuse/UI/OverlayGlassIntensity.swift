@@ -1,23 +1,7 @@
+import LyrimuseCore
 import SwiftUI
 
-/// 悬浮歌词毛玻璃背景的「浓淡」档位。
-///
-/// discussion 原话要的是"给背景/毛玻璃加一根 alpha/opacity 滑杆,而不是只有一个二元开关"。
-/// 背景颜色那半已经有(`backgroundColorHex` 的 `ColorPicker(supportsOpacity: true)`,玻璃开着时
-/// 这颗颜色就是叠在材质上的着色深浅);玻璃本身的"材质浓淡"这半在这颗设置加之前是写死的
-/// `.regularMaterial`,没有任何调节口——这颗设置补的是这一半。
-///
-/// **做不成连续滑杆**:没有"模糊半径"这种可以连续插值的底层参数暴露出来。真要连续调,
-/// 得抛开 SwiftUI 的 `Material`,自己包一层 `NSVisualEffectView` 的 `NSViewRepresentable`——
-/// 那是明显更大的一次改动(还要接住"系统「减少透明度」开着时材质自动退成近乎不透明底色"这条
-/// `LyricsOverlayView.overlayBackground` 里已经在吃的系统兜底,换成手搭的 NSVisualEffectView
-/// 未必还能白得)。这里退而求其次,把 SwiftUI `Material` 本身**全部五档**离散预设
-/// (`.ultraThin` / `.thin` / `.regular` / `.thick` / `.ultraThick`)都开出来给用户选——
-/// 不做成三档(薄/常规/厚):既然系统本来就有 5 档,就不该
-/// 缩成 3 档 —— 系统给了多少粒度,就该原样透给用户,没有理由替用户多做一次取舍。
-///
-/// 默认 `.regular`:跟这颗设置加之前 `LyricsOverlayView` 硬编码的 `.regularMaterial` 完全
-/// 一致,没碰过这颗设置的人升级后毛玻璃观感逐像素不变。
+/// 歌词窗口、悬浮歌词和灵动岛共用的五档玻璃浓度。
 enum OverlayGlassIntensity: String, CaseIterable, Codable {
     case ultraThin
     case thin
@@ -47,6 +31,122 @@ enum OverlayGlassIntensity: String, CaseIterable, Codable {
         case .regular: return .regularMaterial
         case .thick: return .thickMaterial
         case .ultraThick: return .ultraThickMaterial
+        }
+    }
+}
+
+/// 两个歌词面板使用相同的原生玻璃选项，各自保存选择。
+enum LyricsGlassStyle: String, CaseIterable, Codable {
+    case clear, regular, frosted
+
+    static let `default` = LyricsGlassStyle.clear
+
+    var displayName: String {
+        switch self {
+        case .clear: return L10n.t("清透")
+        case .regular: return L10n.t("标准")
+        case .frosted: return L10n.t("磨砂")
+        }
+    }
+
+    var intensity: OverlayGlassIntensity {
+        switch self {
+        case .clear: return .ultraThin
+        case .regular: return .thick
+        case .frosted: return .regular
+        }
+    }
+}
+
+struct LyricsGlassPicker: View {
+    @Binding var selection: LyricsGlassStyle
+    @Binding var tuning: LyricsGlassTuning
+
+    var body: some View {
+        let isDefault = selection == .default && tuning == .init()
+        HStack(spacing: 5) {
+            ViewThatFits(in: .horizontal) {
+                SettingsGlassTabPicker(selection: $selection, options: LyricsGlassStyle.allCases,
+                                       label: \.displayName, compact: true)
+                SettingsGlassMenuPicker(selection: $selection, options: LyricsGlassStyle.allCases,
+                                        label: \.displayName, compact: true)
+            }
+            Button {
+                selection = .default
+                tuning = .init()
+            } label: {
+                Text(L10n.t("重置"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(isDefault ? .tertiary : .primary)
+                    .padding(.horizontal, 7)
+                    .frame(height: 28)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(SettingsGlassHoverButtonStyle())
+            .settingsCardBackground(cornerRadius: 14)
+            .disabled(isDefault)
+            .accessibilityLabel("\(L10n.t("重置")) \(L10n.t("玻璃样式"))")
+            .fixedSize()
+        }
+    }
+}
+
+struct LyricsGlassControls: View {
+    let style: LyricsGlassStyle
+    @Binding var tuning: LyricsGlassTuning
+
+    var body: some View {
+        SettingsTileGrid(columns: style == .frosted ? 1 : 2) {
+            if style != .frosted {
+                SettingsToggleTile(icon: "arrow.triangle.2.circlepath", title: L10n.t("实时刷新"),
+                                   isOn: $tuning.liveRefresh)
+            }
+            GlassSlider(title: L10n.t("玻璃透明度"), value: tuning.transparency, range: LyricsGlassTuning.transparencyRange) {
+                tuning = tuning.adjusting(transparency: $0)
+            }
+            if style == .regular {
+                GlassSlider(title: L10n.t("模糊"), value: tuning.blur, range: LyricsGlassTuning.blurRange) {
+                    tuning = tuning.adjusting(blur: $0)
+                }
+                GlassSlider(title: L10n.t("变暗"), value: tuning.dim, range: LyricsGlassTuning.dimRange) {
+                    tuning = tuning.adjusting(dim: $0)
+                }
+            }
+        }
+    }
+}
+
+private struct GlassSlider: View {
+    let title: String
+    let value: Double
+    let range: ClosedRange<Double>
+    let commit: (Double) -> Void
+    @State private var throttle = SliderCommitThrottle()
+
+    var body: some View {
+        let current = throttle.value(or: value)
+        OverlayRowSliderTile(
+            title: title, reading: "\(Int(current))%",
+            value: Binding(get: { current }, set: { throttle.update($0, commit: commit) }),
+            range: range, step: 1, onEditingChanged: { throttle.editingChanged($0, commit: commit) }
+        )
+        .onDisappear { throttle.editingChanged(false, commit: commit) }
+    }
+}
+
+enum OverlayBackgroundStyle: CaseIterable {
+    case color, frostedGlass, liquidGlass
+
+    static var available: [Self] {
+        if #available(macOS 26.0, *) { return allCases }
+        return [.color, .frostedGlass]
+    }
+
+    var displayName: String {
+        switch self {
+        case .color: return L10n.t("颜色")
+        case .frostedGlass: return L10n.t("毛玻璃")
+        case .liquidGlass: return L10n.t("液态玻璃")
         }
     }
 }

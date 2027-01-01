@@ -587,9 +587,7 @@ struct PanelQuickSettings: View {
                 secondaryFallbackRow(secondary: settings.notchSecondaryLine, selection: $settings.notchSecondaryFallback)
             }
             if location != .hidden {
-                // 灵动岛的字号跟「副行」**互不影响**,不要照搬菜单栏那边的「由副行决定」:
-                // 副行与展开预览固定 11pt、不随主行字号变,这正是 Core `NotchLyricRowMetrics`
-                // 刻意的取舍(那边注释:"不跟着放大是为了让主行的字号范围不依赖副行开没开")。
+                // 副行开关不改变主行的可调范围。
                 sliderRow(L10n.t("字号"), value: Binding(
                     get: { notchFontSizeThrottle.value(or: settings.notchFontSize) },
                     set: { notchFontSizeThrottle.update($0, commit: commitNotchFontSize) }
@@ -860,8 +858,7 @@ struct PanelQuickSettings: View {
 
     // MARK: 滑杆区间
 
-    /// 灵动岛主行字号的可调区间。真源在 Core(`NotchLyricRowMetrics.mainFontSizeRange`,11…17,
-    /// 上限是"最大字号下两行 + 间距仍塞得进行高上限 44pt"倒推出来的),跟设置页「字体」组那根读同一份,
+    /// 灵动岛主行字号的可调区间。真源在 Core(`NotchLyricRowMetrics.mainFontSizeRange`),跟设置页「字体」组那根读同一份,
     /// 别在这里写字面量。提成计算属性是因为 Swift 的区间运算符必须跟左操作数同一行,行内写下来超长。
     private static var notchFontSizeRange: ClosedRange<Double> {
         Double(NotchLyricRowMetrics.mainFontSizeRange.lowerBound)

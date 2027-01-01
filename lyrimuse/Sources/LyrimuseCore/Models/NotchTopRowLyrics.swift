@@ -81,9 +81,13 @@ public enum NotchTopRowLyrics {
     }
 
     /// 稳态宽 `steadyWidth`(已过耳朵下限)抬到放得下最窄一段歌词之后的卡片宽和歌词段宽(不含刘海)。
-    public static func fit(steadyWidth: CGFloat, earWidth: CGFloat, cardPadding: CGFloat, notchWidth: CGFloat) -> Fit {
+    public static func fit(steadyWidth: CGFloat, earWidth: CGFloat, cardPadding: CGFloat, notchWidth: CGFloat,
+                           iconInset: CGFloat = 0) -> Fit {
         let width = max(steadyWidth, minimumCardWidth(earWidth: earWidth, cardPadding: cardPadding, notchWidth: notchWidth))
-        return Fit(cardWidth: width, lyricWidth: width - 2 * cardPadding - 2 * earWidth - notchWidth)
+        // 两侧对称留位，单独挪一枚图标也不移动歌词中心。窄岛先保留最小歌词宽度。
+        let available = width - 2 * cardPadding - 2 * earWidth - notchWidth
+        let inset = min(max(0, iconInset), max(0, floor((available - minimumLyricWidth) / 2)))
+        return Fit(cardWidth: width, lyricWidth: available - 2 * inset)
     }
 }
 

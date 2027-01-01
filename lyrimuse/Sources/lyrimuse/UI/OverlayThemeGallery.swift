@@ -57,9 +57,14 @@ private struct ThemeSampleLyric: View {
         .padding(.vertical, 3)
         .background {
             let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-            ZStack {
-                if theme.backgroundGlass { shape.fill(theme.glassIntensity.material) }
-                shape.fill(Color(hexWithAlpha: theme.backgroundColorHex, fallback: .clear))
+            if #available(macOS 26.0, *), theme.backgroundGlass, let style = theme.liquidGlassStyle {
+                LyricsPanelGlass(shape: shape, style: style, tuning: theme.glassTuning, radius: 6)
+                    .clipShape(shape)
+            } else {
+                ZStack {
+                    if theme.backgroundGlass { LyricsGlassBackground(shape: shape, intensity: theme.glassIntensity) }
+                    shape.fill(Color(hexWithAlpha: theme.backgroundColorHex, fallback: .clear))
+                }
             }
         }
     }

@@ -107,15 +107,11 @@ struct OverlayTypeSettingsRows: View {
 
 // MARK: - 颜色
 
-/// 「颜色」那一组,按改的是哪一层分三块:文字(卡拉OK效果、不透明度、几种颜色、播放控制跟不跟)、描边(组名右边是总开关,
-/// 开着才有颜色和粗细)、背景(颜色、毛玻璃)。组名已经说了改的是谁,格子里只写「颜色」「毛玻璃」;设置搜索仍按全名找
-/// (`searchTitle`)。见 04 章决策 144。
-///
+/// 「颜色」包含歌词颜色、描边和背景材质。
 /// - 未唱颜色只在开着卡拉OK时出现:没有卡拉OK就没有"已唱 / 未唱"。那时文字颜色那一格(`foregroundColor`,唱到的那半)
 ///   改叫「已唱颜色」,跟未唱颜色成对;关着或选了彩虹时只有一格,叫「文字颜色」。四个形态同一套叫法和图标。
-/// - 描边的颜色、粗细只在开着描边时出现,粗细紧跟在颜色后面;粗细三档(`OverlayTextStrokeWidth`),换行 / 滚动两种模式同一档。
-/// - 毛玻璃改变的是背景颜色的含义(从卡片本色变成玻璃上的着色);开着时浓淡下拉挂在毛玻璃那一块上
-///   (SwiftUI 的 Material 做不成连续滑杆,见 OverlayGlassIntensity)。
+/// - 描边颜色、描边粗细只在开着描边时出现,粗细紧跟在颜色后面;粗细三档(`OverlayTextStrokeWidth`),换行 / 滚动两种模式同一档。
+/// - 毛玻璃使用背景色着色。液态玻璃只显示原生材质，原背景色保留给其他模式。
 /// - 文字颜色、背景颜色都开透明度:alpha 拖到 0 窗口会整个看不见,退路是工具栏「重置 ▾」和抽屉「恢复默认」。
 ///   背景不透明度就是背景颜色的 alpha,不另加滑杆。
 /// - 「跟随封面」本身的开关在「主题」(见 OverlayThemeSettingsRows 头注);这里的下拉只切这一格的取色模式。
@@ -192,39 +188,34 @@ struct OverlayColorSettingsRows: View {
                     }
                 }
             }
-            SettingsTileGrid(title: L10n.t("背景")) {
-                SettingsControlCell(icon: "rectangle.fill", title: L10n.t("颜色"), searchTitle: L10n.t("背景颜色")) {
-                    HStack(spacing: 8) {
-                        // 透明时色块只是一块棋盘格,写明「透明」;判据跟工具栏摘要同一个(`OverlayStyleSummary.background`)。
-                        if !AppSettings.backgroundVisible(hex: settings.backgroundColorHex, glass: false) {
-                            Text(L10n.t("透明"))
-                                .foregroundStyle(.secondary)
-                                .fixedSize()
-                        }
-                        AppColorPicker(selection: Binding(
-                            get: { settings.backgroundColor },
-                            set: { settings.backgroundColorHex = $0.hexStringWithAlpha }
-                        ), supportsOpacity: true)
+            SettingsTileGrid(columns: settings.overlayBackgroundStyle == .frostedGlass ? 3 : 2) {
+                SettingsControlCell(icon: "square.on.square", title: L10n.t("背景")) {
+                    SettingsGlassMenuPicker(selection: $settings.overlayBackgroundStyle,
+                                            options: OverlayBackgroundStyle.available,
+                                            label: \.displayName, compact: true)
+                }
+                if settings.overlayBackgroundStyle == .liquidGlass {
+                    SettingsControlCell(icon: "drop.halffull", title: L10n.t("玻璃样式")) {
+                        LyricsGlassPicker(selection: $settings.overlayGlassStyle, tuning: $settings.overlayGlassTuning)
+                    }
+                } else {
+                    backgroundColorCell
+                }
+                if settings.overlayBackgroundStyle == .frostedGlass {
+                    SettingsControlCell(icon: "drop.halffull", title: L10n.t("玻璃浓淡")) {
+                        SettingsGlassMenuPicker(selection: $settings.overlayGlassIntensity,
+                                                options: OverlayGlassIntensity.allCases,
+                                                label: \.displayName, compact: true)
                     }
                 }
-                SettingsToggleTile(icon: "square.on.square", title: L10n.t("毛玻璃"), searchTitle: L10n.t("毛玻璃背景"),
-                                   isOn: $settings.overlayBackgroundGlass) {
-                    if settings.overlayBackgroundGlass {
-                        SettingsGlassMenuPicker(
-                            selection: $settings.overlayGlassIntensity,
-                            options: OverlayGlassIntensity.allCases,
-                            label: \.displayName,
-                            compact: true
-                        )
-                        .help(L10n.t("玻璃浓淡"))
-                        .settingsSearchHighlight(title: L10n.t("玻璃浓淡"))
-                    }
-                }
+            }
+            if settings.overlayBackgroundStyle == .liquidGlass {
+                LyricsGlassControls(style: settings.overlayGlassStyle, tuning: $settings.overlayGlassTuning)
             }
         }
         .animation(.default, value: settings.textStrokeEnabled)
         .animation(.default, value: settings.overlayLyricsKaraoke)
-        .animation(.default, value: settings.overlayBackgroundGlass)
+        .animation(.default, value: settings.overlayBackgroundStyle)
         .animation(.default, value: settings.overlayRainbow)
     }
 
@@ -233,6 +224,23 @@ struct OverlayColorSettingsRows: View {
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small))
+    }
+
+    private var backgroundColorCell: some View {
+        SettingsControlCell(icon: "rectangle.fill", title: L10n.t("背景颜色")) {
+            HStack(spacing: 8) {
+                // 透明时色块只是一块棋盘格,写明「透明」;判据跟工具栏摘要同一个(`OverlayStyleSummary.background`)。
+                if !AppSettings.backgroundVisible(hex: settings.backgroundColorHex, glass: false) {
+                    Text(L10n.t("透明"))
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
+                AppColorPicker(selection: Binding(
+                    get: { settings.backgroundColor },
+                    set: { settings.backgroundColorHex = $0.hexStringWithAlpha }
+                ), supportsOpacity: true)
+            }
+        }
     }
 
     /// 开着卡拉OK、又不是彩虹时,颜色是「已唱 / 未唱」一对;否则只有一格「文字颜色」。
@@ -746,6 +754,7 @@ enum OverlayStyleDefaults {
         .init(\.overlayFontWeight), .init(\.overlayRomanizationScale), .init(\.overlayTranslationScale),
         .init(\.overlayNextLineScale), .init(\.foregroundColorHex), .init(\.overlayTranslationColorHex),
         .init(\.backgroundColorHex), .init(\.overlayBackgroundGlass), .init(\.overlayGlassIntensity),
+        .init(\.overlayUsesLiquidGlass), .init(\.overlayGlassStyle), .init(\.overlayGlassTuning),
         .init(\.overlayTextOpacity), .init(\.overlayToolbarFollowsTheme), .init(\.overlayHoverOpacity), .init(\.overlayRainbow),
         .init(\.textStrokeEnabled), .init(\.textStrokeColorHex), .init(\.textStrokeWidth),
         .init(\.karaokeUnsungFollowsCoverArt), .init(\.karaokeUnsungColorHex),
@@ -775,6 +784,9 @@ enum OverlayStyleDefaults {
         settings.backgroundColorHex = ColorTheme.defaultTheme.backgroundColorHex
         // 毛玻璃是背景那一组的第八个字段,"恢复默认文字与配色"一起带回默认的关。
         settings.overlayBackgroundGlass = false
+        settings.overlayUsesLiquidGlass = false
+        settings.overlayGlassStyle = .default
+        settings.overlayGlassTuning = .init()
         // 毛玻璃浓淡跟毛玻璃开关同组,一起恢复到默认档——不然点"恢复默认"之后
         // 毛玻璃虽然关了,浓淡却停在用户上次选的档,下次重新打开毛玻璃时又不是默认观感
         // (同上面那条注释警告的坑,新加字段不进这个函数就会被漏掉)。
@@ -860,7 +872,7 @@ enum OverlayStyleSummary {
     ///  而这里要的正是把两者分开。)
     static var background: String {
         let settings = AppSettings.shared
-        if settings.overlayBackgroundGlass { return L10n.t("毛玻璃") }
+        if settings.overlayBackgroundGlass { return settings.overlayBackgroundStyle.displayName }
         return AppSettings.backgroundVisible(hex: settings.backgroundColorHex, glass: false)
             ? L10n.t("纯色") : L10n.t("透明")
     }
