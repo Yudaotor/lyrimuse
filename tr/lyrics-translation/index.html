@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -57,7 +57,9 @@ color-scheme: light dark;
 }
 :root:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif; }
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
@@ -2021,8 +2023,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Spotify ve Apple Music, Mac’te şarkı sözlerini çeviriyor mu?</h2>
-  <p class="sp-lead">İkisinde de artık şarkı sözü çevirisi var, ancak ikisinin de yardım sayfası bunun Mac uygulamasında çalıştığını söylemiyor.</p>
-  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">Şarkı sözü çevirisi Şubat 2026’da tüm dünyada, ücretsiz ve Premium hesaplara açıldı. Aygıtınızın dilini kullanır; çevirisi olan şarkılarda söz kartında bir simge belirir. Spotify’ın duyurusunda masaüstü uygulamasından söz edilmiyor.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Spotify’ın duyurusu</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">Apple’ın destek sayfası, çevrilmiş sözlerin iPhone ve iPad’de nasıl gösterileceğini anlatıyor. Her şarkının çevirisi yok; çeviri yoksa düğme soluk görünür. Mac kılavuzunun şarkı sözleriyle ilgili sayfasında çeviriden söz edilmiyor.</p><p class="sp-src"><a href="https://support.apple.com/105076">Apple’ın destek sayfası</a></p></article></div>
+  <p class="sp-lead">Apple Music bazı şarkılarda çevirebiliyor. Spotify’ın Mac uygulamasında bir çeviri düğmesi bulamadık. İkisini de 1 Ocak 2027’de denedik.</p>
+  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">Şarkı sözü çevirisi Şubat 2026’da tüm dünyada, ücretsiz ve Premium hesaplara açıldı; çevirisi olan şarkılarda söz kartında bir simge belirir. Mac uygulamasının 1.3.14 sürümünde birkaç yabancı dilde şarkının sözlerini açtık ve bu simgeyi görmedik. Spotify’ın duyurusunda masaüstü uygulamasından söz edilmiyor.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Spotify’ın duyurusu</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">Müzik uygulamasının 1.7.3 sürümünde sözleri açın, sağ alt köşedeki çeviri düğmesini tıklayıp “Çeviriyi Göster”i seçin. Çeviri her satırın altında görünür. Düğme yalnızca çevirisi veya okunuşu olan şarkılarda çıkar. iPhone ve iPad için Apple’ın destek sayfasına bakın.</p><p class="sp-src"><a href="https://support.apple.com/105076">Apple’ın destek sayfası</a></p></article></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Hangi çeviri hizmetlerini kullanabilirim?</h2>

@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -57,7 +57,9 @@ color-scheme: light dark;
 }
 :root:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif; }
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
@@ -2021,8 +2023,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">O Spotify e o Apple Music traduzem letras no Mac?</h2>
-  <p class="sp-lead">Os dois já têm tradução de letras, mas nenhuma das páginas de ajuda diz que ela funciona no app para Mac.</p>
-  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">Em fevereiro de 2026, a tradução de letras foi liberada no mundo todo, para contas grátis e Premium. Ela segue o idioma do seu aparelho e aparece como um ícone no cartão da letra, nas músicas que têm tradução. O anúncio do Spotify não menciona o app para computador.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Anúncio do Spotify</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">A página de suporte da Apple explica como ver a letra traduzida no iPhone e no iPad. Nem toda música tem tradução e, quando não há, o botão fica esmaecido. A página sobre letras do manual para Mac não menciona tradução.</p><p class="sp-src"><a href="https://support.apple.com/105076">Página de suporte da Apple</a></p></article></div>
+  <p class="sp-lead">O Apple Music consegue, em algumas músicas. No app do Spotify para Mac, não encontramos um botão de tradução. Testamos os dois em 1º de janeiro de 2027.</p>
+  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">Em fevereiro de 2026, a tradução de letras foi liberada no mundo todo, para contas grátis e Premium, como um ícone no cartão da letra das músicas que têm tradução. Na versão 1.3.14 do app para Mac, abrimos a letra de algumas músicas em outros idiomas e não vimos esse ícone. O anúncio do Spotify não menciona o app para computador.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Anúncio do Spotify</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">Na versão 1.7.3 do app Música, abra a letra, clique no botão de tradução no canto inferior direito e escolha “Mostrar Tradução”. A tradução aparece embaixo de cada linha. O botão só aparece em músicas que têm tradução ou pronúncia. Para iPhone e iPad, veja a página de suporte da Apple.</p><p class="sp-src"><a href="https://support.apple.com/105076">Página de suporte da Apple</a></p></article></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Quais serviços de tradução posso usar?</h2>

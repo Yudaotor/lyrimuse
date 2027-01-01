@@ -31,7 +31,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../assets/lp.js?v=202701010444" defer fetchpriority="high"></script>
+<script src="../assets/lp.js?v=202701011313" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -58,7 +58,9 @@ color-scheme: light dark;
 }
 :root:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif; }
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
@@ -1675,7 +1677,7 @@ html { scroll-behavior: auto; }
       "name": "ต่างจาก LyricsX อย่างไร",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "รุ่นล่าสุดของ LyricsX คือ v1.6.3 เมื่อเมษายน 2022 ส่วน Lyrimuse ต้องใช้ macOS 14 ขึ้นไป และเพิ่มการรองรับ QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, YouTube Music, Pear Desktop, ytm-rs, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC และ WeRead การจับคู่เนื้อเพลงด้วยคะแนน Jyutping โรมะจิหรือฟุริงะนะสำหรับเพลงญี่ปุ่น และการ Scrobble ไปยัง Last.fm ดู การเปรียบเทียบที่ตรวจสอบข้อเท็จจริงแล้ว"
+        "text": "LyricsX ตัวดั้งเดิมออกรุ่นสุดท้ายคือ v1.6.3 เมื่อเมษายน 2022 ส่วน fork ของชุมชนยังอัปเดตอยู่และต้องใช้ macOS 14 ขึ้นไป Lyrimuse ก็ต้องใช้ macOS 14 ขึ้นไปเช่นกัน และเพิ่มการรองรับ QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, YouTube Music, Pear Desktop, ytm-rs, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC และ WeRead Jyutping สำหรับเพลงกวางตุ้ง คำอ่านภาษาหมิ่นใต้ และการ Scrobble ไปยัง Last.fm ดู การเปรียบเทียบที่ตรวจสอบข้อเท็จจริงแล้ว"
       }
     }
   ]
@@ -2368,7 +2370,7 @@ fetch('https://api.github.com/repos/Yudaotor/lyrimuse',{signal:stop.signal,prior
       <details class="qa" style="--i:4"><summary><span class="qa-q">ดูเนื้อเพลงแบบออฟไลน์ได้หรือไม่</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>ได้ เนื้อเพลงที่เคยค้นพบแล้วจะเก็บไว้ในแคชบน Mac และแสดงได้โดยไม่ต้องเชื่อมต่ออินเทอร์เน็ต การค้นหาเนื้อเพลงครั้งแรกของแต่ละเพลงต้องเชื่อมต่อ และการแปลออนไลน์ก็เช่นกัน</p></div></details>
       <details class="qa" style="--i:5"><summary><span class="qa-q">แคปซูลแบบ Dynamic Island ใช้ได้บน Mac ที่ไม่มีรอยบากหรือไม่</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>ได้ บนหน้าจอที่ไม่มีรอยบาก เช่น MacBook รุ่นเก่าหรือจอภาพภายนอก แคปซูลจะอยู่กึ่งกลางด้านบน สูงเท่าแถบเมนู เลือกหน้าจอได้ใน “การตั้งค่า”</p></div></details>
       <details class="qa" style="--i:6"><summary><span class="qa-q">เนื้อเพลงผิดหรือไม่ตรงจังหวะ ต้องทำอย่างไร</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>หากจังหวะเวลาคลาดเคลื่อน ให้ชดเชยเวลาสำหรับเพลงนั้น แล้วแอปจะจำไว้ หากได้เวอร์ชั่นผิด ให้เปิดการค้นหาด้วยตนเองแล้วเลือกเวอร์ชั่นอื่น ตัวเลือกของคุณจะถูกล็อคไว้ และยังแก้ไขเนื้อเพลงของเพลงใดก็ได้ใน “ตัวจัดการเนื้อเพลง”</p></div></details>
-      <details class="qa" style="--i:7"><summary><span class="qa-q">ต่างจาก LyricsX อย่างไร</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>รุ่นล่าสุดของ LyricsX คือ v1.6.3 เมื่อเมษายน 2022 ส่วน Lyrimuse ต้องใช้ macOS 14 ขึ้นไป และเพิ่มการรองรับ QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, YouTube Music, Pear Desktop, ytm-rs, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC และ WeRead การจับคู่เนื้อเพลงด้วยคะแนน Jyutping โรมะจิหรือฟุริงะนะสำหรับเพลงญี่ปุ่น และการ Scrobble ไปยัง Last.fm ดู <a href="compare/">การเปรียบเทียบที่ตรวจสอบข้อเท็จจริงแล้ว</a></p></div></details>
+      <details class="qa" style="--i:7"><summary><span class="qa-q">ต่างจาก LyricsX อย่างไร</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>LyricsX ตัวดั้งเดิมออกรุ่นสุดท้ายคือ v1.6.3 เมื่อเมษายน 2022 ส่วน fork ของชุมชนยังอัปเดตอยู่และต้องใช้ macOS 14 ขึ้นไป Lyrimuse ก็ต้องใช้ macOS 14 ขึ้นไปเช่นกัน และเพิ่มการรองรับ QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, YouTube Music, Pear Desktop, ytm-rs, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC และ WeRead Jyutping สำหรับเพลงกวางตุ้ง คำอ่านภาษาหมิ่นใต้ และการ Scrobble ไปยัง Last.fm ดู <a href="compare/">การเปรียบเทียบที่ตรวจสอบข้อเท็จจริงแล้ว</a></p></div></details>
     </div>
   </div>
 </section>

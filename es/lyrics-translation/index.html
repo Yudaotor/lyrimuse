@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -57,7 +57,9 @@ color-scheme: light dark;
 }
 :root:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif; }
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
@@ -2021,8 +2023,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">¿Spotify y Apple Music traducen las letras en el Mac?</h2>
-  <p class="sp-lead">Las dos tienen ya traducción de letras, pero ninguna dice en sus páginas de ayuda que funcione en la app para Mac.</p>
-  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">La traducción de letras se abrió en febrero de 2026 a usuarios gratuitos y Premium de todo el mundo. Usa el idioma de tu dispositivo y aparece como un icono en la tarjeta de la letra, en las canciones que tienen traducción. El anuncio de Spotify no menciona la app de escritorio.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Anuncio de Spotify</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">La página de soporte de Apple explica cómo ver la letra traducida en el iPhone y el iPad. No todas las canciones tienen traducción; cuando falta, el botón aparece atenuado. La página sobre letras del manual para Mac no menciona la traducción.</p><p class="sp-src"><a href="https://support.apple.com/105076">Página de soporte de Apple</a></p></article></div>
+  <p class="sp-lead">Apple Music sí, en algunas canciones. En la app de Spotify para Mac no encontramos ningún botón de traducción. Probamos las dos el 1 de enero de 2027.</p>
+  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">La traducción de letras se abrió en febrero de 2026 a usuarios gratuitos y Premium de todo el mundo, como un icono en la tarjeta de la letra de las canciones que tienen traducción. En la versión 1.3.14 de la app para Mac abrimos la letra de varias canciones en otros idiomas y no vimos ese icono. El anuncio de Spotify no menciona la app de escritorio.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Anuncio de Spotify</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">En la versión 1.7.3 de la app Música, abre la letra, haz clic en el botón de traducción de la esquina inferior derecha y elige «Mostrar traducción». La traducción aparece debajo de cada línea. El botón solo sale en las canciones que tienen traducción o pronunciación. Para el iPhone y el iPad, consulta la página de soporte de Apple.</p><p class="sp-src"><a href="https://support.apple.com/105076">Página de soporte de Apple</a></p></article></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">¿Qué servicios de traducción puedo usar?</h2>

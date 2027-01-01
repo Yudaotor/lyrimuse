@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -57,7 +57,9 @@ color-scheme: light dark;
 }
 :root:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif; }
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
@@ -2021,8 +2023,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Spotify와 Apple Music의 가사 번역은 Mac에서도 됩니까?</h2>
-  <p class="sp-lead">두 서비스 모두 가사 번역을 내놓았지만, 공식 안내에 Mac 앱에서도 된다는 말은 없습니다.</p>
-  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">2026년 2월부터 전 세계 무료 및 Premium 사용자가 가사 번역을 쓸 수 있습니다. 번역은 기기 언어로 나오며, 번역이 있는 노래에서는 가사 카드에 번역 아이콘이 표시됩니다. 발표문에 데스크탑 앱에 대한 언급은 없습니다.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Spotify 발표문</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">Apple 지원 페이지는 iPhone과 iPad에서 가사 번역을 보는 방법을 설명합니다. 일부 노래에만 번역이 있고, 없으면 버튼이 흐리게 표시됩니다. Mac용 사용 설명서의 가사 페이지에는 번역에 대한 내용이 없습니다.</p><p class="sp-src"><a href="https://support.apple.com/105076">Apple 지원 페이지</a></p></article></div>
+  <p class="sp-lead">2027년 1월 1일에 직접 확인해 보니 Apple Music은 일부 노래에서 번역이 되고, Spotify의 Mac 앱에서는 번역 버튼을 찾지 못했습니다.</p>
+  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">2026년 2월부터 전 세계 무료 및 Premium 사용자가 가사 번역을 쓸 수 있으며, 번역이 있는 노래에서는 가사 카드에 번역 아이콘이 표시됩니다. Mac 앱 1.3.14에서 외국어 노래 몇 곡의 가사를 열어 보았지만 이 아이콘은 없었습니다. 발표문에도 데스크탑 앱에 대한 언급은 없습니다.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Spotify 발표문</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">음악 앱 1.7.3에서 가사를 열고 오른쪽 아래의 번역 버튼을 클릭한 다음 ‘번역 보기’를 선택하면 각 줄 아래에 번역이 나옵니다. 이 버튼은 번역이나 발음이 있는 노래에서만 나타납니다. iPhone과 iPad에서 쓰는 방법은 Apple 지원 페이지를 참고하십시오.</p><p class="sp-src"><a href="https://support.apple.com/105076">Apple 지원 페이지</a></p></article></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">어떤 번역 서비스를 쓸 수 있습니까?</h2>

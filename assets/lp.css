@@ -28,7 +28,11 @@
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
 /* Japanese has no spaces, so keep-all would leave a heading or lede no place to break: break between phrases
    where the browser can (auto-phrase, Chrome), anywhere else (normal, where auto-phrase is not supported) */
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+/* a nine-character Japanese phrase is wider than a 320px phone at the normal size and would break inside a word */
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+/* Korean breaks at its spaces, never inside a word; a word wider than the line still wraps */
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 /* Page text uses --ink-3 and --brand-ink, dark enough for small text (4.5:1). The app mockups keep the
    lighter macOS tertiary gray they imitate. */
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }

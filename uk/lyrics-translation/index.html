@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -57,7 +57,9 @@ color-scheme: light dark;
 }
 :root:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif; }
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
@@ -2021,8 +2023,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Чи перекладають пісні на Mac самі Spotify і Apple Music?</h2>
-  <p class="sp-lead">Переклад текстів є в обох сервісах, але жоден із них не пише в довідці, що він працює в програмі для Mac.</p>
-  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">Із лютого 2026 року переклад текстів доступний в усьому світі, у безкоштовній версії та в Premium. Мова перекладу збігається з мовою пристрою, а якщо пісня має переклад, на картці тексту з’являється значок. Про програму для комп’ютера в оголошенні Spotify не йдеться.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Оголошення Spotify</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">На сторінці підтримки Apple описано, як показати переклад тексту на iPhone та iPad. Переклад мають не всі пісні; якщо його немає, кнопка неактивна. У посібнику для Mac на сторінці про тексти пісень переклад не згадується.</p><p class="sp-src"><a href="https://support.apple.com/105076">Сторінка підтримки Apple</a></p></article></div>
+  <p class="sp-lead">Apple Music уміє, але не для всіх пісень. У програмі Spotify для Mac кнопки перекладу ми не знайшли. Обидві програми перевірено 1 січня 2027 року.</p>
+  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">Із лютого 2026 року переклад текстів доступний у всьому світі, у безкоштовній версії та в Premium: якщо пісня має переклад, на картці тексту з’являється значок. У версії 1.3.14 для Mac ми відкрили тексти кількох пісень іншими мовами й такого значка не побачили. Про програму для комп’ютера в оголошенні Spotify не йдеться.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Оголошення Spotify</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">У програмі «Музика» 1.7.3 відкрийте текст, натисніть кнопку перекладу в правому нижньому куті й виберіть «Показати переклад». Переклад з’явиться під кожним рядком. Кнопка є лише в пісень із перекладом або вимовою. Про iPhone та iPad ідеться на сторінці підтримки Apple.</p><p class="sp-src"><a href="https://support.apple.com/105076">Сторінка підтримки Apple</a></p></article></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Якими сервісами перекладу можна скористатися?</h2>

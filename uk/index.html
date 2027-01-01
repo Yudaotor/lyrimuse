@@ -31,7 +31,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../assets/lp.js?v=202701010444" defer fetchpriority="high"></script>
+<script src="../assets/lp.js?v=202701011313" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -58,7 +58,9 @@ color-scheme: light dark;
 }
 :root:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif; }
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
@@ -1672,7 +1674,7 @@ html { scroll-behavior: auto; }
       "name": "Чим Lyrimuse відрізняється від LyricsX?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Останній випуск LyricsX — v1.6.3 (квітень 2022 р.). Lyrimuse потребує macOS 14 або новішої й додає QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, YouTube Music, Pear Desktop, ytm-rs, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC і WeRead, підбір тексту з оцінюванням, Jyutping, ромадзі чи фурігану для японської та скроблінг у Last.fm. Див. порівняння з перевіреними фактами."
+        "text": "Останній випуск оригінального LyricsX — v1.6.3 (квітень 2022 р.). Форк спільноти й далі оновлюється та потребує macOS 14 або новішої. Lyrimuse теж потребує macOS 14 або новішої й додає QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, YouTube Music, Pear Desktop, ytm-rs, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC і WeRead, Jyutping для кантонської, південномінську вимову та скроблінг у Last.fm. Див. порівняння з перевіреними фактами."
       }
     }
   ]
@@ -2365,7 +2367,7 @@ fetch('https://api.github.com/repos/Yudaotor/lyrimuse',{signal:stop.signal,prior
       <details class="qa" style="--i:4"><summary><span class="qa-q">Чи працює текст без інтернету?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>Так. Знайдений один раз текст зберігається в кеші на вашому Mac і показується без підключення. Для першого пошуку тексту пісні підключення потрібне, як і для онлайн-перекладу.</p></div></details>
       <details class="qa" style="--i:5"><summary><span class="qa-q">Чи працює капсула Dynamic Island на Mac без вирізу?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>Так. На екрані без вирізу, як-от на старішому MacBook чи зовнішньому дисплеї, капсула розміщується вгорі по центру й має висоту смуги меню. Екран вибирається в параметрах.</p></div></details>
       <details class="qa" style="--i:6"><summary><span class="qa-q">Що робити, якщо текст неправильний або розсинхронізований?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>Якщо таймінг збився, змініть зсув для цієї пісні, і його буде запамʼятано. Якщо версія не та, відкрийте ручний пошук і виберіть іншу; ваш вибір закріпиться. Також текст будь-якої пісні можна відредагувати у вікні «Менеджер текстів».</p></div></details>
-      <details class="qa" style="--i:7"><summary><span class="qa-q">Чим Lyrimuse відрізняється від LyricsX?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>Останній випуск LyricsX — v1.6.3 (квітень 2022 р.). Lyrimuse потребує macOS 14 або новішої й додає QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, YouTube Music, Pear Desktop, ytm-rs, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC і WeRead, підбір тексту з оцінюванням, Jyutping, ромадзі чи фурігану для японської та скроблінг у Last.fm. Див. <a href="compare/">порівняння з перевіреними фактами</a>.</p></div></details>
+      <details class="qa" style="--i:7"><summary><span class="qa-q">Чим Lyrimuse відрізняється від LyricsX?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>Останній випуск оригінального LyricsX — v1.6.3 (квітень 2022 р.). Форк спільноти й далі оновлюється та потребує macOS 14 або новішої. Lyrimuse теж потребує macOS 14 або новішої й додає QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, YouTube Music, Pear Desktop, ytm-rs, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC і WeRead, Jyutping для кантонської, південномінську вимову та скроблінг у Last.fm. Див. <a href="compare/">порівняння з перевіреними фактами</a>.</p></div></details>
     </div>
   </div>
 </section>

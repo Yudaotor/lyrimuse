@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -57,7 +57,9 @@ color-scheme: light dark;
 }
 :root:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif; }
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
@@ -2021,8 +2023,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Apple Music 和 Spotify 自带歌词翻译吗？</h2>
-  <p class="sp-lead">两家都推出了歌词翻译，但官方说明里都没写 Mac 版能不能用。</p>
-  <div class="pl-feats"><article class="app-card"><h3>Apple Music</h3><p class="sp-body">Apple 的支持页介绍了在 iPhone 和 iPad 上显示译文的方法。只有部分歌曲有译文，没有的话按钮是灰的。Mac 版使用手册的歌词页没有提到翻译。</p><p class="sp-src"><a href="https://support.apple.com/105076">Apple 支持页</a></p></article><article class="app-card"><h3>Spotify</h3><p class="sp-body">2026 年 2 月起，歌词翻译向全球的免费和 Premium 用户开放。译文用设备的语言，歌曲有译文时，歌词卡片上会出现翻译图标。公告里没有提到桌面版。</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Spotify 公告</a></p></article></div>
+  <p class="sp-lead">2027 年 1 月 1 日实测：「音乐」App 可以，但只有部分歌曲有译文；Spotify 的 Mac 版里没看到翻译按钮。</p>
+  <div class="pl-feats"><article class="app-card"><h3>Apple Music</h3><p class="sp-body">在「音乐」1.7.3 里打开歌词，点右下角的翻译按钮，选「显示翻译」，译文就会出现在每句歌词下面。歌曲有译文或发音时，才会出现这个按钮。iPhone 和 iPad 上的用法见 Apple 支持页。</p><p class="sp-src"><a href="https://support.apple.com/105076">Apple 支持页</a></p></article><article class="app-card"><h3>Spotify</h3><p class="sp-body">2026 年 2 月起，歌词翻译向全球的免费和 Premium 用户开放，歌曲有译文时，歌词卡片上会出现翻译图标。我们在 Mac 版 1.3.14 里打开几首外语歌的歌词，没看到这个图标。公告里也没有提到桌面版。</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Spotify 公告</a></p></article></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">能用哪些翻译服务？</h2>

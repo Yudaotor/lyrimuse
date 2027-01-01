@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701010444" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -57,7 +57,9 @@ color-scheme: light dark;
 }
 :root:lang(ja) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif; }
 :root:lang(ko) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif; }
-:lang(ja) :is(h1, h2, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; }
+:lang(ja) :is(h1, h2, h3, .qa summary, .lede, .ch-lede, .dl-note, .sub-h1, .sub-lede, .sec-h2) { word-break: normal; word-break: auto-phrase; line-break: strict; }
+@media (max-width: 340px) { h1:lang(ja), .ch h2:lang(ja) { font-size: 30px; } }
+:lang(ko) :is(h1, h2, h3, .qa summary) { word-break: keep-all; overflow-wrap: break-word; }
 .ch-stage, .more-stage, .mac { --ink-3: #86868b; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
@@ -2021,8 +2023,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Apakah Spotify dan Apple Music menerjemahkan lirik di Mac?</h2>
-  <p class="sp-lead">Keduanya sudah punya terjemahan lirik, tapi halaman bantuan keduanya tidak menyebutkan bahwa fitur itu ada di aplikasi Mac.</p>
-  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">Sejak Februari 2026, terjemahan lirik tersedia di seluruh dunia, untuk akun gratis dan Premium. Bahasanya mengikuti bahasa perangkatmu, dan lagu yang punya terjemahan menampilkan ikon di kartu lirik. Pengumuman Spotify tidak menyebut aplikasi desktop.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Pengumuman Spotify</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">Halaman dukungan Apple menjelaskan cara menampilkan terjemahan lirik di iPhone dan iPad. Tidak semua lagu punya terjemahan, dan kalau tidak ada, tombolnya redup. Halaman tentang lirik di panduan Mac tidak menyebut terjemahan.</p><p class="sp-src"><a href="https://support.apple.com/105076">Halaman dukungan Apple</a></p></article></div>
+  <p class="sp-lead">Apple Music bisa, untuk sebagian lagu. Di aplikasi Spotify untuk Mac, kami tidak menemukan tombol terjemahan. Keduanya kami coba pada 1 Januari 2027.</p>
+  <div class="pl-feats"><article class="app-card"><h3>Spotify</h3><p class="sp-body">Sejak Februari 2026, terjemahan lirik tersedia di seluruh dunia, untuk akun gratis dan Premium, berupa ikon di kartu lirik pada lagu yang punya terjemahan. Di aplikasi Mac versi 1.3.14, kami membuka lirik beberapa lagu berbahasa asing dan tidak melihat ikon itu. Pengumuman Spotify tidak menyebut aplikasi desktop.</p><p class="sp-src"><a href="https://newsroom.spotify.com/2026-02-04/lyric-translations-offline-previews/">Pengumuman Spotify</a></p></article><article class="app-card"><h3>Apple Music</h3><p class="sp-body">Di app Musik versi 1.7.3, buka liriknya, klik tombol terjemahan di pojok kanan bawah, lalu pilih “Tampilkan Terjemahan”. Terjemahannya muncul di bawah setiap baris. Tombol ini hanya ada di lagu yang punya terjemahan atau pelafalan. Untuk iPhone dan iPad, lihat halaman dukungan Apple.</p><p class="sp-src"><a href="https://support.apple.com/105076">Halaman dukungan Apple</a></p></article></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Layanan terjemahan apa saja yang bisa dipakai?</h2>
