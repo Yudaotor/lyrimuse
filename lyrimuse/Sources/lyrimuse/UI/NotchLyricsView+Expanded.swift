@@ -216,12 +216,12 @@ extension NotchLyricsView {
             // 歌名能点开歌曲简介;电台口白期间这一行是台名,不接。
             if fields && controller.expandedTrackInfoShowsTitle {
                 NotchEditorialLine(kind: .song, text: metadataText(.title), tint: accentOrWhite,
-                                   font: playback.mainFont, restingOpacity: 0.9, hoverOpacity: 1,
+                                   font: .system(size: 12, weight: .semibold), restingOpacity: 0.9, hoverOpacity: 1,
                                    tappable: !playback.title.isEmpty && radioTalkStation == nil) { controller.toggleEditorial(.song) }
             }
             if fields && controller.expandedTrackInfoShowsArtist {
                 NotchEditorialLine(kind: .artist, text: metadataText(.artist), tint: accentOrWhite,
-                                   font: playback.mainDetailFont, restingOpacity: 0.6, hoverOpacity: 0.9,
+                                   font: .system(size: 10, weight: .medium), restingOpacity: 0.6, hoverOpacity: 0.9,
                                    tappable: !playback.artist.isEmpty) { controller.toggleEditorial(.artist) }
             }
             if fields && controller.expandedTrackInfoShowsAlbum && !controller.usesInlineHeader {

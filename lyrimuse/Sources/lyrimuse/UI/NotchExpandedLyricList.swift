@@ -5,7 +5,7 @@ import SwiftUI
 
 /// 灵动岛展开态的多行歌词(「多行歌词」,05 章决策 90):歌词窗口那套图层列表(`LyricsLayerList`),逐字填色、换句滚动、
 /// 间奏「•••」都是装给 Core Animation 的动画,主线程只在换句那一刻装一次。换成灵动岛的字体族、粗细、强调色和对齐方式,
-/// 当前句沿用收起时的主行字号，未唱句用副行字号。按主行预留每一格，换句时不用重新折行。
+/// 只有当前句用收起时的主行字号，前后句都用副行字号和较紧的行距。换句沿用已排好的字形。
 ///
 /// 点一句跳到那一句(同歌词窗口,减回歌词偏移),指针停在哪句哪句变亮;播放器不能挪进度时(`acceptsSeek`)只看不点。
 /// 鼠标由这一层的 SwiftUI 接住、再按位置问列表是哪一行:卡片同一个宿主视图里有 SwiftUI 交互视图(悬停判定、按钮),
@@ -128,7 +128,7 @@ struct NotchExpandedLyricList: View {
                          duetInsetUnit: LyricDuetLayout.insets(for: .leading, availableWidth: column, fontSize: fontSize).trailing,
                          scale: displayScale, weight: feed.fontWeight,
                          forcedSide: feed.alignment.forcedDuetSide,
-                         readingPosition: feed.readingPosition, upcomingScale: secondarySize / fontSize),
+                         readingPosition: feed.readingPosition, previewMetrics: feed.textMetrics),
             lineSpacing: NotchExpandedMetrics.lyricListLineSpacing,
             showsScrollIndicator: false,
             leading: Self.horizontalInset, trailing: Self.horizontalInset,

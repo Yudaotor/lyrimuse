@@ -15,6 +15,7 @@ struct NotchTrackDropStrip: View {
     let drop: NotchTrackDrop?
     /// 音符的颜色(`NotchLyricsView.trackDropNoteTint`)。
     let noteTint: Color
+    let noteSize: CGFloat
     let titleFont: Font
     let artistFont: Font
     let width: CGFloat
@@ -70,7 +71,7 @@ struct NotchTrackDropStrip: View {
             // 音符用 Text 包着画,别写成单独的 Image(systemName:):单独的符号图在这棵树里跟着整行往上收、离条子上沿三四 pt 时
             // 会整枚不画(歌名照常),包进 Text 就跟歌名一起走(见 05 章决策 68)。
             Text(Image(systemName: "music.note"))
-                .font(titleFont)
+                .font(.system(size: noteSize, weight: .medium))
                 .foregroundStyle(noteTint)
                 .animation(.easeInOut(duration: 0.35), value: noteTint)
                 .fixedSize()

@@ -172,7 +172,7 @@ struct NotchLyricsView: View {
             // 歌词行上(稳态那份歌词行这时让开,见 cardBodyLayer)。常驻:收回 / 换下一条的动画才演得出来。
             .overlay(alignment: .top) {
                 NotchTrackDropStrip(
-                    drop: shownTrackDrop, noteTint: trackDropNoteTint,
+                    drop: shownTrackDrop, noteTint: trackDropNoteTint, noteSize: controller.textMetrics.trackNoteSize,
                     titleFont: playback.mainFont, artistFont: playback.mainDetailFont, width: controller.steadyCardWidth,
                     height: controller.showsLyrics ? controller.lyricRowHeight : controller.cardLayout.trackDropHeight,
                     showsScrim: activeCardStyle != .frostedGlass, animated: !reduceMotion)

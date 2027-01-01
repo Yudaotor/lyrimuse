@@ -647,11 +647,7 @@ extension NotchLyricsView {
     /// 一个字体属性。别为「避免分支切换整块重建」改回 modifier:`isClock` 一变,上面 `earContent` 的分支本来就先换了,
     /// 子树无论如何都要重建。
     private func earText(_ text: String, module: NotchEarModule, alignment: Alignment) -> some View {
-        let base: Font = switch module {
-        case .title: playback.mainFont
-        case .artist: playback.mainDetailFont
-        default: .system(size: 11.5, weight: module.isPrimary ? .semibold : .medium)
-        }
+        let base = Font.system(size: 11.5, weight: module.isPrimary ? .semibold : .medium)
         return LayerMarquee(id: text, restingAlignment: alignment, isActive: surfaceVisible) {
             Text(text)
                 .font(module.isClock ? base.monospacedDigit() : base)

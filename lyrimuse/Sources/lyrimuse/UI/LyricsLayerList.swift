@@ -47,6 +47,10 @@ struct LyricsLayerList: NSViewRepresentable {
         var timingEpoch: Int
         var rate: Double
 
+        var previewFocus: Int? {
+            NotchExpandedMetrics.lyricListFocus(current: currentLineIndex, scroll: scrollLineIndex, gap: currentGapIndex)
+        }
+
         /// `LyricsListRelayout` 判要不要重排时看的那几样。
         var relayoutInputs: LyricsListRelayout.Inputs {
             .init(scrollLineIndex: scrollLineIndex, currentGapIndex: currentGapIndex, lineSpacing: lineSpacing)
@@ -167,6 +171,9 @@ final class LyricsLayerListView: NSView {
     /// 下标同 `spec.lines`。长内容只建视口附近的(`rowWindow`),没建的是 nil;高度每一行都量好了。
     private var rows: [LyricsLayerRow?] = []
     private var rowHeights: [CGFloat] = []
+    /// 灵动岛上下文行的紧凑排版。rowY / rowHeights 仍是点按、裁切和读屏使用的实际行框。
+    private var rowLayouts: [(full: LyricsLayerRowPlan.Layout, compact: LyricsLayerRowPlan.Layout)] = []
+    private var layerY: [CGFloat] = []
     /// 每一行里各行字的上下沿(行坐标,`LyricsLayerRowPlan.textLines`)。
     private var rowTextLines: [[ClosedRange<CGFloat>]] = []
     private var rowWindow = LyricsLayerRowWindow(rows: 0)
@@ -424,7 +431,7 @@ final class LyricsLayerListView: NSView {
             relayout(next, transition: .none)
         } else if change == .geometry {
             relayout(next, transition: .none)
-        } else if change == .anchor {
+        } else if change == .anchor || (next.style.previewMetrics != nil && next.currentLineIndex != previous?.currentLineIndex) {
             if !next.surfaceVisible {
                 pendingRepositionWhileHidden = true
                 relayout(next, transition: .none)
@@ -474,7 +481,8 @@ final class LyricsLayerListView: NSView {
 
     private func transitionStyle(previous: LyricsLayerList.Spec?, next: LyricsLayerList.Spec, gapChanged: Bool) -> Transition {
         guard !next.style.reduceMotion else { return .page }
-        if gapChanged { return .page }
+        // 小行与大行在同一条曲线上交换高度，错开起步会让相邻两行短暂挤在一起。
+        if gapChanged || next.style.previewMetrics != nil { return .page }
         guard let old = previous?.scrollLineIndex, let new = next.scrollLineIndex else { return .page }
         if abs(new - old) > LyricsLineStagger.maxStaggerJumpRows { return .page }
         let viewport = scrollView.contentView.bounds.height
@@ -543,6 +551,7 @@ final class LyricsLayerListView: NSView {
         for r in rows { r?.layer.removeFromSuperlayer() }
         for f in footers { f.row.layer.removeFromSuperlayer() }
         rowWindow = LyricsLayerRowWindow(rows: plans.count)
+        rowLayouts = key.style.previewMetrics.map { metrics in plans.map { $0.layouts(metrics) } } ?? []
         rowHeights = plans.map(\.size.height)
         rowTextLines = plans.map(\.textLines)
         rows = plans.map { rowWindow.isPartial ? nil : LyricsLayerRow($0, scale: key.style.scale) }
@@ -582,7 +591,7 @@ final class LyricsLayerListView: NSView {
         for (i, plan) in zip(change.build, drawPlans(change.build, source: source)) {
             let r = LyricsLayerRow(plan, scale: source.key.style.scale)
             rows[i] = r
-            r.layer.position = CGPoint(x: s.leading, y: rowY[i])
+            r.layer.position = CGPoint(x: s.leading, y: layerY[i])
             rowsLayer.insertSublayer(r.layer, at: UInt32(rowWindow.built.firstIndex(of: i) ?? 0))
         }
         for i in change.build { applyDepth(i, depth ?? s, animated: false) }
@@ -625,6 +634,7 @@ final class LyricsLayerListView: NSView {
         let viewport = scrollView.contentView.bounds.height
         let oldScroll = scrollY
         let oldRowY = rowY
+        let oldLayerY = layerY
         let oldFooterY = footerY
         let oldGapY = gapY
         let previousGap = laidOutGap
@@ -642,11 +652,25 @@ final class LyricsLayerListView: NSView {
         }
         let gapHeight = placement.gapHeight(fontSize: fontSize)
         let activeGap = gapView?.index
-        if activeGap == -1 { gapY = next(gapHeight) }
+        if activeGap == -1 {
+            // 前奏的圆点在首句上方，只占一格小字的位置。
+            let inset = s.style.previewMetrics.map { ($0.lyricMainHeight - $0.lyricPreviewHeight) / 2 } ?? 0
+            gapY = next(gapHeight) + inset
+        }
+        // 前奏、提前滚动时给即将开唱的锚位留出大行框，真正开唱才放大字。间奏由圆点占据大行框。
+        let focus = s.previewFocus
         rowY = rowHeights.indices.map { i in
+            if !rowLayouts.isEmpty {
+                let layout = i == focus ? rowLayouts[i].full : rowLayouts[i].compact
+                rowHeights[i] = layout.height
+                rowTextLines[i] = layout.lines
+            }
             let top = next(rowHeights[i])
             if activeGap == i { gapY = next(gapHeight) }
             return top
+        }
+        layerY = rowLayouts.isEmpty ? rowY : rowY.indices.map { i in
+            rowY[i] - (i == focus ? rowLayouts[i].full.lift : rowLayouts[i].compact.lift)
         }
         // 署名那几行挨在一起,行距按字号的四分之一,不用歌词的行距。
         footerY = footers.indices.map { i in
@@ -670,7 +694,7 @@ final class LyricsLayerListView: NSView {
             holdsRowsUntil = CACurrentMediaTime() + Self.rowHoldSeconds
         }
         fillRows(s, areas: areas, trims: true, depth: previous)
-        for i in rowWindow.built { rows[i]?.layer.position = CGPoint(x: s.leading, y: rowY[i]) }
+        for i in rowWindow.built { rows[i]?.layer.position = CGPoint(x: s.leading, y: layerY[i]) }
         for (f, y) in zip(footers, footerY) { f.row.layer.position = CGPoint(x: s.leading, y: y) }
         if let g = gapView?.view { g.frame = gapFrame(s) }
         if let target { scrollTo(target) }
@@ -720,7 +744,7 @@ final class LyricsLayerListView: NSView {
         }
         for i in rowWindow.built where i < oldRowY.count {
             guard let r = rows[i] else { continue }
-            animate(r.layer, oldScreen: oldRowY[i] - oldScroll, newScreen: rowY[i] - newScroll, height: rowHeights[i])
+            animate(r.layer, oldScreen: oldLayerY[i] - oldScroll, newScreen: layerY[i] - newScroll, height: rowHeights[i])
         }
         for (i, f) in footers.enumerated() where i < oldFooterY.count {
             animate(f.row.layer, oldScreen: oldFooterY[i] - oldScroll, newScreen: footerY[i] - newScroll, height: f.row.size.height)
@@ -745,7 +769,8 @@ final class LyricsLayerListView: NSView {
         if let g = gapView?.index, g >= 0 {
             return aligned(gapY, placement.gapHeight(fontSize: s.style.fontSize), placement.activeAnchor)
         }
-        if let i = s.scrollLineIndex ?? s.currentLineIndex, rowY.indices.contains(i) {
+        let target = s.style.previewMetrics == nil ? s.scrollLineIndex ?? s.currentLineIndex : s.previewFocus
+        if let i = target, rowY.indices.contains(i) {
             return aligned(rowY[i], rowHeights[i], placement.activeAnchor)
         }
         if !rowY.isEmpty, s.gapMarkers[-1] != nil || placement.anchorsIntroWithoutMarker {
@@ -882,9 +907,8 @@ final class LyricsLayerListView: NSView {
             r.layer.rasterizationScale = s.style.scale
         }
         let old = depthTargets[i]
-        let upcoming = r.previewLayer != nil && LyricsWindowDepth.isUpcoming(
-            index: i, current: s.currentLineIndex, gap: s.currentGapIndex, overlapping: s.overlapping)
-        let scale: CGFloat = upcoming ? s.style.upcomingScale : 1
+        let current = s.currentGapIndex == nil && i == s.currentLineIndex
+        let scale: CGFloat = current ? 1 : s.style.previewMetrics?.previewScale ?? 1
         if let text = r.previewLayer, old?.scale != scale {
             depthTargets[i]?.scale = scale
             let from = text.presentation()?.transform.m11 ?? text.transform.m11

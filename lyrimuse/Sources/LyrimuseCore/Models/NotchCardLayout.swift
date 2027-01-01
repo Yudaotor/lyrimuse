@@ -239,19 +239,19 @@ public struct NotchCardLayout: Equatable, Sendable {
         return NotchExpandedMetrics.trackInfoHeight(
             showsArtwork: fields && trackInfoShowsArtwork, showsTitle: fields && trackInfoShowsTitle,
             showsArtist: fields && trackInfoShowsArtist, showsAlbum: fields && trackInfoShowsAlbum,
-            showsActions: expandedShowsQuickActions, actionRows: expandedQuickActionRows, text: textMetrics)
+            showsActions: expandedShowsQuickActions, actionRows: expandedQuickActionRows)
     }
 
     public var trackDropHeight: CGFloat {
         max(metrics.trackDropHeight, textMetrics.mainHeight + 8)
     }
 
-    /// 大字时只给展开的顶行补足高度，收起时封面、按钮和歌词仍在原位。
+    /// 只在顶行本身过矮时给封面旁的两行信息补足高度，不受歌词字号影响。
     public var inlineHeaderExtraHeight: CGFloat {
         guard inlineHeader, hasTrack, !isAdBreak else { return 0 }
         let text = NotchExpandedMetrics.trackInfoHeight(
             showsArtwork: false, showsTitle: trackInfoShowsTitle, showsArtist: trackInfoShowsArtist,
-            showsAlbum: false, text: textMetrics)
+            showsAlbum: false)
         return max(0, text + 4 - contentTopInset)
     }
 
@@ -271,7 +271,7 @@ public struct NotchCardLayout: Equatable, Sendable {
             trackInfoHeight: NotchExpandedMetrics.trackInfoHeight(
                 showsArtwork: trackInfoShowsArtwork, showsTitle: trackInfoShowsTitle,
                 showsArtist: trackInfoShowsArtist, showsAlbum: trackInfoShowsAlbum,
-                showsActions: expandedShowsQuickActions, actionRows: expandedQuickActionRows, text: textMetrics),
+                showsActions: expandedShowsQuickActions, actionRows: expandedQuickActionRows),
             text: textMetrics)
     }
 

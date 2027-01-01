@@ -82,13 +82,13 @@ func runNotchTests() {
         expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: false, showsArtist: false, showsAlbum: false), 0,
                     "曲目信息头部: 四个开关全关 = 0")
         expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: true, showsArtist: false, showsAlbum: false),
-                    16,
+                    M.trackInfoTitleLineHeight,
                     "曲目信息头部: 只开歌名 = 歌名行高本身,没有多余间距")
         expectEqual(M.trackInfoHeight(showsArtwork: true, showsTitle: false, showsArtist: false, showsAlbum: false),
                     M.trackInfoArtworkSide,
                     "曲目信息头部: 只开封面 = 封面边长本身")
         // 三行文字都开:三档行高之和 + 两条行间距
-        let threeLines = 2 * CGFloat(16) + M.trackInfoAlbumLineHeight
+        let threeLines = M.trackInfoTitleLineHeight + M.trackInfoArtistLineHeight + M.trackInfoAlbumLineHeight
             + 2 * M.trackInfoLineSpacing
         expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: true, showsArtist: true, showsAlbum: true),
                     threeLines, "曲目信息头部: 三行文字 = 三档行高之和 + 两条行间距")
@@ -1463,9 +1463,9 @@ func runNotchTests() {
                     "卡片布局: 没下一句、没时长的歌展开区只剩三键")
         // 展开头部:按开关现算,广告期间只剩快捷操作。
         let header = with { $0.isExpanded = true; $0.trackInfoShowsArtwork = true; $0.trackInfoShowsTitle = true; $0.trackInfoShowsArtist = true }
-        expectEqual(header.expandedTrackInfoHeight, 33, "卡片布局: 头部高 = max(封面 32, 两行字 33)")
-        expectEqual(header.expandedTrackInfoHeaderHeight, 59, "卡片布局: 头部总高 = 内容 + 上 12 下 14")
-        expectEqual(header.cardHeight, 211, "卡片布局: 展开区满配 76 + 头部 59")
+        expectEqual(header.expandedTrackInfoHeight, 32, "卡片布局: 头部高 = max(封面 32, 两行字 27)")
+        expectEqual(header.expandedTrackInfoHeaderHeight, 58, "卡片布局: 头部总高 = 内容 + 上 12 下 14")
+        expectEqual(header.cardHeight, 210, "卡片布局: 展开区满配 76 + 头部 58")
         let adHeader = with { $0.isExpanded = true; $0.trackInfoShowsTitle = true; $0.isAdBreak = true }
         expectEqual(adHeader.showsExpandedTrackInfo, false, "卡片布局: 广告期间四项曲目字段不画,头部整块不画")
         expectEqual(with { $0.isExpanded = true; $0.trackInfoShowsTitle = true; $0.isAdBreak = true; $0.expandedShowsQuickActions = true }
@@ -1475,11 +1475,11 @@ func runNotchTests() {
         largeHeader.textMetrics = NotchTextMetrics(fontSize: 32, mainHeight: 38, secondaryHeight: 24)
         largeHeader.inlineHeader = true
         let added = largeHeader.inlineHeaderExtraHeight
-        expectEqual(largeHeader.contentTopInset + added, 81, "大字时顶行的歌名、歌手各占 38，两行间距 1，上下留 4")
+        expectEqual(added, 0, "放大歌词不会撑高封面旁的歌名和歌手")
         expectEqual(largeHeader.expandedTrackInfoHeaderHeight, added, "合并顶行仅为超出原高度的部分留位")
         let expandedHeight = largeHeader.cardHeight
         largeHeader.inlineHeader = false
-        expectEqual(largeHeader.expandedTrackInfoHeight, 77, "独立一行时也用同样的歌名字号")
+        expectEqual(largeHeader.expandedTrackInfoHeight, 32, "歌名歌手独立一行时不超过封面高度")
         expectEqual(largeHeader.cardHeight - expandedHeight, largeHeader.expandedTrackInfoHeaderHeight - added,
                     "合并与分行两种状态的歌词起点和整卡高度同步变化")
         largeHeader.isExpanded = false
@@ -2831,9 +2831,9 @@ func runNotchTests() {
             let dropSrc = src("NotchTrackChangeViews.swift")
             expectEqual(v.contains("titleFont: playback.mainFont, artistFont: playback.mainDetailFont")
                         && dropSrc.contains(".font(titleFont)") && dropSrc.contains(".font(artistFont)")
-                        && v.contains("font: playback.mainFont, restingOpacity:")
-                        && v.contains("font: playback.mainDetailFont, restingOpacity:"), true,
-                        "换歌与展开的曲目信息都沿用正文和同字号细体")
+                        && v.contains("font: .system(size: 12, weight: .semibold), restingOpacity: 0.9")
+                        && v.contains("font: .system(size: 10, weight: .medium), restingOpacity: 0.6"), true,
+                        "换歌提示沿用正文字号，展开左上角单独使用 12pt 歌名和 10pt 歌手")
             expectEqual(dropSrc.contains("Image(systemName: \"music.note\")")
                         && dropSrc.contains(".foregroundStyle(.white.opacity(0.96))")
                         && sourceHas(dropSrc, "if showsScrim {\n scrim.modifier(NotchTrackDropReveal(progress: progress, travel: 0))")
@@ -2859,9 +2859,10 @@ func runNotchTests() {
             expectEqual(v.contains(".foregroundStyle(bubbleTextColor)")
                         && v.contains("return LocalPlaybackSource.contrastRatio(lum, 0) >= 4.5 ? tint : .white"), true,
                         "悬浮文案气泡契约: 强调色在黑底上对比度不够时字改用白(05 章决策 74)")
-            expectEqual(sourceHas(dropSrc, "Text(Image(systemName: \"music.note\"))\n .font(titleFont)")
+            expectEqual(sourceHas(dropSrc, "Text(Image(systemName: \"music.note\"))\n .font(.system(size: noteSize, weight: .medium))")
+                        && v.contains("noteSize: controller.textMetrics.trackNoteSize")
                         && dropSrc.contains("trigger: drop?.replacing == nil ? -1 : drop?.id ?? -1"), true,
-                        "换歌翻牌契约: 音符与歌名同字号，包在 Text 里一起收，关键帧只在推出旧行时跑")
+                        "换歌翻牌契约: 音符随歌名字号等比缩放，包在 Text 里一起收，关键帧只在推出旧行时跑")
             expectEqual(sourceHas(ctrlSrc, ".debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)\n        .sink { [weak self] title, artist, isAd, isWaiting in"), true,
                         "换歌翻牌契约: 掉歌名前的去抖挂主队列,菜单栏菜单开着时也照常走")
             expectEqual(v.contains("playback.notchCardStyle == .coverArt ? (playback.vividAccent ?? .white) : .white"), true,
@@ -4043,7 +4044,7 @@ func runNotchTests() {
                                                              showsActions: true, actionRows: 2), 46,
                         "高度: 两行格子 22 + 2 + 22,比三行文字高")
             expectEqual(NotchExpandedMetrics.trackInfoHeight(showsArtwork: true, showsTitle: true, showsArtist: true, showsAlbum: true,
-                                                             showsActions: true, actionRows: 1), 45, "高度: 一行时还是文字说了算")
+                                                             showsActions: true, actionRows: 1), 39, "高度: 一行时还是文字说了算")
             expectEqual(NotchExpandedMetrics.trackInfoHeight(showsArtwork: false, showsTitle: false, showsArtist: false, showsAlbum: false,
                                                              showsActions: false, actionRows: 2), 0, "高度: 快捷操作关着时行数不算")
         }
@@ -4655,55 +4656,63 @@ func runNotchTests() {
 
     // ---- 展开态多行歌词 ----
     do {
-        func upcoming(_ current: Int?, gap: Int? = nil, overlapping: Set<Int> = []) -> [Int] {
-            (0..<5).filter { LyricsWindowDepth.isUpcoming(index: $0, current: current, gap: gap, overlapping: overlapping) }
-        }
-        expectEqual(upcoming(nil), [0, 1, 2, 3, 4], "第一句还没唱时均用预览字号")
-        expectEqual(upcoming(2), [3, 4], "当前行与已唱行保持正文大小")
-        expectEqual(upcoming(3), [4], "下一句开唱后变为正文大小")
-        expectEqual(upcoming(0), [1, 2, 3, 4], "往回跳时重新缩小未唱行")
-        expectEqual(upcoming(nil, gap: 2), [3, 4], "间奏后面的行才缩小")
-        expectEqual(upcoming(2, overlapping: [3]), [4], "正在合唱的行不缩小")
-        expectEqual(NotchLyricRowMetrics.secondaryFontSize(forMain: 24), 15, "24pt 正文配 15pt 的下一句")
+        expectEqual(M.lyricListFocus(current: nil, scroll: nil, gap: nil), 0, "第一句开唱前预留首行的位置")
+        expectEqual(M.lyricListFocus(current: 2, scroll: 2, gap: nil), 2, "只给当前句留大行框")
+        expectEqual(M.lyricListFocus(current: 2, scroll: 3, gap: nil), 2, "提前滚动不提前放大下一行")
+        expectEqual(M.lyricListFocus(current: 0, scroll: 3, gap: nil), 0, "回跳时以实际播放的句子为准")
+        expectEqual(M.lyricListFocus(current: nil, scroll: 2, gap: 2), nil, "间奏由圆点占大行框")
+        expectEqual(M.lyricListFocus(current: nil, scroll: nil, gap: -1), 0, "前奏圆点在首句上方")
+        let kai24 = NotchTextMetrics(fontSize: 24, mainHeight: 34, secondaryHeight: 21)
+        expectEqual(kai24.previewScale * 24, 15, "24pt 正文前后都用 15pt")
+        expectEqual([NotchTextMetrics.standard.trackNoteSize, kai24.trackNoteSize,
+                     NotchTextMetrics(fontSize: 32, mainHeight: 45, secondaryHeight: 28).trackNoteSize],
+                    [10, 17, 22], "音符跟随标题缩放且不抢正文")
+        expectEqual(M.lyricListHeight(lineCount: 5, secondaryRow: false, text: kai24), 121, "楷体 24pt 只留一个 30pt 大行框，前后四行各 19pt，行距 3pt")
+        let compactBanner = M.lyricListBannerRow(height: 121, secondaryRow: false, text: kai24)
+        expectEqual(compactBanner.cover, 22, "横幅只遮住一行预览")
         for points in 11...32 {
             let size = CGFloat(points)
             let main = ceil(size * 1.18)
             let secondary = ceil(NotchLyricRowMetrics.secondaryFontSize(forMain: size) * 1.18)
             let text = NotchTextMetrics(fontSize: size, mainHeight: main, secondaryHeight: secondary)
-            expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: true, showsArtist: true, showsAlbum: false, text: text),
-                        2 * main + M.trackInfoLineSpacing, "歌名和歌手与正文同号，两行都放得下")
+            let mainSlot = NotchLyricRowMetrics.mainLineHeight(fontSize: size)
+            let previewSlot = NotchLyricRowMetrics.secondaryLineHeight(forMain: size)
+            let spacing = NotchLyricRowMetrics.lineSpacing
+            expectEqual(text.lyricMainHeight + M.lyricListLineSpacing + text.lyricPreviewHeight,
+                        NotchLyricRowMetrics.twoLineStackHeight(fontSize: size), "展开与收起的两行总高相同")
             for sub in [false, true] {
-                let pitch = main + 7 + (sub ? ceil(6 + size * 0.12) + secondary : 0)
+                let extra = sub ? spacing + secondary : 0
+                let pitch = mainSlot + spacing + extra
+                let previewPitch = previewSlot + spacing + extra
                 for lines in M.lyricListLineCounts {
                     let h = M.lyricListHeight(lineCount: lines, secondaryRow: sub, text: text)
                     let p = M.lyricListPlacement(height: h, secondaryRow: sub, text: text)
                     let banner = M.lyricListBannerRow(height: h, secondaryRow: sub, text: text)
-                    expectEqual(h, CGFloat(lines) * pitch, "展开歌词随字号变化，不裁掉边缘行")
+                    expectEqual(h, pitch + CGFloat(lines - 1) * previewPitch, "当前句前后都是副行字号，预留独立译文，边缘不裁字")
                     expectEqual(p.gapRowHeight, pitch - M.lyricListLineSpacing, "间奏和歌词行框同高")
-                    expectEqual(abs(p.activeAnchor * (h - p.gapRowHeight) - CGFloat(lines / 2) * pitch) < 0.001, true,
+                    expectEqual(abs(p.activeAnchor * (h - p.gapRowHeight) - CGFloat(lines / 2) * previewPitch) < 0.001, true,
                                 "展开字号变化后当前句保持居中")
-                    expectEqual(banner.bottomInset, M.lyricListLineSpacing, "横幅跟着放大后的末行")
+                    expectEqual(banner.bottomInset, min(spacing, previewPitch - 16), "横幅落在最后一个预览行框内")
                 }
             }
         }
         let kai = NotchTextMetrics(fontSize: 22, mainHeight: 30, secondaryHeight: 20)
-        expectEqual(M.lyricListHeight(lineCount: 5, secondaryRow: false, text: kai), 185,
-                    "同为 22pt，楷体按实测 30pt 行框留足五行")
-        expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: true, showsArtist: true, showsAlbum: false, text: kai),
-                    61, "合并顶行时楷体歌名和歌手均有完整行高")
-        expectEqual(M.lyricListPitch(secondaryRow: false), 23, "多行歌词: 一行 16 + 行距 7")
-        expectEqual(M.lyricListPitch(secondaryRow: true), 44, "多行歌词: 带译文 / 读音每行再加 8 + 13")
-        expectEqual(M.lyricListHeight(lineCount: 5, secondaryRow: false), 115, "多行歌词: 5 行高 115")
-        expectEqual(M.lyricListHeight(lineCount: 3, secondaryRow: false), 69, "多行歌词: 3 行高 69")
-        expectEqual(M.lyricListHeight(lineCount: 7, secondaryRow: true), 308, "多行歌词: 7 行带译文高 308")
-        // 当前句上面放下 (行数 − 1) / 2 整行:锚 a 满足 a × (视口 − 行高) = 上面那几行的高度。
+        expectEqual(M.lyricListHeight(lineCount: 5, secondaryRow: false, text: kai), 115,
+                    "楷体 22pt 与收起一致，当前行 28pt，前后各两行 18pt")
+        expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: true, showsArtist: true, showsAlbum: false),
+                    27, "左上角歌名和歌手的高度固定")
+        expectEqual(M.lyricListPitch(secondaryRow: false), 18, "多行歌词: 主行 15 + 行距 3")
+        expectEqual(M.lyricListPitch(secondaryRow: true), 34, "多行歌词: 带译文 / 读音每行再加 3 + 13")
+        expectEqual(M.lyricListHeight(lineCount: 5, secondaryRow: false), 82, "多行歌词: 5 行高 82")
+        expectEqual(M.lyricListHeight(lineCount: 3, secondaryRow: false), 50, "多行歌词: 3 行高 50")
+        expectEqual(M.lyricListHeight(lineCount: 7, secondaryRow: true), 226, "多行歌词: 7 行带译文高 226")
         expectEqual([3, 5, 7].map { M.lyricListActiveAnchor(lineCount: $0, secondaryRow: false) },
-                    [23.0 / 53, 46.0 / 99, 69.0 / 145], "多行歌词: 3 / 5 / 7 行时当前句上面正好 1 / 2 / 3 整行")
-        expectEqual(M.lyricListActiveAnchor(lineCount: 3, secondaryRow: true), 44.0 / 95,
+                    [16.0 / 35, 32.0 / 67, 48.0 / 99], "多行歌词: 3 / 5 / 7 行时当前句上面正好 1 / 2 / 3 整行")
+        expectEqual(M.lyricListActiveAnchor(lineCount: 3, secondaryRow: true), 32.0 / 67,
                     "多行歌词: 带译文 / 读音时按带小字的行高算")
         let anchor3 = M.lyricListActiveAnchor(lineCount: 3, secondaryRow: false)
-        expectEqual(abs((anchor3 * (69 - 16)) - 23) < 1e-9 && M.lyricListEdgeFade == 3.5, true,
-                    "多行歌词: 3 行时当前句顶在第 23pt(上一句整行在视口里),渐隐只有行距一半")
+        expectEqual(abs((anchor3 * (50 - 15)) - 16) < 1e-9 && M.lyricListEdgeFade == 1.5, true,
+                    "多行歌词: 3 行时当前句顶在第 16pt，渐隐只有行距一半")
         expectEqual([0, 4, 6, 100].map(M.clampedLyricListLineCount), [3, 3, 5, 7],
                     "多行歌词: 存下的行数不在 3 / 5 / 7 里时取最近一档,一样近取小的")
         expectEqual(LyricSecondaryLine.allCases.map(\.showsLyricListSecondary), [false, false, true, true],
@@ -4723,22 +4732,25 @@ func runNotchTests() {
             let h = M.lyricListHeight(lineCount: lines, secondaryRow: true)
             let p = M.lyricListPlacement(height: h, secondaryRow: false)
             let pitch = M.lyricListPitch(secondaryRow: false), rowHeight = pitch - M.lyricListLineSpacing
+            let preview = M.lyricListPitch(secondaryRow: false, preview: true)
             let currentTop = p.activeAnchor * (h - rowHeight)
             // 从当前句往上下逐行走,露在全透明区外面的必须是整行。
             var partial: [CGFloat] = []
             var visible = 0
             for k in -20...20 {
-                let top = currentTop + CGFloat(k) * pitch, bottom = top + rowHeight
+                let top = currentTop + CGFloat(k) * preview + (k > 0 ? pitch - preview : 0)
+                let lineHeight = k == 0 ? rowHeight : preview - M.lyricListLineSpacing
+                let bottom = top + lineHeight
                 let shownTop = max(top, p.topClear * h), shownBottom = min(bottom, p.bottomClear * h)
                 guard shownBottom > shownTop + 1e-6 else { continue }
-                if shownBottom - shownTop < rowHeight - 1e-6 { partial.append(top) } else { visible += 1 }
+                if shownBottom - shownTop < lineHeight - 1e-6 { partial.append(top) } else { visible += 1 }
             }
             expectEqual(partial, [], "多行歌词: \(lines) 行的格高、这首没有小字时边上不露半截行")
-            expectEqual(visible, Int(h / pitch), "多行歌词: \(lines) 行的格高、这首没有小字时放得下几整行就排几行")
+            expectEqual(visible, 1 + Int((h - pitch) / preview), "多行歌词: \(lines) 行的格高、这首没有小字时放得下几整行就排几行")
         }
         let noSecondary = M.lyricListPlacement(height: 132, secondaryRow: false)
-        expectEqual(abs(noSecondary.topClear * 132 - 8.5) < 1e-9 && abs(noSecondary.activeAnchor * (132 - 16) - 54.5) < 1e-9, true,
-                    "多行歌词: 3 行带小字的格高(132)里排 5 行不带小字的,多出的 17pt 上下各 8.5,当前句在中间那行")
+        expectEqual(abs(noSecondary.topClear * 132 - 1) < 1e-9 && abs(noSecondary.activeAnchor * (132 - 15) - 49) < 1e-9, true,
+                    "多行歌词: 132pt 高度放一个大行和七个小行，多出的 2pt 上下各留 1pt")
         expectEqual(M.lyricListPlacement(height: 0, secondaryRow: false).activeAnchor, 0, "多行歌词: 还没量到高度时不算锚位")
 
         // 间奏「•••」停在当前句那一格、开场时第一句停在当前句那一格:按图层列表的排法(上下逐项隔一个行距、锚位对齐
@@ -4747,16 +4759,19 @@ func runNotchTests() {
                       intro: Bool) -> [CGFloat] {
             let pitch = M.lyricListPitch(secondaryRow: songSecondary), spacing = M.lyricListLineSpacing
             let rowHeight = pitch - spacing
+            let preview = M.lyricListPitch(secondaryRow: songSecondary, preview: true)
+            let small = preview - spacing
             var items: [(top: CGFloat, height: CGFloat)] = []
             if intro {
                 let first = p.activeAnchor * (h - rowHeight)
-                items.append((first - spacing - gapHeight, gapHeight))
-                items += (0...20).map { (first + CGFloat($0) * pitch, rowHeight) }
+                items.append((first - preview, small))
+                items.append((first, rowHeight))
+                items += (0...20).map { (first + pitch + CGFloat($0) * preview, small) }
             } else {
                 let gapTop = p.activeAnchor * (h - gapHeight)
                 items.append((gapTop, gapHeight))
-                items += (1...20).map { (gapTop - CGFloat($0) * pitch, rowHeight) }
-                items += (0...20).map { (gapTop + gapHeight + spacing + CGFloat($0) * pitch, rowHeight) }
+                items += (1...20).map { (gapTop - CGFloat($0) * preview, small) }
+                items += (0...20).map { (gapTop + gapHeight + spacing + CGFloat($0) * preview, small) }
             }
             return items.compactMap { item in
                 let shownTop = max(item.top, p.topClear * h), shownBottom = min(item.top + item.height, p.bottomClear * h)
@@ -4777,8 +4792,8 @@ func runNotchTests() {
                             [], "多行歌词: \(label)、开场时边上不露半截行")
             }
         }
-        let p3 = M.lyricListPlacement(height: 69, secondaryRow: false)
-        expectEqual(cutItems(height: 69, songSecondary: false, placement: p3, gapHeight: 13 * 0.5, intro: false).isEmpty, false,
+        let p3 = M.lyricListPlacement(height: 50, secondaryRow: false)
+        expectEqual(cutItems(height: 50, songSecondary: false, placement: p3, gapHeight: 13 * 0.5, intro: false).isEmpty, false,
                     "多行歌词: 「•••」那一排只有半个字号高时,3 行的底边露出下一句的上半截")
 
         // 这首有没有小字按真有的算:选译文时至少一句带译文,选读音时至少一句带读音或逐词标注。
@@ -4834,10 +4849,11 @@ func runNotchTests() {
                     && sourceHas(src("LyricsLayerList.swift"), "var y = max(minimumEdgePadding, viewport * 0.395)"), true,
                     "多行歌词: 列表留白不套歌词窗口那条 88pt 下限,没有当前句时第一句不掉到视口下沿")
         let layerList = src("LyricsLayerList.swift")
-        expectEqual(list.contains("upcomingScale: secondarySize / fontSize")
-                    && layerList.contains("current: s.currentLineIndex, gap: s.currentGapIndex")
-                    && src("LyricsLayerListRow.swift").contains("var upcomingScale: CGFloat = 1"), true,
-                    "灵动岛的未唱行跟随副行字号，提前滚动不提前放大，其他窗口保持原比例")
+        expectEqual(list.contains("previewMetrics: feed.textMetrics")
+                    && layerList.contains("s.currentGapIndex == nil && i == s.currentLineIndex")
+                    && layerList.contains("i == focus ? rowLayouts[i].full : rowLayouts[i].compact")
+                    && src("LyricsLayerListRow.swift").contains("var previewMetrics: NotchTextMetrics? = nil"), true,
+                    "仅灵动岛当前句放大，其他窗口沿用等高布局")
         expectEqual(sourceHas(list, "introAnchor: p.activeAnchor, anchorsIntroWithoutMarker: true,\n gapRowHeight: p.gapRowHeight, hidesCutLines: true)")
                     && sourceHas(layerList, "let gapHeight = placement.gapHeight(fontSize: fontSize)")
                     && sourceHas(layerList, "return aligned(gapY, placement.gapHeight(fontSize: s.style.fontSize), placement.activeAnchor)")
