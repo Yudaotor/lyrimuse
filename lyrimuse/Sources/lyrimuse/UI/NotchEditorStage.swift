@@ -323,7 +323,7 @@ struct NotchEditorStage: View {
                 )
                 toolbarButton(
                     icon: "paintbrush.pointed",
-                    title: L10n.t("风格"),
+                    title: L10n.t("风格与玻璃"),
                     summary: settings.notchCardStyle.displayName,
                     target: .style
                 )
@@ -769,7 +769,7 @@ struct NotchEditorStage: View {
         .font(.system(size: 11))
         .foregroundStyle(Color(nsColor: .labelColor).opacity(0.6))
         // 悬空圆角岛的上下边距是从菜单栏高里匀出来的(`NotchIsland.topMargin`),菜单栏比孔高两份边距。
-        .frame(width: stageWidth, height: chrome.contentTopInset + 2 * chrome.island.topMargin)
+        .frame(width: stageWidth, height: chrome.screenTop + 2 * chrome.island.topMargin)
         .background(.ultraThinMaterial)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -798,7 +798,7 @@ struct NotchEditorStage: View {
         } else if chrome.notchWidth > 0 {
             NotchHangingShape(bottomCornerRadius: 8)
                 .fill(Color.black)
-                .frame(width: chrome.notchWidth, height: chrome.contentTopInset)
+                .frame(width: chrome.notchWidth, height: chrome.screenTop)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -960,6 +960,11 @@ struct NotchEditorStage: View {
         ]
         var y = top
         var expandedRects: [CGRect] = []
+        if chrome.isExpanded, chrome.usesInlineHeader {
+            // 合并布局的整条顶行只对应「展开时」，收起后仍然能单独编辑左右耳。
+            spots.removeAll()
+            expandedRects.append(CGRect(x: 0, y: 0, width: width, height: top))
+        }
         if chrome.isExpanded, chrome.showsExpandedTrackInfo {
             let height = chrome.expandedTrackInfoHeaderHeight
             expandedRects.append(CGRect(x: 0, y: y, width: width, height: height))
@@ -972,7 +977,7 @@ struct NotchEditorStage: View {
             // 展开时紧跟在歌词行下面的「下一句预览」并进同一个矩形(理由见类型注释)。
             // 它是 expandedContent 的第一个子视图,跟歌词行在布局上是连着的,所以能合成一块。
             if chrome.isExpanded, chrome.showsExpandedLyricPreview {
-                lyricHeight += NotchExpandedMetrics.lyricPreviewBlock
+                lyricHeight += NotchExpandedMetrics.lyricPreviewBlock(text: chrome.textMetrics)
             }
             spots.append(CardHotspot(kind: .lyricRow,
                                      rects: [CGRect(x: 0, y: y, width: width, height: lyricHeight)],

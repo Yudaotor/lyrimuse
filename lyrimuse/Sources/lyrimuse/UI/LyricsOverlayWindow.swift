@@ -12,6 +12,7 @@ final class LyricsOverlayWindow: NSPanel {
             backing: .buffered,
             defer: false
         )
+        hidesOnDeactivate = false
         isOpaque = false
         backgroundColor = .clear
         // 窗口阴影跟着"背景卡片"设置走,由控制器订阅 backgroundIsVisible 驱动(见

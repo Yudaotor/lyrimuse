@@ -1,6 +1,32 @@
 import CoreGraphics
 import LyrimuseCoreBase
 
+/// 相对卡片原有边距的额外内移量。两项随模块走，交换左右耳时不用重新调。
+public struct NotchEarInsets: Equatable, Sendable {
+    public static let range = 0.0...32.0
+    public static let initial = 8.0
+    public let artwork: CGFloat
+    public let equalizer: CGFloat
+
+    public static func clamped(_ value: Double) -> Double {
+        value.isFinite ? min(range.upperBound, max(range.lowerBound, value.rounded())) : initial
+    }
+
+    public init(artwork: Double = initial, equalizer: Double = initial) {
+        self.artwork = CGFloat(Self.clamped(artwork))
+        self.equalizer = CGFloat(Self.clamped(equalizer))
+    }
+
+    /// 两个图标同侧时音浪在外，封面只额外挪两者的差值，避免两个偏移相加。
+    public func placement(hasArtwork: Bool, hasEqualizer: Bool, room: CGFloat) -> (outer: CGFloat, gap: CGFloat) {
+        let available = max(0, room.rounded(.down))
+        let cover = hasArtwork ? min(available, artwork) : 0
+        guard hasEqualizer else { return (cover, 0) }
+        let wave = min(available, equalizer)
+        return (wave, max(0, cover - wave))
+    }
+}
+
 /// 灵动岛顶行两只耳朵里图标类内容的尺寸:封面、App 图标、广告喇叭按顶行高度(刘海高)定边长,收起态耳宽跟着封面走。
 /// App 侧 `NotchMetrics` 转发到这里,只有一份实现。见 05 章决策 213。
 public enum NotchEarMetrics {

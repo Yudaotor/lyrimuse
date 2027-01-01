@@ -6,20 +6,39 @@ import os
 
 // 灵动岛卡片主视图(`NotchLyricsView`,主体在 NotchLyricsView.swift)的顶行:刘海空当与品牌胶囊、音浪、两只耳朵里的可配模块。
 extension NotchLyricsView {
-    /// 刘海空当(物理刘海遮挡处)里的品牌胶囊彩蛋。
-    ///
-    /// 肉眼永远看不到——那块被硬件挡死;只在截全屏 / 录屏 / 投屏或镜像到无刘海显示器时
-    /// 露出来,像给刘海贴了个牌子。两个条件缺一不画:
-    ///  - `notchWidth > 0`:无刘海屏幕的兜底几何和外接屏上的镜像副本都是 0,画了就真的能
-    ///    看见,那就不是彩蛋而是一块白疤。
-    ///  - `hasTrack`:会议里没放歌、灵动岛停在空闲黑块时,共享画面顶上不该挂着牌子(用户
-    ///    选了"只在有曲目时画",而不是参考实现那种常驻)。
-    /// 「截屏/录屏时隐藏」开着时整窗不进截图,不必另加开关。高度按顶行让 8pt 边、夹在
-    /// 14～22pt(矮刘海机型顶行可能不到 26pt)。装饰元素,读屏不念。
-    /// 顶行中间刘海那一段的**占位**:只有宽度,什么都不画。胶囊本体(notchSeam)和顶行歌词(`topRowLyrics`)都自钉在 body 的
-    /// 卡片顶部居中(胶囊在 ZStack 里、顶行歌词在 overlay 里,理由见那里),顶行只需要把这段宽度让出来。宽度跟耳宽同一份(`NotchCardLayout.topRowGap`)。
-    private var notchGap: some View {
-        Spacer(minLength: 0).frame(width: controller.cardLayout.topRowGap)
+    /// 无刘海屏可用中间区域放常驻控制，其余布局保留顶行歌词或物理刘海所需宽度。
+    @ViewBuilder private var notchGap: some View {
+        if controller.cardLayout.showsCenteredControls {
+            centeredPlaybackControls
+        } else {
+            Spacer(minLength: 0).frame(width: controller.cardLayout.topRowGap)
+        }
+    }
+
+    private var centeredPlaybackControls: some View {
+        let side = NotchIslandSizing.buttonSide
+        let state = controller.isAdBreakNow ? nil : playback.isFavorited
+        let label = controller.isAdBreakNow ? L10n.t("广告中") : (state == true ? L10n.t("取消喜欢") : L10n.t("喜欢"))
+        return HStack(spacing: NotchIslandSizing.buttonSpacing) {
+            controlButton("backward.fill", glyphSize: 13, hitSize: side, command: .previous) {
+                MusicPlaybackController.previousTrack()
+            }
+            controlButton(playback.isPlayingNow ? "pause.fill" : "play.fill", glyphSize: 16, hitSize: side) {
+                PlaybackCoordinator.shared.userTogglePlayPause()
+            }
+            controlButton("forward.fill", glyphSize: 13, hitSize: side, command: .next) {
+                MusicPlaybackController.nextTrack()
+            }
+            // 未取得播放器状态时仍可点按补授权。只有明确读到 false 才画空心。
+            NotchIconButton(systemName: state.map { $0 ? "heart.fill" : "heart" } ?? "heart.slash", glyphSize: 14, hitSize: side,
+                            tint: accentOrWhite, glyphOpacity: state == nil ? 0.7 : 1) {
+                PlaybackCoordinator.shared.toggleIslandFavorite()
+            }
+            .disabled(controller.isAdBreakNow)
+            .accessibilityLabel(Text(label))
+            .help(state == nil && !controller.isAdBreakNow ? label + " · " + L10n.t("重试") : label)
+        }
+        .frame(width: NotchIslandSizing.controlsWidth)
     }
 
     /// 两只耳朵之间那一段当前句(「歌词放在」选「中间」)。定宽、以卡片中心为锚、常驻只切透明度,
@@ -158,7 +177,7 @@ extension NotchLyricsView {
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(seamTextColor)
                     .padding(.horizontal, 9)
-                    .frame(height: min(22, max(14, controller.contentTopInset - 8)))
+                    .frame(height: min(22, max(14, controller.screenTop - 8)))
                     .background {
                         // 底色跟灵动岛当前主色走(同歌名/音浪那份 accent),上半截叠一层淡白渐变
                         // 加 0.5pt 浅描边当光泽——纯色胶囊贴在纯黑刘海里像一块色卡,加点高光才
@@ -247,6 +266,7 @@ extension NotchLyricsView {
     /// 两耳不等宽时左右耳宽不同(`NotchCardLayout.earWidths`),音浪居中与否也按各自那只耳朵判(05 章决策 160)。
     func topRow(leftEarWidth: CGFloat, rightEarWidth: CGFloat) -> some View {
         let collapsed = controller.isCollapsed
+        let inline = controller.isExpanded && controller.usesInlineHeader
         let leftModule: NotchEarModule = collapsed ? .artwork : playback.leftEar
         let rightModule: NotchEarModule = collapsed ? .none : playback.rightEar
         // 没有曲目时不画音浪:停着的音浪只是一排不动的点,看着像「加载中」。
@@ -275,6 +295,17 @@ extension NotchLyricsView {
                 expanded: controller.isExpanded,
                 atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow && !yieldsToIsland)
         }
+        func insets(_ module: NotchEarModule, wave: Bool, width: CGFloat) -> (outer: CGFloat, gap: CGFloat) {
+            guard !collapsed, !isIdleNoTrack, !controller.isAdBreakNow else { return (0, 0) }
+            let content = module.minEarContentWidth(contentTopInset: controller.contentTopInset)
+            let bars = wave ? EqualizerBars.width + (module == .none ? 0 : module.equalizerSpacing) : 0
+            return controller.earInsets.placement(hasArtwork: module == .artwork, hasEqualizer: wave,
+                room: width - controller.earInnerInset - content - bars)
+        }
+        let left = insets(leftModule, wave: equalizerOnLeft, width: leftEarWidth)
+        let right = insets(rightModule, wave: equalizerOnRight, width: rightEarWidth)
+        let leftAuto = soloEqualizerLeft ? soloInset(.left, earWidth: leftEarWidth) : 0
+        let rightAuto = soloEqualizerRight ? soloInset(.right, earWidth: rightEarWidth) : 0
         return HStack(spacing: 0) {
             // 左耳:模块 + (可选)音浪。音浪贴哪只耳朵可配,
             // 这里跟下面右耳是完全对称的结构——只是音浪在外缘,外缘在左耳是"最左",
@@ -282,9 +313,10 @@ extension NotchLyricsView {
             // `.none` 不渲染(它是一条空的跑马灯,在 HStack 里会把音浪推到另一头去;要"贴外缘"
             // 靠的是外面那句 .frame(maxWidth:alignment:))。
             // 广告期间左耳的模块换成喇叭,挨音浪按普通模块的间距。
-            HStack(spacing: controller.isAdBreakNow ? NotchMetrics.earWaveSpacing : leftModule.equalizerSpacing) {
+            HStack(spacing: inline ? CGFloat(NotchQuickAction.headerSpacing) :
+                    (controller.isAdBreakNow ? NotchMetrics.earWaveSpacing : leftModule.equalizerSpacing)) {
                 if equalizerOnLeft {
-                    equalizerBars
+                    equalizerBars.padding(.trailing, left.gap)
                 }
                 // 压根没有曲目时左耳固定画 App 图标,
                 // 不看配置:这时候除「播放控制」外每个模块都是空的(歌名/歌手/专辑/时长在 metadataText /
@@ -297,6 +329,8 @@ extension NotchLyricsView {
                 } else if leftModule == .artwork {
                     // 换歌翻牌:封面和广告时的喇叭画在同一枚翻牌里,广告结束、新封面到了,喇叭才能翻成封面。
                     flippingEarArtwork(alignment: .leading, showsAdIcon: controller.isAdBreakNow)
+                        .frame(width: inline ? controller.earArtworkSide : nil)
+                    if inline { trackInfoTextStack }
                 } else if controller.isAdBreakNow {
                     // 广告期间左耳那枚喇叭。不看配置、也不看这一格原本有没有内容:只要识别到是广告,封面部分都用这个替代,不做
                     // "只占空白"那种折中,也不保留播放器给的广告物料图。这条口径覆盖全 App 四个当前曲目封面位(左耳、歌词行末尾、
@@ -313,7 +347,7 @@ extension NotchLyricsView {
             .frame(maxWidth: .infinity, alignment: .leading)
             // 音浪独占且卡片顶在宽度下限时才往里推(居中于可视耳朵),其余贴外缘
             // (见 soloEqualizerInset)。
-            .padding(.leading, soloEqualizerLeft ? soloInset(.left, earWidth: leftEarWidth) : 0)
+            .padding(.leading, max(left.outer, leftAuto))
             // 内缩必须在 .frame(width:) **之前** —— 之后加等于把耳朵整体变宽 6pt,
             // 三段就不再严丝合缝铺满,背景形状/刘海空当会跟着错位。
             .padding(.trailing, controller.earInnerInset)
@@ -326,15 +360,17 @@ extension NotchLyricsView {
             // 右耳:模块 + (可选)音浪。控制键不放耳朵里:岛是 hover 展开的,光标到达耳朵之前岛已经展开,完整三键就在展开卡的
             // 进度条下方(见 expandedContent),耳朵里再留一枚播放键是重复目标。
             HStack(spacing: rightModule.equalizerSpacing) {
-                if rightModule != .none {
+                if inline {
+                    inlineQuickActions
+                } else if rightModule != .none {
                     earContent(rightModule, alignment: .trailing)
                 }
                 if equalizerOnRight {
-                    equalizerBars
+                    equalizerBars.padding(.leading, right.gap)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.trailing, soloEqualizerRight ? soloInset(.right, earWidth: rightEarWidth) : 0) // 理由同左耳
+            .padding(.trailing, max(right.outer, rightAuto))
             .padding(.leading, controller.earInnerInset) // 理由同左耳,见 earInnerInset
             .frame(width: rightEarWidth)
         }
@@ -611,7 +647,11 @@ extension NotchLyricsView {
     /// 一个字体属性。别为「避免分支切换整块重建」改回 modifier:`isClock` 一变,上面 `earContent` 的分支本来就先换了,
     /// 子树无论如何都要重建。
     private func earText(_ text: String, module: NotchEarModule, alignment: Alignment) -> some View {
-        let base = Font.system(size: 11.5, weight: module.isPrimary ? .semibold : .medium)
+        let base: Font = switch module {
+        case .title: playback.mainFont
+        case .artist: playback.mainDetailFont
+        default: .system(size: 11.5, weight: module.isPrimary ? .semibold : .medium)
+        }
         return LayerMarquee(id: text, restingAlignment: alignment, isActive: surfaceVisible) {
             Text(text)
                 .font(module.isClock ? base.monospacedDigit() : base)

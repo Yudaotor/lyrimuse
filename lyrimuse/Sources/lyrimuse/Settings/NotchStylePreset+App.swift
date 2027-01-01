@@ -11,7 +11,7 @@ extension NotchStylePreset {
         earLyric: { NotchEarModule(rawValue: $0)?.earLyric },
         yieldsEqualizer: { NotchEarModule(rawValue: $0)?.yieldsEqualizer ?? false })
 
-    /// 内置四套,名字按当前界面语言现取。必须是计算属性:`L10n.t` 存进静态常量会冻在第一次访问时的语言上。
+    /// 内置六套,名字按当前界面语言现取。必须是计算属性:`L10n.t` 存进静态常量会冻在第一次访问时的语言上。
     static var builtInPresets: [NotchStylePreset] {
         builtIns.map { preset in
             var named = preset
@@ -26,6 +26,8 @@ extension NotchStylePreset {
         case BuiltInID.minimal: return L10n.t("极简")
         case BuiltInID.flush: return L10n.t("贴顶")
         case BuiltInID.full: return L10n.t("完整")
+        case BuiltInID.centered: return L10n.t("居中控制")
+        case BuiltInID.centeredLyrics: return L10n.t("居中歌词")
         default: return nil
         }
     }
@@ -37,6 +39,8 @@ extension NotchStylePreset {
         case BuiltInID.minimal: return L10n.t("纯黑胶囊平时不显示歌词")
         case BuiltInID.flush: return L10n.t("不往下伸，歌词在刘海两侧轮流显示")
         case BuiltInID.full: return L10n.t("两耳显示歌名和歌手，歌词带下一句")
+        case BuiltInID.centered: return L10n.t("无刘海屏幕上，播放控制和歌词居中显示")
+        case BuiltInID.centeredLyrics: return L10n.t("歌词显示在封面和音浪之间")
         default: return nil
         }
     }
@@ -55,6 +59,7 @@ extension NotchStylePreset {
         p.progressLineStyle = s.notchProgressLineStyle
         p.showLyrics = s.notchShowLyrics
         p.lyricsInTopRow = s.notchLyricsInTopRow
+        p.centeredControls = s.notchCenteredControls
         p.leftEar = s.notchLeftEar.rawValue
         p.rightEar = s.notchRightEar.rawValue
         p.showsEqualizer = s.notchShowsEqualizer
@@ -89,7 +94,7 @@ extension NotchStylePreset {
     /// 整套写进设置:当前设置已经对得上这一套(`matches`)时预设管的键一个都不写,「同上」这类看起来一样的写法原样留着;
     /// 对不上时只写跟现在不一样的项,清掉「两耳 / 不显示」的记忆(同「恢复默认」)。两种情况宽度都按 `widthPlan` 改:
     /// 平时宽度比建议最小宽度窄才抬、比建议最大宽度宽才压,上一次被极简压窄、之后没手调过的先回到压之前的平时宽度
-    /// (`NotchWidthsBeforeNarrowing`);展开宽度内置四套都改成定值。走编辑台唯一的落盘路径。预设范围外的键一律不碰。
+    /// (`NotchWidthsBeforeNarrowing`);前四套的展开宽度按预设修改。走编辑台唯一的落盘路径。预设范围外的键一律不碰。
     /// 「歌词放在」的写入顺序同 `AppSettings.notchLyricsLocation`:进两耳先换耳朵再写三档,否则先写三档再换耳朵,
     /// 中间那一拍歌词行不会冒出来。写什么由 Core `applyOutcome` 定,悬停预览(`previewLook`)按同一份结果写进副本。
     @MainActor
@@ -142,6 +147,7 @@ extension NotchStylePreset {
         set(\.notchCornerRadius, cornerRadius)
         set(\.notchExpandedCornerRadius, expandedCornerRadius)
         set(\.notchShowsProgressLine, showsProgressLine)
+        set(\.notchCenteredControls, centeredControls)
         set(\.notchProgressLineStyle, progressLineStyle)
 
         let left = NotchEarModule(rawValue: leftEar) ?? AppSettings.defaultNotchLeftEar
@@ -183,6 +189,7 @@ extension NotchStylePreset {
         set(\.notchExpandedShowsTrackTitle, expandedShowsTrackTitle)
         set(\.notchExpandedShowsArtist, expandedShowsArtist)
         set(\.notchExpandedShowsAlbum, expandedShowsAlbum)
+        guard !preservesBehavior else { return }
         set(\.notchCollapsesWhenPaused, collapsesWhenPaused)
         set(\.notchCollapseLyricsWhenNoLyrics, collapseLyricsWhenNoLyrics)
         set(\.notchCollapsesDuringAds, collapsesDuringAds)
@@ -314,6 +321,13 @@ enum NotchLookTryout {
                 NotchStylePreset.current(look).writeKeys(to: s)
                 NotchEditorStage.commitWidths(steady: look.notchContentWidth, expanded: look.notchExpandedContentWidth, to: s)
                 set(\.notchQuickSlots)
+                set(\.notchGlassStyle)
+                set(\.notchGlassTuning)
+                set(\.notchHeight)
+                set(\.notchTopRowHeight)
+                set(\.notchInlineHeader)
+                set(\.notchArtworkInset)
+                set(\.notchEqualizerInset)
                 set(\.notchLyricsColorHex)
                 set(\.notchFontFamilyName)
                 set(\.notchFontWeight)

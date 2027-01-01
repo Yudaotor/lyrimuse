@@ -5280,7 +5280,7 @@ struct LyricsWindowView: View {
         case .glass:
             // 材质铺满即可 —— 它折射的是窗口**背后**的桌面,所以这一档必然要求窗口本体透明
             // (见 wantsTransparentWindow),否则折射到的只有窗口底色、看着就是一块死灰。
-            Rectangle().fill(activeGlassIntensity.material)
+            LyricsGlassBackground(shape: Rectangle(), intensity: activeGlassIntensity)
         }
     }
 

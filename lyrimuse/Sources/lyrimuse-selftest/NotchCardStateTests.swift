@@ -43,8 +43,8 @@ private func checkQuickActionGaps() {
     // 从没改过、点过「恢复默认」(存了一份跟默认一样的)、自己排过(中间留了一格空)。
     let restored = NotchQuickSlots.fromStored(NotchQuickSlots.default.stored, legacy: nil)
     for (tag, slots) in [("从没改过", NotchQuickSlots.fromStored(nil, legacy: nil)), ("点过恢复默认", restored)] {
-        expectEqual(row(slots, noAccount), [.searchLyrics, .toggleLyrics, .divider, .settings, .close], "补格: \(tag)、没连统计账号时中间不留空")
-        expectEqual(row(slots, all), [.favorite, .searchLyrics, .toggleLyrics, .divider, .lastfm, .settings, .close], "补格: \(tag)、连上账号后照旧在原位")
+        expectEqual(row(slots, noAccount), [.toggleLyrics, .divider, .settings, .close], "补格: \(tag)、没连统计账号时中间不留空")
+        expectEqual(row(slots, all), [.favorite, .toggleLyrics, .divider, .lastfm, .settings, .close], "补格: \(tag)、连上账号后照旧在原位")
     }
     let own = NotchQuickSlots.fromStored([["close", "", "lastfm", "settings", "favorite", "play-pause"]], legacy: nil)
     expectEqual(row(own, noAccount), [.playPause, .settings, nil, .close], "补格: 自己排过的,用户留的空格照样占一格,用不了的键不占")

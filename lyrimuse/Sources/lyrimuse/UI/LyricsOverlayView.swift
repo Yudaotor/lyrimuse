@@ -183,6 +183,8 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var toolbarPalette: OverlayToolbarPalette?
     /// 悬浮歌词背景毛玻璃,见 AppSettings.overlayBackgroundGlass。
     @Published private(set) var backgroundGlass = false
+    @Published private(set) var liquidGlassStyle: LyricsGlassStyle?
+    @Published private(set) var glassTuning = LyricsGlassTuning()
     /// 毛玻璃「浓淡」,见 AppSettings.overlayGlassIntensity / OverlayGlassIntensity。
     @Published private(set) var backgroundGlassIntensity: OverlayGlassIntensity = .regular
     /// 对唱行两侧留白的基准量(见 LyricDuetLayout)。窗宽和字号都会影响它,所以在这里
@@ -351,7 +353,12 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
             s.$backgroundIsVisible.removeDuplicates().sink { [weak self] in self?.backgroundIsVisible = $0 },
             s.$backgroundColor.removeDuplicates().sink { [weak self] in self?.backgroundColor = $0 },
             s.$overlayBackgroundGlass.removeDuplicates().sink { [weak self] in self?.backgroundGlass = $0 },
+            Publishers.CombineLatest3(s.$overlayBackgroundGlass, s.$overlayUsesLiquidGlass, s.$overlayGlassStyle)
+                .map { enabled, native, style in enabled && native ? style : nil }
+                .removeDuplicates()
+                .sink { [weak self] in self?.liquidGlassStyle = $0 },
             s.$overlayGlassIntensity.removeDuplicates().sink { [weak self] in self?.backgroundGlassIntensity = $0 },
+            s.$overlayGlassTuning.removeDuplicates().sink { [weak self] in self?.glassTuning = $0 },
             // 内缩基准:可用宽度 = 窗宽 − 两侧 20pt 内边距(见 lyricsCard 的 padding)。
             s.$overlayWidth.combineLatest(s.$fontSize)
                 .map { width, font in
@@ -1651,6 +1658,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         VStack(alignment: duetAlignment, spacing: 0) {
             lyricsRows
                 .compositingGroup()
+                .shadow(color: glassTextShadow, radius: 1.3, y: 0.5)
                 .opacity(playback.textOpacity)
             hintRow
         }
@@ -2443,25 +2451,26 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             .accessibilityAction { overlayController.pressControl(id) }
     }
 
-    // "没在播放"要不要隐藏,完全交给 hideWhenNotPlaying 那个开关(见
-    // LyricsOverlayWindowController)决定——这里不重复处理,否则两条路径同时生效会分不清
-    // 究竟是谁在起作用,看起来像开关失灵。
+    // 只在液态玻璃上给字形提对比度，不盖住后方窗口，也不重复用户已启用的描边。
+    private var glassTextShadow: Color {
+        guard playback.liquidGlassStyle != nil, !playback.textStrokeEnabled,
+              let color = NSColor(playback.displayForegroundColor).usingColorSpace(.sRGB) else { return .clear }
+        let luminance = LocalPlaybackSource.relativeLuminance(
+            r: Double(color.redComponent), g: Double(color.greenComponent), b: Double(color.blueComponent))
+        return luminance > 0.179 ? .black.opacity(0.58) : .white.opacity(0.76)
+    }
+
     @ViewBuilder
     private var overlayBackground: some View {
-        if playback.backgroundGlass {
-            // 毛玻璃:系统材质垫底,用户的背景色叠在上面当着色——背景色全透明
-            // 就是纯玻璃,alpha 越高越接近下面那档纯色卡片。材质默认档 .regular 而不是
-            // .thick(灵动岛那档):悬浮歌词压在壁纸/别的窗口上,厚材质几乎把底下盖成
-            // 一块灰板,失去"透出壁纸"的意义;默认也不是 .ultraThin,浅色壁纸上白字会不够清楚。
-            // Material 全部五档都能选(见 OverlayGlassIntensity),上面说的是没碰过这项设置时的默认档。
-            // 材质在这扇 isOpaque=false、backgroundColor=.clear 的 NSPanel 里能直接渲染,
-            // NotchLyricsWindow 用 .thickMaterial 是同一条路。系统「减少透明度」开着时材质
-            // 自动退成近乎不透明的底色,不用特判。
+        if let style = playback.liquidGlassStyle {
+            let shape = RoundedRectangle(cornerRadius: overlayBackgroundCornerRadius, style: .continuous)
+            LyricsPanelGlass(shape: shape, style: style, tuning: playback.glassTuning, radius: overlayBackgroundCornerRadius)
+                .clipShape(shape)
+        } else if playback.backgroundGlass {
+            let shape = RoundedRectangle(cornerRadius: overlayBackgroundCornerRadius, style: .continuous)
             ZStack {
-                RoundedRectangle(cornerRadius: overlayBackgroundCornerRadius, style: .continuous)
-                    .fill(playback.backgroundGlassIntensity.material)
-                RoundedRectangle(cornerRadius: overlayBackgroundCornerRadius, style: .continuous)
-                    .fill(playback.backgroundColor)
+                LyricsGlassBackground(shape: shape, intensity: playback.backgroundGlassIntensity)
+                shape.fill(playback.backgroundColor)
             }
         } else if playback.backgroundIsVisible {
             RoundedRectangle(cornerRadius: overlayBackgroundCornerRadius, style: .continuous)

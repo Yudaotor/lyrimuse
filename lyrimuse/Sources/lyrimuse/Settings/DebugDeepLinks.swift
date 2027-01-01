@@ -2115,6 +2115,9 @@ enum DebugDeepLinks {
         let overlayRowSpacing: (romanization: Double, translation: Double, nextLine: Double)
         let overlayTheme: ColorTheme
         let overlayGlassIntensity: OverlayGlassIntensity
+        let overlayUsesLiquidGlass: Bool
+        let overlayGlassStyle: LyricsGlassStyle
+        let overlayGlassTuning: LyricsGlassTuning
         let overlayToolbarFollowsTheme: Bool
         let overlayHoverFade: (on: Bool, opacity: Double)
         let overlayHoverControlsTrigger: OverlayHoverControlsTrigger
@@ -2258,6 +2261,8 @@ enum DebugDeepLinks {
             nextLinePreview: s.showNextLinePreview,
             overlayRowSpacing: (s.overlayRomanizationSpacing, s.overlayTranslationSpacing, s.overlayNextLineSpacing),
             overlayTheme: ColorTheme.current(s), overlayGlassIntensity: s.overlayGlassIntensity,
+            overlayUsesLiquidGlass: s.overlayUsesLiquidGlass, overlayGlassStyle: s.overlayGlassStyle,
+            overlayGlassTuning: s.overlayGlassTuning,
             overlayToolbarFollowsTheme: s.overlayToolbarFollowsTheme,
             overlayHoverFade: (s.overlayFadeOnHover, s.overlayHoverOpacity),
             overlayHoverControlsTrigger: s.overlayHoverControlsTrigger,
@@ -2453,6 +2458,9 @@ enum DebugDeepLinks {
         theme.id = saved.overlayTheme.id
         if theme != saved.overlayTheme { saved.overlayTheme.apply(to: s) }
         if s.overlayGlassIntensity != saved.overlayGlassIntensity { s.overlayGlassIntensity = saved.overlayGlassIntensity }
+        if s.overlayUsesLiquidGlass != saved.overlayUsesLiquidGlass { s.overlayUsesLiquidGlass = saved.overlayUsesLiquidGlass }
+        if s.overlayGlassStyle != saved.overlayGlassStyle { s.overlayGlassStyle = saved.overlayGlassStyle }
+        if s.overlayGlassTuning != saved.overlayGlassTuning { s.overlayGlassTuning = saved.overlayGlassTuning }
         if s.overlayToolbarFollowsTheme != saved.overlayToolbarFollowsTheme { s.overlayToolbarFollowsTheme = saved.overlayToolbarFollowsTheme }
         if s.overlayFadeOnHover != saved.overlayHoverFade.on {
             OverlayBehaviorItem.fadeOnHover.binding.wrappedValue = saved.overlayHoverFade.on

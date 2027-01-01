@@ -14,6 +14,28 @@ private typealias W = OverlayTextStrokeWidth
 
 @MainActor
 func runOverlayTests() {
+    do {
+        let initial = LyricsGlassTuning(stored: nil)
+        expectEqual([initial.blur, initial.dim], [100, 0], "旧配置保留标准原生材质，不额外压暗")
+        expectEqual(LyricsGlassTuning(blur: .nan, dim: .infinity), initial, "玻璃设置非有限值使用默认值")
+        let high = LyricsGlassTuning(stored: ["blur": 222, "dim": 102])
+        let low = LyricsGlassTuning(stored: ["blur": -23, "dim": -20])
+        expectEqual([high.blur, high.dim, low.blur, low.dim], [100, 70, 0, 0], "导入越界值不允许完全遮住背景")
+        let custom = LyricsGlassTuning(blur: 43, dim: 22)
+        expectEqual(LyricsGlassTuning(stored: custom.stored), custom, "标准玻璃两个滑杆独立持久化")
+        expectEqual(LyricsGlassTuning(stored: ["dim": 21]), LyricsGlassTuning(blur: 100, dim: 21),
+                    "缺失的参数独立取默认值")
+        expectEqual(LyricsGlassTuning(stored: ["blur": 43, "dim": 22]), custom, "旧数据默认保留原有玻璃浓度并开启实时刷新")
+        let tuned = LyricsGlassTuning(blur: 82, dim: 19, transparency: 37.2, liveRefresh: false)
+        expectEqual([initial.liveRefresh, tuned.liveRefresh], [true, false], "实时刷新默认开启，可以单独关掉")
+        expectEqual([initial.opacity, tuned.opacity, tuned.adjusting(transparency: 101).opacity,
+                     tuned.adjusting(transparency: -10).opacity, tuned.adjusting(transparency: .nan).opacity],
+                    [1, 0.63, 0, 1, 1], "背景透明度百分比限制范围，反向换算到原生图层")
+        expectEqual(LyricsGlassTuning(stored: tuned.stored), tuned, "玻璃透明度与刷新开关一起持久化")
+        expectEqual(tuned.adjusting(dim: 42).adjusting(blur: 12).adjusting(transparency: 65),
+                    LyricsGlassTuning(blur: 12, dim: 42, transparency: 65, liveRefresh: false),
+                    "连续调整参数只改变目标值，保留实时刷新选择")
+    }
     checkSongWidthDemand()
     checkOverlayFullScreenHide()
     checkOverlayNoLyricsTitle()
@@ -1732,7 +1754,7 @@ func runOverlayTests() {
         let card = sourceBody("private var lyricsCard: some View", in: overlay)
         let content = sourceBody("private var lyricsCardContent: some View", in: overlay)
         expectEqual([sourceHas(card, "lyricsCardContent\n .padding(.leading,"), sourceHas(card, "textOpacity"),
-                     sourceHas(content, "lyricsRows\n .compositingGroup()\n .opacity(playback.textOpacity)\n hintRow\n }")],
+                     sourceHas(content, "lyricsRows\n .compositingGroup()\n .shadow(color: glassTextShadow, radius: 1.3, y: 0.5)\n .opacity(playback.textOpacity)\n hintRow\n }")],
                     [true, false, true], "文字不透明度接线: 歌词各行先合成再淡,连描边一起,套在背景之前(跟随封面、自定义、彩虹都吃)")
         let lyricsRows = sourceBody("private var lyricsRows: some View", in: overlay)
         let hintRow = sourceBody("private var hintRow: some View", in: overlay)
@@ -1746,6 +1768,42 @@ func runOverlayTests() {
 
         let rows = src("lyrimuse/UI/OverlayStyleSettingsRows.swift")
         let colorRows = sourceBody("struct OverlayColorSettingsRows: View", in: rows)
+        let nativeBackground = sourceBody("if let style = playback.liquidGlassStyle {", in: overlay)
+        let themePreview = src("lyrimuse/UI/OverlayThemeGallery.swift")
+        expectEqual(sourceHas(nativeBackground, "LyricsPanelGlass(shape: shape, style: style, tuning: playback.glassTuning, radius: overlayBackgroundCornerRadius)")
+                    && !nativeBackground.contains(".fill(") && !nativeBackground.contains("backgroundColor")
+                    && sourceHas(themePreview, "LyricsPanelGlass(shape: shape, style: style, tuning: theme.glassTuning, radius: 6)"), true,
+                    "悬浮歌词和主题预览都使用原生档位和独立调整值，不叠旧主题色")
+        let glassSettings = src("lyrimuse/UI/OverlayGlassIntensity.swift")
+        let picker = sourceBody("struct LyricsGlassPicker: View", in: glassSettings)
+        let resetGlass = sourceBody("Button {", in: picker)
+        expectEqual(sourceHas(glassSettings, "static let `default` = LyricsGlassStyle.clear")
+                    && sourceHas(resetGlass, "selection = .default\ntuning = .init()")
+                    && sourceHas(picker, "let isDefault = selection == .default && tuning == .init()")
+                    && sourceHas(picker, ".disabled(isDefault)")
+                    && !picker.contains("AppSettings") && !picker.contains("restoreDefaults"), true,
+                    "玻璃重置只还原本窗口绑定的样式和全部参数，清透下单独调整透明度或刷新后也能重置")
+        let controls = sourceBody("struct LyricsGlassControls: View", in: glassSettings)
+        expectEqual(sourceHas(colorRows, "if settings.overlayBackgroundStyle == .liquidGlass {\nLyricsGlassControls(style: settings.overlayGlassStyle, tuning: $settings.overlayGlassTuning)")
+                    && sourceHas(controls, "isOn: $tuning.liveRefresh")
+                    && sourceHas(controls, "tuning = tuning.adjusting(transparency: $0)")
+                    && sourceHas(controls, "if style == .regular {\nGlassSlider(title: L10n.t(\"模糊\")")
+                    && sourceHas(controls, "tuning = tuning.adjusting(dim: $0)")
+                    && sourceHas(rows, "settings.overlayGlassTuning = .init()")
+                    && sourceHas(overlay, "s.$overlayGlassTuning.removeDuplicates()")
+                    && !colorRows.contains("notchGlassTuning"), true,
+                    "悬浮歌词透明度和刷新独立设置，标准样式再提供模糊、变暗，重置不影响灵动岛")
+        expectEqual(sourceHas(overlay, "Publishers.CombineLatest3(s.$overlayBackgroundGlass, s.$overlayUsesLiquidGlass, s.$overlayGlassStyle)")
+                    && sourceHas(overlay, "enabled && native ? style : nil")
+                    && sourceHas(colorRows, "LyricsGlassPicker(selection: $settings.overlayGlassStyle, tuning: $settings.overlayGlassTuning)")
+                    && !colorRows.contains("notchGlassStyle")
+                    && sourceHas(settings, "overlayGlassStyle = defaults.string(forKey: Keys.overlayGlassStyle)\n.flatMap(LyricsGlassStyle.init(rawValue:)) ?? .default"), true,
+                    "悬浮歌词的独立玻璃档位默认清透，设置实时同步到窗口")
+        expectEqual(sourceHas(rows, "settings.overlayUsesLiquidGlass = false\nsettings.overlayGlassStyle = .default")
+                    && sourceHas(colorRows, "if settings.overlayBackgroundStyle == .frostedGlass {")
+                    && sourceHas(colorRows, "selection: $settings.overlayGlassIntensity,")
+                    && sourceHas(src("lyrimuse/UI/LyricsOverlayWindow.swift"), "hidesOnDeactivate = false"), true,
+                    "保留原毛玻璃五档、恢复默认和非活动窗口显示")
         let customOnly = sourceBody("if textColorSource.wrappedValue == .custom", in: colorRows)
         expectEqual([sourceHas(colorRows, "OverlayTextOpacityCell()"), customOnly.isEmpty, sourceHas(customOnly, "OverlayTextOpacityCell")],
                     [true, false, false], "文字不透明度接线: 滑杆在「颜色」组里常驻,不只在「自定义」颜色下出现")

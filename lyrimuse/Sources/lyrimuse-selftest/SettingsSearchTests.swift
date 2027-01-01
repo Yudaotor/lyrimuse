@@ -477,6 +477,11 @@ func runSettingsSearchTests() {
         expectEqual(hits.contains { $0.sectionValue == "notch" && $0.titleKey == "歌词颜色" }, true,
                     "目录: 搜「\(query)」能落到灵动岛的歌词颜色(有自定义档和取色器)")
     }
+    for query in ["重置玻璃", "玻璃重置", "reset glass"] {
+        let hits = SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
+        expectEqual(hits.filter { $0.titleKey == "玻璃样式" }.compactMap(\.sectionValue), ["overlay", "notch"],
+                    "目录: 搜「\(query)」定位到两个歌词窗口各自的玻璃样式行")
+    }
     for query in ["闽南语", "台语", "台語", "Taiwanese", "Hokkien"] {
         let hits = SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
         expectEqual(hits.contains { $0.titleKey == "标注读音的语言" }, true, "目录: 搜「\(query)」能落到「标注读音的语言」")
@@ -578,6 +583,8 @@ func runSettingsSearchTests() {
                     "搜索门: 歌词放在耳朵时对齐方式落到「歌词放在」、「耳朵里对齐」和卡拉OK在;不在耳朵时「耳朵里对齐」落到「歌词放在」")
         expectEqual(gate(notch, "展开时预览下一句", false: ["notch.expandedNextLine"]), "副行", "搜索门: 只隔一层时停在「副行」")
         let notchEar = ["歌词显示", "灵动岛", "左耳"]
+        expectEqual([gate(notch, "玻璃样式", false: ["notch.glass"]), gate(notch, "玻璃样式", false: [])],
+                    ["风格", nil], "玻璃样式只在收起或展开时使用玻璃才显示，否则搜索定位到风格")
         expectEqual([gate(notchEar, "跟随音乐跳动", false: ["notch.equalizer"]), gate(notchEar, "跟随音乐跳动", false: [])],
                     ["音浪", nil], "搜索门: 音浪关着时「跟随音乐跳动」落到「音浪」(开着时由那一行自己点亮)")
         expectEqual(source("Settings/SettingsSearch.swift").contains("notch.earWidthsSplit"), false,
@@ -630,6 +637,26 @@ func runSettingsSearchTests() {
                     true, "搜索门(契约): 账号页、歌词窗口页这几个门跟那几行自己的显隐同一个判据")
         let window = ["歌词显示", "歌词窗口"]
         let overlay = ["歌词显示", "悬浮歌词"]
+        for (path, condition, glass, parent) in [(notch, "notch.liveGlass", "notch.glass", "风格"),
+                                                  (overlay, "overlay.liveGlass", "overlay.liquidGlass", "背景")] {
+            expectEqual([gate(path, "玻璃透明度", false: []), gate(path, "玻璃透明度", false: [glass])],
+                        [nil, parent], "玻璃透明度可以直接搜索，未选玻璃时定位到背景入口")
+            expectEqual([gate(path, "实时刷新", false: []), gate(path, "实时刷新", false: [condition]),
+                         gate(path, "实时刷新", false: [condition, glass])],
+                        [nil, "玻璃样式", parent], "清透、标准显示刷新开关，磨砂时定位到样式")
+        }
+        for title in ["模糊", "变暗"] {
+            expectEqual([gate(notch, title, false: []), gate(notch, title, false: ["notch.standardGlass"]),
+                         gate(notch, title, false: ["notch.standardGlass", "notch.glass"])],
+                        [nil, "玻璃样式", "风格"], "灵动岛标准玻璃参数随材质逐层定位")
+            expectEqual([gate(overlay, title, false: []), gate(overlay, title, false: ["overlay.standardGlass"]),
+                         gate(overlay, title, false: ["overlay.standardGlass", "overlay.liquidGlass"])],
+                        [nil, "玻璃样式", "背景"], "悬浮歌词标准玻璃参数随材质逐层定位")
+        }
+        for (title, condition) in [("玻璃样式", "overlay.liquidGlass"), ("玻璃浓淡", "overlay.glass"), ("背景颜色", "overlay.backgroundColor")] {
+            expectEqual([gate(overlay, title, false: [condition]), gate(overlay, title, false: [])], ["背景", nil],
+                        "悬浮歌词的材质选项未显示时，搜索定位到背景")
+        }
         // 八种状态逐个过:行在页面上就不改落点;不在就落到此刻在页面上的那一行,服务没开、没起来时是服务自己那一行。
         for (path, name, service) in [(window, "web", "网页歌词"), (overlay, "obs", "OBS 输出")] {
             for state in 0..<8 {

@@ -58,6 +58,14 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     @Published private(set) var notchWidth: CGFloat = 0
     /// 这块屏是刘海屏还是中间一颗摄像头孔的岛屏,跟 `notchWidth` 同一次重算写入。
     @Published private(set) var island = NotchIslandPlacement.none
+    @Published private(set) var centeredControls = false
+    @Published private(set) var inlineHeaderEnabled = AppSettings.shared.notchInlineHeader
+    @Published private(set) var earInsets = AppSettings.shared.notchEarInsets
+    @Published private(set) var screenTop: CGFloat = 0
+    private var requestedHeight = AppSettings.shared.notchHeight
+    private var requestedTopRowHeight = AppSettings.shared.notchTopRowHeight
+    private var wantsCenteredControls = AppSettings.shared.notchCenteredControls
+    @Published private(set) var textMetrics = AppSettings.shared.notchTextMetrics
     // 卡片是否展开:hover(经 NotchWindowRoot 的精确命中判定,见 setExpandedFromWindow)、「发现新播放器」
     // 提醒、收听里程碑任一成立就展开,唯一写入点是 refreshExpanded。决定 NotchLyricsView 要不要渲染下面那块
     // 补充内容;稳态(false)本身已经是完整可用的一套,这个状态不影响稳态内容本身是否显示。
@@ -240,7 +248,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     @Published private(set) var loved: Bool? = ListeningLoveCoordinator.shared.loved
     @Published private(set) var loveFailed: Bool = ListeningLoveCoordinator.shared.failed
     private var retainsLove = false
-    /// 展开时多行歌词那一格的高度(关着「多行歌词」为 0),由三项设置合成(`AppSettings.notchExpandedLyricListHeight`)。
+    /// 展开时多行歌词那一格的高度(关着「多行歌词」为 0),由行数、副行、字体和开关合成(`AppSettings.notchExpandedLyricListHeight`)。
     /// 窗口高度跟着它:订阅里先写镜像、再重算几何,`recomputeGeometry` 读镜像(同 `lyricRowHeight`)。
     @Published private(set) var expandedLyricListHeight: CGFloat = AppSettings.shared.notchExpandedLyricListHeight
 
@@ -682,8 +690,33 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             self?.setPeekHold(peeking)
         }
         .store(in: &subscriptions)
+        AppSettings.shared.$notchInlineHeader.removeDuplicates().sink { [weak self] enabled in
+            self?.inlineHeaderEnabled = enabled
+        }
+        .store(in: &subscriptions)
+        AppSettings.shared.$notchArtworkInset.combineLatest(AppSettings.shared.$notchEqualizerInset)
+            .map { NotchEarInsets(artwork: $0, equalizer: $1) }
+            .removeDuplicates()
+            .sink { [weak self] insets in
+                guard let self, earInsets != insets else { return }
+                earInsets = insets
+                recomputeGeometry(animate: false)
+            }
+            .store(in: &subscriptions)
+        Publishers.CombineLatest3(AppSettings.shared.$notchHeight, AppSettings.shared.$notchTopRowHeight,
+                                  AppSettings.shared.$notchCenteredControls)
+            .removeDuplicates { $0 == $1 }
+            .sink { [weak self] height, topHeight, centered in
+                guard let self else { return }
+                requestedHeight = height
+                requestedTopRowHeight = topHeight
+                wantsCenteredControls = centered
+                recomputeGeometry(animate: false)
+            }
+            .store(in: &subscriptions)
         AppSettings.shared.$notchShowsProgressLine.removeDuplicates().sink { [weak self] shows in
             self?.showsProgressLine = shows
+            self?.recomputeGeometry(animate: false)
         }
         .store(in: &subscriptions)
         AppSettings.shared.$notchFadeLyricRowOnHover.removeDuplicates().sink { [weak self] fades in
@@ -693,6 +726,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         .store(in: &subscriptions)
         AppSettings.shared.$notchProgressLineStyle.removeDuplicates().sink { [weak self] style in
             self?.progressLineStyle = style
+            self?.recomputeGeometry(animate: false)
         }
         .store(in: &subscriptions)
 
@@ -907,15 +941,16 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             self.recomputeGeometry(animate: false)
         }
         .store(in: &subscriptions)
-        // 多行歌词那一格的高度:开关、行数、副行(带译文 / 读音时每行高一截)。同上先写镜像再重算几何,三个值都取 sink 参数。
-        Publishers.CombineLatest3(
+        // 多行歌词的字号和行高一起更新，取发布的新值，避免读到上一档字号。
+        Publishers.CombineLatest4(
             AppSettings.shared.$notchExpandedLyricList, AppSettings.shared.$notchExpandedLyricListLines,
-            AppSettings.shared.$notchSecondaryLine
+            AppSettings.shared.$notchSecondaryLine, AppSettings.shared.$notchTextMetrics
         )
-        .map { AppSettings.notchExpandedLyricListHeight(enabled: $0, lines: $1, secondary: $2) }
-        .removeDuplicates()
-        .sink { [weak self] height in
+        .map { (AppSettings.notchExpandedLyricListHeight(enabled: $0, lines: $1, secondary: $2, text: $3), $3) }
+        .removeDuplicates { $0 == $1 }
+        .sink { [weak self] height, text in
             guard let self else { return }
+            if self.textMetrics != text { self.textMetrics = text }
             if self.expandedLyricListHeight != height { self.expandedLyricListHeight = height }
             self.recomputeGeometry(animate: false)
         }
@@ -933,6 +968,21 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             .removeDuplicates()
             .sink { [weak self] wants in self?.setLoveDemand(wants) }
         .store(in: &subscriptions)
+        // 常驻爱心在收起时也要跟着播放器变。切走、遮挡和无曲目时彻底断开计时器。
+        let showsFavorite = Publishers.CombineLatest4($centeredControls, $isExpanded, $expandedShowsQuickActions, $quickSlots)
+            .map { centered, expanded, actions, slots in centered || (expanded && actions && slots.placed.contains(.favorite)) }
+        Publishers.CombineLatest4($isVisible, $isSurfaceVisible, $hasTrack, $isAdBreakNow)
+            .combineLatest(showsFavorite, surfaceFeed.$isLive)
+            .map { flags, shows, live in flags.0 && flags.1 && flags.2 && !flags.3 && shows && live }
+            .removeDuplicates()
+            .map { active -> AnyPublisher<Date, Never> in
+                guard active else { return Empty().eraseToAnyPublisher() }
+                return Timer.publish(every: 2, tolerance: 0.25, on: .main, in: .common)
+                    .autoconnect().prepend(Date()).eraseToAnyPublisher()
+            }
+            .switchToLatest()
+            .sink { _ in PlaybackCoordinator.shared.refreshVisibleFavorite() }
+            .store(in: &subscriptions)
         // 那排没了(灵动岛关了 / 看不见了、关了「快捷操作」、空闲卡片换成新播放器提议)就退出就地编辑。
         Publishers.CombineLatest4($isVisible, $isSurfaceVisible, $hasTrack, $expandedShowsQuickActions)
             .combineLatest($idlePanelShape)
@@ -1652,7 +1702,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 悬停判定用的刘海位置(卡片局部坐标);没有真刘海、或者是岛屏时 nil(指针在摄像头孔四周都走得到,不会被系统从一侧
     /// 挪到另一侧,接收条、过刘海展开、横扫判定都用不上)。见 `NotchHoverHit.notchCatchDepth`。
     var hoverNotch: NotchHoverHit.Notch? {
-        notchWidth > 0 && !island.isIsland ? NotchHoverHit.Notch(width: notchWidth, bottom: contentTopInset, offset: cardOffset) : nil
+        notchWidth > 0 && !island.isIsland ? NotchHoverHit.Notch(width: notchWidth, bottom: screenTop, offset: cardOffset) : nil
     }
 
     /// 点在卡片空白处(`NotchWindowRoot` 卡片上的点按,按钮、歌词行、进度条各自接走的到不了这里)。就地编辑、声音面板开着时
@@ -1931,6 +1981,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "ignoresNotch": Self.ignoresNotchForDebug, "steadyCardWidth": steadyCardWidth,
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
                 "topRowAdIconWidth": topRowAdIconWidth,
+                "inlineHeader": isExpanded && usesInlineHeader,
+                "inlineActions": isExpanded && usesInlineHeader ? inlineActions.map(\.rawValue) : [],
+                "artworkInset": earInsets.artwork, "equalizerInset": earInsets.equalizer,
                 "leftEar": leftEarModule.rawValue, "rightEar": rightEarModule.rawValue,
                 "leftEarLyric": earLines.left?.rawValue ?? NSNull(), "rightEarLyric": earLines.right?.rawValue ?? NSNull(),
                 "earLyricsAlignment": AppSettings.shared.notchEarLyricsAlignment.rawValue,
@@ -2072,7 +2125,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             PlaybackCoordinator.shared.refreshPlaybackMode()
         }
         // 头部那颗「喜欢」同理:用户可能在播放器里自己点过。没有「喜欢」的播放器 refreshFavorited 不起子进程。
-        if hoverOpening, expandedShowsQuickActions, !isAdBreakNow {
+        if hoverOpening, expandedShowsQuickActions || centeredControls, !isAdBreakNow {
             PlaybackCoordinator.shared.refreshFavorited()
         }
         // 格子里的调音量、静音键按此刻的音量加减:用户可能在播放器里拖过音量,同样对一次表。
@@ -2538,7 +2591,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     struct NotchGeometry {
         // 刘海本身(或无刘海屏幕的兜底值)的高度——这一整条永远只留纯黑背景,不放(唯一例外:NotchLyricsView.notchSeam 那枚故意让硬件挡住的彩蛋)
         // 任何文字/图标,常显内容行从这条高度往下才开始画,见 NotchLyricsView。
-        let notchHeight: CGFloat
+        var notchHeight: CGFloat
         let centerX: CGFloat
         // 刘海本身的真实宽度——无真刘海时为 0(没有需要横向避开的硬件区域,顶部这一行
         // 可以整条给按钮用)。
@@ -2596,8 +2649,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     static func contentWidth(baseWidth: CGFloat, notchWidth: CGFloat,
                              leftEar: NotchEarModule, rightEar: NotchEarModule,
                              showsEqualizer: Bool, equalizerEar: NotchEqualizerEar,
-                             contentTopInset: CGFloat, lyricsPlacement: NotchLyricsPlacement) -> CGFloat {
-        var earBasedFloor = notchWidth
+                             contentTopInset: CGFloat, lyricsPlacement: NotchLyricsPlacement,
+                             centeredControls: Bool = false) -> CGFloat {
+        var earBasedFloor = (centeredControls ? NotchIslandSizing.controlsWidth : notchWidth)
             + minEarWidth(leftEar: leftEar, rightEar: rightEar,
                           showsEqualizer: showsEqualizer, equalizerEar: equalizerEar,
                           contentTopInset: contentTopInset) * 2
@@ -2620,13 +2674,14 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 变化那条路径必须走上面那个显式传参的版本,把 sink 收到的新值传下去。`settings` 只有编辑台预览传别的(悬停预设时那份副本)。
     static func contentWidth(baseWidth: CGFloat, notchWidth: CGFloat,
                              contentTopInset: CGFloat, settings: AppSettings = AppSettings.shared) -> CGFloat {
-        contentWidth(baseWidth: baseWidth, notchWidth: notchWidth,
+        let sizing = NotchMetrics.sizing(screenTop: contentTopInset, notchWidth: notchWidth, settings: settings)
+        return contentWidth(baseWidth: baseWidth, notchWidth: notchWidth,
                      leftEar: settings.notchLeftEar,
                      rightEar: settings.notchRightEar,
                      showsEqualizer: settings.notchShowsEqualizer,
                      equalizerEar: settings.notchEqualizerEar,
-                     contentTopInset: contentTopInset,
-                     lyricsPlacement: settings.notchLyricsPlacement)
+                     contentTopInset: sizing.topRowHeight,
+                     lyricsPlacement: settings.notchLyricsPlacement, centeredControls: sizing.centeredControls)
     }
 
     /// 宽度滑杆真正能拖的区间:下界是这块屏、当前耳朵配置下的耳朵下限(设定值取存储层下界时的真实宽),规则在
@@ -2833,7 +2888,16 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private func recomputeGeometry(animate: Bool) {
         if Self.geometryBatch.deferIfBatching(self) { return }
         guard let window, let screen = resolvedScreen() else { return }
-        let geo = Self.geometry(for: screen)
+        var geo = Self.geometry(for: screen)
+        if screenTop != geo.notchHeight { screenTop = geo.notchHeight }
+        let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)
+        let sizing = NotchMetrics.sizing(
+            screenTop: geo.notchHeight, notchWidth: geo.notchWidth,
+            height: placement == .topRow ? requestedTopRowHeight : requestedHeight,
+            centered: wantsCenteredControls, placement: lyricsPlacement, left: leftEarModule, right: rightEarModule,
+            fontSize: textMetrics.fontSize, rowHeight: lyricRowHeight, bottomProgress: showsProgressLine && progressLineStyle == .bottom)
+        geo.notchHeight = sizing.topRowHeight
+        if centeredControls != sizing.centeredControls { centeredControls = sizing.centeredControls }
         // 四个 @Published 全部判等再写:这个函数挂在设置同步/屏幕插拔/镜像
         // syncAll 多条路径上,绝大多数调用几何根本没变,不判等就是每次白发四条
         // objectWillChange 打醒整卡视图树。
@@ -2863,12 +2927,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             showsEqualizer: showsEqualizer,
             equalizerEar: equalizerEar,
             contentTopInset: geo.notchHeight,
-            lyricsPlacement: lyricsPlacement)
+            lyricsPlacement: lyricsPlacement, centeredControls: centeredControls)
         // 宽度一律按设定画,耳朵里放歌词、顶行歌词都不按菜单栏两侧占用收窄(05 章决策 162)。
         // 顶行歌词(选了「顶行」):两只耳朵收到刚好放得下模块,中间扣掉刘海(岛屏上是让给系统灵动岛的那段)剩下的给当前句,
         // 有刘海时一句跨过刘海。
         // 岛屏上再抬到给系统灵动岛让得开、两只耳朵也放得下的宽度。
-        let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)
         var steadyWidth = geo.island.displayWidth(
             newSteady,
             minEarWidth: Self.islandMinEarWidth(leftEar: leftEarModule, rightEar: rightEarModule, showsEqualizer: showsEqualizer,
@@ -2882,8 +2945,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 earWidth: Self.topRowEarWidth(leftEar: leftEarModule, rightEar: rightEarModule, showsEqualizer: showsEqualizer,
                                               equalizerEar: equalizerEar, contentTopInset: geo.notchHeight,
                                               adIconWidth: adIconWidth),
-                cardPadding: NotchMetrics.cardHorizontalPadding,
-                notchWidth: NotchTopRowLyrics.lineGap(notchWidth: geo.notchWidth, islandEarGap: geo.island.earGap))
+                cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: NotchTopRowLyrics.lineGap(notchWidth: geo.notchWidth, islandEarGap: geo.island.earGap),
+                iconInset: topRowIconInset(left: leftEarModule, right: rightEarModule))
             steadyWidth = fit.cardWidth
             topRowFit = fit.lyricWidth
         }

@@ -148,10 +148,32 @@ public struct NotchQuickSlots: Equatable, Sendable {
         self.rows = out
     }
 
-    /// 没自己排过时:第一行从右往左 关闭 · 设置 · Last.fm │ 显示歌词 · 搜索歌词 · 喜欢,第二行空着。
+    /// 搜索歌词留在可添加列表，已保存的自定义排法照旧。
     public static let `default` = NotchQuickSlots(rows: [
-        [.close, .settings, .lastfm, .divider, .toggleLyrics, .searchLyrics, .favorite],
+        [.close, .settings, .lastfm, .divider, .toggleLyrics, .favorite],
     ])
+
+    /// 合并到顶行时保持读序，跳过分隔线和中间已有的按键，不动编辑器里的格子。
+    public func inlineActions(centeredControls: Bool) -> [NotchQuickAction] {
+        rows.flatMap { row in
+            row.reversed().compactMap { action in
+                guard let action, !action.isDivider else { return nil }
+                if centeredControls && [.favorite, .previous, .playPause, .next].contains(action) { return nil }
+                return action
+            }
+        }
+    }
+
+    public func setting(_ action: NotchQuickAction, visible: Bool) -> NotchQuickSlots {
+        guard visible != placed.contains(action) else { return self }
+        if visible {
+            if let slot = Self.default.rows[0].firstIndex(of: action), rows[0][slot] == nil {
+                return placing(action, row: 0, slot: slot)
+            }
+            return addingToFirstEmpty(action, visibleSlots: Self.slotsPerRow)
+        }
+        return NotchQuickSlots(rows: rows.map { $0.map { $0 == action ? nil : $0 } })
+    }
 
     /// 读设置:有格子就用格子;没有时把旧的一串排法(`np:notchQuickActions`,从左往右、`row-break` 换行)换成格子,
     /// 每行靠右摆、顺序不变;都没有用默认。

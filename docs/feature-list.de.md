@@ -54,6 +54,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Bei Instrumentals und Titeln ohne Liedtext ausblenden](#feature-hide-when-no-lyrics) | Einstellungen › Liedtext-Anzeige › Schwebender Text › Verhalten › Ohne Liedtext ausblenden |
 | [Titel anzeigen, wenn es keinen Liedtext gibt](#feature-title-when-no-lyrics) | Einstellungen › Liedtext-Anzeige › Schwebender Text › Verhalten › Titel zeigen, wenn kein Text |
 | [Bei Werbung ausweichen](#feature-hide-during-ads) | Einstellungen › Liedtext-Anzeige › Schwebender Text › Verhalten › Bei Werbung ausblenden |
+| [Notch weicht im Vollbild aus](#feature-hide-in-full-screen) | Einstellungen › Liedtext-Anzeige › Notch › Verhalten › Im Vollbild ausblenden |
 | [Notch auf dem Sperrbildschirm](#feature-notch-show-on-lock-screen) | Einstellungen › Liedtext-Anzeige › Notch › Verhalten › Auf Sperrbildschirm zeigen |
 | [Schwebender Text weicht im Vollbild aus](#feature-overlay-hide-in-full-screen) | Einstellungen › Liedtext-Anzeige › Schwebender Text › Verhalten › Im Vollbild ausblenden |
 | [Textzeile der Notch beim Daraufzeigen abblenden](#feature-notch-lyric-row-fade) | Einstellungen › Liedtext-Anzeige › Notch › Textzeile › Beim Überfahren abblenden |
@@ -345,6 +346,10 @@ Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; 
 - Einstellungen: Tastaturkurzbefehle › Notch-Text ein-/ausblenden
 - Einstellungen: Tastaturkurzbefehle › Notch-Liedtext kurz einblenden
 - Einstellungen: Liedtext-Anzeige › Notch › Ausgeklappt › Schnellaktionen
+- Einstellungen: Liedtext-Anzeige › Notch › Textzeile › Liedtext ausblenden
+- Einstellungen: Liedtext-Anzeige › Notch › Ausgeklappt › Oben zusammenfassen
+- Einstellungen: Liedtext-Anzeige › Notch › Ausgeklappt › Taste „Liedtext ausblenden“
+- Einstellungen: Liedtext-Anzeige › Notch › Ausgeklappt › Taste „Insel schließen“
 
 <a id="feature-live-activities"></a>
 
@@ -501,7 +506,7 @@ Schrift (die des Systems oder deine eigene .ttf / .otf), Größe, Stärke, Text-
 - Einstellungen: Liedtext-Anzeige › Notch › Textzeile › Liedtextfarbe
 - Einstellungen: Liedtext-Anzeige › Menüleiste › Farbe › Regenbogen
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Schrift › Schrift
-- Einstellungen: Liedtext-Anzeige › Schwebender Text › Farbe › Milchglas-Hintergrund
+- Einstellungen: Liedtext-Anzeige › Schwebender Text › Farbe › Hintergrund
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Farbe › Textdeckkraft
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Farbe › Konturstärke
 - Einstellungen: Tastaturkurzbefehle › Schwebenden Text vergrößern
@@ -635,7 +640,7 @@ Spielt der Player Werbung, können sich der schwebende Text und das Mini-Liedtex
 
 Der Liedtext an der Notch verschwindet, solange ein Video, ein Spiel oder eine andere App im Vollbild läuft.
 
-- Standardmäßig ein
+- Standardmäßig aus
 - Einstellungen: Liedtext-Anzeige › Notch › Verhalten › Im Vollbild ausblenden
 
 <a id="feature-notch-show-on-lock-screen"></a>
@@ -1109,7 +1114,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 423. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 440. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1231,7 +1236,12 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 423. Gib einen N
 - **Farbe ungesungen**
 - **Farbe Übersetzung**
 - **Hintergrundfarbe**
-- **Milchglas-Hintergrund**
+- **Hintergrund**
+- **Glasstil**
+- **Live-Aktualisierung**
+- **Glastransparenz**
+- **Unschärfe**
+- **Abdunklung**
 - **Glasdichte**
 - **Steuerung an Design anpassen**: Leiste und Symbole verwenden Hintergrund- und Textfarbe des Liedtexts
 
@@ -1287,7 +1297,15 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 423. Gib einen N
 
 ### Liedtext-Anzeige › Notch › Stil
 
+- **Höhe der Notch-Karte**
+- **Cover-Einzug**
+- **Wellenform-Einzug**
 - **Hintergrund ausgeklappt**
+- **Glasstil**
+- **Live-Aktualisierung**
+- **Glastransparenz**
+- **Unschärfe**
+- **Abdunklung**
 - **Ecken**
 - **Ecken ausgeklappt**
 - **Fortschrittslinie**: Zeigt den Wiedergabefortschritt, wenn nicht ausgeklappt
@@ -1299,6 +1317,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 423. Gib einen N
 
 ### Liedtext-Anzeige › Notch › Textzeile
 
+- **Liedtext ausblenden**
 - **Liedtext in**
 - **Ausrichtung in Ohren**
 - **Ausrichtung**
@@ -1321,6 +1340,9 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 423. Gib einen N
 
 ### Liedtext-Anzeige › Notch › Ausgeklappt
 
+- **Oben zusammenfassen**
+- **Taste „Liedtext ausblenden“**
+- **Taste „Insel schließen“**
 - **Mehrzeiliger Liedtext**: Zeigt ausgeklappt mehrere Liedzeilen, die aktuelle Zeile leuchtet Wort für Wort auf
 - **Zeilen**
 - **Steuerung**

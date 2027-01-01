@@ -564,6 +564,8 @@ final class PlaybackCoordinator: ObservableObject {
     private var favoriteUnavailableTrackKey: String?
     /// 换歌后等菜单标题换好再读一次「喜欢」。
     private var settledFavoriteRefresh: Task<Void, Never>?
+    private var favoriteRead: Task<Void, Never>?
+    private var lastVisibleFavoriteRefresh = Date.distantPast
     private var favoriteBlockedForTrack: Bool { favoriteUnavailableTrackKey == currentTrackKey }
 
     /// 播放模式(列表/随机/列表循环/单曲循环)。哪些播放器有见 MusicPlaybackController.supportsExtendedControls;
@@ -810,7 +812,7 @@ final class PlaybackCoordinator: ObservableObject {
                 let mode = Self.modeReadsWithoutScript.contains(player) ? MusicPlaybackController.playbackMode(for: player) : nil
                 // 跟下面成功那一支一样比对 `modeSeq`:读菜单要几百毫秒,读的是点击前的档(见 02 章决策 347)。
                 await MainActor.run { [weak self] in
-                    guard let self else { return }
+                    guard let self, self.extendedControlPlayer == player, self.favoritedActionSeq == favSeq else { return }
                     self.clearExtendedControls(mode: mode, keepsMode: self.playbackModeActionSeq != modeSeq)
                 }
                 return
@@ -819,7 +821,7 @@ final class PlaybackCoordinator: ObservableObject {
                 for: player, includeFavorited: includeFavorited)
             let hint = Self.volumeHintReading(player: player, volume: state.volume)
             await MainActor.run { [weak self] in
-                guard let self else { return }
+                guard let self, self.extendedControlPlayer == player else { return }
                 if self.favoritedActionSeq == favSeq, !favoriteWaits {
                     let value = includeFavorited && !self.favoriteBlockedForTrack ? state.favorited : nil
                     if self.isFavorited != value { self.isFavorited = value }
@@ -853,6 +855,19 @@ final class PlaybackCoordinator: ObservableObject {
         }
     }
 
+    /// 同一首歌里，在播放器中点了喜欢也要同步。多块屏幕共享一次查询，不排队堆积菜单调用。
+    func refreshVisibleFavorite() {
+        guard let player = favoritePlayer, !title.isEmpty, !isCurrentTrackAdBreak,
+              favoriteRead == nil, pendingFavoriteWrite?.trackKey != currentTrackKey else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastVisibleFavoriteRefresh) >= 1,
+              MusicPlaybackController.favoriteWriteDelay(for: player, sinceTrackChange: now.timeIntervalSince(trackChangedAt)) == 0 else { return }
+        if MusicPlaybackController.reconcilesFavoriteAfterWrite(player), let write = lastFavoriteWrite,
+           write.trackKey == currentTrackKey, now.timeIntervalSince(write.at) < MusicPlaybackController.favoriteReadbackLagSeconds { return }
+        lastVisibleFavoriteRefresh = now
+        refreshFavorited()
+    }
+
     /// 重新读一次当前曲目的"喜欢"状态。当前在播的播放器没有「喜欢」、或 Apple Music 的自动化权限还没拿到时
     /// 置 nil(按钮据此整个不显示)。
     ///
@@ -872,11 +887,14 @@ final class PlaybackCoordinator: ObservableObject {
         }
         guard !MusicPlaybackController.favoriteRereadWaitsForWrite(player, writing: pendingFavoriteWrite?.trackKey == currentTrackKey) else { return }
         let seq = favoritedActionSeq
-        Task.detached(priority: .utility) {
+        favoriteRead?.cancel()
+        favoriteRead = Task.detached(priority: .utility) { [weak self] in
             let value = await Self.backgroundRefreshAllowed(for: player)
                 ? MusicPlaybackController.favoritedState(for: player) : nil
             await MainActor.run { [weak self] in
-                guard let self, self.favoritedActionSeq == seq else { return }
+                guard let self, !Task.isCancelled else { return }
+                self.favoriteRead = nil
+                guard self.favoritedActionSeq == seq, self.favoritePlayer == player else { return }
                 guard self.isFavorited != value else { return }
                 self.isFavorited = value
             }
@@ -1200,6 +1218,7 @@ final class PlaybackCoordinator: ObservableObject {
                 written?(false)
                 guard let self else { return }
                 self.settleFavoriteWrite(writtenAt)
+                if self.lastFavoriteWrite?.at == writtenAt { self.lastFavoriteWrite = nil }
                 // 按下去没生效:多半是没登录(弹了登录窗口、接口不理)、界面上找不到那颗键,这一首不再显示心、不再按。
                 // 没按(`.skipped`:在放的已经不是点的那首)不算,心照样显示。
                 if result == .ignored, MusicPlaybackController.hidesFavoriteWhenWriteIgnored(player), self.isCurrentTrack(trackKey) {
@@ -1228,6 +1247,9 @@ final class PlaybackCoordinator: ObservableObject {
         } else {
             lateArtistRename = nil
             trackTitleChangedAt = now
+            favoritedActionSeq &+= 1
+            favoriteUnavailableTrackKey = nil
+            if isFavorited != nil { isFavorited = nil }
         }
     }
 
@@ -1241,14 +1263,52 @@ final class PlaybackCoordinator: ObservableObject {
         if pendingFavoriteWrite?.at == at { pendingFavoriteWrite = nil }
     }
 
-    enum ShortcutFavoriteResult { case liked, unliked, notPlaying, unsupported, failed, needsPermission }
+    enum ShortcutFavoriteResult {
+        case liked, unliked, notPlaying, unsupported, unreadable, failed, needsPermission
+
+        @MainActor func flash(includeSuccess: Bool) {
+            switch self {
+            case .liked, .unliked:
+                if includeSuccess {
+                    GlobalHotkeys.flashHint(icon: self == .liked ? "heart.fill" : "heart",
+                                            text: self == .liked ? L10n.t("已喜欢") : L10n.t("已取消喜欢"))
+                }
+            case .notPlaying: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("未在播放"))
+            case .unsupported: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("当前播放器不支持喜欢"))
+            case .unreadable: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("读取失败，请重试"))
+            case .failed: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("写入失败"))
+            case .needsPermission: GlobalHotkeys.flashHint(icon: "lock", text: L10n.t("需要在系统设置中允许控制 Apple Music"))
+            }
+        }
+    }
+
+    /// 灵动岛中缺少权限的心仍能打开授权入口。只在用户点按时请求，授权后只读，不补按。
+    func toggleIslandFavorite() {
+        guard !isCurrentTrackAdBreak, !title.isEmpty, pendingFavoriteWrite?.trackKey != currentTrackKey else { return }
+        if let player = favoritePlayer, player.needsAccessibilityPermission {
+            let permission = AccessibilityPermission.shared
+            let need = AccessibilityPermission.Need.players([player])
+            permission.refresh()
+            if !permission.isMet(need) {
+                GlobalHotkeys.flashHint(icon: "lock", text: L10n.t("辅助功能权限"))
+                permission.handleAction(need)
+                return
+            }
+        }
+        guard !favoriteBlockedForTrack else { return ShortcutFavoriteResult.failed.flash(includeSuccess: false) }
+        toggleFavoritedFromShortcut(on: nil, confirm: true) { $0.flash(includeSuccess: false) }
+    }
 
     /// 全局快捷键 / `action/toggle-favorite` 的「喜欢」。界面都没开时 `isFavorited` 可能是上一首的、或者还没读过,照它取反会
     /// 按反:内置播放器先读一次这一首此刻的状态,`on` 给了就设成它,没给就取反。写入交给 `toggleFavorited`(乐观更新、
     /// 刚换歌时等标题、写不成回读都在那边)。网页版没有同步读法,照界面那份取反。
-    func toggleFavoritedFromShortcut(on: Bool?, done: @escaping @MainActor @Sendable (ShortcutFavoriteResult) -> Void) {
+    func toggleFavoritedFromShortcut(on: Bool?, confirm: Bool = false, done: @escaping @MainActor @Sendable (ShortcutFavoriteResult) -> Void) {
         guard !title.isEmpty else { return done(.notPlaying) }
         if favoritePlayer == nil, youtubeMusicWebTarget != nil {
+            if confirm && isFavorited == nil {
+                refreshFavorited()
+                return done(.unreadable)
+            }
             let now = isFavorited ?? false
             let target = on ?? !now
             if target != now { toggleFavorited() }
@@ -1256,18 +1316,32 @@ final class PlaybackCoordinator: ObservableObject {
         }
         guard let player = favoritePlayer, !favoriteBlockedForTrack else { return done(.unsupported) }
         let trackKey = currentTrackKey
+        let sequence = favoritedActionSeq
+        let delay = confirm ? MusicPlaybackController.favoriteWriteDelay(for: player, sinceTrackChange: Date().timeIntervalSince(trackChangedAt)) : 0
         Task.detached(priority: .userInitiated) {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             if player == .appleMusic, await !MusicAutomationPermission.checkAppleMusicSafely(askIfNeeded: true) {
                 await MainActor.run { done(.needsPermission) }
                 return
             }
             let current = MusicPlaybackController.favoritedState(for: player)
             await MainActor.run { [weak self] in
-                guard let self, self.currentTrackKey == trackKey else { return }
+                guard let self, self.currentTrackKey == trackKey, self.favoritePlayer == player else { return }
+                if confirm {
+                    guard self.favoritedActionSeq == sequence, !self.isCurrentTrackAdBreak else { return }
+                    guard current != nil else {
+                        self.refreshFavorited()
+                        return done(.unreadable)
+                    }
+                }
                 if MusicPlaybackController.shortcutFavoriteUnknown(readback: current, local: self.isFavorited) {
                     return done(.unsupported)
                 }
-                let sinceWrite = self.lastFavoriteWrite.flatMap { $0.trackKey == trackKey ? Date().timeIntervalSince($0.at) : nil }
+                // 网易云等菜单写入已经等到标题翻转，播放器里紧接着的手动改动应立即采信。
+                let sinceWrite = self.lastFavoriteWrite.flatMap { write -> TimeInterval? in
+                    guard write.trackKey == trackKey, MusicPlaybackController.reconcilesFavoriteAfterWrite(player) else { return nil }
+                    return Date().timeIntervalSince(write.at)
+                }
                 if let current, MusicPlaybackController.adoptsFavoriteReadback(current, local: self.isFavorited,
                                                                                sinceLocalWrite: sinceWrite) {
                     self.isFavorited = current
@@ -1277,6 +1351,10 @@ final class PlaybackCoordinator: ObservableObject {
                 let target = on ?? !now
                 let result: ShortcutFavoriteResult = target ? .liked : .unliked
                 guard target != now else { return done(result) }
+                if confirm {
+                    self.toggleFavorited { ok in done(ok ? result : .failed) }
+                    return
+                }
                 guard MusicPlaybackController.shortcutAwaitsFavoriteWrite(player) else {
                     self.toggleFavorited()
                     return done(result)

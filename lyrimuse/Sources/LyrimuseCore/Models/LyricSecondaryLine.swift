@@ -9,11 +9,7 @@ import LyrimuseCoreBase
 /// (`np:notchSecondaryLine` / `np:menuBarSecondaryLine`),默认值也各自定(`AppSettings.defaultNotchSecondaryLine` /
 /// `defaultMenuBarSecondaryLine`)。
 ///
-/// 灵动岛:行高恒为 44pt,不随选项变 —— 两行(13pt 主行 + 11pt 副行 + 3pt 间距 = 31pt,见
-/// `NotchLyricRowMetrics`)本来就塞得进去。所以这一项走 `NotchPlayback` 现读、不进 `NotchChromeSource`
-/// 的几何链路:它不影响卡片任何一个尺寸。被否掉的另一条路(方案一:照悬浮歌词叠行,最多四行,行高
-/// 44 / 58 / 74 按设置变)记在 05 章决策 22 —— 用户要的是"提前看到下一行",又不想灵动岛变高,一条
-/// 副行三选一正好;代价是译文和下一句不能同时看,他接受。
+/// 灵动岛按字号和副行预留高度，见 NotchLyricRowMetrics。
 ///
 /// 菜单栏:状态栏项按钮恒 22pt,两行字号由行高推出(主 10 / 副 9,见 `MenuBarLyricRows`),字号滑杆在
 /// 双排下不生效;副行不滚、装不下尾部渐隐,主行照常滚动 / 卡拉OK染色。
@@ -165,13 +161,12 @@ public enum LyricSecondaryLine: String, CaseIterable, Sendable {
 /// 必须在 selftest 里红出来而不是真机上裁字。
 /// 菜单栏那一套度量在 `MenuBarLyricRows`(按钮 22pt,约束完全不同,不共用)。
 public enum NotchLyricRowMetrics {
-    /// 歌词行高度的上限(设置项 `AppSettings.notchLyricRowHeight` 之前的固定高度)。下面的字号上限、
-    /// 编辑台舞台留的高度都按它算。
-    public static let rowHeight: CGFloat = 44
+    /// 给最大字号的两行文字和上下边距留足空间。
+    public static let rowHeight: CGFloat = 80
     /// 歌词行最矮到多少:换歌时那条歌名(`NotchMetrics.trackDropHeight`)盖在歌词行上,再矮那一行字就放不下。
     /// 设定值存成它 = 「刚好放得下文字」:实际高度跟着字号和副行走(默认值就是它,见 `storedRowHeight`)。
     public static let minimumRowHeight: CGFloat = 26
-    /// 文字上下至少各留多少。字号上限 17 也是按这一条倒推的(见 `mainFontSizeRange`)。
+    /// 文字上下至少各留多少。
     public static let minimumVerticalMargin: CGFloat = 4
 
     /// 这一行装下当前文字要的最小高度:副行开着是两行,关着是主行一行,上下各留 `minimumVerticalMargin`,
@@ -194,22 +189,27 @@ public enum NotchLyricRowMetrics {
     public static func storedRowHeight(fromSlider value: CGFloat, fontSize: CGFloat, twoLines: Bool) -> CGFloat {
         value <= contentMinimumRowHeight(fontSize: fontSize, twoLines: twoLines) ? minimumRowHeight : value.rounded()
     }
-    /// 主行字号。用户可调(设置页灵动岛「字体」组,`AppSettings.notchFontSize`):默认 13 = 加这组
-    /// 设置之前的硬编码,范围 11…17。**上限是倒推出来的,不是拍的**:最大字号下两行 + 间距仍要塞进 `rowHeight`
-    /// 且上下各留 ≥ 4pt(17 → 19 + 3 + 13 = 35,余 4.5),selftest 钉着这条不变量;想放宽范围先过那条闸。
+    /// 主行字号。大字档给汉字、重音和下行笔画留足行距。
     public static let defaultMainFontSize: CGFloat = 13
-    public static let mainFontSizeRange: ClosedRange<CGFloat> = 11...17
-    /// 副行(以及展开区那行「下一句」预览)的字号,**不随主行字号变**。不跟着放大是为了让主行的字号范围不依赖
-    /// 「副行」开没开 —— 否则就得像菜单栏那样在副行开着时让字号失效(「由副行决定」),用户调好的值会因为翻了
-    /// 另一个开关而自己变。副行只跟主行的字体族与粗细(细一档,`OverlayFontWeight.notchSecondarySteps`)。
+    public static let mainFontSizeRange: ClosedRange<CGFloat> = 11...32
+    /// 保留原字号的副行大小，大字档按主行比例放大，最大 20pt。
     public static let secondaryFontSize: CGFloat = 11
+    public static func secondaryFontSize(forMain size: CGFloat) -> CGFloat {
+        max(secondaryFontSize, (clampedMainFontSize(size) * 0.625).rounded())
+    }
+    public static func secondaryLineHeight(forMain size: CGFloat) -> CGFloat {
+        let points = secondaryFontSize(forMain: size)
+        return points == secondaryFontSize ? secondaryLineHeight : ceil(points * 1.25)
+    }
+
     /// 一行文字给多高:字号 + 2。13pt 主行 = 15、11pt 副行 = 13,正是方案二定下的那两个数,默认字号下
     /// 逐像素不变。系统字体 13pt 的自然行高约 15.5,+2 是"够放、不留空"的最小整数;别的字体族上下伸展可能更大
     /// (PingFang 一类),两行会显得略挤但不裁切 —— `.frame(height:)` 不裁内容。
     public static func lineHeight(fontSize: CGFloat) -> CGFloat { fontSize.rounded() + 2 }
     /// 主行那一格的高度,按**夹回范围后的**字号算 —— 存量配置被手改成越界值时,行高也不能跟着越界。
     public static func mainLineHeight(fontSize: CGFloat) -> CGFloat {
-        lineHeight(fontSize: clampedMainFontSize(fontSize))
+        let size = clampedMainFontSize(fontSize)
+        return size <= 17 ? lineHeight(fontSize: size) : ceil(size * 1.25)
     }
     /// 默认字号下的主行高度(15),给不关心字号的调用点和 selftest 用。
     public static var mainLineHeight: CGFloat { mainLineHeight(fontSize: defaultMainFontSize) }
@@ -219,7 +219,7 @@ public enum NotchLyricRowMetrics {
     public static let lineSpacing: CGFloat = 3
     /// 副行开着时两行叠起来的总高度,竖直居中放进 `rowHeight`(默认字号下 15 + 3 + 13 = 31,上下各余 6.5)。
     public static func twoLineStackHeight(fontSize: CGFloat) -> CGFloat {
-        mainLineHeight(fontSize: fontSize) + lineSpacing + secondaryLineHeight
+        mainLineHeight(fontSize: fontSize) + lineSpacing + secondaryLineHeight(forMain: fontSize)
     }
     public static var twoLineStackHeight: CGFloat { twoLineStackHeight(fontSize: defaultMainFontSize) }
     /// 越界字号夹回 `mainFontSizeRange`(rawValue 被手改坏 / 从别的 Mac 抄来的配置)。

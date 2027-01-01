@@ -82,13 +82,13 @@ func runNotchTests() {
         expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: false, showsArtist: false, showsAlbum: false), 0,
                     "曲目信息头部: 四个开关全关 = 0")
         expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: true, showsArtist: false, showsAlbum: false),
-                    M.trackInfoTitleLineHeight,
+                    16,
                     "曲目信息头部: 只开歌名 = 歌名行高本身,没有多余间距")
         expectEqual(M.trackInfoHeight(showsArtwork: true, showsTitle: false, showsArtist: false, showsAlbum: false),
                     M.trackInfoArtworkSide,
                     "曲目信息头部: 只开封面 = 封面边长本身")
         // 三行文字都开:三档行高之和 + 两条行间距
-        let threeLines = M.trackInfoTitleLineHeight + M.trackInfoArtistLineHeight + M.trackInfoAlbumLineHeight
+        let threeLines = 2 * CGFloat(16) + M.trackInfoAlbumLineHeight
             + 2 * M.trackInfoLineSpacing
         expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: true, showsArtist: true, showsAlbum: true),
                     threeLines, "曲目信息头部: 三行文字 = 三档行高之和 + 两条行间距")
@@ -706,6 +706,33 @@ func runNotchTests() {
             trackInfoShowsArtist: false, trackInfoShowsAlbum: false, expandedShowsQuickActions: false)
         expectEqual([earLayout.cardWidth, earLayout.earWidth(cardWidth: earLayout.cardWidth), earLayout.cardHeight], [362, 81.5, 32],
                     "耳朵歌词: 稳态卡片按设定 362 画、两耳各 81.5,歌词行不画时卡片就是刘海那么高")
+        var center = earLayout
+        center.centeredControls = true
+        expectEqual(center.showsCenteredControls, false, "居中控制: 物理刘海留空")
+        center.notchWidth = 0
+        expectEqual(center.topRowGap, 136, "居中控制: 四个 28pt 按钮和三个 8pt 间隙")
+        center.showsLyrics = true
+        center.contentTopInset = 44
+        let originalHeight = center.cardHeight
+        expectEqual(center.centeredLyricLift, 7, "居中控制: 歌词整体上移 7pt，靠下边缘多留一点空白")
+        center.centeredControls = false
+        expectEqual(center.centeredLyricLift, 0, "其他布局保持歌词位置")
+        expectEqual(center.cardHeight, originalHeight, "居中控制: 上移不改变卡片高度")
+        center.centeredControls = true
+        center.contentTopInset = 36
+        expectEqual(center.centeredLyricLift, 4, "居中控制: 紧凑高度下避开 28pt 按键热区")
+        center.isExpanded = true
+        expectEqual(center.centeredLyricLift, 0, "居中控制: 展开后给曲目信息留出空间")
+        expectEqual(center.topRowGap, 136, "居中控制: 悬停展开时按钮位置不跳动")
+        center.trackInfoShowsTitle = true
+        let separateHeight = center.cardHeight
+        center.inlineHeader = true
+        expectEqual(center.expandedTrackInfoHeaderHeight, 0, "合并顶行不重复保留曲目信息行")
+        expectEqual(center.cardHeight < separateHeight, true, "合并顶行只收回第二行高度")
+        center.isExpanded = false
+        expectEqual(center.cardHeight, 36 + center.lyricRowHeight, "常态高度与合并开关无关")
+        center.hasTrack = false
+        expectEqual(center.showsCenteredControls, false, "居中控制: 无曲目不显示按钮")
         func earLyrics(_ change: (inout NotchCardLayout) -> Void) -> Bool { var l = earLayout; change(&l); return l.showsEarLyrics }
         expectEqual([earLayout.showsEarLyrics, earLyrics { $0.isExpanded = true }, earLyrics { $0.isCollapsed = true },
                      earLyrics { $0.hasTrack = false }, earLyrics { $0.isAdBreak = true }],
@@ -747,7 +774,7 @@ func runNotchTests() {
         let occupancy = app("MenuBar/MenuBarCenterLyrics.swift")
         let recompute = sourceBody("private func recomputeGeometry(animate: Bool)", in: controller)
         expectEqual(sourceHas(recompute, "if placement == .topRow {\nlet fit = NotchTopRowLyrics.fit(\nsteadyWidth: steadyWidth,")
-                    && sourceHas(recompute, "notchWidth: NotchTopRowLyrics.lineGap(notchWidth: geo.notchWidth, islandEarGap: geo.island.earGap))\nsteadyWidth = fit.cardWidth")
+                    && sourceHas(recompute, "cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: NotchTopRowLyrics.lineGap(notchWidth: geo.notchWidth, islandEarGap: geo.island.earGap),\niconInset: topRowIconInset(left: leftEarModule, right: rightEarModule))\nsteadyWidth = fit.cardWidth")
                     && sourceHas(controller, "let newExpanded = NotchWidthBounds.expandedWidth(\nsteady: steadyWidth,"), true,
                     "顶行歌词(契约): 真窗口稳态宽按设定、只抬到放得下歌词,展开宽在稳态宽上取")
         expectEqual(sourceHas(occupancy, "let occupied = Self.occupiedSpan(on: screen, notch: Self.yieldRange(of: screen))")
@@ -775,11 +802,11 @@ func runNotchTests() {
         // 「中间」这首被收掉时(topRowLyricsWidth = 0)下限仍是为那一句抬过的,按配置判、不按此刻画没画(05 章决策 185)。
         expectEqual([sourceHas(app("UI/NotchChromeSource.swift"), "var placesLyricsInTopRow: Bool {\n let settings = lookSettings\n return settings.notchLyricsPlacement.presentation(currentLineInEar: NotchEarModule.currentLineInEar(\n left: settings.notchLeftEar, right: settings.notchRightEar)) == .topRow\n }"),
                      sourceHas(controller, "if lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .topRow {\n earBasedFloor = max(earBasedFloor, NotchTopRowLyrics.minimumCardWidth("),
-                     sourceHas(controller, "lyricsPlacement: settings.notchLyricsPlacement)"),
+                     sourceHas(controller, "lyricsPlacement: settings.notchLyricsPlacement, centeredControls: sizing.centeredControls)"),
                      topRowView.contains("&& !controller.showsTopRowLyrics)")],
                     [true, true, true, false],
                     "中间档音浪(契约): 「中间」时音浪独占耳朵一律不按「顶在下限」居中,判据跟抬下限读同一份设置,这首被收掉、中间空着也贴外缘")
-        expectEqual(sourceHas(preview, "return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,\n cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: yieldsToIsland ? topRowLineGap : notchWidth)"), true,
+        expectEqual(sourceHas(preview, "return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,\n cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: yieldsToIsland ? topRowLineGap : notchWidth,\niconInset: topRowIconInset(left: s.notchLeftEar, right: s.notchRightEar))"), true,
                     "顶行歌词(契约): 编辑台预览同一套公式,刘海宽一样扣")
         let chromeSource = app("UI/NotchChromeSource.swift")
         let topRowBody = sourceBody("func topRow(leftEarWidth: CGFloat, rightEarWidth: CGFloat) -> some View {", in: topRowView)
@@ -800,13 +827,65 @@ func runNotchTests() {
         let cardView = app("UI/NotchLyricsView.swift")
         // 「中间」那一句定宽(歌词段加刘海),挂在 ZStack 外面的 overlay 上;做子视图会把收起态的 ZStack 撑宽、整卡右移(05 章决策 185)。
         let cardZStack = sourceBody("ZStack(alignment: .top) {", in: sourceBody("var body: some View {", in: cardView))
+        expectEqual(sourceHas(topRowBody, "let inline = controller.isExpanded && controller.usesInlineHeader")
+                    && sourceHas(topRowBody, ".frame(width: inline ? controller.earArtworkSide : nil)\nif inline { trackInfoTextStack }")
+                    && sourceHas(topRowBody, "if inline {\ninlineQuickActions\n} else if rightModule != .none {"), true,
+                    "只有展开时合并顶行，歌名紧跟封面，快捷键在音浪内侧")
+        let glass = app("Settings/SettingsDesignSystem.swift")
+        let styles = app("UI/OverlayGlassIntensity.swift")
+        expectEqual(sourceHas(styles, "case .clear: return .ultraThin\ncase .regular: return .thick")
+                    && sourceHas(glass, "case .ultraThin: return .clear\n")
+                    && sourceHas(glass, "case .thick: return .regular\n")
+                    && sourceHas(glass, "Color.clear.glassEffect(contrast == .increased ? Glass.regular : intensity.glass, in: shape)")
+                    && sourceHas(glass, "if reduceTransparency {\nshape.fill("), true,
+                    "清透和标准使用原生玻璃，遵守增强对比度及降低透明度设置")
+        let glassCall = "LyricsPanelGlass(shape: shape, style: glassStyle,"
+        let panelGlass = sourceBody("struct LyricsPanelGlass<S: Shape>: View", in: glass)
+        expectEqual(sourceHas(glass, "let view = LivePanelGlassView()")
+                    && sourceHas(glass, "class LivePanelGlassView: NSGlassEffectView")
+                    && sourceHas(glass, "let material: NSGlassEffectView.Style = style == .clear ? .clear : .regular")
+                    && sourceHas(panelGlass, "if #available(macOS 26.0, *), !reduceTransparency")
+                    && sourceHas(panelGlass, "style: increased ? .regular : style")
+                    && sourceHas(panelGlass, ".padding(.top, extendsAboveCard ? -(radius + 24) : 0)")
+                    && sourceHas(moduleDisplay, "radius: corner, extendsAboveCard: true")
+                    && sourceHas(moduleDisplay, "NotchCardOutlineReader(outline: outline) { shape in\nlet corner = shape.cornerMetrics(in: CGRect(origin: .zero, size: size)).radius")
+                    && !panelGlass.contains("onHover"), true,
+                    "系统玻璃独立合成，折射的顶边移出内凹肩角，保留底部圆角和辅助功能")
+        let liveGlass = sourceBody("class LivePanelGlassView: NSGlassEffectView", in: glass)
+        expectEqual(sourceHas(liveGlass, "window is NotchLyricsWindow || window is LyricsOverlayWindow")
+                    && sourceHas(liveGlass, "window.publisher(for: \\.isVisible")
+                    && sourceHas(liveGlass, "window.isVisible, window.occlusionState.contains(.visible)")
+                    && sourceHas(liveGlass, "liveRefresh, alphaValue > 0, !isHiddenOrHasHiddenAncestor")
+                    && sourceHas(liveGlass, "layer.removeAnimation(forKey: Self.refreshKey)")
+                    && sourceHas(liveGlass, "CABasicAnimation(keyPath: \"opacity\")")
+                    && sourceHas(liveGlass, "refresh.isAdditive = true")
+                    && !["Timer(", "displayLink(", "setFrame(", "NSEvent", "onHover"].contains(where: liveGlass.contains), true,
+                    "实时刷新只作用于可见歌词窗口的玻璃层，不需要鼠标、计时器或逐帧移动窗口")
+        expectEqual(sourceHas(panelGlass, "strength: standard && !increased ? opacity * tuning.blur / 100 : opacity")
+                    && sourceHas(panelGlass, "if standard && tuning.dim > 0")
+                    && sourceHas(panelGlass, ".opacity(opacity * tuning.dim / 100)")
+                    && sourceHas(app("UI/NotchSettingsRows.swift"), "LyricsGlassControls(style: settings.notchGlassStyle, tuning: $settings.notchGlassTuning)")
+                    && sourceHas(app("UI/NotchPlayback.swift"), "s.$notchGlassTuning.removeDuplicates()")
+                    && sourceHas(app("UI/NotchSettingsRows.swift"), "settings.notchGlassTuning = .init()"), true,
+                    "透明度同时作用于玻璃和变暗层，模糊与变暗只作用于标准玻璃")
+        let frosted = sourceBody("struct PanelFrostedView: NSViewRepresentable", in: glass)
+        expectEqual(sourceHas(panelGlass, "if style == .frosted && !increased")
+                    && sourceHas(panelGlass, "PanelFrostedView(strength: opacity)")
+                    && sourceHas(frosted, "view.blendingMode = .behindWindow")
+                    && sourceHas(frosted, "view.material = .underWindowBackground")
+                    && sourceHas(frosted, "view.state = .active"), true,
+                    "磨砂直接使用系统跨窗口材质，窗口非活动时仍然取景")
+        expectEqual(sourceHas(moduleDisplay, glassCall) && sourceHas(app("UI/NotchPresetSettingsRows.swift"), glassCall)
+                    && !moduleDisplay.contains("NSVisualEffectView") && !cardView.contains("NotchLiveBackdrop")
+                    && sourceHas(app("UI/NotchPlayback.swift"), "s.$notchGlassStyle.removeDuplicates().sink { [weak self] in self?.notchGlassStyle = $0 }"), true,
+                    "预设和实窗跟随选择，玻璃直接采样窗口后方，不再叠第二层模糊")
         expectEqual([cardZStack.isEmpty, cardZStack.contains("topRowLyrics"),
                      sourceHas(cardView, ".overlay(alignment: .top) {\n if controller.topRowLyricsWidth > 0, controller.hasTrack {\n topRowLyrics\n .opacity(revealContentOpacity)\n }\n }")],
                     [false, false, true],
                     "中间档收起(契约): 「中间」那一句是顶部居中的 overlay、不是 ZStack 的子视图,收起态卡片比它窄时不撑宽、不右移")
         expectEqual([sourceHas(chromeSource, "static let earLyricWaveSpacing: CGFloat = NotchTopRowLyrics.earLyricGap"),
                      sourceHas(moduleDisplay, "var equalizerSpacing: CGFloat { earLyric != nil ? NotchMetrics.earLyricWaveSpacing : NotchMetrics.earWaveSpacing }"),
-                     sourceHas(topRowBody, "HStack(spacing: controller.isAdBreakNow ? NotchMetrics.earWaveSpacing : leftModule.equalizerSpacing) {")
+                     sourceHas(topRowBody, "HStack(spacing: inline ? CGFloat(NotchQuickAction.headerSpacing) :\n (controller.isAdBreakNow ? NotchMetrics.earWaveSpacing : leftModule.equalizerSpacing)) {")
                         && sourceHas(topRowBody, "HStack(spacing: rightModule.equalizerSpacing) {"),
                      topRowBody.contains("HStack(spacing: NotchMetrics.earWaveSpacing)")],
                     [true, true, true, false],
@@ -922,8 +1001,8 @@ func runNotchTests() {
         expectEqual([!earLyricBody.isEmpty, earLyricBody.contains("equalizer"), earLyricBody.contains("Equalizer")]
                     + [sourceHas(topRowView, "let equalizerOnLeft = !isIdleNoTrack && !collapsed && showsEqualizer(on: .left, module: playback.leftEar)"),
                        sourceHas(topRowView, "let equalizerOnRight = !isIdleNoTrack && (collapsed || showsEqualizer(on: .right, module: playback.rightEar))"),
-                       sourceHas(topRowView, "if equalizerOnLeft {\n equalizerBars\n }"),
-                       sourceHas(topRowView, "earContent(rightModule, alignment: .trailing)\n }\n if equalizerOnRight {\n equalizerBars\n }")],
+                       sourceHas(topRowView, "if equalizerOnLeft {\n equalizerBars.padding(.trailing, left.gap)\n }"),
+                       sourceHas(topRowView, "earContent(rightModule, alignment: .trailing)\n }\n if equalizerOnRight {\n equalizerBars.padding(.leading, right.gap)\n }")],
                     [true, false, false, true, true, true, true],
                     "耳朵歌词 + 音浪(契约): 音浪排在耳朵外沿、歌词视图之外,按配置的模块判、不看轮流到哪一句,换句时不动")
         expectEqual(sourceHas(topRowView, "case .lyrics, .currentLine, .nextLine:\n earLyricLine(alignment: alignment)")
@@ -1384,14 +1463,29 @@ func runNotchTests() {
                     "卡片布局: 没下一句、没时长的歌展开区只剩三键")
         // 展开头部:按开关现算,广告期间只剩快捷操作。
         let header = with { $0.isExpanded = true; $0.trackInfoShowsArtwork = true; $0.trackInfoShowsTitle = true; $0.trackInfoShowsArtist = true }
-        expectEqual(header.expandedTrackInfoHeight, 32, "卡片布局: 头部高 = max(封面 32, 两行字 27)")
-        expectEqual(header.expandedTrackInfoHeaderHeight, 58, "卡片布局: 头部总高 = 内容 + 上 12 下 14")
-        expectEqual(header.cardHeight, 210, "卡片布局: 展开区满配 76 + 头部 58")
+        expectEqual(header.expandedTrackInfoHeight, 33, "卡片布局: 头部高 = max(封面 32, 两行字 33)")
+        expectEqual(header.expandedTrackInfoHeaderHeight, 59, "卡片布局: 头部总高 = 内容 + 上 12 下 14")
+        expectEqual(header.cardHeight, 211, "卡片布局: 展开区满配 76 + 头部 59")
         let adHeader = with { $0.isExpanded = true; $0.trackInfoShowsTitle = true; $0.isAdBreak = true }
         expectEqual(adHeader.showsExpandedTrackInfo, false, "卡片布局: 广告期间四项曲目字段不画,头部整块不画")
         expectEqual(with { $0.isExpanded = true; $0.trackInfoShowsTitle = true; $0.isAdBreak = true; $0.expandedShowsQuickActions = true }
                         .expandedTrackInfoHeaderHeight, 48, "卡片布局: 广告期间头部只剩快捷操作那排 22")
         // 展开区上限:按设置留,不看这首有没有下一句、有没有时长,不看广告。
+        var largeHeader = header
+        largeHeader.textMetrics = NotchTextMetrics(fontSize: 32, mainHeight: 38, secondaryHeight: 24)
+        largeHeader.inlineHeader = true
+        let added = largeHeader.inlineHeaderExtraHeight
+        expectEqual(largeHeader.contentTopInset + added, 81, "大字时顶行的歌名、歌手各占 38，两行间距 1，上下留 4")
+        expectEqual(largeHeader.expandedTrackInfoHeaderHeight, added, "合并顶行仅为超出原高度的部分留位")
+        let expandedHeight = largeHeader.cardHeight
+        largeHeader.inlineHeader = false
+        expectEqual(largeHeader.expandedTrackInfoHeight, 77, "独立一行时也用同样的歌名字号")
+        expectEqual(largeHeader.cardHeight - expandedHeight, largeHeader.expandedTrackInfoHeaderHeight - added,
+                    "合并与分行两种状态的歌词起点和整卡高度同步变化")
+        largeHeader.isExpanded = false
+        largeHeader.showsLyrics = false
+        largeHeader.hasTrackDrop = true
+        expectEqual(largeHeader.trackDropHeight, 46, "歌词隐藏时，换歌提示仍能放下 32pt 字和字影")
         expectEqual(base.expandedExtraHeightMax, 76, "卡片布局: 展开区上限满配 76")
         expectEqual(with { $0.trackHasLyricPreview = false; $0.trackHasScrubber = false }.expandedExtraHeightMax, 76,
                     "卡片布局: 展开区上限不看曲目级数据")
@@ -1430,7 +1524,7 @@ func runNotchTests() {
                      "isAdBreak: isAdBreakNow", "hasMilestone: milestone != nil", "hasTrackDrop: trackDrop != nil",
                      "transientBannerActive: transientBannerActive", "showsProgressLine: showsProgressLine", "showsLyrics: showsLyrics",
                      "trackHasLyricPreview: expandedShowsLyricPreview", "trackHasScrubber: expandedShowsScrubber",
-                     "expandedShowsNextLine: expandedShowsNextLine", "expandedShowsControls: expandedShowsControls",
+                     "expandedShowsNextLine: expandedShowsNextLine", "expandedShowsControls: showsBottomControls", "centeredControls: centeredControls",
                      "trackInfoShowsArtwork: expandedTrackInfoShowsArtwork", "trackInfoShowsTitle: expandedTrackInfoShowsTitle",
                      "trackInfoShowsArtist: expandedTrackInfoShowsArtist", "trackInfoShowsAlbum: expandedTrackInfoShowsAlbum",
                      "expandedShowsQuickActions: expandedShowsQuickActions", "idlePanelHeight: idlePanelHeight"]
@@ -1537,22 +1631,72 @@ func runNotchTests() {
                     "副行回退: 有一句带译文就照旧(没译文的句子副行空着、展开区照常预览下一句)")
         expectEqual(LyricSecondaryLine.allCases.map { $0.expandedPreviewText(next: "B", afterCompact: "C") }, ["C", nil, "B", "B"],
                     "副行回退: 展开区预览只在副行就是下一句时留空")
-        expectEqual(R.rowHeight, 44, "副行: 歌词行高度的上限仍是 44(加「高度」这项之前的固定高度)")
+        expectEqual(R.mainFontSizeRange, 11...32, "字体: 主行支持逐级调到 32pt")
+        expectEqual(R.contentMinimumRowHeight(fontSize: 32, twoLines: true), 76, "高度: 32pt 双行保留上下边距")
+        let offsets = NotchEarInsets()
+        expectEqual([offsets.artwork, offsets.equalizer], [8, 8], "封面音浪默认各内收 8pt")
+        let custom = NotchEarInsets(artwork: 26, equalizer: 3)
+        expectEqual(custom.placement(hasArtwork: true, hasEqualizer: false, room: 32).outer, 26, "封面独立调整")
+        expectEqual(custom.placement(hasArtwork: false, hasEqualizer: true, room: 32).outer, 3, "音浪独立调整")
+        expectEqual(custom.placement(hasArtwork: true, hasEqualizer: true, room: 32).gap, 23, "同侧不叠加内移")
+        expectEqual(custom.placement(hasArtwork: true, hasEqualizer: false, room: -4).outer, 0, "过窄时不挤压内容")
+        expectEqual([Double.nan, -1, 48, 13.6].map(NotchEarInsets.clamped), [8, 0, 32, 14], "内移量落在可调范围")
+        let singleFit = NotchTopRowLyrics.fit(steadyWidth: 420, earWidth: 44, cardPadding: 10, notchWidth: 0, iconInset: 8)
+        expectEqual([singleFit.cardWidth, singleFit.lyricWidth], [420, 296], "内移后保持岛宽和歌词中心")
+        let tightFit = NotchTopRowLyrics.fit(steadyWidth: 128, earWidth: 44, cardPadding: 10, notchWidth: 0, iconInset: 32)
+        expectEqual(tightFit.lyricWidth, NotchTopRowLyrics.minimumLyricWidth, "窄岛优先保留歌词最小宽度")
+        let buttons = NotchQuickSlots.default
+        expectEqual(buttons.inlineActions(centeredControls: true), [.toggleLyrics, .lastfm, .settings, .close],
+                    "合并顶行隐藏搜索和重复的收藏")
+        expectEqual(buttons.inlineActions(centeredControls: false), [.favorite, .toggleLyrics, .lastfm, .settings, .close],
+                    "无居中控制时顶行保留收藏")
+        let customButtons = buttons.placing(.searchLyrics, row: 1, slot: 0)
+        expectEqual(customButtons.inlineActions(centeredControls: true).last, .searchLyrics, "手动添加的搜索仍可用")
+        let bothOff = buttons.setting(.close, visible: false).setting(.toggleLyrics, visible: false)
+        expectEqual(bothOff.setting(.toggleLyrics, visible: true).setting(.close, visible: true), buttons,
+                    "两颗快捷键独立开关，不交换原来的位置")
+        for action in [NotchQuickAction.toggleLyrics, .close] {
+            let off = buttons.setting(action, visible: false)
+            expectEqual(off.inlineActions(centeredControls: true).contains(action), false, "能隐藏顶行按钮")
+            expectEqual(off.setting(action, visible: true), buttons, "打开按钮后格子复原")
+        }
+        for width: CGFloat in [350, 500, 530] {
+            expectEqual(NotchIslandSizing.fitsInlineHeader(width: width, height: 44, centered: true, padding: 16,
+                                                           artworkInset: 8, waveWidth: 29, actionsWidth: 96),
+                        width >= 500, "500pt 和 530pt 能合并，窄岛回退到分行布局")
+        }
+        expectEqual(NotchIslandSizing.fitsInlineHeader(width: 500, height: 44, centered: true, padding: 16,
+                                                       artworkInset: 8, waveWidth: 29, actionsWidth: 168),
+                    false, "自定义快捷键过多时回退到分行布局")
+        func island(_ height: Double, notch: CGFloat = 0, topLyrics: Bool = false) -> NotchIslandSizing {
+            NotchIslandSizing(screenTop: notch > 0 ? 38 : 24, notchWidth: notch, wantsControls: true,
+                              topRowLyrics: topLyrics, earLyrics: false, fontSize: 32, belowHeight: topLyrics ? 0 : R.contentMinimumRowHeight(fontSize: 32, twoLines: true),
+                              requestedHeight: height)
+        }
+        expectEqual(island(0).heightRange, 112...148, "高度: 按钮和歌词决定常态总高度范围")
+        expectEqual(island(126).topRowHeight, 50, "高度: 自定义总高扣除真实歌词高度")
+        expectEqual(island(.nan).height, 112, "高度: 无效设置采用自适应下限")
+        expectEqual(island(300).height, 148, "高度: 超过上限时夹回")
+        expectEqual(island(0, notch: 178).centeredControls, false, "高度: 切回有刘海屏自动避让")
+        expectEqual(island(0, notch: 178).topRowHeight, 38, "高度: 不小于物理刘海")
+        expectEqual(island(0, topLyrics: true).topRowHeight, 46, "高度: 顶行歌词自动放大")
+        expectEqual(island(0, topLyrics: true).centeredControls, false, "顶行歌词和居中控制互斥")
+        expectEqual(R.rowHeight, 80, "副行: 大字号下歌词行仍有调高空间")
         expectEqual(R.twoLineStackHeight, 31, "副行: 15 + 3 + 13 = 31")
         expectEqual(R.twoLineStackHeight <= R.rowHeight, true,
                     "副行: 两行叠起来必须塞进行高,否则卡片高度公式要多一个入参")
         expectEqual((R.rowHeight - R.twoLineStackHeight) / 2 >= 4, true, "副行: 上下各留至少 4pt,别贴边")
 
-        // 「字体」组:主行字号可调、行高仍是 44。范围上限必须让两行 + 间距仍塞进去且上下各留 ≥ 4pt ——
+        // 「字体」组:主行字号可调、行高随内容变化。范围上限必须让两行 + 间距仍塞进去且上下各留 ≥ 4pt ——
         // 这条不变量比"17 这个数"更重要,改范围先过这里;默认字号下三个度量逐个等于改动前的硬编码(升级不变样)。
         expectEqual(R.mainLineHeight(fontSize: R.defaultMainFontSize), 15, "字体: 默认 13pt 的主行高度仍是 15")
         expectEqual(R.mainLineHeight, 15, "字体: 不带字号的默认主行高度也是 15")
         expectEqual(R.secondaryLineHeight, 13, "字体: 副行 11pt 高度仍是 13")
-        expectEqual(R.secondaryFontSize, 11, "字体: 副行字号固定 11,不随主行变")
+        expectEqual([17, 24, 32].map { R.secondaryFontSize(forMain: $0) }, [11, 15, 20], "字体: 原字号不变，大字档同步放大副行")
         expectEqual(R.mainFontSizeRange.contains(R.defaultMainFontSize), true, "字体: 默认字号落在合法区间内")
         expectEqual(R.mainFontSizeRange.lowerBound < R.defaultMainFontSize, true, "字体: 区间要能往小调")
         let maxStack = R.twoLineStackHeight(fontSize: R.mainFontSizeRange.upperBound)
-        expectEqual(maxStack <= R.rowHeight, true, "字体: 最大字号下两行仍塞进 44(\(maxStack))")
+        expectEqual(maxStack <= R.rowHeight, true, "字体: 最大字号下两行仍塞进歌词行(\(maxStack))")
         expectEqual((R.rowHeight - maxStack) / 2 >= 4, true, "字体: 最大字号下上下仍各留 ≥ 4pt(\(maxStack))")
         expectEqual(R.clampedMainFontSize(99), R.mainFontSizeRange.upperBound, "字体: 越界字号夹回上限")
         expectEqual(R.clampedMainFontSize(1), R.mainFontSizeRange.lowerBound, "字体: 越界字号夹回下限")
@@ -1562,12 +1706,12 @@ func runNotchTests() {
         expectEqual(OverlayFontWeight.semibold.lighter(by: OverlayFontWeight.notchSecondarySteps), .medium,
                     "字体: 默认档 semibold 推出的副行粗细 = 改动前硬编码的 medium")
 
-        // 「高度」:上限 44,默认刚好放得下文字;实际高度夹到装得下当前字号和副行为止(上下各留 4pt、不低于换歌歌名条那 26pt)。
+        // 「高度」:上限 80,默认刚好放得下文字;实际高度夹到装得下当前字号和副行为止(上下各留 4pt、不低于换歌歌名条那 26pt)。
         expectEqual(R.contentMinimumRowHeight(fontSize: 13, twoLines: false), 26,
                     "高度: 默认字号单行 15 + 8 = 23,不低于歌名条那 26")
         expectEqual(R.contentMinimumRowHeight(fontSize: 13, twoLines: true), 39, "高度: 默认字号两行 31 + 8 = 39")
-        expectEqual(R.contentMinimumRowHeight(fontSize: 17, twoLines: false), 27, "高度: 最大字号单行 19 + 8 = 27")
-        expectEqual(R.contentMinimumRowHeight(fontSize: 17, twoLines: true), 43, "高度: 最大字号两行 35 + 8 = 43")
+        expectEqual(R.contentMinimumRowHeight(fontSize: 17, twoLines: false), 27, "高度: 17pt单行 19 + 8 = 27")
+        expectEqual(R.contentMinimumRowHeight(fontSize: 17, twoLines: true), 43, "高度: 17pt两行 35 + 8 = 43")
         for size in Int(R.mainFontSizeRange.lowerBound)...Int(R.mainFontSizeRange.upperBound) {
             for twoLines in [false, true] {
                 let floor = R.contentMinimumRowHeight(fontSize: CGFloat(size), twoLines: twoLines)
@@ -1581,15 +1725,15 @@ func runNotchTests() {
                     "高度: 默认设定关着副行刚好放得下一行")
         expectEqual(R.effectiveRowHeight(setting: R.minimumRowHeight, fontSize: 17, twoLines: true), 43,
                     "高度: 默认设定跟着字号变高")
-        expectEqual(R.effectiveRowHeight(setting: 44, fontSize: 13, twoLines: true), 44, "高度: 调到最高就是原来的 44")
+        expectEqual(R.effectiveRowHeight(setting: 44, fontSize: 13, twoLines: true), 44, "高度: 保留原来的 44")
         expectEqual(R.effectiveRowHeight(setting: 30, fontSize: 13, twoLines: false), 30, "高度: 单行调到 30 就画 30")
         expectEqual(R.effectiveRowHeight(setting: 30, fontSize: 13, twoLines: true), 39,
                     "高度: 设得比两行要的矮时撑回 39,不裁字")
         expectEqual(R.effectiveRowHeight(setting: 10, fontSize: 13, twoLines: false), 26, "高度: 越界的小值夹回下限")
-        expectEqual(R.effectiveRowHeight(setting: 99, fontSize: 13, twoLines: false), 44, "高度: 越界的大值夹回上限")
+        expectEqual(R.effectiveRowHeight(setting: 99, fontSize: 13, twoLines: false), R.rowHeight, "高度: 越界的大值夹回上限")
         expectEqual(R.effectiveRowHeight(setting: 30.4, fontSize: 13, twoLines: false), 30, "高度: 按整 pt 画")
         expectEqual(R.effectiveRowHeight(setting: 30, fontSize: 99, twoLines: true),
-                    R.contentMinimumRowHeight(fontSize: 17, twoLines: true), "高度: 越界字号先夹回再算下限")
+                    R.contentMinimumRowHeight(fontSize: 32, twoLines: true), "高度: 越界字号先夹回再算下限")
         // 滑杆写回:拖到最底存成「刚好放得下」,之后关掉副行会跟着矮回一行;拖到别处存原值。
         expectEqual(R.storedRowHeight(fromSlider: 39, fontSize: 13, twoLines: true), R.minimumRowHeight,
                     "高度: 两行时拖到最底存成跟随最小值,不存 39")
@@ -2456,15 +2600,15 @@ func runNotchTests() {
                         "顶行边距契约: 顶行的 padding、耳宽公式、音浪居中、编辑台耳朵热区读同一个 topRowPadding")
             expectEqual(v.contains("NotchCardClip(enabled: !hostClipsCard, outline: controller.cardOutline)"), true,
                         "外轮廓契约: 卡片裁剪的肩膀按这块屏的刘海高度、圆角按设置")
-            expectEqual(v.contains("        } else {\n            style.backdrop\n")
+            expectEqual(sourceHas(v, "style.backdrop(outline: controller.cardOutline, size: size, glassStyle: playback.notchGlassStyle,\ntuning: playback.notchGlassTuning, refreshActive: surfaceVisible && activeCardStyle == .frostedGlass)")
                         && !v.contains("$0.fill(playback.notchCardStyle"), true,
-                        "背景契约: 卡片风格的底是不套形状的整块视图,圆角交给外层裁剪(05 章决策 98)")
+                        "背景契约: 玻璃底部圆角随卡片实际轮廓和动画尺寸变化，肩角由宿主裁切")
             let notchPlaybackBgSrc = (try? String(contentsOf: uiDir.appendingPathComponent("NotchPlayback.swift"),
                                                   encoding: .utf8)) ?? ""
             let coordinatorBgSrc = (try? String(contentsOf: uiDir.deletingLastPathComponent()
                 .appendingPathComponent("PlaybackCoordinator.swift"), encoding: .utf8)) ?? ""
             let layersBody = sourceBody("private func backgroundLayers(size: CGSize)", in: v)
-            expectEqual(sourceHas(layersBody, "let expanded = playback.notchExpandedCardStyle ?? resting\nbackgroundLayer(style: resting, size: size)\nif expanded != resting {\nbackgroundLayer(style: expanded, size: size)\n.animation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {\n$0.opacity(controller.isExpanded ? 1 : 0)\n}")
+            expectEqual(sourceHas(layersBody, "let expanded = playback.notchExpandedCardStyle ?? resting\nbackgroundLayer(style: resting, size: size)\n.animation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {\n$0.opacity(expanded == .frostedGlass && resting != expanded && controller.isExpanded ? 0 : 1)\n}\nif expanded != resting {\nbackgroundLayer(style: expanded, size: size)\n.animation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {\n$0.opacity(controller.isExpanded ? 1 : 0)\n}")
                         && v.contains("backgroundLayers(size: proxy.size)"), true,
                         "展开背景契约: 展开风格不同时叠一层、按展开与否淡入淡出,相同时只画一层(05 章决策 123)")
             // 淡入曲线只套在 opacity 上:整层的 `.animation(_:value:)` 会把展开那一拍这层的尺寸也带走,跟卡片外形那条弹簧对不上。
@@ -2685,10 +2829,17 @@ func runNotchTests() {
                         && !v.contains("notchShowsTrackDrop"), true,
                         "换歌翻牌契约: 耳朵里的封面一直走翻牌,「换歌时显示歌名」只管歌名条")
             let dropSrc = src("NotchTrackChangeViews.swift")
+            expectEqual(v.contains("titleFont: playback.mainFont, artistFont: playback.mainDetailFont")
+                        && dropSrc.contains(".font(titleFont)") && dropSrc.contains(".font(artistFont)")
+                        && v.contains("font: playback.mainFont, restingOpacity:")
+                        && v.contains("font: playback.mainDetailFont, restingOpacity:"), true,
+                        "换歌与展开的曲目信息都沿用正文和同字号细体")
             expectEqual(dropSrc.contains("Image(systemName: \"music.note\")")
                         && dropSrc.contains(".foregroundStyle(.white.opacity(0.96))")
-                        && dropSrc.contains("scrim.modifier(NotchTrackDropReveal(progress: progress, travel: 0))"), true,
-                        "换歌翻牌契约: 歌名白字、颜色只给音符,暗晕只在有歌名时出现")
+                        && sourceHas(dropSrc, "if showsScrim {\n scrim.modifier(NotchTrackDropReveal(progress: progress, travel: 0))")
+                        && v.contains("showsScrim: activeCardStyle != .frostedGlass")
+                        && dropSrc.contains(".shadow(color: .black.opacity("), true,
+                        "换歌翻牌契约: 玻璃上歌名只留字影，封面上的暗晕随歌名淡入淡出")
             expectEqual(sourceHas(rootSrc, "if controller.trackDrop != nil {\n            return NotchTrackDropStrip.revealAnimation")
                         && sourceHas(rootSrc, "if wasDropping {\n            return NotchTrackDropStrip.retractAnimation")
                         && rootSrc.contains(".onChange(of: controller.trackDrop != nil) { _, dropping in wasDropping = dropping }")
@@ -2955,12 +3106,10 @@ func runNotchTests() {
         expectEqual(!stage.contains("var isAdBreakNow: Bool { false }")
                     && stage.contains("if self.isAdBreakNow != isAd { self.isAdBreakNow = isAd }"), true,
                     "广告态契约: 预览 chrome 的 isAdBreakNow 跟真窗口同源(预览也画广告态)")
-        // 用户要的两件(圈图:「广告时候的灵动岛的配色帮我设置为和机器刘海一样的
-        // 纯黑色」「在左耳那边加上一个广告的标识图标」)。都钉住,因为它们各自很容易被后来的
-        // 改动无声抹掉:纯黑那条是一个 `||` 分支,左耳那条夹在两个 else if 之间。
-        expectEqual(sourceHas(view, "Color.black\n.opacity(controller.isCollapsed ? 1 : 0)\nColor.black\n.animation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {\n$0.opacity(isIdleNoTrack || controller.isAdBreakNow ? 1 : 0)\n}")
+        // 玻璃在收起、停播和广告时都继续取背景，其他风格保留原来的黑底。
+        expectEqual(sourceHas(view, "if activeCardStyle != .frostedGlass {\nColor.black\n.opacity(controller.isCollapsed ? 1 : 0)\nColor.black\n.animation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {\n$0.opacity(isIdleNoTrack || controller.isAdBreakNow ? 1 : 0)\n}")
                     && !sourceHas(view, "value: isIdleNoTrack || controller.isAdBreakNow"), true,
-                    "广告态契约: 广告期间整卡盖成纯黑(跟无曲目同一层 Color.black,收起态那层跟外层弹簧);淡入曲线只套在 opacity 上(05 章决策 179)")
+                    "玻璃不盖黑底，其他风格在广告、空闲和收起时保留原来的遮罩")
         // 「恒显示」是定好的口径(任何广告都固定显示),不是忘了加条件 ——
         // 钉住它,免得以后有人看见"广告有缩略图时喇叭把图顶掉了"当成 bug 修回去。
         expectEqual(view.contains("} else if controller.isAdBreakNow {"), true,
@@ -3529,6 +3678,10 @@ func runNotchTests() {
         expectEqual(controller.components(separatedBy: "removeObserver(occlusionObserver)").count - 1, 4,
                     "可见性契约: deinit、换窗口、重挂遮挡通知前与 teardown 都摘掉旧的那条")
         let notchWindow = read("NotchLyricsWindow.swift")
+        expectEqual(sourceHas(notchWindow, "hidesOnDeactivate = false")
+                    && sourceHas(notchWindow, ".canJoinAllSpaces, .fullScreenAuxiliary")
+                    && sourceHas(notchWindow, "level = .screenSaver"), true,
+                    "切到其他应用或全屏桌面时保留置顶非激活面板")
         expectEqual(sourceHas(controller, """
             if !presentsOnLockScreen {
                 activeSpaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
@@ -3627,6 +3780,14 @@ func runNotchTests() {
                     && sourceHas(controller, "AppSettings.shared.$notchCollapsesDuringAds.removeDuplicates().sink"), true,
                     "广告时收起契约: 暂停、广告各看各的开关,每个实例自己订阅「广告时收起」")
         let notchAppSettings = read("../Settings/AppSettings.swift")
+        expectEqual(sourceHas(notchAppSettings, "static let defaultNotchHideInFullScreen = false")
+                    && sourceHas(notchAppSettings, "notchHideInFullScreen = (defaults.object(forKey: Keys.notchHideInFullScreen) as? Bool)\n?? Self.defaultNotchHideInFullScreen"), true,
+                    "全屏时默认保留灵动岛，已有的手动隐藏偏好优先")
+        expectEqual(sourceHas(notchAppSettings, "static let defaultNotchGlassStyle = LyricsGlassStyle.default")
+                    && sourceHas(notchAppSettings, "notchGlassStyle = defaults.string(forKey: Keys.notchGlassStyle)\n.flatMap(LyricsGlassStyle.init(rawValue:)) ?? Self.defaultNotchGlassStyle")
+                    && sourceHas(read("NotchSettingsRows.swift"), "LyricsGlassPicker(selection: $settings.notchGlassStyle, tuning: $settings.notchGlassTuning)")
+                    && sourceHas(read("NotchSettingsRows.swift"), "settings.notchGlassStyle = AppSettings.defaultNotchGlassStyle"), true,
+                    "灵动岛玻璃单独重置，初始值与整个风格重置共用玻璃默认样式")
         expectEqual(sourceHas(notchAppSettings, "notchCollapsesDuringAds = collapsesWhenPaused\n            defaults.set(collapsesWhenPaused, forKey: Keys.notchCollapsesDuringAds)")
                     && notchStageSource(read).contains("settings.notchCollapsesDuringAds = AppSettings.defaultNotchCollapsesDuringAds"), true,
                     "广告时收起契约: 没存过时继承「暂停时收起」(原来那颗连广告一起收)并写回;「恢复默认」覆盖它")
@@ -3639,7 +3800,7 @@ func runNotchTests() {
         expectEqual(sourceHas(controller, "let screen = resolvedScreen()\n        let covered = FullScreenSpaces.covers("), true,
                     "全屏契约: 按这扇窗自己所在的屏判,不看别的屏")
         expectEqual(controller.contains("let hide = !presentsOnLockScreen && NotchVisibility.fullScreenHides(enabled: enabled, coveredByFullScreenApp: covered)"), true,
-                    "全屏契约: 全屏一律整卡隐藏,判据走 Core;锁屏那份不认(锁屏上没有全屏 App)")
+                    "全屏契约: 启用全屏隐藏后按 Core 判定整卡显隐，锁屏单独处理")
         expectEqual(controller.contains("safeAreaInsets.top ?? 0) > 0") || controller.contains("lyricsOffByFullScreen"), false,
                     "全屏契约: 不再按有没有刘海区别对待(刘海屏也整卡隐藏,不是只收歌词行)")
         expectEqual(controller.contains("subscriptions.removeAll()"), true, "全屏契约: teardown 摘掉订阅")
@@ -3697,8 +3858,13 @@ func runNotchTests() {
                     "快捷操作契约: 编辑区改格子不包 withAnimation")
         expectEqual(sourceHas(read("NotchChromeSource.swift"), "expandedQuickActionRows: NotchQuickEdit.shownRowCount(quickSlots, visibleSlots: expandedQuickVisibleSlots, editing: quickEditing)"), true,
                     "快捷操作契约: 卡片布局按用了几行留头部高度")
-        expectEqual(sourceHas(read("../SettingsView.swift"), "NotchBehaviorToggleTile(item: .expandedShowsQuickActions)\n            }\n            NotchQuickActionsEditor()"), true,
-                    "快捷操作契约: 「展开时」浮层里快捷操作开关下面是格子编辑区")
+        let expandedSettings = sourceBody("struct NotchExpandedSettingsRows: View {", in: read("../SettingsView.swift"))
+        expectEqual(sourceHas(expandedSettings, "SettingsRowGroupStack {\nNotchQuickActionsEditor()")
+                    && sourceHas(expandedSettings, "NotchBehaviorToggleTile(item: .expandedShowsQuickActions)")
+                    && sourceHas(expandedSettings, "isOn: $settings.notchInlineHeader")
+                    && sourceHas(expandedSettings, "isOn: actionVisible(.toggleLyrics)")
+                    && sourceHas(expandedSettings, "isOn: actionVisible(.close)"), true,
+                    "展开时的编辑区在最上面，总开关、合并顶行和两颗快捷按钮各有开关")
         expectEqual(sourceHas(read("NotchSettingsRows.swift"), "settings.notchQuickSlots = .default"), true,
                     "快捷操作契约: 「展开时」恢复默认连格子一起恢复")
         expectEqual(sourceHas(view, "case .shuffle, .repeatMode: return playback.fullPlaybackMode != nil"), true,
@@ -3766,7 +3932,7 @@ func runNotchTests() {
                         "打开菜单栏面板: 存了再读回来还在原格")
             expectEqual(NotchQuickSlots.fromStored([["close", "menubar-panels"]], legacy: nil).rows[0].prefix(2).map { $0 },
                         [.close, nil], "打开菜单栏面板: 认不出的值读回来是空格,别的格不动")
-            expectEqual(NotchQuickSlots.default.addingToFirstEmpty(.menuBarPanel, visibleSlots: 8).rows[0][7], .menuBarPanel,
+            expectEqual(NotchQuickSlots.default.addingToFirstEmpty(.menuBarPanel, visibleSlots: 8).rows[0][6], .menuBarPanel,
                         "打开菜单栏面板: 点一下放进第一个空格")
         }
         // 「打开菜单栏面板」的画法与动作:跟空闲面板那颗同图标、同文案、同动作;任何时候都画得出。
@@ -3813,7 +3979,7 @@ func runNotchTests() {
             expectEqual(NotchQuickSlots(rows: [[], [nil, nil, .close]]).usedRowCount(visibleSlots: 12), 2, "格子: 第二行看得见的格子里有东西就是两行")
             expectEqual(NotchQuickSlots(rows: [[], [nil, nil, .close]]).usedRowCount(visibleSlots: 2), 1,
                         "格子: 第二行的键全在看不见的格子里(卡片调窄后)不空留一行(05 章决策 143)")
-            expectEqual(NotchQuickSlots.default.placed, [.close, .settings, .lastfm, .toggleLyrics, .searchLyrics, .favorite], "格子: 已放的键不算分隔线")
+            expectEqual(NotchQuickSlots.default.placed, [.close, .settings, .lastfm, .toggleLyrics, .favorite], "默认隐藏搜索歌词，已放的键不算分隔线")
             expectEqual(NotchQuickSlots(rows: [[nil, .close, nil, .settings]]).lastFilled(row: 0), 3, "格子: 最左一格有东西的位置")
             // 放、挪、清
             let base = NotchQuickSlots(rows: [[.close, nil, .settings]])
@@ -3877,18 +4043,28 @@ func runNotchTests() {
                                                              showsActions: true, actionRows: 2), 46,
                         "高度: 两行格子 22 + 2 + 22,比三行文字高")
             expectEqual(NotchExpandedMetrics.trackInfoHeight(showsArtwork: true, showsTitle: true, showsArtist: true, showsAlbum: true,
-                                                             showsActions: true, actionRows: 1), 39, "高度: 一行时还是文字说了算")
+                                                             showsActions: true, actionRows: 1), 45, "高度: 一行时还是文字说了算")
             expectEqual(NotchExpandedMetrics.trackInfoHeight(showsArtwork: false, showsTitle: false, showsArtist: false, showsAlbum: false,
                                                              showsActions: false, actionRows: 2), 0, "高度: 快捷操作关着时行数不算")
         }
-        expectEqual(sourceHas(view, "label: favorited ? L10n.t(\"取消喜欢\") : L10n.t(\"喜欢\"), lit: favorited) {\n                        PlaybackCoordinator.shared.toggleFavorited()"), true,
-                    "快捷操作契约: 喜欢键走 toggleFavorited,已喜欢时点亮")
+        expectEqual(sourceHas(view, "label: favorited ? L10n.t(\"取消喜欢\") : L10n.t(\"喜欢\")) {\n                        PlaybackCoordinator.shared.toggleIslandFavorite()"), true,
+                    "快捷操作契约: 喜欢键向播放器核实状态，实心和空心使用同一种颜色")
+        let centered = sourceBody("private var centeredPlaybackControls: some View", in: read("NotchLyricsView+TopRow.swift"))
+        expectEqual([sourceHas(centered, "state.map { $0 ? \"heart.fill\" : \"heart\" } ?? \"heart.slash\"")
+                     && sourceHas(centered, "tint: accentOrWhite, glyphOpacity: state == nil ? 0.7 : 1"),
+                     sourceHas(centered, "PlaybackCoordinator.shared.toggleIslandFavorite()"),
+                     sourceHas(centered, ".disabled(controller.isAdBreakNow)")], [true, true, true],
+                    "常驻爱心: 已赞实心、未赞空心，读不到状态仍可点按补授权，广告期间禁用")
+        expectEqual([sourceHas(controller, "Publishers.CombineLatest4($isVisible, $isSurfaceVisible, $hasTrack, $isAdBreakNow)"),
+                     sourceHas(controller, "centered || (expanded && actions && slots.placed.contains(.favorite))"),
+                     sourceHas(controller, ".switchToLatest()\n.sink { _ in PlaybackCoordinator.shared.refreshVisibleFavorite() }")],
+                    [true, true, true], "可见时同步播放器中的点赞变化，收起快捷操作或隐藏窗口后停表")
         expectEqual(sourceHas(view, "(lit ? 1 : (dimmed ? 0.4 : 0.75))")
                     && sourceHas(view, "glyphOpacity: opacity,\n                               restingLevel: lit ? 0.16 : 0"), true,
                     "快捷操作契约: 点亮样式同随机 / 循环键(字形全亮 + 0.16 淡底)")
         expectEqual(view.contains("p.$isFavorited.removeDuplicates().sink { [weak self] in self?.isFavorited = $0 }"), true,
                     "快捷操作契约: 灵动岛镜像协调器的 isFavorited")
-        expectEqual(sourceHas(controller, "if hoverOpening, expandedShowsQuickActions, !isAdBreakNow {\n            PlaybackCoordinator.shared.refreshFavorited()"), true,
+        expectEqual(sourceHas(controller, "if hoverOpening, expandedShowsQuickActions || centeredControls, !isAdBreakNow {\n            PlaybackCoordinator.shared.refreshFavorited()"), true,
                     "快捷操作契约: 展开时回读一次喜欢状态")
         expectEqual(controller.contains("let hoverOpening = opening && expandedByUser && !alertHold && !milestoneHold")
                     && controller.contains("if hoverOpening, expandedShowsControls || placed.contains(.shuffle) || placed.contains(.repeatMode),"), true,
@@ -3942,7 +4118,7 @@ func runNotchTests() {
                     "显隐: 「发现新播放器」提醒挂着时即使没在播也要显示")
         expectEqual(V.shouldShow(isVisible: true, hideWhenNotPlaying: false, isPlaying: true, alertHold: false,
                                  coveredByFullScreen: true), false,
-                    "显隐: 全屏 Space = 藏,在播也藏")
+                    "显隐: 选择全屏时隐藏，在播也藏")
         expectEqual(V.shouldShow(isVisible: true, hideWhenNotPlaying: true, isPlaying: false, alertHold: true,
                                  coveredByFullScreen: true), false,
                     "显隐: 全屏压过「发现新播放器」提醒")
@@ -3964,7 +4140,7 @@ func runNotchTests() {
 
 
         expectEqual(V.fullScreenHides(enabled: true, coveredByFullScreenApp: true), true,
-                    "全屏处理: 全屏 Space 整卡隐藏,刘海屏也一样(不再只收歌词行)")
+                    "全屏处理: 启用全屏隐藏时整卡隐藏，刘海屏也一样")
         expectEqual(V.fullScreenHides(enabled: false, coveredByFullScreenApp: true), false, "全屏处理: 开关关着不处理")
         expectEqual(V.fullScreenHides(enabled: true, coveredByFullScreenApp: false), false, "全屏处理: 不在全屏 Space 不处理")
 
@@ -4060,8 +4236,8 @@ func runNotchTests() {
                              ("LyricsWindowView", window), ("EditorialNotes", store)] {
             expectEqual(text.isEmpty, false, "专辑简介契约: 读到 \(name).swift")
         }
-        expectEqual(sourceHas(view, "if fields && controller.expandedTrackInfoShowsAlbum {\n                trackInfoAlbumLine"), true,
-                    "专辑简介契约: 灵动岛只在开了「显示专辑」时画那一行")
+        expectEqual(sourceHas(view, "if fields && controller.expandedTrackInfoShowsAlbum && !controller.usesInlineHeader {\n                trackInfoAlbumLine"), true,
+                    "分行布局保留「显示专辑」和专辑简介，合并顶行只显示歌名和歌手")
         expectEqual(view.contains("tappable: !playback.album.isEmpty || !playback.youtubeMusicAlbum.isEmpty) { controller.toggleEditorial(.album) }"),
                     true,
                     "专辑简介契约: 灵动岛展开态点专辑名开 / 关浮框")
@@ -4479,6 +4655,32 @@ func runNotchTests() {
 
     // ---- 展开态多行歌词 ----
     do {
+        for points in 11...32 {
+            let size = CGFloat(points)
+            let main = ceil(size * 1.18)
+            let secondary = ceil(NotchLyricRowMetrics.secondaryFontSize(forMain: size) * 1.18)
+            let text = NotchTextMetrics(fontSize: size, mainHeight: main, secondaryHeight: secondary)
+            expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: true, showsArtist: true, showsAlbum: false, text: text),
+                        2 * main + M.trackInfoLineSpacing, "歌名和歌手与正文同号，两行都放得下")
+            for sub in [false, true] {
+                let pitch = main + 7 + (sub ? ceil(6 + size * 0.12) + secondary : 0)
+                for lines in M.lyricListLineCounts {
+                    let h = M.lyricListHeight(lineCount: lines, secondaryRow: sub, text: text)
+                    let p = M.lyricListPlacement(height: h, secondaryRow: sub, text: text)
+                    let banner = M.lyricListBannerRow(height: h, secondaryRow: sub, text: text)
+                    expectEqual(h, CGFloat(lines) * pitch, "展开歌词随字号变化，不裁掉边缘行")
+                    expectEqual(p.gapRowHeight, pitch - M.lyricListLineSpacing, "间奏和歌词行框同高")
+                    expectEqual(abs(p.activeAnchor * (h - p.gapRowHeight) - CGFloat(lines / 2) * pitch) < 0.001, true,
+                                "展开字号变化后当前句保持居中")
+                    expectEqual(banner.bottomInset, M.lyricListLineSpacing, "横幅跟着放大后的末行")
+                }
+            }
+        }
+        let kai = NotchTextMetrics(fontSize: 22, mainHeight: 30, secondaryHeight: 20)
+        expectEqual(M.lyricListHeight(lineCount: 5, secondaryRow: false, text: kai), 185,
+                    "同为 22pt，楷体按实测 30pt 行框留足五行")
+        expectEqual(M.trackInfoHeight(showsArtwork: false, showsTitle: true, showsArtist: true, showsAlbum: false, text: kai),
+                    61, "合并顶行时楷体歌名和歌手均有完整行高")
         expectEqual(M.lyricListPitch(secondaryRow: false), 23, "多行歌词: 一行 16 + 行距 7")
         expectEqual(M.lyricListPitch(secondaryRow: true), 44, "多行歌词: 带译文 / 读音每行再加 8 + 13")
         expectEqual(M.lyricListHeight(lineCount: 5, secondaryRow: false), 115, "多行歌词: 5 行高 115")
@@ -4629,7 +4831,7 @@ func runNotchTests() {
                     && sourceHas(layerList, "var introAnchor: CGFloat = 0.52")
                     && sourceHas(layerList, "func gapHeight(fontSize: CGFloat) -> CGFloat { gapRowHeight ?? fontSize * 0.5 }"), true,
                     "多行歌词: 歌词窗口的「•••」仍是半个字号、开场仍锚 52%")
-        expectEqual(sourceHas(list, "NotchExpandedMetrics.lyricListPlacement(height: height, secondaryRow: feed.showsSecondaryRow)")
+        expectEqual(sourceHas(list, "NotchExpandedMetrics.lyricListPlacement(height: height, secondaryRow: feed.showsSecondaryRow, text: feed.textMetrics)")
                     && sourceHas(list, "secondary.showsLyricListSecondary(in: MiniLyricsSelection.lines(all, karaoke: karaoke).lazy.map(\\.line))")
                     && !list.contains("feed.secondaryLine.showsLyricListSecondary"), true,
                     "多行歌词: 摆法按这首歌实际有没有小字算行距,不按设置里的副行")

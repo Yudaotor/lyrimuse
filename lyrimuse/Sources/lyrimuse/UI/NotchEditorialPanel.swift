@@ -108,9 +108,9 @@ final class NotchEditorialPanel {
         let content = EditorialNotesContent(card: card, primary: .white, secondary: .white.opacity(0.6))
             .padding(14)
             .frame(width: Self.width, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+            .background {
+                LyricsGlassBackground(shape: RoundedRectangle(cornerRadius: 14, style: .continuous), intensity: .thick)
+            }
             .environment(\.colorScheme, .dark)
             .onHover { onHover($0) }
         let hosting = NSHostingView(rootView: content)

@@ -104,8 +104,8 @@ func runPopoverColumnsTests() {
     expectEqual(sourceHas(earModule, "SettingsNote { Text(note) }"), true, "拆框: 左耳「显示内容」和它下面的说明同一框")
     expectEqual(sourceHas(notchRows, "SettingsRowGroup { equalizerRow } SettingsRowGroup { VStack(spacing: 0) { moduleRows } }"), true,
                 "拆框: 左右耳浮层里音浪、显示内容各一框")
-    expectEqual(sourceHas(notchRows, "SettingsRowGroup { VStack(spacing: 0) { backgroundRows } } SettingsRowGroup { VStack(spacing: 0) { cornerRows } } SettingsRowGroup { progressLineRow }"), true,
-                "拆框: 灵动岛风格浮层里背景、圆角、进度线各一框")
+    expectEqual(sourceHas(notchRows, "SettingsRowGroup { VStack(spacing: 0) { backgroundRows } } SettingsRowGroup { VStack(spacing: 0) { sizeRows } } SettingsRowGroup { VStack(spacing: 0) { cornerRows } } SettingsRowGroup { progressLineRow }"), true,
+                "拆框: 灵动岛风格浮层里背景、尺寸和内移、圆角、进度线各一框")
     let settingsView = code("SettingsView.swift")
     expectEqual(sourceHas(settingsView, "SettingsRowGroup { VStack(spacing: 0) { lookRows(reach) } }\n SettingsRowGroup { VStack(spacing: 0) { secondaryRows(reach) } }"), true, "拆框: 灵动岛歌词行浮层把大框拆开")
     expectEqual(sourceCount(settingsView, "SettingsRowGroup { VStack(spacing: 0) { familyRows } } SettingsRowGroup { sizeRow }"), 1,

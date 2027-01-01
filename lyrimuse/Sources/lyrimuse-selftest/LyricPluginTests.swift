@@ -1629,7 +1629,7 @@ private func lyricPluginPanelsMatchListPage() {
     let card = sourceBody("private struct LyricPluginPanelCard<Trailing: View, Content: View>: View {", in: page)
     expectEqual(sourceHas(card, "SettingsCard(inSheet: true) {") && sourceHas(card, "SettingsCardHeader(title: title) { trailing() }")
                     && sourceHas(card, "SettingsRawRow { content() }"), true,
-                "面板卡: 设计系统的卡(默认圆角、sheet 替身)、列表页同一种卡头、行的内边距")
+                "面板卡: 设计系统的卡(默认圆角、sheet 原生玻璃)、列表页同一种卡头、行的内边距")
     expectEqual(sourceHas(sourceBody("struct SettingsCard<Content: View>: View {", in: design), "var cornerRadius: CGFloat = 10")
                     && sourceHas(design, ".settingsCardBackground(cornerRadius: cornerRadius, inSheet: inSheet)"), true,
                 "面板卡: SettingsCard 默认圆角 10,sheet 里画替身")
@@ -1650,9 +1650,9 @@ private func lyricPluginPanelsMatchListPage() {
 
     // 输入框:设计系统的玻璃输入框,每个都换了,不留原生描边。
     let field = sourceBody("private struct SettingsGlassTextField: ViewModifier {", in: design)
-    expectEqual(sourceHas(field, "if #available(macOS 26.0, *), !glassDisabled {") && sourceHas(field, "SheetGlassStandIn.fieldFill(")
+    expectEqual(sourceHas(field, "if #available(macOS 26.0, *), !glassDisabled {") && sourceHas(field, "field.glassEffect(inSheet ? .clear : .regular, in: shape)")
                     && sourceHas(field, ".textFieldStyle(.plain)") && sourceHas(field, "let shape = Capsule()"), true,
-                "输入框: 设计系统里的玻璃输入框,门控、sheet 替身、旧系统回退")
+                "输入框: 设计系统里的玻璃输入框,门控、sheet 原生玻璃、旧系统回退")
     expectEqual(page.contains(".roundedBorder"), false, "输入框: 面板里没有原生描边输入框")
     let fields = sourceCount(page, "TextField(") - sourceCount(page, "GlassTextField(") + sourceCount(page, "SecureField(")
     expectEqual(fields, 5, "输入框: 地址、设置项的文本和凭据、测试的歌名和歌手")

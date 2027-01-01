@@ -261,9 +261,9 @@ final class NotchQuickAddPanel {
         let content = NotchQuickAddList(visibleSlots: visibleSlots, onPick: onPick)
             .padding(12)
             .frame(width: Self.width, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+            .background {
+                LyricsGlassBackground(shape: RoundedRectangle(cornerRadius: 14, style: .continuous), intensity: .thick)
+            }
             .environment(\.colorScheme, .dark)
             .onHover { onHover($0) }
         let hosting = NotchQuickAddHostingView(rootView: AnyView(content))

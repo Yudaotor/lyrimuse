@@ -1,7 +1,7 @@
 import Foundation
 import LyrimuseCoreBase
 
-/// 灵动岛「预设」:一套外观、内容和「怎么收起」的设置值。内置四套(`builtIns`)+ 用户存的「我的预设」,点一下整套套用。
+/// 灵动岛「预设」:一套外观、内容和「怎么收起」的设置值。内置六套(`builtIns`)+ 用户存的「我的预设」,点一下整套套用。
 ///
 /// 不存「当前选的是哪套」:当前设置也打包成一份(App 侧 `NotchStylePreset.current`),按此刻看得见的样子跟每套比
 /// (`matches`),对不上就是「自定义」。屏幕、宽度、字体、快捷操作排法、隐私和环境类开关不进预设;宽度只带建议:平时宽度的
@@ -25,6 +25,7 @@ public struct NotchStylePreset: Hashable, Identifiable, Sendable {
     /// 「歌词放在」存三档本身和两耳模块,不存合成的四档(`NotchLyricsLocation`)。
     public var showLyrics: Bool
     public var lyricsInTopRow: Bool
+    public var centeredControls = false
     public var leftEar: String
     public var rightEar: String
     public var showsEqualizer: Bool
@@ -83,7 +84,9 @@ extension NotchStylePreset {
         public static let minimal = "builtin-minimal"
         public static let flush = "builtin-flush"
         public static let full = "builtin-full"
-        public static let all = [standard, minimal, flush, full]
+        public static let centered = "builtin-centered"
+        public static let centeredLyrics = "builtin-centered-lyrics"
+        public static let all = [standard, minimal, flush, full, centered, centeredLyrics]
     }
 
     /// 出厂那套(「默认」):每一项都等于 App 里对应的 `AppSettings.defaultNotch*`,selftest 扫源码核对。
@@ -107,13 +110,13 @@ extension NotchStylePreset {
             minSteadyWidth: nil, maxSteadyWidth: nil, fixedExpandedWidth: nil)
     }
 
-    /// 内置四套的展开宽度定值:套哪一套展开宽度都改成它,往宽往窄都调(05 章决策 196)。
+    /// 原有四套的展开宽度定值:套哪一套展开宽度都改成它,往宽往窄都调(05 章决策 196)。
     public static let builtInExpandedWidth: Double = 582
 
-    /// 四套内置预设,顺序即界面顺序。名字由 App 按 id 填(`L10n.t`,切语言不冻结),这里留空。
+    /// 六套内置预设,顺序即界面顺序。名字由 App 按 id 填(`L10n.t`,切语言不冻结),这里留空。
     /// 极简 = 平时纯黑胶囊、不显示歌词,展开跟随封面,贴顶 = 不往下伸(歌词在两耳),完整 = 内容最多(05 章决策 180、182、187、196)。
     /// 平时宽度的建议:默认、完整不带,跟出厂一样由自己调;贴顶 252 宽时刘海两侧每只耳朵只剩约 36pt,放不下一句歌词,抬到 480;
-    /// 极简压到 200(渲染时被耳朵下限顶到刚好放下封面和音浪),见 05 章决策 190。展开宽度四套都定在 `builtInExpandedWidth`。
+    /// 极简压到 200(渲染时被耳朵下限顶到刚好放下封面和音浪),见 05 章决策 190。前四套的展开宽度定在 `builtInExpandedWidth`。
     public static var builtIns: [NotchStylePreset] {
         var standard = factoryDefault
         standard.fixedExpandedWidth = builtInExpandedWidth
@@ -156,8 +159,27 @@ extension NotchStylePreset {
         full.expandedLyricListLines = 5
         full.expandedShowsArtwork = true
 
-        return [standard, minimal, flush, full]
+        var centered = standard
+        centered.id = BuiltInID.centered
+        centered.centeredControls = true
+        centered.cardStyle = "frostedGlass"
+        centered.lyricsAlignment = "center"
+        centered.minSteadyWidth = 360
+        centered.expandedLyricList = false
+        centered.showsProgressLine = false
+        centered.fixedExpandedWidth = nil
+
+        var centeredLyrics = centered
+        centeredLyrics.id = BuiltInID.centeredLyrics
+        centeredLyrics.centeredControls = false
+        centeredLyrics.lyricsInTopRow = true
+        centeredLyrics.expandedShowsControls = false
+        centeredLyrics.expandedShowsQuickActions = false
+        return [standard, minimal, flush, full, centered, centeredLyrics]
     }
+
+    /// 这两项只切换布局，保留展开宽度、暂停和广告期间的收起规则等个人偏好。
+    public var preservesBehavior: Bool { id == BuiltInID.centered || id == BuiltInID.centeredLyrics }
 
     public var isBuiltIn: Bool { BuiltInID.all.contains(id) }
 }
@@ -186,6 +208,7 @@ extension NotchStylePreset {
         var expandedCornerRadius: Double
         var progressLine: NotchProgressLineChoice
         var location: NotchLyricsLocation
+        var centeredControls: Bool
         var leftEar: String
         var rightEar: String
         var equalizerEar: String?
@@ -222,6 +245,7 @@ extension NotchStylePreset {
             expandedCornerRadius: expandedCornerRadius,
             progressLine: NotchProgressLineChoice(shows: showsProgressLine, style: progressLineStyle),
             location: location,
+            centeredControls: centeredControls,
             leftEar: leftEar,
             rightEar: rightEar,
             equalizerEar: showsEqualizer && !rules.yieldsEqualizer(equalizerModule) ? equalizerEar : nil,
@@ -244,7 +268,10 @@ extension NotchStylePreset {
 
     /// 两套此刻看起来是不是同一套(跟 id、名字、建议宽度无关)。
     public func matches(_ other: NotchStylePreset, rules: EarRules) -> Bool {
-        visibleSignature(rules) == other.visibleSignature(rules)
+        var lhs = visibleSignature(rules)
+        let rhs = other.visibleSignature(rules)
+        if preservesBehavior || other.preservesBehavior { lhs.behaviorFlags = rhs.behaviorFlags }
+        return lhs == rhs
     }
 
     /// 当前设置对得上的第一套(内置在前、自存在后);都对不上是 nil,界面上叫「自定义」。
@@ -401,7 +428,7 @@ public struct NotchNarrowedWidths: Codable, Equatable, Sendable {
 extension NotchStylePreset: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, name, cardStyle, expandedCardStyle, cornerRadius, expandedCornerRadius, showsProgressLine, progressLineStyle
-        case showLyrics, lyricsInTopRow, leftEar, rightEar, showsEqualizer, equalizerEar, earLyricsAlignment, lyricsAlignment
+        case showLyrics, lyricsInTopRow, centeredControls, leftEar, rightEar, showsEqualizer, equalizerEar, earLyricsAlignment, lyricsAlignment
         case lyricsColor, lyricsKaraoke, secondaryLine, secondaryFallback, lyricRowShowsArtwork, lyricRowArtworkPosition
         case fadeLyricRowOnHover, expandedShowsNextLine, expandedLyricList, expandedLyricListLines, expandedShowsControls
         case expandedShowsLyricsOffset, expandedShowsQuickActions, expandedShowsArtwork, expandedShowsTrackTitle
@@ -432,6 +459,7 @@ extension NotchStylePreset: Codable {
         progressLineStyle = raw(.progressLineStyle, d.progressLineStyle)
         showLyrics = bool(.showLyrics, d.showLyrics)
         lyricsInTopRow = bool(.lyricsInTopRow, d.lyricsInTopRow)
+        centeredControls = bool(.centeredControls, d.centeredControls)
         leftEar = string(.leftEar, d.leftEar)
         rightEar = string(.rightEar, d.rightEar)
         showsEqualizer = bool(.showsEqualizer, d.showsEqualizer)
@@ -478,6 +506,7 @@ extension NotchStylePreset: Codable {
         try c.encode(progressLineStyle.rawValue, forKey: .progressLineStyle)
         try c.encode(showLyrics, forKey: .showLyrics)
         try c.encode(lyricsInTopRow, forKey: .lyricsInTopRow)
+        try c.encode(centeredControls, forKey: .centeredControls)
         try c.encode(leftEar, forKey: .leftEar)
         try c.encode(rightEar, forKey: .rightEar)
         try c.encode(showsEqualizer, forKey: .showsEqualizer)

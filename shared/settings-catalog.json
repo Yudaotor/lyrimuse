@@ -665,7 +665,52 @@
         "悬浮歌词",
         "颜色"
       ],
-      "title" : "毛玻璃背景"
+      "title" : "背景"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "悬浮歌词",
+        "颜色"
+      ],
+      "title" : "玻璃样式"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "悬浮歌词",
+        "颜色"
+      ],
+      "title" : "实时刷新"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "悬浮歌词",
+        "颜色"
+      ],
+      "title" : "玻璃透明度"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "悬浮歌词",
+        "颜色"
+      ],
+      "title" : "模糊"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "悬浮歌词",
+        "颜色"
+      ],
+      "title" : "变暗"
     },
     {
       "dest" : "tab:appearance",
@@ -957,7 +1002,79 @@
         "灵动岛",
         "风格"
       ],
+      "title" : "灵动岛高度"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "风格"
+      ],
+      "title" : "封面内移"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "风格"
+      ],
+      "title" : "音浪内移"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "风格"
+      ],
       "title" : "展开背景"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "风格"
+      ],
+      "title" : "玻璃样式"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "风格"
+      ],
+      "title" : "实时刷新"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "风格"
+      ],
+      "title" : "玻璃透明度"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "风格"
+      ],
+      "title" : "模糊"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "风格"
+      ],
+      "title" : "变暗"
     },
     {
       "dest" : "tab:appearance",
@@ -1036,6 +1153,15 @@
         "灵动岛"
       ],
       "title" : "展开宽度"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "歌词行"
+      ],
+      "title" : "隐藏歌词"
     },
     {
       "dest" : "tab:appearance",
@@ -1180,6 +1306,33 @@
         "字体"
       ],
       "title" : "字号"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "展开时"
+      ],
+      "title" : "合并到顶行"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "展开时"
+      ],
+      "title" : "隐藏歌词按钮"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "展开时"
+      ],
+      "title" : "关闭灵动岛按钮"
     },
     {
       "dest" : "tab:appearance",

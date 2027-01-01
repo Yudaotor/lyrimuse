@@ -1392,7 +1392,7 @@ struct OnboardingView: View {
         .foregroundStyle(.secondary)
     }
 
-    /// 「选择灵动岛样式」:四套内置预设排成 2×2 大卡,说明写在卡下面;点一下整套套用,走设置页同一个入口
+    /// 「选择灵动岛样式」:内置预设排成两列,说明写在卡下面;点一下整套套用,走设置页同一个入口
     /// `applyKeepingUnsaved`,屏幕顶上的灵动岛立刻跟着变。不选就保持当前设置。当前设置跟哪套都对不上、或存着
     /// 「之前的自定义」时,网格下面多一行那张卡(`UnsavedNotchPresetSnapshot.onboardingCard`),点一下恢复。
     /// 示意图按当前屏幕决定画不画刘海。见 14 章决策 267。
@@ -1407,7 +1407,7 @@ struct OnboardingView: View {
                     OnboardingNotchPresetCard(preset: preset, title: preset.name,
                                               detail: NotchStylePreset.builtInHelp(preset.id) ?? "",
                                               isCurrent: preset.matches(current, rules: rules),
-                                              showsNotch: hasNotchedScreen) {
+                                              showsNotch: hasNotchedScreen && !preset.centeredControls) {
                         preset.applyKeepingUnsaved(to: settings)
                     }
                 }

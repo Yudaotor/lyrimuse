@@ -30,10 +30,10 @@ final class NotchLyricsWindow: ScreenClampedPanel {
         // 悬浮窗那种浮在桌面上方的阴影观感,直接关掉阴影,而不是想办法把阴影完全画到
         // 窗口外面。
         hasShadow = false
-        // 磨砂玻璃背景(.thickMaterial)本身会跟随当前 NSAppearance 在浅色/深色两套
-        // 材质之间切换——这个悬浮窗设计上任何时候都该是深色磨砂(白字), 不该因为用户
-        // 系统外观是浅色模式就跟着变成一块刺眼的白色玻璃。固定成 .darkAqua。
+        // 白字控件和旧系统的毛玻璃统一按深色外观绘制。
         appearance = NSAppearance(named: .darkAqua)
+        // 切到别的应用仍保留非激活面板，显隐由控制器按用户设置决定。
+        hidesOnDeactivate = false
         // 经典悬浮窗用 .floating 就够了,因为它平时待在屏幕中段,从没需要跟系统菜单栏
         // 抢那一条像素。这个新样式恰恰要贴到菜单栏/刘海所在的那一整条——.floating(3)和
         // .statusBar(25,仅比 .mainMenu=24 高一级)都不够,frame 就算顶到了 y=0、

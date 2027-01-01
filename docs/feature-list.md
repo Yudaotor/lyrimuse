@@ -54,6 +54,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Hide for instrumentals and songs without lyrics](#feature-hide-when-no-lyrics) | Settings › Lyrics Display › Floating Lyrics › Behavior › Hide When No Lyrics |
 | [Song title when there are no lyrics](#feature-title-when-no-lyrics) | Settings › Lyrics Display › Floating Lyrics › Behavior › Show Title When No Lyrics |
 | [Step aside during ads](#feature-hide-during-ads) | Settings › Lyrics Display › Floating Lyrics › Behavior › Hide During Ads |
+| [Notch steps aside in full screen](#feature-hide-in-full-screen) | Settings › Lyrics Display › Notch › Behavior › Hide in Full Screen |
 | [Notch on the Lock Screen](#feature-notch-show-on-lock-screen) | Settings › Lyrics Display › Notch › Behavior › Show on Lock Screen |
 | [Floating lyrics step aside in full screen](#feature-overlay-hide-in-full-screen) | Settings › Lyrics Display › Floating Lyrics › Behavior › Hide in Full Screen |
 | [Fade the notch lyric row on hover](#feature-notch-lyric-row-fade) | Settings › Lyrics Display › Notch › Lyric Row › Fade on Hover |
@@ -345,6 +346,10 @@ A Dynamic Island-style capsule beside the notch at the top of the screen; Macs w
 - Settings: Keyboard Shortcuts › Show/Hide Notch Lyrics
 - Settings: Keyboard Shortcuts › Peek at Notch Lyrics
 - Settings: Lyrics Display › Notch › Expanded › Quick Actions
+- Settings: Lyrics Display › Notch › Lyric Row › Hide Lyrics
+- Settings: Lyrics Display › Notch › Expanded › Combine in top row
+- Settings: Lyrics Display › Notch › Expanded › Hide lyrics button
+- Settings: Lyrics Display › Notch › Expanded › Close island button
 
 <a id="feature-live-activities"></a>
 
@@ -501,7 +506,7 @@ Font (the system's, or your own .ttf / .otf), size, weight, text and background 
 - Settings: Lyrics Display › Notch › Lyric Row › Lyrics Color
 - Settings: Lyrics Display › Menu Bar › Color › Rainbow
 - Settings: Lyrics Display › Floating Lyrics › Font › Font
-- Settings: Lyrics Display › Floating Lyrics › Color › Frosted Glass Background
+- Settings: Lyrics Display › Floating Lyrics › Color › Background
 - Settings: Lyrics Display › Floating Lyrics › Color › Text Opacity
 - Settings: Lyrics Display › Floating Lyrics › Color › Outline Width
 - Settings: Keyboard Shortcuts › Increase Floating Lyrics Font Size
@@ -635,7 +640,7 @@ While the player is playing an ad, floating lyrics and the mini lyrics window ca
 
 Notch lyrics tuck away while a video, game or any app is full screen.
 
-- On by default
+- Off by default
 - Settings: Lyrics Display › Notch › Behavior › Hide in Full Screen
 
 <a id="feature-notch-show-on-lock-screen"></a>
@@ -1109,7 +1114,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 423 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 440 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1231,7 +1236,12 @@ Every setting in the Settings window, by where it lives: 423 in all. Type a name
 - **Unsung Color**
 - **Translation Color**
 - **Background Color**
-- **Frosted Glass Background**
+- **Background**
+- **Glass style**
+- **Live refresh**
+- **Glass transparency**
+- **Blur**
+- **Dimming**
 - **Glass Density**
 - **Match Controls to Theme**: The bar and icons use the background and text colors of the lyrics
 
@@ -1287,7 +1297,15 @@ Every setting in the Settings window, by where it lives: 423 in all. Type a name
 
 ### Lyrics Display › Notch › Style
 
+- **Island Height**
+- **Cover inset**
+- **Waveform inset**
 - **Expanded Background**
+- **Glass style**
+- **Live refresh**
+- **Glass transparency**
+- **Blur**
+- **Dimming**
 - **Corners**
 - **Expanded Corners**
 - **Progress Line**: Shows playback progress when not expanded
@@ -1299,6 +1317,7 @@ Every setting in the Settings window, by where it lives: 423 in all. Type a name
 
 ### Lyrics Display › Notch › Lyric Row
 
+- **Hide Lyrics**
 - **Show Lyrics In**
 - **Alignment in Ears**
 - **Alignment**
@@ -1321,6 +1340,9 @@ Every setting in the Settings window, by where it lives: 423 in all. Type a name
 
 ### Lyrics Display › Notch › Expanded
 
+- **Combine in top row**
+- **Hide lyrics button**
+- **Close island button**
 - **Multi-Line Lyrics**: Shows several lines of lyrics when expanded, with the current line lighting up word by word
 - **Lines**
 - **Show Playback Controls**

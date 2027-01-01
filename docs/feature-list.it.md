@@ -54,6 +54,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Nascondi se non c’è testo](#feature-hide-when-no-lyrics) | Impostazioni › Visualizzazione testo › Testo fluttuante › Comportamento › Nascondi se non c’è testo |
 | [Titolo del brano quando manca il testo](#feature-title-when-no-lyrics) | Impostazioni › Visualizzazione testo › Testo fluttuante › Comportamento › Mostra titolo senza testo |
 | [Si fa da parte durante la pubblicità](#feature-hide-during-ads) | Impostazioni › Visualizzazione testo › Testo fluttuante › Comportamento › Nascondi durante la pubblicità |
+| [Il notch si fa da parte a tutto schermo](#feature-hide-in-full-screen) | Impostazioni › Visualizzazione testo › Notch › Comportamento › Nascondi a tutto schermo |
 | [Notch sulla schermata di blocco](#feature-notch-show-on-lock-screen) | Impostazioni › Visualizzazione testo › Notch › Comportamento › Mostra in schermata di blocco |
 | [Il testo fluttuante si fa da parte a tutto schermo](#feature-overlay-hide-in-full-screen) | Impostazioni › Visualizzazione testo › Testo fluttuante › Comportamento › Nascondi a tutto schermo |
 | [Sfuma la riga del testo del notch al passaggio del mouse](#feature-notch-lyric-row-fade) | Impostazioni › Visualizzazione testo › Notch › Riga del testo › Sfuma al passaggio del mouse |
@@ -345,6 +346,10 @@ Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce 
 - Impostazioni: Scorciatoie da tastiera › Mostra/nascondi testo nel notch
 - Impostazioni: Scorciatoie da tastiera › Espandi il notch per un attimo
 - Impostazioni: Visualizzazione testo › Notch › Espanso › Azioni rapide
+- Impostazioni: Visualizzazione testo › Notch › Riga del testo › Nascondi testo
+- Impostazioni: Visualizzazione testo › Notch › Espanso › Raggruppa in alto
+- Impostazioni: Visualizzazione testo › Notch › Espanso › Pulsante Nascondi testo
+- Impostazioni: Visualizzazione testo › Notch › Espanso › Pulsante Chiudi isola
 
 <a id="feature-live-activities"></a>
 
@@ -501,7 +506,7 @@ Font (quello di sistema o un tuo .ttf / .otf), dimensione, spessore, colori del 
 - Impostazioni: Visualizzazione testo › Notch › Riga del testo › Colore testo
 - Impostazioni: Visualizzazione testo › Barra dei menu › Colore › Arcobaleno
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Font › Font
-- Impostazioni: Visualizzazione testo › Testo fluttuante › Colore › Sfondo smerigliato
+- Impostazioni: Visualizzazione testo › Testo fluttuante › Colore › Sfondo
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Colore › Opacità testo
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Colore › Spessore contorno
 - Impostazioni: Scorciatoie da tastiera › Ingrandisci testo fluttuante
@@ -635,7 +640,7 @@ Mentre il player riproduce una pubblicità, il testo fluttuante e la finestra te
 
 Il testo nel notch si ritira mentre un video, un gioco o qualsiasi app è a tutto schermo.
 
-- Attiva di default
+- Disattivata di default
 - Impostazioni: Visualizzazione testo › Notch › Comportamento › Nascondi a tutto schermo
 
 <a id="feature-notch-show-on-lock-screen"></a>
@@ -1109,7 +1114,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 423 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 440 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1231,7 +1236,12 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 423 in tutto. 
 - **Colore non cantato**
 - **Colore traduzione**
 - **Colore di sfondo**
-- **Sfondo smerigliato**
+- **Sfondo**
+- **Stile del vetro**
+- **Aggiornamento in tempo reale**
+- **Trasparenza del vetro**
+- **Sfocatura**
+- **Oscuramento**
 - **Densità vetro**
 - **Adatta controlli al tema**: La barra e le icone usano i colori di sfondo e testo
 
@@ -1287,7 +1297,15 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 423 in tutto. 
 
 ### Visualizzazione testo › Notch › Stile
 
+- **Altezza isola**
+- **Margine copertina**
+- **Margine onda**
 - **Sfondo espanso**
+- **Stile del vetro**
+- **Aggiornamento in tempo reale**
+- **Trasparenza del vetro**
+- **Sfocatura**
+- **Oscuramento**
 - **Angoli**
 - **Angoli espansi**
 - **Linea di avanzamento**: Mostra l’avanzamento della riproduzione quando non è espanso
@@ -1299,6 +1317,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 423 in tutto. 
 
 ### Visualizzazione testo › Notch › Riga del testo
 
+- **Nascondi testo**
 - **Testo in**
 - **Allineamento ai lati**
 - **Allineamento**
@@ -1321,6 +1340,9 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 423 in tutto. 
 
 ### Visualizzazione testo › Notch › Espanso
 
+- **Raggruppa in alto**
+- **Pulsante Nascondi testo**
+- **Pulsante Chiudi isola**
 - **Testo su più righe**: Da espanso mostra più righe di testo, con la riga attuale evidenziata parola per parola
 - **Righe**
 - **Mostra controlli**

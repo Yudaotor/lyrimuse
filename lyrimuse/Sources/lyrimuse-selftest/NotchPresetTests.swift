@@ -7,7 +7,7 @@ private typealias W = NotchUnsavedPresetDraft.Widths
 // 套用时灵动岛几何:先撑宽窗口、整批写完只算一次(05 章决策 195)。
 private final class Box { let id: Int; init(_ id: Int) { self.id = id } }
 
-/// 灵动岛预设(Core `NotchStylePreset`,05 章决策 178、180):四套内置的取值、按看得见的样子判等(不比宽度)、套用时的宽度、
+/// 灵动岛预设(Core `NotchStylePreset`,05 章决策 178、180):六套内置的取值、按看得见的样子判等(不比宽度)、套用时的宽度、
 /// 「之前的自定义」记与恢复、我的预设存取(老 JSON 缺字段)、老用户升级零写入(干净默认认成「默认」,两份真实配置分别认成「贴顶」「极简」),
 /// 以及跟 App 的接线:每个 `defaultNotch*` 常量要么进预设、要么写明不进,「默认」跟 App 的出厂值逐项一致。
 func runNotchPresetTests() {
@@ -39,16 +39,16 @@ func runNotchPresetTests() {
         return out
     }
 
-    // ---- 内置四套的取值(05 章「预设」逐项表) ----
+    // ---- 内置六套的取值(05 章「预设」逐项表) ----
     do {
-        expectEqual(builtIns.map(\.id), ["builtin-default", "builtin-minimal", "builtin-flush", "builtin-full"],
-                    "预设: 四套内置,默认排第一")
-        expectEqual(NotchStylePreset.BuiltInID.all, builtIns.map(\.id), "预设: 内置 id 表跟四套一致")
-        expectEqual(fields(NotchStylePreset.factoryDefault).count, 36, "预设: 管 36 个设置")
+        expectEqual(builtIns.map(\.id), ["builtin-default", "builtin-minimal", "builtin-flush", "builtin-full", "builtin-centered", "builtin-centered-lyrics"],
+                    "预设: 六套内置,默认排第一")
+        expectEqual(NotchStylePreset.BuiltInID.all, builtIns.map(\.id), "预设: 内置 id 表跟六套一致")
+        expectEqual(fields(NotchStylePreset.factoryDefault).count, 37, "预设: 管 37 个设置")
         expectEqual(diff(preset("builtin-default")), [:], "预设: 「默认」就是出厂那套")
-        expectEqual(builtIns.map(\.secondaryLine), [.nextLine, .off, .translation, .nextLine],
+        expectEqual(builtIns.map(\.secondaryLine), [.nextLine, .off, .translation, .nextLine, .nextLine, .nextLine],
                     "预设: 「默认」「完整」副行下一句,「极简」歌词行单行(副行关),「贴顶」副行译文")
-        expectEqual(builtIns.map(\.expandedLyricListLines), [5, 3, 3, 5], "预设: 展开多行歌词依次 5 / 3 / 3 / 5 行")
+        expectEqual(builtIns.map(\.expandedLyricListLines), [5, 3, 3, 5, 5, 5], "预设: 展开多行歌词依次 5 / 3 / 3 / 5 / 5 / 5 行")
         expectEqual(diff(preset("builtin-minimal")), [
             "cardStyle": "solidBlack", "expandedCardStyle": "coverArt", "cornerRadius": "-2", "showsProgressLine": "0",
             "showLyrics": "0", "lyricsKaraoke": "0", "secondaryLine": "off", "expandedLyricListLines": "3", "collapsesWhenPaused": "1",
@@ -64,10 +64,34 @@ func runNotchPresetTests() {
             "expandedCardStyle": "coverArt", "progressLineStyle": "bottom", "leftEar": "title", "rightEar": "artist",
             "lyricRowShowsArtwork": "1", "expandedShowsArtwork": "1",
         ], "预设: 「完整」")
-        expectEqual(builtIns.map(\.cardStyle), ["coverArt", "solidBlack", "coverArt", "coverArt"],
-                    "预设: 平时背景只有「极简」纯黑,另外三套跟随封面")
-        expectEqual(builtIns.map { $0.expandedCardStyle ?? $0.cardStyle }, ["coverArt", "coverArt", "coverArt", "coverArt"],
-                    "预设: 展开背景四套都跟随封面(极简平时纯黑、展开跟随封面)")
+        let centered = preset("builtin-centered")
+        expectEqual(diff(centered), [
+            "centeredControls": "1", "cardStyle": "frostedGlass", "lyricsAlignment": "center",
+            "expandedLyricList": "0", "showsProgressLine": "0",
+        ], "预设: 居中控制保留两侧封面和音浪，歌词在下排居中")
+        let lyricOnly = preset("builtin-centered-lyrics")
+        expectEqual(lyricOnly.lyricsLocation(rules), .topRow, "居中歌词: 歌词在顶行")
+        expectEqual([lyricOnly.leftEar, lyricOnly.lyricsAlignment, lyricOnly.equalizerEar], ["artwork", "center", "right"],
+                    "居中歌词: 封面、歌词、音浪同一排")
+        expectEqual(lyricOnly.showsEqualizer && !lyricOnly.centeredControls && !lyricOnly.expandedShowsControls
+                    && !lyricOnly.expandedShowsQuickActions, true, "居中歌词: 不显示控制按钮")
+        for layout in [centered, lyricOnly] {
+            var customized = layout
+            customized.id = "custom"
+            customized.collapsesDuringAds.toggle()
+            expectEqual(layout.matches(customized, rules: rules), true, "居中布局: 保留用户在广告期间的收起选项")
+            expectEqual(layout.appliedWidths(steady: 420, expanded: 530) == nil, true, "居中布局: 切换不改 420/530 宽度")
+        }
+        if let data = try? JSONEncoder().encode(centered),
+           var json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            json.removeValue(forKey: "centeredControls")
+            let legacy = try? JSONDecoder().decode(NotchStylePreset.self, from: JSONSerialization.data(withJSONObject: json))
+            expectEqual(legacy?.centeredControls, false, "预设: 旧存档不自动开启居中控制")
+        }
+        expectEqual(builtIns.map(\.cardStyle), ["coverArt", "solidBlack", "coverArt", "coverArt", "frostedGlass", "frostedGlass"],
+                    "预设: 两套居中布局使用玻璃，「极简」纯黑，其余跟随封面")
+        expectEqual(builtIns.map { $0.expandedCardStyle ?? $0.cardStyle }, ["coverArt", "coverArt", "coverArt", "coverArt", "frostedGlass", "frostedGlass"],
+                    "预设: 展开时两套居中布局保留玻璃，其余跟随封面")
         var minimalSameAbove = preset("builtin-minimal")
         minimalSameAbove.expandedCardStyle = nil
         expectEqual(NotchStylePreset.firstMatch(for: minimalSameAbove, in: builtIns, rules: rules) == nil, true,
@@ -76,8 +100,8 @@ func runNotchPresetTests() {
             [p.minSteadyWidth, p.maxSteadyWidth, p.fixedExpandedWidth]
                 .map { $0.map { String(Int($0)) } ?? "-" }.joined(separator: "/")
         }
-        expectEqual(builtIns.map(bounds), ["-/-/582", "-/200/582", "480/-/582", "-/-/582"],
-                    "预设: 平时宽度默认、完整不带建议,极简只带最大值,贴顶只带最小值;展开宽度四套都定在 582")
+        expectEqual(builtIns.map(bounds), ["-/-/582", "-/200/582", "480/-/582", "-/-/582", "360/-/-", "360/-/-"],
+                    "预设: 平时宽度默认、完整不带建议,极简只带最大值,贴顶只带最小值;居中布局保留展开宽度")
         for p in builtIns {
             expectEqual(builtIns.filter { $0.matches(p, rules: rules) }.map(\.id), [p.id], "预设: \(p.id) 只认得自己")
         }
@@ -269,7 +293,7 @@ func runNotchPresetTests() {
                     R(location: .ears, hasEarLyrics: true, expandedLyricList: true), "显隐: 预设按自己的值算")
     }
 
-    // ---- 套用时的宽度:平时那一态贴顶只抬、极简只压,默认、完整不碰;展开宽度四套都改成 582 ----
+    // ---- 套用时的宽度:平时那一态贴顶只抬、极简只压,默认、完整不碰;居中布局只抬平时宽度 ----
     do {
         let flush = preset("builtin-flush")
         let minimal = preset("builtin-minimal")
@@ -278,22 +302,22 @@ func runNotchPresetTests() {
         expectEqual(pair(flush.appliedWidths(steady: 496, expanded: 582)), "nil", "宽度: 平时比贴顶建议宽、展开已是 582 就不动")
         expectEqual(pair(minimal.appliedWidths(steady: 480, expanded: 582)), "200/582", "宽度: 套极简压平时宽度,展开 582")
         expectEqual(pair(minimal.appliedWidths(steady: 200, expanded: 582)), "nil", "宽度: 已经是极简的宽度就不动")
-        // 展开宽度:从 400 / 482 / 582 / 650 出发套四套,展开都是 582,往宽往窄都调。
+        // 展开宽度:居中控制和居中歌词保留原有展开宽度，其他内置预设改成 582。
         for p in builtIns {
             for s in [200.0, 252, 480] {
                 for e in [400.0, 482, 582, 650] where e >= s {
                     let after = p.appliedWidths(steady: s, expanded: e) ?? (s, e)
-                    expectEqual(after.expanded, NotchStylePreset.builtInExpandedWidth,
-                                "宽度: \(p.id) 从 \(Int(s))/\(Int(e)) 套用后展开是 582")
+                    expectEqual(after.expanded, p.preservesBehavior ? e : NotchStylePreset.builtInExpandedWidth,
+                                "宽度: \(p.id) 从 \(Int(s))/\(Int(e)) 套用后的展开宽度")
                 }
             }
         }
         expectEqual(NotchStylePreset.builtInExpandedWidth, 582, "宽度: 展开定值 582")
         // 平时宽度规则不变:默认、完整不碰,极简压到 200,贴顶抬到 480。
         for s in [200.0, 252, 300, 480, 560, 700] {
-            let expected = [s, min(s, 200), max(s, 480), s]
+            let expected = [s, min(s, 200), max(s, 480), s, max(s, 360), max(s, 360)]
             expectEqual(builtIns.map { ($0.appliedWidths(steady: s, expanded: max(s, 482)) ?? (s, max(s, 482))).steady }, expected,
-                        "宽度: 平时宽度 \(Int(s)) 套四套照旧(默认、完整不动,极简压、贴顶抬)")
+                        "宽度: 平时宽度 \(Int(s)) 套用各预设的宽度上下限")
         }
         // 边界照现有规则:展开不比平时窄,平时比 582 宽时展开跟平时一样宽;定值超出存储区间上界时夹到上界。
         expectEqual(pair(preset("builtin-default").appliedWidths(steady: 650, expanded: 700)), "650/650",
@@ -303,12 +327,12 @@ func runNotchPresetTests() {
         tooWide.fixedExpandedWidth = 900
         expectEqual(pair(tooWide.appliedWidths(steady: 252, expanded: 482)), "252/800", "宽度: 展开定值超出存储区间上界时夹到上界")
         expectEqual(NotchWidthBounds.storageRange.contains(NotchStylePreset.builtInExpandedWidth), true, "宽度: 582 在存储区间里")
-        // 从出厂宽度、从一份手调宽度分别套四套:平时 极简 < 默认 = 完整 < 贴顶,展开四套一样。
+        // 从出厂宽度、从一份手调宽度分别套六套:平时 极简 < 默认 = 完整 < 贴顶,最后两套沿用原展开宽度。
         for (s, e) in [(252.0, 482.0), (300, 500)] {
             let after = builtIns.map { $0.appliedWidths(steady: s, expanded: e) ?? (s, e) }
             expectEqual(after[1].steady < after[0].steady && after[0].steady == after[3].steady && after[3].steady < after[2].steady
-                        && Set(after.map(\.expanded)) == [582], true,
-                        "宽度: 从 \(Int(s))/\(Int(e)) 套用后平时 极简 < 默认 = 完整 < 贴顶,展开都是 582")
+                        && after.map(\.expanded) == [582, 582, 582, 582, e, e], true,
+                        "宽度: 从 \(Int(s))/\(Int(e)) 套用后平时 极简 < 默认 = 完整 < 贴顶,新布局保留展开宽度")
         }
     }
 
@@ -517,7 +541,7 @@ func runNotchPresetTests() {
 
     // ---- 悬停预览:画的是点下去之后的样子(05 章决策 192) ----
     do {
-        // 作者这台:完整、480 / 582。悬停四套各看一项跟「完整」不一样的值和套用后的宽度。
+        // 作者这台:完整、480 / 582。悬停六套各看一项跟「完整」不一样的值和套用后的宽度。
         let current = preset("builtin-full")
         let now = W(steady: 480, expanded: 582)
         func look(_ id: String, widths: W = now, remembered: NotchNarrowedWidths? = nil) -> (NotchStylePreset, W) {
@@ -532,7 +556,7 @@ func runNotchPresetTests() {
         expectEqual(look("builtin-minimal").1, W(steady: 200, expanded: 582), "悬停预览: 极简画压窄后的 200 / 582")
         for id in NotchStylePreset.BuiltInID.all {
             for e in [400.0, 482, 650] {
-                expectEqual(look(id, widths: W(steady: 252, expanded: e)).1.expanded, 582, "悬停预览: \(id) 从展开 \(Int(e)) 画成 582")
+                expectEqual(look(id, widths: W(steady: 252, expanded: e)).1.expanded, preset(id).preservesBehavior ? e : 582, "悬停预览: \(id) 从展开 \(Int(e)) 预览展开宽度")
             }
         }
         expectEqual(look("builtin-flush").0.lyricsLocation(rules), .ears, "悬停预览: 贴顶歌词在两耳")
@@ -652,7 +676,7 @@ func runNotchPresetTests() {
         "defaultNotchCardStyle": "cardStyle", "defaultNotchExpandedCardStyle": "expandedCardStyle",
         "defaultNotchCornerRadius": "cornerRadius", "defaultNotchExpandedCornerRadius": "expandedCornerRadius",
         "defaultNotchShowsProgressLine": "showsProgressLine", "defaultNotchProgressLineStyle": "progressLineStyle",
-        "defaultNotchShowLyrics": "showLyrics", "defaultNotchLyricsInTopRow": "lyricsInTopRow",
+        "defaultNotchShowLyrics": "showLyrics", "defaultNotchCenteredControls": "centeredControls", "defaultNotchLyricsInTopRow": "lyricsInTopRow",
         "defaultNotchLeftEar": "leftEar", "defaultNotchRightEar": "rightEar",
         "defaultNotchShowsEqualizer": "showsEqualizer", "defaultNotchEqualizerEar": "equalizerEar",
         "defaultNotchEarLyricsAlignment": "earLyricsAlignment", "defaultNotchLyricsAlignment": "lyricsAlignment",
@@ -673,9 +697,11 @@ func runNotchPresetTests() {
     let excluded: Set<String> = [
         "defaultNotchContentWidth", "defaultNotchExpandedContentWidth", "defaultNotchAllScreens", "defaultNotchFollowsActiveScreen",
         "defaultNotchScreenID", "defaultNotchFontFamilyName", "defaultNotchFontWeight", "defaultNotchFontSize",
-        "defaultNotchLyricRowHeight", "defaultNotchLyricsColorHex", "defaultNotchHideDuringScreenCapture",
+        "defaultNotchLyricRowHeight", "defaultNotchHeight", "defaultNotchTopRowHeight", "defaultNotchLyricsColorHex", "defaultNotchHideDuringScreenCapture",
         "defaultNotchHideWhenNotPlaying", "defaultNotchHideInFullScreen", "defaultNotchShowOnLockScreen", "defaultNotchGestures",
         "defaultNotchVolumeBannerForVolumeKeys", "defaultNotchEqualizerFollowsAudio",
+        "defaultNotchInlineHeader", // 同一套展开布局适用于居中控制和居中歌词，切预设保留选择。
+        "defaultNotchGlassStyle", // 玻璃模糊程度跟随个人偏好。
     ]
     var declared: [String: String] = [:]
     for m in settings.matches(of: #/static let (defaultNotch\w+)(?:\s*:\s*[^=\n]+)?\s*=\s*([^\n]+)/#) {
@@ -684,7 +710,7 @@ func runNotchPresetTests() {
     expectEqual(declared.count > 40, true, "预设覆盖闸: 扫到了灵动岛默认值常量(\(declared.count) 个)")
     expectEqual(declared.keys.filter { presetConstants[$0] == nil && !excluded.contains($0) }.sorted(), [],
                 "预设覆盖闸: 每个灵动岛默认值常量要么进预设、要么写明不进")
-    expectEqual(Set(presetConstants.values).count, fields(NotchStylePreset.factoryDefault).count, "预设覆盖闸: 36 个字段都对上了常量")
+    expectEqual(Set(presetConstants.values).count, fields(NotchStylePreset.factoryDefault).count, "预设覆盖闸: 37 个字段都对上了常量")
     expectEqual(presetConstants.keys.filter { declared[$0] == nil }.sorted() + excluded.filter { declared[$0] == nil }.sorted(), [],
                 "预设覆盖闸: 名单里的常量都还在")
 
@@ -820,7 +846,7 @@ func runNotchPresetTests() {
                 && sourceHas(writeBody, "if s.notchEarsBeforeEarLyrics != nil { s.notchEarsBeforeEarLyrics = nil }")
                 && sourceHas(writeBody, "if s.notchLyricsBeforeHidden != nil { s.notchLyricsBeforeHidden = nil }"), true,
                 "套用: 判等再写、清记忆")
-    expectEqual(sourceCount(writeBody, "set(\\.notch"), 36, "套用: 36 个键都写到")
+    expectEqual(sourceCount(writeBody, "set(\\.notch"), 37, "套用: 37 个键都写到")
     // 「之前的自定义」:套用之后连同前后宽度记一份;恢复按草稿的宽度规则写回,卡片和深链同一条路。
     let keepBody = sourceBody("static func keeping(_ s: AppSettings, _ body: () -> Void) {", in: presetApp)
     let applyAt = keepBody.range(of: "        body()\n")
@@ -837,7 +863,7 @@ func runNotchPresetTests() {
     let rows = app("UI/NotchPresetSettingsRows.swift")
     let panel = app("MenuBar/MenuBarPanelQuickSettings.swift")
     let debug = app("Settings/DebugDeepLinks.swift")
-    expectEqual(sourceHas(rows, "alignment: .top), count: \(builtIns.count))"), true, "浮层: 内置几套就一行几张,一行排完")
+    expectEqual(sourceHas(rows, "alignment: .top), count: NotchStylePreset.BuiltInID.all.count)"), true, "浮层: 内置几套就一行几张,一行排完")
     expectEqual(sourceCount(rows, ".applyKeepingUnsaved(to: settings)") == 2
                 && sourceHas(panel, "presets.first(where: { $0.id == id })?.applyKeepingUnsaved(to: settings)")
                 && sourceHas(debug, "preset.applyKeepingUnsaved(to: settings)"), true, "套用: 内置、我的预设、面板、深链都先留存手调设置")
@@ -896,7 +922,7 @@ func runNotchPresetTests() {
                  sourceHas(rows, "if preset.id == restorable?.id { return NotchPresetHoverPreview.restoreID }"),
                  sourceHas(rows, ".onDisappear { NotchPresetHoverPreview.shared.clear() }"),
                  sourceHas(stageSrc, "if newValue != .preset { NotchPresetHoverPreview.shared.clear() }")],
-                Array(repeating: true, count: 6), "悬停预览: 四套内置、我的预设、之前的自定义都能预览;点卡片、浮层收起都清掉")
+                Array(repeating: true, count: 6), "悬停预览: 六套内置、我的预设、之前的自定义都能预览;点卡片、浮层收起都清掉")
     expectEqual([sourceHas(rows, "NotchPresetHoverPreview.shared.hover(previewID, inside: inside)"),
                  sourceHas(debug, "case let .notchPresetPointer(target, inside):\n // 跟卡片 onHover 调同一个入口,别改成 show(_:):那条不走时机。\n NotchPresetHoverPreview.shared.hover(target, inside: inside)"),
                  sourceCount(hoverSrc, "func hover(") == 1],

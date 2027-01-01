@@ -54,6 +54,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Ẩn khi nhạc không lời và bài không có lời](#feature-hide-when-no-lyrics) | Cài đặt › Hiển thị lời › Lời nổi › Hành vi › Ẩn khi nhạc không lời/không có lời |
 | [Hiện tên bài khi không có lời](#feature-title-when-no-lyrics) | Cài đặt › Hiển thị lời › Lời nổi › Hành vi › Hiện tên bài khi không có lời |
 | [Tự ẩn khi có quảng cáo](#feature-hide-during-ads) | Cài đặt › Hiển thị lời › Lời nổi › Hành vi › Ẩn khi có quảng cáo |
+| [Notch tự ẩn khi toàn màn hình](#feature-hide-in-full-screen) | Cài đặt › Hiển thị lời › Notch › Hành vi › Ẩn khi toàn màn hình |
 | [Notch trên Màn hình khóa](#feature-notch-show-on-lock-screen) | Cài đặt › Hiển thị lời › Notch › Hành vi › Hiện trên màn hình khóa |
 | [Lời nổi tự ẩn khi toàn màn hình](#feature-overlay-hide-in-full-screen) | Cài đặt › Hiển thị lời › Lời nổi › Hành vi › Ẩn khi toàn màn hình |
 | [Làm mờ dòng lời trên Notch khi di chuột](#feature-notch-lyric-row-fade) | Cài đặt › Hiển thị lời › Notch › Dòng lời › Làm mờ khi di chuột qua |
@@ -345,6 +346,10 @@ Một khung kiểu Dynamic Island cạnh notch ở đầu màn hình; máy Mac k
 - Cài đặt: Phím tắt › Hiện/ẩn lời trên Notch
 - Cài đặt: Phím tắt › Xem nhanh Notch
 - Cài đặt: Hiển thị lời › Notch › Khi mở rộng › Tác vụ nhanh
+- Cài đặt: Hiển thị lời › Notch › Dòng lời › Ẩn lời
+- Cài đặt: Hiển thị lời › Notch › Khi mở rộng › Gộp vào hàng trên
+- Cài đặt: Hiển thị lời › Notch › Khi mở rộng › Nút ẩn lời bài hát
+- Cài đặt: Hiển thị lời › Notch › Khi mở rộng › Nút đóng đảo
 
 <a id="feature-live-activities"></a>
 
@@ -501,7 +506,7 @@ Phông chữ (của hệ thống, hoặc tệp .ttf / .otf của bạn), cỡ ch
 - Cài đặt: Hiển thị lời › Notch › Dòng lời › Màu lời
 - Cài đặt: Hiển thị lời › Thanh menu › Màu › Cầu vồng
 - Cài đặt: Hiển thị lời › Lời nổi › Phông chữ › Phông chữ
-- Cài đặt: Hiển thị lời › Lời nổi › Màu › Nền kính mờ
+- Cài đặt: Hiển thị lời › Lời nổi › Màu › Nền
 - Cài đặt: Hiển thị lời › Lời nổi › Màu › Độ chắn sáng của chữ
 - Cài đặt: Hiển thị lời › Lời nổi › Màu › Độ dày viền
 - Cài đặt: Phím tắt › Tăng cỡ Lời nổi
@@ -635,7 +640,7 @@ Khi trình phát đang phát quảng cáo, lời nổi và cửa sổ lời mini
 
 Lời trên Notch thu gọn lại khi video, trò chơi hay bất kỳ ứng dụng nào đang ở chế độ toàn màn hình.
 
-- Bật theo mặc định
+- Tắt theo mặc định
 - Cài đặt: Hiển thị lời › Notch › Hành vi › Ẩn khi toàn màn hình
 
 <a id="feature-notch-show-on-lock-screen"></a>
@@ -1109,7 +1114,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 423 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 440 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1231,7 +1236,12 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 423
 - **Màu chưa hát**
 - **Màu bản dịch**
 - **Màu nền**
-- **Nền kính mờ**
+- **Nền**
+- **Kiểu kính**
+- **Cập nhật trực tiếp**
+- **Độ trong suốt của kính**
+- **Làm mờ**
+- **Làm tối**
 - **Độ dày kính**
 - **Điều khiển hợp với chủ đề**: Thanh và các biểu tượng dùng màu nền và màu chữ của lời
 
@@ -1287,7 +1297,15 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 423
 
 ### Hiển thị lời › Notch › Phong cách
 
+- **Chiều cao đảo**
+- **Lề ảnh bìa**
+- **Lề sóng âm**
 - **Nền khi mở rộng**
+- **Kiểu kính**
+- **Cập nhật trực tiếp**
+- **Độ trong suốt của kính**
+- **Làm mờ**
+- **Làm tối**
 - **Bo góc**
 - **Bo góc khi mở rộng**
 - **Đường tiến trình**: Hiện tiến trình phát khi chưa mở rộng
@@ -1299,6 +1317,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 423
 
 ### Hiển thị lời › Notch › Dòng lời
 
+- **Ẩn lời**
 - **Lời hiện ở**
 - **Căn lời ở hai bên**
 - **Căn chỉnh**
@@ -1321,6 +1340,9 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 423
 
 ### Hiển thị lời › Notch › Khi mở rộng
 
+- **Gộp vào hàng trên**
+- **Nút ẩn lời bài hát**
+- **Nút đóng đảo**
 - **Lời nhiều dòng**: Hiện nhiều dòng lời khi mở rộng, dòng hiện tại sáng dần theo từng chữ
 - **Số dòng**
 - **Hiện điều khiển**

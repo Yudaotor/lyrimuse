@@ -1,5 +1,7 @@
 import AppKit
+import Combine
 import LyrimuseCore
+import QuartzCore
 import SwiftUI
 
 // 设置窗口的一套卡片式组件。参考 Dropover 的设置界面重做——它跟
@@ -45,7 +47,7 @@ extension View {
     /// 它背后有什么**——纯白底上它几乎折射不到任何东西。描边不依赖背后内容,是"卡片边界一定
     /// 看得见、且每一页都一致"的唯一保证。
     ///
-    /// 放在 sheet 里的卡片传 `inSheet: true`,画下面「sheet 里的玻璃替身」:sheet 里的玻璃一直是失焦那一档。
+    /// 弹窗使用清透玻璃，避免不活跃的窗口底色盖住内容。
     /// 整块可点的卡片传 `interactive: true`:悬停 / 按下由玻璃自己给反馈(`.interactive()`),旧系统没有这一档。
     func settingsCardBackground(cornerRadius: CGFloat, inSheet: Bool = false, interactive: Bool = false) -> some View {
         modifier(SettingsCardBackground(cornerRadius: cornerRadius, inSheet: inSheet, interactive: interactive))
@@ -72,7 +74,7 @@ extension View {
     /// 比按钮的底深一档、看得出是填字的地方。挂在输入框本身上,换掉原生的描边样式(`.roundedBorder`)。
     /// 获得焦点时描边换成强调色:调用方已经给输入框挂了自己的 `.focused(...)` 时把那个值传进 `focused`;不传时由这里
     /// 自己挂一个焦点状态,别在不传 `focused` 的同时再挂 `.focused(...)`(两个焦点绑定抢同一个输入框)。
-    /// 密码框(`SecureField`)同样挂这个。放在 sheet 里传 `inSheet: true`,画 sheet 里的替身(sheet 里的玻璃一直是失焦那一档)。
+    /// 密码框同样适用。弹窗传 inSheet: true。
     /// 小号(`.controlSize(.small)`)跟小号玻璃按钮一样高。
     /// macOS 26 之前退回 quaternary 底加描边,同 `settingsSearchFieldBackground`。见 14 章决策 289。
     /// `invalid`:填的内容不能用,描边换成红的(焦点在不在里面都一样)。
@@ -81,16 +83,14 @@ extension View {
     }
 
     /// 歌词窗口播放时弹出的那组浮层的底(「⋯」菜单、你的常听、翻译与发音、输出设备、简介、操作提示)。
-    /// macOS 26 起是液态玻璃 + 淡白发丝边,更早的系统退回 ultraThinMaterial + 淡白描边;两档同一层投影。
-    /// 深浅跟调用点的 colorScheme 走(有封面背景时调用点强制深色)。`compact` 是操作提示那种小条:投影收一档。
+    /// macOS 26 起由系统生成玻璃边缘，更早的系统使用 ultraThinMaterial。
     /// 见 07 章决策 155。
     @ViewBuilder
     func lyricsWindowFloatingPanelBackground(cornerRadius: CGFloat = 18, compact: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(macOS 26.0, *) {
             glassEffect(.regular, in: shape)
-                .overlay(shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5))
-                .shadow(color: .black.opacity(compact ? 0.25 : 0.35), radius: compact ? 14 : 24, y: compact ? 6 : 10)
+                .shadow(color: .black.opacity(compact ? 0.09 : 0.14), radius: compact ? 8 : 14, y: compact ? 3 : 6)
         } else {
             background(.ultraThinMaterial, in: shape)
                 .overlay(shape.strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
@@ -105,8 +105,7 @@ extension View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(macOS 26.0, *) {
             glassEffect(.regular, in: shape)
-                .overlay(shape.strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5))
-                .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
         } else {
             background(.regularMaterial, in: shape)
                 .overlay(shape.strokeBorder(.quaternary))
@@ -116,7 +115,7 @@ extension View {
 
     /// 页面里那个唯一的强调按钮(「请作者喝杯咖啡」)。macOS 26 起用 .glassProminent,
     /// 更早的系统退回原来的 .borderedProminent —— 两者都吃 .tint。
-    /// sheet 里跟 `settingsGlassButtons(inSheet: true)` 并排时传 `inSheet: true`:那边的替身画成胶囊,
+    /// sheet 里的按钮统一使用胶囊形状，
     /// 常规尺寸的 .glassProminent 默认是圆角矩形,不传两颗形状对不上。
     /// 从不激活的面板、气泡里(迷你歌词窗口、菜单栏图标位置提示)传 `inInactivePanel: true`:那里 .glassProminent 恒画成失焦的灰色,
     /// 像禁用;改用 .borderedProminent 并按激活状态画,尺寸不变。见 07 章决策 249。
@@ -291,87 +290,170 @@ struct SettingsGlassContainer<Content: View>: View {
     }
 }
 
-// MARK: - sheet 里的玻璃替身
+// MARK: - 歌词玻璃背景
 
-// `.glassEffect` 与 `.buttonStyle(.glass)` 的材质只认窗口级的激活外观,sheet 不会成为主窗口、拿不到它:放进
-// sheet 的玻璃不管 sheet 有没有焦点都画成失焦那一档(平的浅灰、没有投影)。文字颜色和 `.glassProminent` 的
-// 着色认的是 key 状态,不受影响。`settingsCardBackground` / `settingsGlassButtons` 传 `inSheet: true` 时画这里
-// 的替身:纯色底,外圈一条上下发亮、两侧压暗的发丝描边,获得焦点时内侧加一圈高光,浅色下加投影,照着玻璃两档的
-// 样子画;App 在前台画获得焦点那一档,退到后台画失焦那一档。按钮宽高跟 `.glass` 逐档一致,换样式不挪布局。
-//
-// 颜色对齐玻璃两档的实际像素,改之前按 11 章决策 57 的量法重新量:SwiftUI 半透明叠色的实际效果跟标称透明度
-// 不成正比,按透明度心算会偏。
-
-/// 替身的底色与边。
-private enum SheetGlassStandIn {
-    /// 卡片底色。浅色前台不透明(投影只有不透明的形状才画得出来),其余三档半透明、叠在 sheet 底色上。
-    static func cardFill(dark: Bool, active: Bool) -> Color {
-        if dark { return Color.white.opacity(active ? 0.112 : 0.092) }
-        return active ? Color(white: 0.996) : Color.black.opacity(0.077)
-    }
-
-    /// 按钮底色。浅色前台不透明(同上);浅色后台是半透明的灰,放在白底上、卡片上都跟失焦的玻璃一样深。
-    static func buttonFill(dark: Bool, active: Bool, pressed: Bool) -> Color {
-        if dark { return Color.white.opacity(pressed ? 0.2 : (active ? 0.13 : 0.092)) }
-        if pressed { return Color.black.opacity(0.09) }
-        return active ? Color(white: 0.98) : Color(white: 0.88).opacity(0.62)
-    }
-
-    /// 输入框底色:比卡片底深一档(凹下去),前台后台一样。
-    static func fieldFill(dark: Bool) -> Color {
-        dark ? Color.black.opacity(0.18) : Color.black.opacity(0.045)
-    }
-
-    static func cardEdge(dark: Bool, active: Bool) -> SheetGlassEdge {
-        switch (dark, active) {
-        case (false, true): SheetGlassEdge(rimEnds: .black.opacity(0.06), rimSides: .black.opacity(0.28), highlight: nil)
-        case (false, false): SheetGlassEdge(rimEnds: .black.opacity(0.17), rimSides: .black.opacity(0.28), highlight: nil)
-        case (true, true): SheetGlassEdge(rimEnds: .clear, rimSides: .black.opacity(0.67), highlight: .white.opacity(0.29))
-        case (true, false): SheetGlassEdge(rimEnds: .black.opacity(0.32), rimSides: .black.opacity(0.5), highlight: nil)
-        }
-    }
-
-    static func buttonEdge(dark: Bool, active: Bool) -> SheetGlassEdge {
-        switch (dark, active) {
-        case (false, true): SheetGlassEdge(rimEnds: .black.opacity(0.06), rimSides: .black.opacity(0.26), highlight: .white.opacity(0.9))
-        case (false, false): SheetGlassEdge(rimEnds: .black.opacity(0.18), rimSides: .black.opacity(0.27), highlight: nil)
-        case (true, true): SheetGlassEdge(rimEnds: .clear, rimSides: .black.opacity(0.64), highlight: .white.opacity(0.3))
-        case (true, false): SheetGlassEdge(rimEnds: .black.opacity(0.32), rimSides: .black.opacity(0.47), highlight: nil)
+private extension OverlayGlassIntensity {
+    @available(macOS 26.0, *)
+    var glass: Glass {
+        switch self {
+        case .ultraThin: return .clear
+        case .thin: return .clear.tint(.black.opacity(0.14))
+        case .regular: return .clear.tint(.black.opacity(0.23))
+        case .thick: return .regular
+        case .ultraThick: return .regular.tint(.black.opacity(0.32))
         }
     }
 }
 
-/// 玻璃的边:外圈一条发丝描边(上下两端一种颜色、两侧一种),获得焦点时内侧再加一圈上下亮、往两侧淡出的高光。
-private struct SheetGlassEdge {
-    let rimEnds: Color
-    let rimSides: Color
-    let highlight: Color?
-}
-
-private struct SheetGlassEdgeOverlay<S: InsettableShape>: View {
+/// 保留玻璃后方的实时内容。轮廓直接交给系统，折射边缘随卡片的尺寸和圆角变化。
+struct LyricsGlassBackground<S: Shape>: View {
     let shape: S
-    let edge: SheetGlassEdge
-    /// 两端的颜色过渡到两侧的颜色走多长(占高度的比例):卡片只过渡圆角那一截,胶囊一直过渡到中线。
-    let reach: CGFloat
-    let highlightWidth: CGFloat
+    var intensity: OverlayGlassIntensity = .regular
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        ZStack {
-            // 描边在形状外面一圈,同玻璃。
-            shape.inset(by: -0.5)
-                .strokeBorder(Self.endsAndSides(ends: edge.rimEnds, sides: edge.rimSides, reach: reach), lineWidth: 0.5)
-            if let highlight = edge.highlight {
-                shape.strokeBorder(Self.endsAndSides(ends: highlight, sides: highlight.opacity(0), reach: reach),
-                                   lineWidth: highlightWidth)
+        if reduceTransparency {
+            shape.fill(colorScheme == .dark ? Color(white: 0.10) : Color(white: 0.96))
+        } else if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: 0) {
+                Color.clear.glassEffect(contrast == .increased ? Glass.regular : intensity.glass, in: shape)
             }
+        } else {
+            shape.fill(intensity.material)
         }
-        .allowsHitTesting(false)
+    }
+}
+
+/// 静止的无边框面板有时会停在上一帧。让合成器持续处理玻璃层，无需重排窗口或刷新歌词。
+@available(macOS 26.0, *)
+private final class LivePanelGlassView: NSGlassEffectView {
+    private static let refreshKey = "lyrimuse.glass.refresh"
+    private var liveRefresh = false
+    private var visibility: AnyCancellable?
+
+    func configure(strength: Double, liveRefresh: Bool) {
+        if alphaValue != strength { alphaValue = strength }
+        self.liveRefresh = liveRefresh
+        updateRefresh()
     }
 
-    private static func endsAndSides(ends: Color, sides: Color, reach: CGFloat) -> LinearGradient {
-        LinearGradient(stops: [.init(color: ends, location: 0), .init(color: sides, location: reach),
-                               .init(color: sides, location: 1 - reach), .init(color: ends, location: 1)],
-                       startPoint: .top, endPoint: .bottom)
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        visibility = nil
+        if let window, window is NotchLyricsWindow || window is LyricsOverlayWindow {
+            // orderOut 与遮挡通知并不同步。关窗时立即停，重新显示后再等窗口可见。
+            let occlusion = NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification, object: window)
+            visibility = window.publisher(for: \.isVisible, options: .new).map { _ in () }
+                .merge(with: occlusion.map { _ in () })
+                .sink { [weak self] _ in self?.updateRefresh() }
+        }
+        updateRefresh()
+    }
+
+    override func viewDidHide() {
+        super.viewDidHide()
+        layer?.removeAnimation(forKey: Self.refreshKey)
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        updateRefresh()
+    }
+
+    private func updateRefresh() {
+        guard let layer else { return }
+        let running = layer.animation(forKey: Self.refreshKey) != nil
+        guard liveRefresh, alphaValue > 0, !isHiddenOrHasHiddenAncestor,
+              visibility != nil, let window, window.isVisible, window.occlusionState.contains(.visible) else {
+            if running { layer.removeAnimation(forKey: Self.refreshKey) }
+            return
+        }
+        guard !running else { return }
+        // 叠加的变化小于一个 10 位色阶，始终以用户选定的透明度为基准。
+        let refresh = CABasicAnimation(keyPath: "opacity")
+        refresh.isAdditive = true
+        refresh.fromValue = 0
+        refresh.toValue = -0.0002
+        refresh.duration = 0.5
+        refresh.autoreverses = true
+        refresh.repeatCount = .infinity
+        layer.add(refresh, forKey: Self.refreshKey)
+    }
+}
+
+@available(macOS 26.0, *)
+private struct PanelGlassView: NSViewRepresentable {
+    let style: LyricsGlassStyle
+    let radius: CGFloat
+    let strength: Double
+    let liveRefresh: Bool
+
+    func makeNSView(context: Context) -> LivePanelGlassView {
+        let view = LivePanelGlassView()
+        view.wantsLayer = true
+        return view
+    }
+
+    func updateNSView(_ view: LivePanelGlassView, context: Context) {
+        let material: NSGlassEffectView.Style = style == .clear ? .clear : .regular
+        if view.style != material { view.style = material }
+        if view.cornerRadius != radius { view.cornerRadius = radius }
+        view.configure(strength: strength, liveRefresh: liveRefresh)
+    }
+}
+
+private struct PanelFrostedView: NSViewRepresentable {
+    let strength: Double
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.blendingMode = .behindWindow
+        view.material = .underWindowBackground
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {
+        if view.alphaValue != strength { view.alphaValue = strength }
+    }
+}
+
+/// 由调用方统一裁切。灵动岛把玻璃顶边延伸到裁切区外，避免在两个内凹肩角产生对角折射。
+struct LyricsPanelGlass<S: Shape>: View {
+    let shape: S
+    let style: LyricsGlassStyle
+    let tuning: LyricsGlassTuning
+    let radius: CGFloat
+    var extendsAboveCard = false
+    var refreshActive = true
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        if #available(macOS 26.0, *), !reduceTransparency {
+            let standard = style == .regular
+            let increased = contrast == .increased
+            let opacity = increased ? 1 : tuning.opacity
+            ZStack {
+                if style == .frosted && !increased {
+                    PanelFrostedView(strength: opacity)
+                } else {
+                    PanelGlassView(style: increased ? .regular : style, radius: radius,
+                                   strength: standard && !increased ? opacity * tuning.blur / 100 : opacity,
+                                   liveRefresh: refreshActive && tuning.liveRefresh)
+                        .padding(.top, extendsAboveCard ? -(radius + 24) : 0)
+                }
+                if standard && tuning.dim > 0 {
+                    Color(red: 0.035, green: 0.042, blue: 0.055).opacity(opacity * tuning.dim / 100)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        } else {
+            LyricsGlassBackground(shape: shape, intensity: style.intensity)
+        }
     }
 }
 
@@ -398,12 +480,8 @@ private struct SettingsCardBackground: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(macOS 26.0, *), !glassDisabled {
-            if inSheet {
-                content.modifier(SheetGlassCardBackground(shape: shape))
-            } else {
-                content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
-                    .overlay(shape.strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5))
-            }
+            let glass: Glass = inSheet ? .clear : .regular
+            content.glassEffect(interactive ? glass.interactive() : glass, in: shape)
         } else {
             content.background(shape.fill(Color.primary.opacity(0.05)))
                 .overlay(shape.strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5))
@@ -418,7 +496,6 @@ private struct SettingsGlassTextField: ViewModifier {
     let invalid: Bool
     @FocusState private var ownFocus: Bool
     @Environment(\.controlSize) private var controlSize
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.settingsGlassDisabled) private var glassDisabled
 
@@ -442,11 +519,7 @@ private struct SettingsGlassTextField: ViewModifier {
                                       lineWidth: invalid || isFocused ? 1.5 : 0.5)
             .allowsHitTesting(false)
         if #available(macOS 26.0, *), !glassDisabled {
-            if inSheet {
-                field.background(shape.fill(SheetGlassStandIn.fieldFill(dark: colorScheme == .dark))).overlay(edge)
-            } else {
-                field.glassEffect(.regular, in: shape).overlay(edge)
-            }
+            field.glassEffect(inSheet ? .clear : .regular, in: shape).overlay(edge)
         } else {
             field.background(shape.fill(.quaternary.opacity(0.7))).overlay(edge)
         }
@@ -482,89 +555,13 @@ private struct SettingsGlassButtons: ViewModifier {
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *), !glassDisabled {
             if inSheet {
-                content.buttonStyle(SheetGlassButtonStyle())
+                content.buttonStyle(.glass).buttonBorderShape(.capsule)
             } else {
                 content.buttonStyle(.glass)
             }
         } else {
             content
         }
-    }
-}
-
-private struct SheetGlassCardBackground<S: InsettableShape>: ViewModifier {
-    let shape: S
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var appActive = NSApplication.shared.isActive
-
-    func body(content: Content) -> some View {
-        let dark = colorScheme == .dark
-        content
-            .background {
-                shape.fill(SheetGlassStandIn.cardFill(dark: dark, active: appActive))
-                    .shadow(color: .black.opacity(appActive && !dark ? 0.13 : 0), radius: 16, y: 2)
-            }
-            // 内侧一条细线:玻璃边缘里面那一像素的明暗。
-            .overlay(shape.strokeBorder(dark ? Color.white.opacity(0.07) : Color.black.opacity(0.065), lineWidth: 0.5)
-                .allowsHitTesting(false))
-            .overlay(SheetGlassEdgeOverlay(shape: shape, edge: SheetGlassStandIn.cardEdge(dark: dark, active: appActive),
-                                           reach: 0.06, highlightWidth: 0.5))
-            .modifier(AppActivityTracking(isActive: $appActive))
-    }
-}
-
-private struct SheetGlassButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        SheetGlassButton(configuration: configuration)
-    }
-}
-
-private struct SheetGlassButton: View {
-    let configuration: ButtonStyleConfiguration
-    @Environment(\.controlSize) private var controlSize
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var appActive = NSApplication.shared.isActive
-
-    var body: some View {
-        let dark = colorScheme == .dark
-        let pressed = configuration.isPressed
-        // 字号、内边距跟 `.glass` 同档:文字、图标加文字、纯图标几种标签排出来的宽高都跟它逐个相等。
-        let (fontSize, horizontal, vertical): (CGFloat, CGFloat, CGFloat) = switch controlSize {
-        case .mini, .small: (11, 10, 3)
-        case .large, .extraLarge: (13, 14, 6)
-        default: (13, 12, 4)
-        }
-        configuration.label
-            .font(.system(size: fontSize))
-            .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
-            .padding(.horizontal, horizontal)
-            .padding(.vertical, vertical)
-            .background {
-                Capsule()
-                    .fill(SheetGlassStandIn.buttonFill(dark: dark, active: appActive, pressed: pressed))
-                    .shadow(color: .black.opacity(appActive && !dark && !pressed ? 0.035 : 0), radius: 3, y: 2)
-            }
-            .overlay(SheetGlassEdgeOverlay(shape: Capsule(), edge: SheetGlassStandIn.buttonEdge(dark: dark, active: appActive),
-                                           reach: 0.5, highlightWidth: dark ? 1.5 : 1))
-            .contentShape(Capsule())
-            .contentShape(.focusEffect, Capsule())
-            .modifier(AppActivityTracking(isActive: $appActive))
-    }
-}
-
-/// App 在不在前台:替身按它挑画哪一档。
-private struct AppActivityTracking: ViewModifier {
-    @Binding var isActive: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                isActive = true
-            }
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
-                isActive = false
-            }
     }
 }
 
@@ -789,7 +786,7 @@ struct SettingsPageCustomHeader<Header: View, Content: View>: View {
 struct SettingsCard<Content: View>: View {
     /// 绝大多数卡用默认的 10;单独成段、背后垫了色光的卡(Last.fm「设置」段)跟足迹页的方块一样用 18。
     var cornerRadius: CGFloat = 10
-    /// 放在 sheet 里的卡传 true,画 sheet 里的玻璃替身(同 `settingsCardBackground(inSheet:)`)。
+    /// 弹窗中的卡片使用清透玻璃。
     var inSheet = false
     @ViewBuilder let content: () -> Content
 
@@ -3044,7 +3041,7 @@ struct SettingsGlassActionMenu: View {
     var systemImage: String?
     var height: CGFloat = 28
     var help: String?
-    /// 放在 sheet 里传 true,胶囊底画 sheet 里的玻璃替身(同 `settingsCardBackground(inSheet:)`)。
+    /// 弹窗中的胶囊使用清透玻璃。
     var inSheet = false
     let entries: [SettingsGlassMenuEntry]
     @State private var shown = false
@@ -3468,7 +3465,6 @@ extension View {
 private struct MenuBarPanelCardBackground: ViewModifier {
     let cornerRadius: CGFloat
     @Environment(\.settingsGlassDisabled) private var glassDisabled
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -3476,8 +3472,6 @@ private struct MenuBarPanelCardBackground: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(macOS 26.0, *), !glassDisabled {
             content.glassEffect(.card(reduceTransparency: reduceTransparency, contrast: contrast), in: shape)
-                .overlay(shape.strokeBorder(colorScheme == .dark ? Color.white.opacity(0.3) : Color.black.opacity(0.08),
-                                            lineWidth: 0.5))
         } else {
             content.settingsCardBackground(cornerRadius: cornerRadius)
         }

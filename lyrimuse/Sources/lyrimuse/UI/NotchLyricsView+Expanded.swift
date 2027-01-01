@@ -69,7 +69,7 @@ extension NotchLyricsView {
             //
             // 随机、循环此刻都能切的播放器在播时左右两端再加随机 / 循环(歌词窗口同款排布),两颗等宽,
             // 三键仍居中。
-            if controller.expandedShowsControls {
+            if controller.showsBottomControls {
                 HStack(spacing: 0) {
                     if let mode = playback.fullPlaybackMode {
                         shuffleButton(mode)
@@ -109,7 +109,7 @@ extension NotchLyricsView {
         // 预览还开着时,最后一个元素少了这 10pt 专属边距,只剩它自己那份"间距4"贴底(比如
         // 进度条时间行离底边只剩 4pt,不是 10pt)——比专属边距紧一些,但不会被裁,这是
         // 接受的取舍,不值得为这一种组合另开一条独立的常量。
-        .padding(.bottom, controller.expandedShowsControls ? 10 : 0)
+        .padding(.bottom, controller.showsBottomControls ? 10 : 0)
         // maxWidth: .infinity 是必须的,不是随手加的保险。
         //
         // 不钉这一下,这一块的宽度就跟着**内容**走。播放时里面有进度条,进度条用
@@ -127,8 +127,8 @@ extension NotchLyricsView {
         .frame(height: NotchExpandedMetrics.height(
             hasLyricPreview: controller.showsExpandedLyricPreview,
             hasScrubber: controller.expandedShowsScrubber,
-            hasControls: controller.expandedShowsControls,
-            trackInfoHeight: 0), alignment: .top)
+            hasControls: controller.showsBottomControls,
+            trackInfoHeight: 0, text: controller.textMetrics), alignment: .top)
     }
 
     /// 曲目信息头部:封面 + 歌名/歌手/专辑,四项独立开关。解决的缺口:两只耳朵都配成非文本模块(比如「剩余时长」)时,hover 展开
@@ -210,21 +210,21 @@ extension NotchLyricsView {
                            tappable: !playback.album.isEmpty || !playback.youtubeMusicAlbum.isEmpty) { controller.toggleEditorial(.album) }
     }
 
-    private var trackInfoTextStack: some View {
+    var trackInfoTextStack: some View {
         let fields = controller.trackInfoShowsTrackFields
         return VStack(alignment: .leading, spacing: NotchExpandedMetrics.trackInfoLineSpacing) {
             // 歌名能点开歌曲简介;电台口白期间这一行是台名,不接。
             if fields && controller.expandedTrackInfoShowsTitle {
                 NotchEditorialLine(kind: .song, text: metadataText(.title), tint: accentOrWhite,
-                                   font: .system(size: 12, weight: .semibold), restingOpacity: 0.9, hoverOpacity: 1,
+                                   font: playback.mainFont, restingOpacity: 0.9, hoverOpacity: 1,
                                    tappable: !playback.title.isEmpty && radioTalkStation == nil) { controller.toggleEditorial(.song) }
             }
             if fields && controller.expandedTrackInfoShowsArtist {
                 NotchEditorialLine(kind: .artist, text: metadataText(.artist), tint: accentOrWhite,
-                                   font: .system(size: 10, weight: .medium), restingOpacity: 0.6, hoverOpacity: 0.9,
+                                   font: playback.mainDetailFont, restingOpacity: 0.6, hoverOpacity: 0.9,
                                    tappable: !playback.artist.isEmpty) { controller.toggleEditorial(.artist) }
             }
-            if fields && controller.expandedTrackInfoShowsAlbum {
+            if fields && controller.expandedTrackInfoShowsAlbum && !controller.usesInlineHeader {
                 trackInfoAlbumLine
             }
         }
@@ -234,7 +234,7 @@ extension NotchLyricsView {
     }
 
     /// 头部右侧的「快捷操作」:一行或两行格子,哪一格放什么是用户在设置「展开时」浮层里拖进去的(`controller.quickSlots`,
-    /// Core `NotchQuickSlots`),默认第一行 喜欢 · 搜索歌词 · 显示歌词 │ Last.fm · 设置 · 关闭。格子从右边数、靠右对齐,空着的
+    /// Core `NotchQuickSlots`),默认第一行 喜欢 · 显示歌词 │ Last.fm · 设置 · 关闭。格子从右边数、靠右对齐,空着的
     /// 格子照样占位(用户留的空);看得见几格按头部留给它的宽度算(`NotchQuickAction.capacity` / `slotsThatFit`,歌名歌手那一列
     /// 至少留 `minTextWidth`),卡片窄了少的是最左边那几格。画不出的键(没有「喜欢」、没连 Last.fm)不占位置,旁边的键补上;
     /// 就地编辑时调淡照画、还在原来那一格(`NotchQuickEditGrid`)。
@@ -268,6 +268,20 @@ extension NotchLyricsView {
     ///   * 关闭 → 关掉「灵动岛歌词」**总开关**(`closeFromQuickAction` → `setVisible(false)`),跟悬浮歌词那颗 ✕ 同一个意思。
     ///
     /// 除了播放那几颗,别的不套"先查 Apple Music 自动化权限"的守卫:它们跟播放控制毫不相干。
+    @ViewBuilder
+    var inlineQuickActions: some View {
+        let actions = controller.inlineActions.filter { quickActionAvailable($0, favorited: playback.isFavorited) }
+        if !actions.isEmpty {
+            HStack(spacing: CGFloat(NotchQuickAction.cellSpacing)) {
+                ForEach(actions, id: \.self) { action in
+                    quickActionCell(action, favorited: playback.isFavorited ?? false)
+                }
+            }
+            .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
+            .background(NotchQuickEditMarker(kind: .row).padding(-4))
+        }
+    }
+
     @ViewBuilder
     private var trackInfoQuickActions: some View {
         if controller.expandedShowsQuickActions {
@@ -309,7 +323,7 @@ extension NotchLyricsView {
     /// 不走这里,调灰照画(`NotchQuickIdle.role`)。
     private func quickActionAvailable(_ action: NotchQuickAction, favorited: Bool?) -> Bool {
         switch action {
-        case .favorite: return favorited != nil && !controller.isAdBreakNow
+        case .favorite: return favorited != nil && !controller.isAdBreakNow && !controller.centeredControls
         // `isConnected` 不是 @Published,随下一次 body 重算取值(同歌词窗口的统计元素)。
         case .lastfm: return ListeningStatsHub.shared.source != nil
         case .shuffle, .repeatMode: return playback.fullPlaybackMode != nil
@@ -358,8 +372,8 @@ extension NotchLyricsView {
                 .frame(width: CGFloat(NotchQuickAction.cellWidth))
         case .favorite:
             quickActionButton(favorited ? "heart.fill" : "heart", key: "favorite",
-                              label: favorited ? L10n.t("取消喜欢") : L10n.t("喜欢"), lit: favorited) {
-                PlaybackCoordinator.shared.toggleFavorited()
+                              label: favorited ? L10n.t("取消喜欢") : L10n.t("喜欢")) {
+                PlaybackCoordinator.shared.toggleIslandFavorite()
             }
         case .searchLyrics:
             quickActionButton(action.symbolName, label: L10n.t("搜索歌词…")) { AppActions.shared.openLyricsQuickSearch?() }

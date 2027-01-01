@@ -54,6 +54,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [Ocultar em instrumentais e músicas sem letra](#feature-hide-when-no-lyrics) | Ajustes › Exibição da letra › Letra flutuante › Comportamento › Ocultar se não houver letra |
 | [Título da música quando não há letra](#feature-title-when-no-lyrics) | Ajustes › Exibição da letra › Letra flutuante › Comportamento › Mostrar título se não houver letra |
 | [Sair de cena durante anúncios](#feature-hide-during-ads) | Ajustes › Exibição da letra › Letra flutuante › Comportamento › Ocultar durante anúncios |
+| [Notch sai de cena em tela cheia](#feature-hide-in-full-screen) | Ajustes › Exibição da letra › Notch › Comportamento › Ocultar em tela cheia |
 | [Notch na Tela Bloqueada](#feature-notch-show-on-lock-screen) | Ajustes › Exibição da letra › Notch › Comportamento › Mostrar na Tela Bloqueada |
 | [Letra flutuante sai de cena em tela cheia](#feature-overlay-hide-in-full-screen) | Ajustes › Exibição da letra › Letra flutuante › Comportamento › Ocultar em tela cheia |
 | [Esmaecer a linha da letra do notch ao passar o ponteiro](#feature-notch-lyric-row-fade) | Ajustes › Exibição da letra › Notch › Linha da letra › Esmaecer ao passar o ponteiro |
@@ -345,6 +346,10 @@ Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs se
 - Ajustes: Atalhos de teclado › Mostrar/ocultar letra no notch
 - Ajustes: Atalhos de teclado › Espiar a letra no notch
 - Ajustes: Exibição da letra › Notch › Expandido › Ações rápidas
+- Ajustes: Exibição da letra › Notch › Linha da letra › Ocultar letra
+- Ajustes: Exibição da letra › Notch › Expandido › Unir na linha superior
+- Ajustes: Exibição da letra › Notch › Expandido › Botão Ocultar letra
+- Ajustes: Exibição da letra › Notch › Expandido › Botão Fechar ilha
 
 <a id="feature-live-activities"></a>
 
@@ -501,7 +506,7 @@ Fonte (a do sistema ou uma sua em .ttf / .otf), tamanho, peso, cores do texto e 
 - Ajustes: Exibição da letra › Notch › Linha da letra › Cor da letra
 - Ajustes: Exibição da letra › Barra de menus › Cor › Arco-íris
 - Ajustes: Exibição da letra › Letra flutuante › Fonte › Fonte
-- Ajustes: Exibição da letra › Letra flutuante › Cor › Fundo de vidro fosco
+- Ajustes: Exibição da letra › Letra flutuante › Cor › Fundo
 - Ajustes: Exibição da letra › Letra flutuante › Cor › Opacidade do texto
 - Ajustes: Exibição da letra › Letra flutuante › Cor › Espessura do contorno
 - Ajustes: Atalhos de teclado › Aumentar tamanho da letra flutuante
@@ -635,7 +640,7 @@ Enquanto o player toca um anúncio, a letra flutuante e a janela da letra mini p
 
 A letra no notch se recolhe enquanto um vídeo, um jogo ou qualquer app está em tela cheia.
 
-- Ativado por padrão
+- Desativado por padrão
 - Ajustes: Exibição da letra › Notch › Comportamento › Ocultar em tela cheia
 
 <a id="feature-notch-show-on-lock-screen"></a>
@@ -1109,7 +1114,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 423 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 440 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1231,7 +1236,12 @@ Todos os ajustes da janela Ajustes, por local: 423 no total. Digite um nome no c
 - **Cor não cantada**
 - **Cor da tradução**
 - **Cor de fundo**
-- **Fundo de vidro fosco**
+- **Fundo**
+- **Estilo do vidro**
+- **Atualização em tempo real**
+- **Transparência do vidro**
+- **Desfoque**
+- **Escurecimento**
 - **Densidade do vidro**
 - **Combinar controles com o tema**: A barra e os ícones usam as cores de fundo e de texto da letra
 
@@ -1287,7 +1297,15 @@ Todos os ajustes da janela Ajustes, por local: 423 no total. Digite um nome no c
 
 ### Exibição da letra › Notch › Estilo
 
+- **Altura da ilha**
+- **Recuo da capa**
+- **Recuo da onda**
 - **Fundo expandido**
+- **Estilo do vidro**
+- **Atualização em tempo real**
+- **Transparência do vidro**
+- **Desfoque**
+- **Escurecimento**
 - **Cantos**
 - **Cantos expandidos**
 - **Linha de progresso**: Mostra o progresso da reprodução quando não está expandido
@@ -1299,6 +1317,7 @@ Todos os ajustes da janela Ajustes, por local: 423 no total. Digite um nome no c
 
 ### Exibição da letra › Notch › Linha da letra
 
+- **Ocultar letra**
 - **Letra em**
 - **Alinhamento nas orelhas**
 - **Alinhamento**
@@ -1321,6 +1340,9 @@ Todos os ajustes da janela Ajustes, por local: 423 no total. Digite um nome no c
 
 ### Exibição da letra › Notch › Expandido
 
+- **Unir na linha superior**
+- **Botão Ocultar letra**
+- **Botão Fechar ilha**
 - **Letra em várias linhas**: Mostra várias linhas da letra quando expandido, com a linha atual acendendo palavra por palavra
 - **Linhas**
 - **Mostrar controles**

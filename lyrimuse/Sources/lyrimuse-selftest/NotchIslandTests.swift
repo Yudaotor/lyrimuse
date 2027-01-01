@@ -91,7 +91,7 @@ func runNotchIslandTests() {
     expectEqual(sourceHas(stage, "+ chrome.expandedExtraHeightMax + chrome.island.topMargin")
                 && sourceHas(stage, "(local.minY + chrome.island.topMargin) * scale")
                 && sourceHas(stage, "windowEdgeOutline.padding(.top, chrome.island.topMargin)")
-                && sourceHas(stage, "chrome.contentTopInset + 2 * chrome.island.topMargin")
+                && sourceHas(stage, "chrome.screenTop + 2 * chrome.island.topMargin")
                 && sourceHas(stage, "let hole = NotchIsland.hole(cutoutHeight: chrome.contentTopInset)"), true,
                 "悬空圆角岛接线: 编辑台预览跟真窗口摆在同一处")
 

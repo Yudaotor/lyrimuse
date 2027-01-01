@@ -893,6 +893,14 @@ private func wiringContracts() {
     // 换歌后标题可能还是上一首的(07 章决策 147):写之前等到标题换好、等的时候又换了歌就作废;换歌后过一会儿再读一次;
     // 按了标题没翻(没登录弹登录窗口)这一首不再显示心、不再按。
     let coordinator = code("lyrimuse/PlaybackCoordinator.swift")
+    let islandFavorite = sourceBody("func toggleIslandFavorite()", in: coordinator)
+    expectEqual([before("!permission.isMet(need)", "permission.handleAction(need)", in: islandFavorite),
+                 sourceHas(islandFavorite, "permission.handleAction(need)\nreturn"),
+                 sourceHas(islandFavorite, "toggleFavoritedFromShortcut(on: nil, confirm: true)"),
+                 sourceHas(coordinator, "guard self.favoritedActionSeq == seq, self.favoritePlayer == player else { return }"),
+                 sourceHas(coordinator, "guard let self, self.currentTrackKey == trackKey, self.favoritePlayer == player else { return }"),
+                 sourceHas(coordinator, "self.toggleFavorited { ok in done(ok ? result : .failed) }")], Array(repeating: true, count: 6),
+                "灵动岛点赞: 授权入口不代按，写入前核对播放器和曲目，等写入结果，忽略旧状态")
     expectEqual(coordinator.contains("let delay = MusicPlaybackController.favoriteWriteDelay(for: player,")
                     && coordinator.contains("guard await MainActor.run(body: { [weak self] in self?.isCurrentTrack(trackKey) == true }) else {")
                     && coordinator.contains("self.scheduleSettledFavoriteRefresh()")

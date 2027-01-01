@@ -822,6 +822,7 @@
 "关闭后暂停推送到这个渠道，填写的内容会保留" = "Desactívalo para pausar los envíos a este canal; lo que rellenaste se conserva";
 "关闭后，仅在悬停显示播放控制时出现" = "Si se desactiva, solo aparece cuando se muestran los controles al pasar el puntero";
 "关闭悬浮歌词" = "Cerrar letra flotante";
+"关闭灵动岛按钮" = "Botón Cerrar isla";
 "关闭灵动岛歌词" = "Desactivar letra en el notch";
 "关闭窗口" = "Cerrar ventana";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Desactivado (predeterminado): sustituye la letra solo esta vez; búsquedas automáticas o cambios de puntuación posteriores pueden volver a sustituirla\nActivado: bloquea la letra de esta canción para que la búsqueda automática ya no la cambie\nAl activarlo también se bloquean las canciones que elegiste manualmente antes (salvo las ya sustituidas automáticamente)";
@@ -1054,6 +1055,7 @@
 "取消置顶" = "Desactivar «Siempre en primer plano»";
 "取消选择" = "Deseleccionar todo";
 "取消静音" = "Activar sonido";
+"变暗" = "Atenuación";
 "口白" = "Hablado";
 "古吉拉特语" = "Guyaratí";
 "另一时长" = "Otra duración";
@@ -1110,6 +1112,7 @@
 "各播放器中收听的歌曲均会记录" = "Se registra lo que suena en todos los reproductores compatibles";
 "合唱歌曲仅发送第一位歌手" = "En las colaboraciones solo se envía el primer artista";
 "合唱署名" = "Crédito de artista";
+"合并到顶行" = "Unir en la fila superior";
 "合并明细" = "Desglose de reproducciones";
 "同一录音在不同播放器和专辑版本下共用一份，手动修改一并同步" = "Una copia por grabación en todos los reproductores y versiones de álbum; las ediciones también se sincronizan";
 "同一时间只能显示在一侧" = "Se muestra en un solo lado a la vez";
@@ -1355,6 +1358,7 @@
 "完整说明" = "Referencia completa";
 "官网" = "Sitio web";
 "定位" = "Localizar";
+"实时刷新" = "Actualizar en vivo";
 "实时活动" = "Actividades en directo";
 "实时活动已手动关闭" = "Has cerrado la actividad en directo";
 "实验室" = "Laboratorio";
@@ -1403,6 +1407,7 @@
 "封面" = "Ilustración";
 "封面与进度" = "Ilustración y progreso";
 "封面位置" = "Posición de la ilustración";
+"封面内移" = "Margen de portada";
 "封面和歌词" = "Ilustración y letra";
 "封面色卡片，左耳封面，歌词在下方" = "Tarjeta del color de la ilustración, ilustración a la izquierda y letra debajo";
 "封面角标" = "Insignia en la ilustración";
@@ -1469,6 +1474,8 @@
 "尺寸：%@" = "Tamaño: %@";
 "局域网" = "Red local";
 "居中" = "Centro";
+"居中控制" = "Centrado";
+"居中歌词" = "Letra centrada";
 "屏幕" = "Pantalla";
 "展开" = "Expandir";
 "展开/收起触控栏歌词" = "Expandir/contraer letra de la Touch Bar";
@@ -2167,6 +2174,7 @@
 "方糖 · 消息详情" = "ServerChan · Detalles del mensaje";
 "旁遮普语" = "Panyabí";
 "无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址" = "Si no tienes cuenta de GitHub, escribe a %@. Haz clic secundario para copiar la dirección";
+"无刘海屏幕上，播放控制和歌词居中显示" = "Centra los controles y la letra en pantallas sin muesca";
 "无副行" = "Una sola línea";
 "无匹配的字体" = "Ninguna fuente coincide";
 "无匹配的模型" = "Ningún modelo coincide";
@@ -2745,6 +2753,7 @@
 "歌词无法读取" = "Letra no disponible";
 "歌词时间轴" = "Sincronización de la letra";
 "歌词显示" = "Mostrar letra";
+"歌词显示在封面和音浪之间" = "Letra entre la portada y la onda de sonido";
 "歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中" = "La letra aparece en la Dynamic Island o, en los Mac que no la tienen, en la barra de menús";
 "歌词显示方式" = "Dónde aparece la letra";
 "歌词更新于 %@" = "Letra actualizada %@";
@@ -2953,6 +2962,7 @@
 "浮在所有窗口之上" = "Flota sobre todas las ventanas";
 "消息里没有自定义关键词" = "El mensaje no contiene la palabra clave personalizada";
 "涨跌" = "Variación";
+"液态玻璃" = "Liquid Glass";
 "淡化时点按将穿透到下层窗口；按住 ⌥ 可恢复不透明并进行操作" = "Al atenuarse, los clics pasan a la ventana de abajo. Mantén pulsada ⌥ para volverla opaca e interactuar";
 "淡化时点按穿透" = "Dejar pasar clics al atenuarse";
 "深度链接" = "Enlaces profundos";
@@ -2995,6 +3005,7 @@
 "清空全部缓存…" = "Borrar toda la caché…";
 "清空导入库？" = "¿Vaciar la biblioteca de importación?";
 "清空搜索" = "Borrar búsqueda";
+"清透" = "Transparente";
 "清除" = "Borrar";
 "清除…" = "Borrar…";
 "清除全部设置" = "Borrar todos los ajustes";
@@ -3019,6 +3030,7 @@
 "灵动岛所在屏幕有 App 全屏时隐藏" = "Se oculta cuando una app ocupa toda la pantalla en la que está el notch";
 "灵动岛歌词" = "Letra en el notch";
 "灵动岛歌词未开启" = "«Letra en el notch» está desactivado";
+"灵动岛高度" = "Altura de la isla";
 "点一下打开完整榜单" = "Toca para abrir la lista completa";
 "点按「开始使用」，让歌词随旋律逐句亮起" = "Haz clic en «Empezar» y deja que cada línea se ilumine con la música";
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "Haz clic en «Copiar comando de reparación», abre Terminal, pégalo y pulsa Retorno, escribe tu contraseña de inicio de sesión cuando se pida (no se ve al escribir) y haz clic en «Activar»";
@@ -3055,7 +3067,10 @@
 "独立来源" = "Fuente independiente";
 "现在" = "ahora";
 "现场版场次不符" = "Grabación en vivo de otro concierto";
+"玻璃样式" = "Estilo de vidrio";
+"玻璃模糊" = "Desenfoque del cristal";
 "玻璃浓淡" = "Densidad del cristal";
+"玻璃透明度" = "Transparencia del vidrio";
 "用 Rust 写的原生 YouTube Music 客户端" = "Cliente nativo de YouTube Music escrito en Rust";
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "Usa «Importar carpeta de letras…» o define una carpeta vigilada abajo";
 "用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号" = "Ayuda a mejorar Lyrimuse: versión, sistema, funciones usadas, rendimiento e informes de fallos. Nunca títulos de canciones ni cuentas";
@@ -3112,6 +3127,7 @@
 "确认重置" = "Sí, restablecer";
 "磁盘空间不足" = "No hay suficiente espacio en disco";
 "磁盘空间不足，需要 %@" = "No hay suficiente espacio en disco. Se necesitan %@";
+"磨砂" = "Esmerilado";
 "示例" = "Ejemplo";
 "示例歌曲" = "Canción de ejemplo";
 "社区人工校对的逐字歌词库" = "Letras palabra por palabra revisadas a mano por su comunidad";
@@ -3908,6 +3924,7 @@
 "隐藏收起键" = "Ocultar botón Contraer";
 "隐藏歌曲信息" = "Ocultar detalles de la canción";
 "隐藏歌词" = "Ocultar letra";
+"隐藏歌词按钮" = "Botón Ocultar letra";
 "隐藏译文" = "Ocultar traducción";
 "隐藏读音" = "Ocultar romanización";
 "需以 https:// 开头，或是本机地址" = "Debe empezar por https:// o ser una dirección local";
@@ -3941,6 +3958,7 @@
 "音乐 App" = "Apps de música";
 "音叉" = "Diapasón";
 "音浪" = "Onda de audio";
+"音浪内移" = "Margen de onda";
 "音浪和歌词" = "Onda de audio y letra";
 "音符" = "Nota";
 "音量" = "Volumen";
@@ -3973,8 +3991,10 @@
 "预设" = "Preajustes";
 "预设名称" = "Nombre del preajuste";
 "颜色" = "Color";
+"颜色与玻璃" = "Color y vidrio";
 "额度已用完" = "Se agotó la cuota";
 "风格" = "Estilo";
+"风格与玻璃" = "Estilo y vidrio";
 "飞书" = "Feishu";
 "飞书群自定义机器人：报告将发送到群聊" = "Bot personalizado en un grupo de Feishu (Lark). Los informes se publican en el chat del grupo";
 "首次同步历史中（%1$@/%2$@ 页）" = "Primera sincronización del historial (página %1$@ de %2$@)";
