@@ -241,10 +241,10 @@ cd lyrimuse/lyrimuse
 ## 常见问题
 
 ### Mac 上怎么让 Apple Music 的歌词悬浮在桌面、一直置顶？
-在设置里打开桌面悬浮歌词就行。它浮在所有窗口上面，切换桌面也跟着。可以拖到任意位置，也可以固定在屏幕顶部居中，或者 Dock 上方居中。歌词带逐字时间轴的话，唱到哪个字就亮到哪个字。截屏、录屏和共享屏幕时可以让它只有你自己看得见，暂停时也能自动收起。其他播放器和网页播放器都一样，支持哪些见[下面这一问](#只支持-apple-music-吗spotifyqq-音乐网易云音乐能用吗)。
+在设置里打开桌面悬浮歌词就行。它浮在所有窗口上面，切换桌面也跟着。可以拖到任意位置，也可以固定在屏幕顶部居中，或者 Dock 上方居中。歌词带逐字时间轴的话，唱到哪个字就亮到哪个字。截屏、录屏和共享屏幕时可以让它只有你自己看得见，暂停时也能自动收起。其他播放器和网页播放器都一样，支持哪些见[下面这一问](#只支持-apple-music-吗spotifyqq-音乐网易云音乐能用吗)。分步说明见 [Mac 上的 Apple Music 悬浮歌词](docs/apple-music-floating-lyrics.zh-CN.md)。
 
 ### Spotify 的歌词能显示在 Mac 菜单栏上吗？
-能。打开菜单栏文字模式，当前这句歌词就显示在菜单栏上，Spotify 和其它支持的播放器都可以。句子太长会滚动，不会被截断；还能多加一行，显示下一句、译文或读音。不用登录 Spotify 账号。Lyrimuse 会请求一次控制 Spotify 的「自动化」权限，有了它进度才精确，播放按钮也才能用；不给的话歌词照样显示，只是进度改从 macOS 的 MediaRemote 读，可能差一秒左右。
+能。打开菜单栏文字模式，当前这句歌词就显示在菜单栏上，Spotify 和其它支持的播放器都可以。句子太长会滚动，不会被截断；还能多加一行，显示下一句、译文或读音。不用登录 Spotify 账号。Lyrimuse 会请求一次控制 Spotify 的「自动化」权限，有了它进度才精确，播放按钮也才能用；不给的话歌词照样显示，只是进度改从 macOS 的 MediaRemote 读，可能差一秒左右。分步说明见[在 Mac 菜单栏显示 Spotify 歌词](docs/spotify-menu-bar-lyrics.zh-CN.md)。
 
 ### QQ 音乐、网易云、酷狗、汽水音乐能显示逐字歌词吗？
 能，只要歌词本身带逐字时间轴。网易云、QQ 音乐、酷狗、汽水音乐、AMLL 和 Apple Music 的歌词大多有，这些会一个字一个字地亮；只有逐行时间的就整行亮。用哪个播放器听，也不影响去哪儿找歌词：在汽水音乐里放的歌，如果 QQ 音乐那份逐字歌词分最高，最后用的就是它。
@@ -296,7 +296,7 @@ macOS 14 Sonoma 及以上（Sequoia、Tahoe 以及更新的版本都行），App
 支持，有单独的安装包（见上面方案 B）。从 v1.5.0 起，Intel 版也能在 App 里自动更新，有新版本时跟 Apple Silicon 一样会提示你。
 
 ### 浏览器里放的 YouTube Music / Spotify 网页版能出歌词吗？
-能。在设置里把常用的浏览器配对一次，YouTube Music 或 Spotify 网页版就能像别的播放器一样用。歌词跟着网页自己的进度条走，不是估出来的；配对之前还能一键自检，先看看这个浏览器能不能被控制。Firefox、Zen 等 Firefox 内核的浏览器要先装 [Lyrimuse 扩展](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/)。
+能。在设置里把常用的浏览器配对一次，YouTube Music 或 Spotify 网页版就能像别的播放器一样用。歌词跟着网页自己的进度条走，不是估出来的；配对之前还能一键自检，先看看这个浏览器能不能被控制。Firefox、Zen 等 Firefox 内核的浏览器要先装 [Lyrimuse 扩展](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/)。分步说明见[在 Mac 浏览器里听 YouTube Music，怎么显示歌词](docs/youtube-music-browser-lyrics.zh-CN.md)。
 
 ### Mac 上能把 Apple Music 的听歌记录同步到 Last.fm 吗？
 能，这是它除了歌词之外的另一半。在设置里一键连上 Last.fm，Apple Music（以及其它支持的播放器）的每次播放都会打卡，还会实时显示「正在播放」。每次播放都先记在本地，所以连上之前听的歌也不会丢，连上以后点「补交」就能把大约两周内的传上去。听到多少算一次可以选 50%、75%、90% 或者整首放完，某些播放器可以排除在外，也可以同时提交到 ListenBrainz。

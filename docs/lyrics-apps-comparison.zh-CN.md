@@ -63,3 +63,5 @@ Lyrimuse 面向另外两家没有完全覆盖的听歌方式：你用 **QQ 音�
 **安装：** `brew install --cask yudaotor/lyrimuse/lyrimuse`
 （Apple Silicon 与 Intel 都支持），或到 [Releases 页面](https://github.com/Yudaotor/lyrimuse/releases/latest)
 下载——完整安装方式见[快速开始](https://github.com/Yudaotor/lyrimuse/blob/main/README.zh-CN.md#快速开始)。
+
+**分步说明：** [Apple Music 悬浮歌词](apple-music-floating-lyrics.zh-CN.md) · [Spotify 菜单栏歌词](spotify-menu-bar-lyrics.zh-CN.md) · [浏览器里的 YouTube Music](youtube-music-browser-lyrics.zh-CN.md)

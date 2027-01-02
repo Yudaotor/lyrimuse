@@ -70,3 +70,5 @@ overridden.
 (Apple Silicon and Intel), or download from the
 [Releases page](https://github.com/Yudaotor/lyrimuse/releases/latest) — full options in
 [Getting Started](https://github.com/Yudaotor/lyrimuse/blob/main/README.md#getting-started).
+
+**Guides:** [Apple Music floating lyrics](apple-music-floating-lyrics.md) · [Spotify lyrics in the menu bar](spotify-menu-bar-lyrics.md) · [YouTube Music in your browser](youtube-music-browser-lyrics.md)
