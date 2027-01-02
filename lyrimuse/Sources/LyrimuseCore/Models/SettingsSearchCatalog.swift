@@ -449,6 +449,7 @@ public enum SettingsSearchCatalog {
                kw: ["Apple 翻译", "Google", "MyMemory", "Bergamot", "DeepL", "Microsoft Translator", "Azure", "微软翻译", niuTransKeyword,
                     "API Key", "密钥", "自己的翻译服务", "只用本机翻译", "顺序", "优先级", "离线", "本机", "隐私", "联网", "机翻", "翻译",
                     "大模型", "AI 翻译", "LLM", "OpenAI", "ChatGPT", "Gemini", "Claude", "Anthropic", "DeepSeek", "OpenRouter", "Groq",
+                    "AI API (aiapi.network)",
                     "Qwen", "通义千问", "Kimi", "Moonshot", "月之暗面", "智谱", "Zhipu", "GLM", "Z.ai", "SiliconFlow", "硅基流动",
                     "Doubao", "豆包", "火山方舟", "BytePlus", "ModelArk", "Ollama", "LM Studio", "模型", "本机模型"]),
         lyrics("translation", "翻译语言包", sub: "本机翻译所需的系统语言包", kw: ["下载", "语言包", "Apple 翻译"]),

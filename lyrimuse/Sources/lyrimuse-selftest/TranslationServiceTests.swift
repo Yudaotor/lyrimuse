@@ -168,6 +168,10 @@ func runTranslationServiceTests() {
         expectEqual(["https://api.deepseek.com/v1/", "https://api.deepseek.com/v1/chat/completions", "https://api.deepseek.com", "http://127.0.0.1:11434/v1", ""]
                         .map { TranslationLLM.preset(for: $0)?.id }, ["deepseek", "deepseek", nil, nil, nil],
                     "大模型预设: 按地址认回来,末尾的 / 和 /chat/completions 不影响,别的地址是自定义")
+        let aiapi = TranslationLLM.preset(for: "https://api.aiapi.network/v1/")
+        expectEqual([aiapi?.id, aiapi?.keyPageURL?.absoluteString, TranslationLLM.keyHost("https://api.aiapi.network/v1")],
+                    ["aiapi-network", "https://aiapi.network/keys", "api.aiapi.network"],
+                    "大模型预设: AI API 按地址认回来,密钥归它自己的主机")
         let local = "http://localhost:11434/v1", cloud = "https://api.openai.com/v1"
         expectEqual([TranslationLLM.isReady(endpoint: local, model: "qwen3", key: ""), TranslationLLM.isReady(endpoint: cloud, model: "m", key: ""),
                      TranslationLLM.isReady(endpoint: cloud, model: "m", key: "sk"), TranslationLLM.isReady(endpoint: local, model: " ", key: ""),
