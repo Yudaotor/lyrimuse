@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mac 菜单栏歌词：支持 Spotify、Apple Music 等三十款播放器｜Lyrimuse</title>
-<meta name="description" content="在 Mac 菜单栏上显示正在唱的那句歌词，逐字点亮，下面还能加一行下一句或译文。支持 Spotify、Apple Music、QQ 音乐、网易云音乐等三十款播放器。">
+<title>Mac 菜单栏歌词：支持 Apple Music、Spotify｜Lyrimuse</title>
+<meta name="description" content="在 Mac 菜单栏上显示歌词，支持 Apple Music、Spotify、QQ 音乐、网易云音乐等三十款播放器。怎么打开、怎么加译文、放在哪个位置，这一页都有。">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/zh/menu-bar-lyrics/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/menu-bar-lyrics/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/menu-bar-lyrics/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701021929" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1807,7 +1807,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/zh/menu-bar-lyrics/">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="Mac 菜单栏歌词：支持 Spotify、Apple Music 等三十款播放器｜Lyrimuse">
+<meta property="og:title" content="Mac 菜单栏歌词：支持 Apple Music、Spotify｜Lyrimuse">
 <meta property="og:description" content="正在唱的那句歌词，直接挂在 Mac 菜单栏上。支持 Spotify、Apple Music 等三十款播放器。">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-zh.jpg">
 <meta property="og:image:width" content="1200">
@@ -1841,10 +1841,26 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  "mainEntity": [
   {
    "@type": "Question",
+   "name": "怎么在 Mac 菜单栏上显示 Apple Music 或 Spotify 的歌词？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "装上 Lyrimuse，选你用的播放器，再到「设置 › 歌词显示 › 菜单栏」打开「菜单栏歌词」。放首歌，正在唱的那句就出现在菜单栏上。"
+   }
+  },
+  {
+   "@type": "Question",
    "name": "要登录 Spotify 或者订阅 Apple Music 吗？",
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "不用。不用连接任何账号，Spotify 免费版也能用，Apple Music 不订阅也有歌词。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "菜单栏上能同时看译文吗？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "能。在菜单栏的设置里把「副行」选成「译文」。歌曲没有译文时，打开「无译文时自动翻译」，有 20 种语言可选。"
    }
   },
   {
@@ -1939,7 +1955,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="sub-head">
   <p class="k">菜单栏歌词</p>
   <h1 class="sub-h1"><span class="pe">歌词挂在菜单栏上，</span><span class="pe">听什么都跟着走。</span></h1>
-  <p class="sub-lede">打开「菜单栏歌词」，正在唱的那句就在屏幕顶上，挨着其它图标。支持 Spotify、Apple Music 等三十款播放器。</p>
+  <p class="sub-lede">Lyrimuse 把正在唱的那句歌词显示在 Mac 菜单栏上，挨着其它图标。支持 Spotify、Apple Music 等三十款播放器。</p>
   <div class="cta"><div class="dl dl-download"><a class="btn btn-dark dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9m0 0-3.5-3.5M8 10.5l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>下载 Lyrimuse<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu" data-mirror>
       <p class="dl-head">最新版本 <span class="dl-ver">v1.16.0</span></p>
@@ -1973,7 +1989,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">常见问题</h2>
-  <div class="cmp-qa"><div class="qa-item"><h3>要登录 Spotify 或者订阅 Apple Music 吗？</h3><p>不用。不用连接任何账号，Spotify 免费版也能用，Apple Music 不订阅也有歌词。</p></div><div class="qa-item"><h3>哪些 Mac 能用？</h3><p>macOS 14 或更新版本，支持 Apple 芯片和 Intel 芯片。Lyrimuse 是开源软件，许可证是 GPL-3.0。</p></div><div class="qa-item"><h3>歌词从哪来？</h3><p>Lyrimuse 会自己去十八个歌词源里找，挑出跟你正在听的那个版本最对得上的一份。歌词以普通的 .lrc 文件存在本机，听过的歌断网也能显示。</p></div><div class="qa-item"><h3>暂停的时候会怎样？</h3><p>歌词收回成图标，把位置让出来。想停在当前这句，就打开「暂停时保留歌词」。</p></div><div class="qa-item"><h3>会把其它菜单栏图标挤得晃来晃去吗？</h3><p>「宽度模式」选「固定」，每首歌占的位置一样，旁边的图标不会动；选「自适应」，每首歌只占需要的宽度，不超过设定的「最大宽度」。也可以把歌词挪到菜单栏正中。</p></div><div class="qa-item"><h3>能和桌面歌词、灵动岛一起开吗？</h3><p>能。悬浮歌词、灵动岛、菜单栏和<a href="../touch-bar-lyrics/">触控栏</a>可以同时开，各有各的设置。</p></div></div>
+  <div class="cmp-qa"><div class="qa-item"><h3>怎么在 Mac 菜单栏上显示 Apple Music 或 Spotify 的歌词？</h3><p>装上 Lyrimuse，选你用的播放器，再到「设置 › 歌词显示 › 菜单栏」打开「菜单栏歌词」。放首歌，正在唱的那句就出现在菜单栏上。</p></div><div class="qa-item"><h3>要登录 Spotify 或者订阅 Apple Music 吗？</h3><p>不用。不用连接任何账号，Spotify 免费版也能用，Apple Music 不订阅也有歌词。</p></div><div class="qa-item"><h3>菜单栏上能同时看译文吗？</h3><p>能。在菜单栏的设置里把「副行」选成「译文」。歌曲没有译文时，打开「无译文时自动翻译」，有 20 种语言可选。</p></div><div class="qa-item"><h3>哪些 Mac 能用？</h3><p>macOS 14 或更新版本，支持 Apple 芯片和 Intel 芯片。Lyrimuse 是开源软件，许可证是 GPL-3.0。</p></div><div class="qa-item"><h3>歌词从哪来？</h3><p>Lyrimuse 会自己去十八个歌词源里找，挑出跟你正在听的那个版本最对得上的一份。歌词以普通的 .lrc 文件存在本机，听过的歌断网也能显示。</p></div><div class="qa-item"><h3>暂停的时候会怎样？</h3><p>歌词收回成图标，把位置让出来。想停在当前这句，就打开「暂停时保留歌词」。</p></div><div class="qa-item"><h3>会把其它菜单栏图标挤得晃来晃去吗？</h3><p>「宽度模式」选「固定」，每首歌占的位置一样，旁边的图标不会动；选「自适应」，每首歌只占需要的宽度，不超过设定的「最大宽度」。也可以把歌词挪到菜单栏正中。</p></div><div class="qa-item"><h3>能和桌面歌词、灵动岛一起开吗？</h3><p>能。悬浮歌词、灵动岛、菜单栏和<a href="../touch-bar-lyrics/">触控栏</a>可以同时开，各有各的设置。</p></div></div>
 </section>
 
 <section class="final">

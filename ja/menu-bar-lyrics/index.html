@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Macのメニューバーに歌詞を表示：Spotify、Apple Musicなど30種類のプレーヤーに対応 | Lyrimuse</title>
-<meta name="description" content="歌われている行をMacのメニューバーに1語ずつ表示します。Spotify、Apple Musicなど30種類のプレーヤーに対応し、下の行に次の行や翻訳も表示できます。">
+<title>Macのメニューバーに歌詞：Spotify、Apple Music対応 | Lyrimuse</title>
+<meta name="description" content="Spotify、Apple Musicなど30種類のプレーヤーの歌詞を、Macのメニューバーに表示します。オンにする方法、翻訳の出し方、表示する位置の選び方をまとめました。">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/ja/menu-bar-lyrics/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/menu-bar-lyrics/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/menu-bar-lyrics/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701021929" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1807,7 +1807,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/ja/menu-bar-lyrics/">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="Macのメニューバーに歌詞を表示：Spotify、Apple Musicなど30種類のプレーヤーに対応 | Lyrimuse">
+<meta property="og:title" content="Macのメニューバーに歌詞：Spotify、Apple Music対応 | Lyrimuse">
 <meta property="og:description" content="歌われている行を、Macのメニューバーにそのまま。Spotify、Apple Musicなど30種類のプレーヤーに対応。">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-ja.jpg">
 <meta property="og:image:width" content="1200">
@@ -1841,10 +1841,26 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  "mainEntity": [
   {
    "@type": "Question",
+   "name": "SpotifyやApple Musicの歌詞をMacのメニューバーに表示するには？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Lyrimuseをインストールして、使っているプレーヤーを選びます。次に「設定」›「歌詞の表示」›「メニューバー」で「メニューバーの歌詞」をオンにします。曲を再生すると、歌われている行がメニューバーに出ます。"
+   }
+  },
+  {
+   "@type": "Question",
    "name": "SpotifyのアカウントやApple Musicのサブスクリプションは必要ですか？",
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "いいえ。連携するアカウントはなく、Spotifyの無料プランでも使えます。歌詞の表示にApple Musicのサブスクリプションは必要ありません。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "メニューバーに翻訳も表示できますか？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "はい。メニューバーの設定で「2行目」を「翻訳」にします。翻訳が付いていない曲には「翻訳がない場合に自動で翻訳」をオンにします。20の言語から選べます。"
    }
   },
   {
@@ -1939,7 +1955,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="sub-head">
   <p class="k">メニューバーの歌詞</p>
   <h1 class="sub-h1"><span class="pe">歌詞をメニューバーに、</span><span class="pe">何を聴いていても。</span></h1>
-  <p class="sub-lede">「メニューバーの歌詞」をオンにすると、歌われている行が画面の一番上、ほかのアイコンの隣に表示されます。Spotify、Apple Music、そのほか28種類のプレーヤーでも同じように使えます。</p>
+  <p class="sub-lede">Lyrimuseは、歌われている行をMacのメニューバーに、ほかのアイコンと並べて表示します。Spotify、Apple Musicなど30種類のプレーヤーで使えます。</p>
   <div class="cta"><div class="dl dl-download"><a class="btn btn-dark dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9m0 0-3.5-3.5M8 10.5l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Lyrimuseをダウンロード<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
       <p class="dl-head">最新バージョン <span class="dl-ver">v1.16.0</span></p>
@@ -1973,7 +1989,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">よくある質問</h2>
-  <div class="cmp-qa"><div class="qa-item"><h3>SpotifyのアカウントやApple Musicのサブスクリプションは必要ですか？</h3><p>いいえ。連携するアカウントはなく、Spotifyの無料プランでも使えます。歌詞の表示にApple Musicのサブスクリプションは必要ありません。</p></div><div class="qa-item"><h3>どのMacで使えますか？</h3><p>macOS 14以降、AppleシリコンとIntelのMacで使えます。LyrimuseはGPL-3.0のオープンソースです。</p></div><div class="qa-item"><h3>歌詞はどこから来ますか？</h3><p>Lyrimuseが18の歌詞ソースを自動で検索し、聴いている録音にいちばん合うものを選びます。歌詞は普通の.lrcファイルとしてMacに保存されるので、一度聴いた曲はオフラインでも表示されます。</p></div><div class="qa-item"><h3>一時停止するとどうなりますか？</h3><p>歌詞はアイコンに戻り、場所を空けます。現在の行を表示したままにするには「一時停止中も歌詞を表示」をオンにします。</p></div><div class="qa-item"><h3>ほかのメニューバーアイコンが動いてしまいませんか？</h3><p>「幅のモード」を「固定」にすると、どの曲も同じ幅を使うので、隣のアイコンは動きません。「自動調整」では、曲ごとに必要な幅だけを、設定した「最大幅」まで使います。歌詞をメニューバーの中央に移すこともできます。</p></div><div class="qa-item"><h3>デスクトップの歌詞やノッチと同時に使えますか？</h3><p>はい。フローティング歌詞、ノッチ、メニューバー、<a href="../touch-bar-lyrics/">Touch Bar</a>はすべて同時にオンにでき、それぞれに設定があります。</p></div></div>
+  <div class="cmp-qa"><div class="qa-item"><h3>SpotifyやApple Musicの歌詞をMacのメニューバーに表示するには？</h3><p>Lyrimuseをインストールして、使っているプレーヤーを選びます。次に「設定」›「歌詞の表示」›「メニューバー」で「メニューバーの歌詞」をオンにします。曲を再生すると、歌われている行がメニューバーに出ます。</p></div><div class="qa-item"><h3>SpotifyのアカウントやApple Musicのサブスクリプションは必要ですか？</h3><p>いいえ。連携するアカウントはなく、Spotifyの無料プランでも使えます。歌詞の表示にApple Musicのサブスクリプションは必要ありません。</p></div><div class="qa-item"><h3>メニューバーに翻訳も表示できますか？</h3><p>はい。メニューバーの設定で「2行目」を「翻訳」にします。翻訳が付いていない曲には「翻訳がない場合に自動で翻訳」をオンにします。20の言語から選べます。</p></div><div class="qa-item"><h3>どのMacで使えますか？</h3><p>macOS 14以降、AppleシリコンとIntelのMacで使えます。LyrimuseはGPL-3.0のオープンソースです。</p></div><div class="qa-item"><h3>歌詞はどこから来ますか？</h3><p>Lyrimuseが18の歌詞ソースを自動で検索し、聴いている録音にいちばん合うものを選びます。歌詞は普通の.lrcファイルとしてMacに保存されるので、一度聴いた曲はオフラインでも表示されます。</p></div><div class="qa-item"><h3>一時停止するとどうなりますか？</h3><p>歌詞はアイコンに戻り、場所を空けます。現在の行を表示したままにするには「一時停止中も歌詞を表示」をオンにします。</p></div><div class="qa-item"><h3>ほかのメニューバーアイコンが動いてしまいませんか？</h3><p>「幅のモード」を「固定」にすると、どの曲も同じ幅を使うので、隣のアイコンは動きません。「自動調整」では、曲ごとに必要な幅だけを、設定した「最大幅」まで使います。歌詞をメニューバーの中央に移すこともできます。</p></div><div class="qa-item"><h3>デスクトップの歌詞やノッチと同時に使えますか？</h3><p>はい。フローティング歌詞、ノッチ、メニューバー、<a href="../touch-bar-lyrics/">Touch Bar</a>はすべて同時にオンにでき、それぞれに設定があります。</p></div></div>
 </section>
 
 <section class="final">

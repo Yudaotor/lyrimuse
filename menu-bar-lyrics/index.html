@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Menu bar lyrics on Mac for Spotify, Apple Music and more | Lyrimuse</title>
-<meta name="description" content="Show the line being sung in your Mac menu bar, word by word, for Spotify, Apple Music and twenty-eight other players, with the next line or a translation below it.">
+<title>Mac menu bar lyrics for Spotify and Apple Music | Lyrimuse</title>
+<meta name="description" content="Show lyrics in your Mac menu bar for Spotify, Apple Music and 28 other players. How to turn them on, add a translation and choose where they sit.">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/menu-bar-lyrics/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/menu-bar-lyrics/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/menu-bar-lyrics/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
+<script src="../assets/sub.js?v=202701021929" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1807,7 +1807,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/menu-bar-lyrics/">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="Menu bar lyrics on Mac for Spotify, Apple Music and more | Lyrimuse">
+<meta property="og:title" content="Mac menu bar lyrics for Spotify and Apple Music | Lyrimuse">
 <meta property="og:description" content="The line being sung, right in your Mac menu bar. Spotify, Apple Music and twenty-eight other players.">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-en.jpg">
 <meta property="og:image:width" content="1200">
@@ -1841,10 +1841,26 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  "mainEntity": [
   {
    "@type": "Question",
+   "name": "How do I show Spotify or Apple Music lyrics in the Mac menu bar?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Install Lyrimuse and pick your player. Then turn on Menu Bar Lyrics in Settings › Lyrics Display › Menu Bar. Play a song and the line being sung appears in the menu bar."
+   }
+  },
+  {
+   "@type": "Question",
    "name": "Do I need a Spotify account or an Apple Music subscription?",
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "No. There's no account to connect, Spotify's free plan works, and lyrics don't need an Apple Music subscription."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can the menu bar show a translation too?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. In the menu bar settings, set Second Line to Translation. If a song has no translation, turn on Translate When None Is Provided. There are 20 languages to choose from."
    }
   },
   {
@@ -1939,7 +1955,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="sub-head">
   <p class="k">Menu bar lyrics</p>
   <h1 class="sub-h1"><span>Lyrics in your menu bar,</span> <span>for whatever&#x27;s playing.</span></h1>
-  <p class="sub-lede">Turn on Menu Bar Lyrics and the line being sung sits at the top of your screen, next to your other icons. Spotify, Apple Music and twenty-eight other players work the same way.</p>
+  <p class="sub-lede">Lyrimuse shows the line being sung in your Mac menu bar, next to your other icons. It works with Spotify, Apple Music and twenty-eight other players.</p>
   <div class="cta"><div class="dl dl-download"><a class="btn btn-dark dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9m0 0-3.5-3.5M8 10.5l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Download Lyrimuse<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
       <p class="dl-head">Latest version <span class="dl-ver">v1.16.0</span></p>
@@ -1973,7 +1989,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Questions</h2>
-  <div class="cmp-qa"><div class="qa-item"><h3>Do I need a Spotify account or an Apple Music subscription?</h3><p>No. There&#x27;s no account to connect, Spotify&#x27;s free plan works, and lyrics don&#x27;t need an Apple Music subscription.</p></div><div class="qa-item"><h3>Which Macs does it run on?</h3><p>macOS 14 or later, on Apple Silicon and Intel. Lyrimuse is open source under GPL-3.0.</p></div><div class="qa-item"><h3>Where do the lyrics come from?</h3><p>Lyrimuse searches eighteen lyric sources on its own and picks the best match for the recording you&#x27;re hearing. Lyrics are kept on your Mac as plain .lrc files, so songs you&#x27;ve played before work offline.</p></div><div class="qa-item"><h3>What happens when I pause?</h3><p>The lyrics fold back into the icon and free up the space. Turn on Keep Lyrics When Paused to stay on the current line.</p></div><div class="qa-item"><h3>Will it push my other menu bar icons around?</h3><p>With Fixed width every song takes the same space, so the icons next to it stay put. Adaptive takes only what each song needs, up to the Max Width you set. Or move the lyrics to the middle of the menu bar.</p></div><div class="qa-item"><h3>Can I have desktop lyrics or the notch at the same time?</h3><p>Yes. Floating lyrics, the notch, the menu bar and <a href="../touch-bar-lyrics/">the Touch Bar</a> can all be on together, each with its own settings.</p></div></div>
+  <div class="cmp-qa"><div class="qa-item"><h3>How do I show Spotify or Apple Music lyrics in the Mac menu bar?</h3><p>Install Lyrimuse and pick your player. Then turn on Menu Bar Lyrics in Settings › Lyrics Display › Menu Bar. Play a song and the line being sung appears in the menu bar.</p></div><div class="qa-item"><h3>Do I need a Spotify account or an Apple Music subscription?</h3><p>No. There&#x27;s no account to connect, Spotify&#x27;s free plan works, and lyrics don&#x27;t need an Apple Music subscription.</p></div><div class="qa-item"><h3>Can the menu bar show a translation too?</h3><p>Yes. In the menu bar settings, set Second Line to Translation. If a song has no translation, turn on Translate When None Is Provided. There are 20 languages to choose from.</p></div><div class="qa-item"><h3>Which Macs does it run on?</h3><p>macOS 14 or later, on Apple Silicon and Intel. Lyrimuse is open source under GPL-3.0.</p></div><div class="qa-item"><h3>Where do the lyrics come from?</h3><p>Lyrimuse searches eighteen lyric sources on its own and picks the best match for the recording you&#x27;re hearing. Lyrics are kept on your Mac as plain .lrc files, so songs you&#x27;ve played before work offline.</p></div><div class="qa-item"><h3>What happens when I pause?</h3><p>The lyrics fold back into the icon and free up the space. Turn on Keep Lyrics When Paused to stay on the current line.</p></div><div class="qa-item"><h3>Will it push my other menu bar icons around?</h3><p>With Fixed width every song takes the same space, so the icons next to it stay put. Adaptive takes only what each song needs, up to the Max Width you set. Or move the lyrics to the middle of the menu bar.</p></div><div class="qa-item"><h3>Can I have desktop lyrics or the notch at the same time?</h3><p>Yes. Floating lyrics, the notch, the menu bar and <a href="../touch-bar-lyrics/">the Touch Bar</a> can all be on together, each with its own settings.</p></div></div>
 </section>
 
 <section class="final">

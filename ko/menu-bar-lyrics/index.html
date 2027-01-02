@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mac 메뉴 막대 가사: Spotify, Apple Music 등 30개 플레이어 지원 | Lyrimuse</title>
-<meta name="description" content="지금 부르는 가사 줄을 Mac 메뉴 막대에 단어별로 표시합니다. Spotify, Apple Music 등 30개 플레이어를 지원하며, 아래에 다음 줄이나 번역도 띄울 수 있습니다.">
+<title>Mac 메뉴 막대 가사: Spotify, Apple Music 지원 | Lyrimuse</title>
+<meta name="description" content="Spotify, Apple Music 등 30개 플레이어의 가사를 Mac 메뉴 막대에 표시합니다. 켜는 방법, 번역을 함께 띄우는 방법, 위치를 고르는 방법을 정리했습니다.">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/ko/menu-bar-lyrics/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/menu-bar-lyrics/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/menu-bar-lyrics/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701021929" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1807,7 +1807,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/ko/menu-bar-lyrics/">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="Mac 메뉴 막대 가사: Spotify, Apple Music 등 30개 플레이어 지원 | Lyrimuse">
+<meta property="og:title" content="Mac 메뉴 막대 가사: Spotify, Apple Music 지원 | Lyrimuse">
 <meta property="og:description" content="지금 부르는 가사 줄을 Mac 메뉴 막대에 바로. Spotify, Apple Music 등 30개 플레이어를 지원합니다.">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-ko.jpg">
 <meta property="og:image:width" content="1200">
@@ -1841,10 +1841,26 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  "mainEntity": [
   {
    "@type": "Question",
+   "name": "Mac 메뉴 막대에 Spotify나 Apple Music 가사를 띄우려면 어떻게 합니까?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Lyrimuse를 설치하고 사용하는 플레이어를 선택합니다. 그런 다음 ‘설정’ › ‘가사 표시’ › ‘메뉴 막대’에서 ‘메뉴 막대 가사’를 켭니다. 노래를 재생하면 지금 부르는 줄이 메뉴 막대에 나타납니다."
+   }
+  },
+  {
+   "@type": "Question",
    "name": "Spotify 계정이나 Apple Music 구독이 필요합니까?",
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "아니요. 연결할 계정이 없고, Spotify 무료 요금제에서도 작동하며, 가사를 보는 데 Apple Music 구독은 필요하지 않습니다."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "메뉴 막대에 번역도 표시할 수 있습니까?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "네. 메뉴 막대 설정에서 ‘보조 줄’을 ‘번역’으로 바꾸면 됩니다. 번역이 없는 노래라면 ‘번역이 없을 때 자동 번역’을 켜십시오. 20개 언어 중에서 고를 수 있습니다."
    }
   },
   {
@@ -1939,7 +1955,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="sub-head">
   <p class="k">메뉴 막대 가사</p>
   <h1 class="sub-h1"><span>가사를 메뉴 막대에,</span> <span>무엇을 듣든.</span></h1>
-  <p class="sub-lede">‘메뉴 막대 가사’를 켜면 지금 부르는 가사 줄이 화면 맨 위, 다른 아이콘 옆에 나타납니다. Spotify, Apple Music 그리고 다른 28개 플레이어에서도 똑같이 쓸 수 있습니다.</p>
+  <p class="sub-lede">Lyrimuse는 지금 부르는 가사 줄을 Mac 메뉴 막대의 다른 아이콘 옆에 표시합니다. Spotify, Apple Music 등 30개 플레이어에서 쓸 수 있습니다.</p>
   <div class="cta"><div class="dl dl-download"><a class="btn btn-dark dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9m0 0-3.5-3.5M8 10.5l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Lyrimuse 다운로드<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
       <p class="dl-head">최신 버전 <span class="dl-ver">v1.16.0</span></p>
@@ -1973,7 +1989,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">자주 묻는 질문</h2>
-  <div class="cmp-qa"><div class="qa-item"><h3>Spotify 계정이나 Apple Music 구독이 필요합니까?</h3><p>아니요. 연결할 계정이 없고, Spotify 무료 요금제에서도 작동하며, 가사를 보는 데 Apple Music 구독은 필요하지 않습니다.</p></div><div class="qa-item"><h3>어떤 Mac에서 쓸 수 있습니까?</h3><p>macOS 14 이상, Apple Silicon과 Intel Mac에서 쓸 수 있습니다. Lyrimuse는 GPL-3.0 오픈 소스입니다.</p></div><div class="qa-item"><h3>가사는 어디에서 옵니까?</h3><p>Lyrimuse가 18개 가사 소스를 알아서 검색하고, 듣고 있는 음원에 가장 잘 맞는 가사를 고릅니다. 가사는 일반 .lrc 파일로 Mac에 저장되므로 한 번 들은 노래는 오프라인에서도 표시됩니다.</p></div><div class="qa-item"><h3>일시 정지하면 어떻게 됩니까?</h3><p>가사가 아이콘으로 접혀 자리를 비웁니다. 현재 줄을 계속 보려면 ‘일시 정지 시 가사 유지’를 켜십시오.</p></div><div class="qa-item"><h3>다른 메뉴 막대 아이콘이 이리저리 밀리지 않습니까?</h3><p>‘너비 모드’를 ‘고정’으로 하면 모든 노래가 같은 너비를 쓰므로 옆 아이콘이 움직이지 않습니다. ‘적응형’은 노래마다 필요한 너비만, 설정한 ‘최대 너비’까지 씁니다. 가사를 메뉴 막대 가운데로 옮길 수도 있습니다.</p></div><div class="qa-item"><h3>데스크탑 가사나 노치와 함께 쓸 수 있습니까?</h3><p>예. 플로팅 가사, 노치, 메뉴 막대, <a href="../touch-bar-lyrics/">Touch Bar</a>를 모두 함께 켤 수 있고, 각각 따로 설정할 수 있습니다.</p></div></div>
+  <div class="cmp-qa"><div class="qa-item"><h3>Mac 메뉴 막대에 Spotify나 Apple Music 가사를 띄우려면 어떻게 합니까?</h3><p>Lyrimuse를 설치하고 사용하는 플레이어를 선택합니다. 그런 다음 ‘설정’ › ‘가사 표시’ › ‘메뉴 막대’에서 ‘메뉴 막대 가사’를 켭니다. 노래를 재생하면 지금 부르는 줄이 메뉴 막대에 나타납니다.</p></div><div class="qa-item"><h3>Spotify 계정이나 Apple Music 구독이 필요합니까?</h3><p>아니요. 연결할 계정이 없고, Spotify 무료 요금제에서도 작동하며, 가사를 보는 데 Apple Music 구독은 필요하지 않습니다.</p></div><div class="qa-item"><h3>메뉴 막대에 번역도 표시할 수 있습니까?</h3><p>네. 메뉴 막대 설정에서 ‘보조 줄’을 ‘번역’으로 바꾸면 됩니다. 번역이 없는 노래라면 ‘번역이 없을 때 자동 번역’을 켜십시오. 20개 언어 중에서 고를 수 있습니다.</p></div><div class="qa-item"><h3>어떤 Mac에서 쓸 수 있습니까?</h3><p>macOS 14 이상, Apple Silicon과 Intel Mac에서 쓸 수 있습니다. Lyrimuse는 GPL-3.0 오픈 소스입니다.</p></div><div class="qa-item"><h3>가사는 어디에서 옵니까?</h3><p>Lyrimuse가 18개 가사 소스를 알아서 검색하고, 듣고 있는 음원에 가장 잘 맞는 가사를 고릅니다. 가사는 일반 .lrc 파일로 Mac에 저장되므로 한 번 들은 노래는 오프라인에서도 표시됩니다.</p></div><div class="qa-item"><h3>일시 정지하면 어떻게 됩니까?</h3><p>가사가 아이콘으로 접혀 자리를 비웁니다. 현재 줄을 계속 보려면 ‘일시 정지 시 가사 유지’를 켜십시오.</p></div><div class="qa-item"><h3>다른 메뉴 막대 아이콘이 이리저리 밀리지 않습니까?</h3><p>‘너비 모드’를 ‘고정’으로 하면 모든 노래가 같은 너비를 쓰므로 옆 아이콘이 움직이지 않습니다. ‘적응형’은 노래마다 필요한 너비만, 설정한 ‘최대 너비’까지 씁니다. 가사를 메뉴 막대 가운데로 옮길 수도 있습니다.</p></div><div class="qa-item"><h3>데스크탑 가사나 노치와 함께 쓸 수 있습니까?</h3><p>예. 플로팅 가사, 노치, 메뉴 막대, <a href="../touch-bar-lyrics/">Touch Bar</a>를 모두 함께 켤 수 있고, 각각 따로 설정할 수 있습니다.</p></div></div>
 </section>
 
 <section class="final">

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mac용 Plexamp 가사: 노치, 메뉴 막대, 데스크탑 | Lyrimuse</title>
-<meta name="description" content="Plexamp가 Plex 서버에서 재생하는 음악의 가사를 노치 아래, 메뉴 막대, 데스크탑에서 한 단어 한 단어 맞춰 볼 수 있습니다.">
+<title>Plexamp 가사 보는 방법: Mac에서 표시하기 | Lyrimuse</title>
+<meta name="description" content="Plexamp의 ‘가사 표시하기’가 어디에 있는지, 안 보일 때는 어떻게 하는지, Mac 데스크탑이나 메뉴 막대에서 가사를 보는 방법까지 정리했습니다.">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/ko/players/plexamp/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/players/plexamp/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/players/plexamp/">
@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../../assets/sub.js?v=202701011313" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202701021929" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1790,7 +1790,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/ko/players/plexamp/">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="Mac용 Plexamp 가사: 노치, 메뉴 막대, 데스크탑 | Lyrimuse">
+<meta property="og:title" content="Plexamp 가사 보는 방법: Mac에서 표시하기 | Lyrimuse">
 <meta property="og:description" content="Plexamp로 듣는 Plex 음악의 가사를 Mac의 노치 아래, 메뉴 막대, 데스크탑에.">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-ko.jpg">
 <meta property="og:image:width" content="1200">
@@ -1818,6 +1818,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
    "position": 3,
    "name": "Plexamp",
    "item": "https://yudaotor.github.io/lyrimuse/ko/players/plexamp/"
+  }
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "ko",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Plexamp의 가사 버튼은 어디에 있습니까?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "노래를 재생하고 재생 화면의 점 세 개 버튼을 클릭한 다음 ‘가사 표시하기’를 선택합니다. 영어 화면에서는 Show Lyrics입니다. 노래에 맞춰 나오는 가사라면 지금 부르는 줄이 강조됩니다."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Plexamp에 가사가 왜 안 나옵니까?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "‘가사 표시하기’는 가사가 있는 노래에서만 메뉴에 나옵니다. Plexamp에서 가사를 보려면 Plex Pass도 있어야 합니다. Plex가 자동으로 찾아 주는 가사는 LyricFind에서 가져오므로 인터넷에 연결되어 있어야 합니다. 둘 다 문제가 없다면 Plex에서 음악 라이브러리의 메타데이터를 새로고침해 보십시오. 노래나 국가에 따라 가사가 없을 수도 있습니다."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Plexamp에 가사를 직접 넣을 수 있습니까?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "네. .lrc나 .txt 파일을 노래와 같은 폴더에 같은 파일 이름으로 넣고, Plex에서 그 앨범의 메타데이터를 새로고침하면 됩니다. 노래에 맞춰 나오는 가사를 원하면 .lrc를 쓰십시오."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Plexamp 가사를 Mac 데스크탑이나 메뉴 막대에서 보려면 어떻게 합니까?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Lyrimuse를 설치하고 Plexamp를 선택한 뒤 노래를 재생하면 가사가 데스크탑 위에 뜹니다. 메뉴 막대와 노치 아래 가사는 설정에서 켤 수 있습니다. 가사는 Lyrimuse가 직접 찾기 때문에 Plex Pass도 Plex 로그인도 필요 없습니다."
+   }
   }
  ]
 }
@@ -1871,8 +1912,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="sub-head">
   <p class="k"><a href="../">지원하는 플레이어</a></p>
   <div class="pl-pair" aria-hidden="true"><img src="../../../assets/img/players/Plexamp.webp" alt="" width="64" height="64" decoding="async"><span class="pl-plus">+</span><img src="../../../assets/img/app-icon.webp" alt="" width="64" height="64"></div>
-  <h1 class="sub-h1"><span>Plexamp 가사,</span> <span>노치 아래와 메뉴 막대에.</span></h1>
-  <p class="sub-lede">Plexamp는 내 Plex 서버에 있는 음악을 재생합니다. Lyrimuse가 가사를 찾아 노치 아래, 메뉴 막대, 데스크탑에 한 단어 한 단어 맞춰 표시합니다.</p>
+  <h1 class="sub-h1"><span>Plexamp 가사,</span> <span>앱에서도 데스크탑에서도.</span></h1>
+  <p class="sub-lede">Plexamp에서 가사를 보려면 재생 화면의 점 세 개 버튼을 클릭하고 ‘가사 표시하기’를 선택합니다. Mac 데스크탑이나 메뉴 막대에 띄우려면 Lyrimuse를 쓰면 됩니다.</p>
   <div class="cta"><div class="dl dl-download"><a class="btn btn-dark dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9m0 0-3.5-3.5M8 10.5l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Lyrimuse 다운로드<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
       <p class="dl-head">최신 버전 <span class="dl-ver">v1.16.0</span></p>
@@ -1886,6 +1927,10 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
     <button class="btn btn-light" type="button" id="copyBrew" data-copy="brew install --cask yudaotor/lyrimuse/lyrimuse" data-copied="복사했습니다. 터미널에 붙여 넣으세요."><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M11 3.5V3a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 0 2 3v6a1.5 1.5 0 0 0 1.5 1.5H4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="copy-label">Homebrew 설치 명령 복사</span></button></div>
 </section>
 <section class="cmp-sec pl-first">
+  <h2 class="sec-h">자주 묻는 질문</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Plexamp의 가사 버튼은 어디에 있습니까?</h3><p>노래를 재생하고 재생 화면의 점 세 개 버튼을 클릭한 다음 ‘가사 표시하기’를 선택합니다. 영어 화면에서는 Show Lyrics입니다. 노래에 맞춰 나오는 가사라면 지금 부르는 줄이 강조됩니다.</p></div><div class="qa-item"><h3>Plexamp에 가사가 왜 안 나옵니까?</h3><p>‘가사 표시하기’는 가사가 있는 노래에서만 메뉴에 나옵니다. Plexamp에서 가사를 보려면 Plex Pass도 있어야 합니다. Plex가 자동으로 찾아 주는 가사는 LyricFind에서 가져오므로 인터넷에 연결되어 있어야 합니다. 둘 다 문제가 없다면 Plex에서 음악 라이브러리의 메타데이터를 새로고침해 보십시오. 노래나 국가에 따라 가사가 없을 수도 있습니다.</p></div><div class="qa-item"><h3>Plexamp에 가사를 직접 넣을 수 있습니까?</h3><p>네. .lrc나 .txt 파일을 노래와 같은 폴더에 같은 파일 이름으로 넣고, Plex에서 그 앨범의 메타데이터를 새로고침하면 됩니다. 노래에 맞춰 나오는 가사를 원하면 .lrc를 쓰십시오.</p></div><div class="qa-item"><h3>Plexamp 가사를 Mac 데스크탑이나 메뉴 막대에서 보려면 어떻게 합니까?</h3><p>Lyrimuse를 설치하고 Plexamp를 선택한 뒤 노래를 재생하면 가사가 데스크탑 위에 뜹니다. 메뉴 막대와 노치 아래 가사는 설정에서 켤 수 있습니다. 가사는 Lyrimuse가 직접 찾기 때문에 Plex Pass도 Plex 로그인도 필요 없습니다.</p></div></div>
+</section>
+<section class="cmp-sec">
   <h2 class="sec-h">Plexamp만을 위한 기능</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>첫 단어부터 딱 맞게</h3><p>노래가 시작되는 순간부터, 건너뛸 때도, 한 곡이 다음 곡으로 이어질 때도 가사가 정확히 맞습니다.</p></article><article class="app-card"><h3>반복과 음량</h3><p>가사 윈도우의 반복 버튼과 음량으로 Plexamp 자체의 설정을 조작합니다. 브라우저 동영상이 미디어 키를 차지하고 있어도 재생, 일시 정지, 건너뛰기는 그대로 전달됩니다.</p></article><article class="app-card"><h3>현재 버전도, 이전 버전도</h3><p>현재 Mac용 Plexamp와 이전 릴리스 모두 따로 설정할 것 없이 작동합니다.</p></article><article class="app-card"><h3>Plex 로그인 불필요</h3><p>Lyrimuse에는 Plex 계정이나 토큰이 필요하지 않습니다. Mac에 있는 Plexamp를 따라갈 뿐입니다. 설정 가이드에서 Plexamp를 선택하면 끝입니다.</p></article></div>
   <p class="pl-more">그 밖의 기능은 30개 플레이어 모두 같습니다. <a href="../../floating-lyrics/">데스크탑 가사</a>, 노치 아래의 캡슐, <a href="../../menu-bar-lyrics/">메뉴 막대</a>, <a href="../../touch-bar-lyrics/">Touch Bar</a>, 가사 윈도우, 번역, 로마자 표기, Last.fm 스크로블을 모두 쓸 수 있습니다. <a href="../../">홈페이지에서 직접 체험해 보기</a></p>
