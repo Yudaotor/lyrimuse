@@ -8,6 +8,21 @@
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/zh/last-fm-scrobbler/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/last-fm-scrobbler/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/last-fm-scrobbler/">
+<link rel="alternate" hreflang="zh-Hant" href="https://yudaotor.github.io/lyrimuse/zh-Hant/last-fm-scrobbler/">
+<link rel="alternate" hreflang="ja" href="https://yudaotor.github.io/lyrimuse/ja/last-fm-scrobbler/">
+<link rel="alternate" hreflang="ko" href="https://yudaotor.github.io/lyrimuse/ko/last-fm-scrobbler/">
+<link rel="alternate" hreflang="es" href="https://yudaotor.github.io/lyrimuse/es/last-fm-scrobbler/">
+<link rel="alternate" hreflang="fr" href="https://yudaotor.github.io/lyrimuse/fr/last-fm-scrobbler/">
+<link rel="alternate" hreflang="de" href="https://yudaotor.github.io/lyrimuse/de/last-fm-scrobbler/">
+<link rel="alternate" hreflang="it" href="https://yudaotor.github.io/lyrimuse/it/last-fm-scrobbler/">
+<link rel="alternate" hreflang="pt-BR" href="https://yudaotor.github.io/lyrimuse/pt-BR/last-fm-scrobbler/">
+<link rel="alternate" hreflang="vi" href="https://yudaotor.github.io/lyrimuse/vi/last-fm-scrobbler/">
+<link rel="alternate" hreflang="ru" href="https://yudaotor.github.io/lyrimuse/ru/last-fm-scrobbler/">
+<link rel="alternate" hreflang="uk" href="https://yudaotor.github.io/lyrimuse/uk/last-fm-scrobbler/">
+<link rel="alternate" hreflang="th" href="https://yudaotor.github.io/lyrimuse/th/last-fm-scrobbler/">
+<link rel="alternate" hreflang="tr" href="https://yudaotor.github.io/lyrimuse/tr/last-fm-scrobbler/">
+<link rel="alternate" hreflang="hi" href="https://yudaotor.github.io/lyrimuse/hi/last-fm-scrobbler/">
+<link rel="alternate" hreflang="id" href="https://yudaotor.github.io/lyrimuse/id/last-fm-scrobbler/">
 <link rel="alternate" hreflang="x-default" href="https://yudaotor.github.io/lyrimuse/last-fm-scrobbler/">
 <link rel="icon" type="image/png" sizes="64x64" href="../../assets/img/favicon.png">
 <link rel="apple-touch-icon" href="../../assets/img/apple-touch-icon.png">
@@ -15,7 +30,7 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
-<script src="../../assets/sub.js?v=202701021423" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202701021514" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1821,6 +1836,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
   .lfp-stage { padding: 18px 14px; border-radius: 24px; }
   .lfp-stage .pn-lf { --dw: 400; }
   .lfp-stage .lf-nums b { font-size: calc(28 * var(--q)); }
+  .lfp-stage .pn-lf .pn-in, .lfp-stage .lf-recent ul { grid-template-columns: minmax(0, 1fr); }
+  .lfp-stage .lf-nums span { text-align: center; }
+  /* long words: the play count goes above the time instead of beside it */
+  .lfp-stage:is(:lang(de), :lang(es), :lang(hi), :lang(ru), :lang(uk), :lang(vi)) .lf-r { flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.4; }
+  .lfp-stage:is(:lang(ru), :lang(vi)) .lf-tt b { white-space: normal; }
   .lfp-stage .lf-fp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "led" "hrs" "heat" "otd"; }
   .lfp-stage .hm { grid-template-columns: repeat(27, 1fr); }
   .lfp-stage .hm span:nth-child(-n+13), .lfp-stage .hm span:nth-child(n+41) { display: none; }
@@ -1942,21 +1962,21 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
     <div class="dl-menu" role="menu">
       <a class="dl-item" role="menuitem" lang="en" href="../../last-fm-scrobbler/">English</a>
       <a class="dl-item" role="menuitem" lang="zh-Hans" href="./" aria-current="page">简体中文</a>
-      <a class="dl-item" role="menuitem" lang="zh-Hant" href="../../zh-Hant/">繁體中文</a>
-      <a class="dl-item" role="menuitem" lang="ja" href="../../ja/">日本語</a>
-      <a class="dl-item" role="menuitem" lang="ko" href="../../ko/">한국어</a>
-      <a class="dl-item" role="menuitem" lang="es" href="../../es/">Español</a>
-      <a class="dl-item" role="menuitem" lang="fr" href="../../fr/">Français</a>
-      <a class="dl-item" role="menuitem" lang="de" href="../../de/">Deutsch</a>
-      <a class="dl-item" role="menuitem" lang="it" href="../../it/">Italiano</a>
-      <a class="dl-item" role="menuitem" lang="pt-BR" href="../../pt-BR/">Português (Brasil)</a>
-      <a class="dl-item" role="menuitem" lang="vi" href="../../vi/">Tiếng Việt</a>
-      <a class="dl-item" role="menuitem" lang="ru" href="../../ru/">Русский</a>
-      <a class="dl-item" role="menuitem" lang="uk" href="../../uk/">Українська</a>
-      <a class="dl-item" role="menuitem" lang="th" href="../../th/">ไทย</a>
-      <a class="dl-item" role="menuitem" lang="tr" href="../../tr/">Türkçe</a>
-      <a class="dl-item" role="menuitem" lang="hi" href="../../hi/">हिन्दी</a>
-      <a class="dl-item" role="menuitem" lang="id" href="../../id/">Bahasa Indonesia</a>
+      <a class="dl-item" role="menuitem" lang="zh-Hant" href="../../zh-Hant/last-fm-scrobbler/">繁體中文</a>
+      <a class="dl-item" role="menuitem" lang="ja" href="../../ja/last-fm-scrobbler/">日本語</a>
+      <a class="dl-item" role="menuitem" lang="ko" href="../../ko/last-fm-scrobbler/">한국어</a>
+      <a class="dl-item" role="menuitem" lang="es" href="../../es/last-fm-scrobbler/">Español</a>
+      <a class="dl-item" role="menuitem" lang="fr" href="../../fr/last-fm-scrobbler/">Français</a>
+      <a class="dl-item" role="menuitem" lang="de" href="../../de/last-fm-scrobbler/">Deutsch</a>
+      <a class="dl-item" role="menuitem" lang="it" href="../../it/last-fm-scrobbler/">Italiano</a>
+      <a class="dl-item" role="menuitem" lang="pt-BR" href="../../pt-BR/last-fm-scrobbler/">Português (Brasil)</a>
+      <a class="dl-item" role="menuitem" lang="vi" href="../../vi/last-fm-scrobbler/">Tiếng Việt</a>
+      <a class="dl-item" role="menuitem" lang="ru" href="../../ru/last-fm-scrobbler/">Русский</a>
+      <a class="dl-item" role="menuitem" lang="uk" href="../../uk/last-fm-scrobbler/">Українська</a>
+      <a class="dl-item" role="menuitem" lang="th" href="../../th/last-fm-scrobbler/">ไทย</a>
+      <a class="dl-item" role="menuitem" lang="tr" href="../../tr/last-fm-scrobbler/">Türkçe</a>
+      <a class="dl-item" role="menuitem" lang="hi" href="../../hi/last-fm-scrobbler/">हिन्दी</a>
+      <a class="dl-item" role="menuitem" lang="id" href="../../id/last-fm-scrobbler/">Bahasa Indonesia</a>
     </div></div>
     <div class="dl dl-end dl-download"><a class="btn btn-dark btn-sm dl-trigger" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">下载<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu" data-mirror>
@@ -2066,7 +2086,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <div class="foot-col"><p class="foot-h">产品</p><ul><li><a href="../features/">功能清单</a></li><li><a href="../players/">支持的播放器</a></li><li><a href="../changelog/">更新日志</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">帮助</p><ul><li><a href="../#faq">常见问题</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">反馈问题</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">使用求助</a></li><li><a href="../privacy/">隐私政策</a></li><li><a href="../terms/">使用条款</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">关于</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.zh-CN.md">GitHub（中文说明）</a></li><li><a href="https://www.bilibili.com/video/BV1CXH66yEUJ/">视频介绍</a></li><li><a href="https://yudaotor.github.io/donate/">赞助</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-⁠3.0</a></li></ul></div>
-        <div class="foot-col foot-langs" style="--n2:9;--n3:6"><p class="foot-h">语言</p><ul><li><a href="../../last-fm-scrobbler/" lang="en">English</a></li><li><a href="./" lang="zh-Hans" aria-current="page">简体中文</a></li><li><a href="../../zh-Hant/" lang="zh-Hant">繁體中文</a></li><li><a href="../../ja/" lang="ja">日本語</a></li><li><a href="../../ko/" lang="ko">한국어</a></li><li><a href="../../es/" lang="es">Español</a></li><li><a href="../../fr/" lang="fr">Français</a></li><li><a href="../../de/" lang="de">Deutsch</a></li><li><a href="../../it/" lang="it">Italiano</a></li><li><a href="../../pt-BR/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/" lang="ru">Русский</a></li><li><a href="../../uk/" lang="uk">Українська</a></li><li><a href="../../th/" lang="th">ไทย</a></li><li><a href="../../tr/" lang="tr">Türkçe</a></li><li><a href="../../hi/" lang="hi">हिन्दी</a></li><li><a href="../../id/" lang="id">Bahasa Indonesia</a></li></ul></div>
+        <div class="foot-col foot-langs" style="--n2:9;--n3:6"><p class="foot-h">语言</p><ul><li><a href="../../last-fm-scrobbler/" lang="en">English</a></li><li><a href="./" lang="zh-Hans" aria-current="page">简体中文</a></li><li><a href="../../zh-Hant/last-fm-scrobbler/" lang="zh-Hant">繁體中文</a></li><li><a href="../../ja/last-fm-scrobbler/" lang="ja">日本語</a></li><li><a href="../../ko/last-fm-scrobbler/" lang="ko">한국어</a></li><li><a href="../../es/last-fm-scrobbler/" lang="es">Español</a></li><li><a href="../../fr/last-fm-scrobbler/" lang="fr">Français</a></li><li><a href="../../de/last-fm-scrobbler/" lang="de">Deutsch</a></li><li><a href="../../it/last-fm-scrobbler/" lang="it">Italiano</a></li><li><a href="../../pt-BR/last-fm-scrobbler/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/last-fm-scrobbler/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/last-fm-scrobbler/" lang="ru">Русский</a></li><li><a href="../../uk/last-fm-scrobbler/" lang="uk">Українська</a></li><li><a href="../../th/last-fm-scrobbler/" lang="th">ไทย</a></li><li><a href="../../tr/last-fm-scrobbler/" lang="tr">Türkçe</a></li><li><a href="../../hi/last-fm-scrobbler/" lang="hi">हिन्दी</a></li><li><a href="../../id/last-fm-scrobbler/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>
     <p class="foot-note">Apple Music、Spotify、KKBOX 等名称和图标归各自所有者，Lyrimuse 是独立的开源项目，与它们没有隶属或合作关系。</p>
