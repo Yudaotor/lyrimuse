@@ -13467,7 +13467,7 @@
   </url>
   <url>
     <loc>https://yudaotor.github.io/lyrimuse/features/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/features/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/features/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://yudaotor.github.io/lyrimuse/zh-Hant/features/"/>
@@ -13489,7 +13489,7 @@
   </url>
   <url>
     <loc>https://yudaotor.github.io/lyrimuse/zh/features/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/features/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/features/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://yudaotor.github.io/lyrimuse/zh-Hant/features/"/>
@@ -15708,5 +15708,19 @@
     <xhtml:link rel="alternate" hreflang="hi" href="https://yudaotor.github.io/lyrimuse/hi/notch-lyrics/"/>
     <xhtml:link rel="alternate" hreflang="id" href="https://yudaotor.github.io/lyrimuse/id/notch-lyrics/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://yudaotor.github.io/lyrimuse/notch-lyrics/"/>
+  </url>
+  <url>
+    <loc>https://yudaotor.github.io/lyrimuse/last-fm-scrobbler/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/last-fm-scrobbler/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/last-fm-scrobbler/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yudaotor.github.io/lyrimuse/last-fm-scrobbler/"/>
+  </url>
+  <url>
+    <loc>https://yudaotor.github.io/lyrimuse/zh/last-fm-scrobbler/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/last-fm-scrobbler/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/last-fm-scrobbler/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://yudaotor.github.io/lyrimuse/last-fm-scrobbler/"/>
   </url>
 </urlset>
