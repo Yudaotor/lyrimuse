@@ -45,6 +45,8 @@ public enum TranslationLLM {
                keyPageURL: URL(string: "https://openrouter.ai/settings/keys")),
         Preset(id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", model: "",
                keyPageURL: URL(string: "https://console.groq.com/keys"), otherModels: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]),
+        Preset(id: "aiapi-network", name: "AI API (aiapi.network)", endpoint: "https://api.aiapi.network/v1", model: "glm-5.3-flash",
+               keyPageURL: URL(string: "https://aiapi.network/keys"), otherModels: ["gpt-6.1-terra"]),
         Preset(id: "qwen", name: "Qwen", endpoint: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-flash",
                keyPageURL: URL(string: "https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key"), otherModels: ["qwen-plus"],
                site: .mainland),
